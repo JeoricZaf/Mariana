@@ -55,10 +55,10 @@ classroom computer still need checking. Start with the
 [human playtest checklist](docs/codex/PLAYTEST_CHECKLIST.md); campaign survival
 and meeting every family target are separate outcomes.
 
-This supplied workspace has **no `.git` repository**, commit history, configured
-remote, or known open PR. Do not invent a branch, commit identifier, or remote.
-The recipient can initialize their own version control after reviewing the
-files; the proposal's team roles, deadline and marking rubric remain unconfirmed.
+The original transfer supplied no Git metadata. On 28 October 2026, the local
+repository was recreated with clean history and connected to a GitHub remote.
+Inspect the actual branch and remote configuration before making history claims.
+The proposal's team roles, deadline and marking rubric remain unconfirmed.
 
 ## Contents and ownership
 
