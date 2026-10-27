@@ -82,3 +82,40 @@ for start in [0,.28]:
  bark+=envelope*(.22*np.sin(2*np.pi*155*a)+.13*np.sin(2*np.pi*310*a)+.08*rng.standard_normal(len(t)))
 save_sound('bark',bark)
 print('Generated fonts and original procedural audio in',DEST)
+
+
+def generate_creak(destination):
+    """Original looping timber strain: bowed harmonics, stick-slip rasp and small cracks."""
+    import random, struct
+    rate = 22050
+    duration = 3.6
+    random_source = random.Random(281026)
+    samples = []
+    phase = 0.0
+    filtered_noise = 0.0
+    for i in range(int(rate * duration)):
+        t = i / rate
+        envelope = 0.0
+        for start, length, strength in ((0.08, 1.35, 1.0), (1.83, 1.42, 0.83)):
+            u = (t - start) / length
+            if 0 < u < 1:
+                envelope += math.sin(math.pi * u) ** 0.85 * strength
+        # A wandering low wooden resonance with rough friction above it.
+        fundamental = 91 + 21 * math.sin(t * 3.4) + 7 * math.sin(t * 14.7)
+        phase += 2 * math.pi * fundamental / rate
+        slip = 0.62 + 0.38 * math.sin(2 * math.pi * (28 * t + 4 * math.sin(t * 2.1))) ** 2
+        filtered_noise = filtered_noise * 0.78 + random_source.uniform(-1, 1) * 0.22
+        tone = math.sin(phase) * 0.24 + math.sin(phase * 2.03) * 0.15 + math.sin(phase * 4.09) * 0.065
+        sample = envelope * (tone * slip + filtered_noise * 0.36)
+        for crack in (0.51, 0.89, 2.17, 2.66):
+            elapsed = t - crack
+            if 0 <= elapsed < 0.055:
+                sample += random_source.uniform(-1, 1) * 0.15 * math.exp(-elapsed * 115)
+        samples.append(max(-1, min(1, sample)))
+    with wave.open(str(destination), 'wb') as sound:
+        sound.setnchannels(1)
+        sound.setsampwidth(2)
+        sound.setframerate(rate)
+        sound.writeframes(b''.join(struct.pack('<h', round(sample * 32767)) for sample in samples))
+
+generate_creak(DEST / 'creak.wav')

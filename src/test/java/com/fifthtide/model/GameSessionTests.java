@@ -51,10 +51,14 @@ public final class GameSessionTests {
         run("wallet and upgrades reject invalid transactions", GameSessionTests::walletRules);
         run("repairs require free hands and water remains bounded", GameSessionTests::freeHands);
         run("leak inheritance behavior and patch completion", GameSessionTests::leakBehavior);
-        run("wave needs lateral counterweight rather than shelter", GameSessionTests::waveBehavior);
+        run("waves give time to react and require repeated jumps on the raised side", GameSessionTests::waveBehavior);
+        run("practice stages isolate selected-day progress and refuse campaign saves", GameSessionTests::practiceStages);
         run("wind displaces real gear until retrieval", GameSessionTests::windBehavior);
+        run("all four windblown tools block their actions until recovered", GameSessionTests::windTools);
         run("shark warning, repeat bites and deliberate spear response", GameSessionTests::sharkBehavior);
         run("shark session guards, random encounter and dawn retry", GameSessionTests::sharkSession);
+        run("shark packs respect caps, spacing and independent damage/hits", GameSessionTests::sharkPacks);
+        run("sharks remain scheduled on Days 4 and 5", GameSessionTests::lateDaySharks);
         run("heat is a fatal status with shade recovery", GameSessionTests::heatBehavior);
         run("shade recovery requires putting the fishing line away", GameSessionTests::shadeRecoveryNeedsRest);
         run("overlapping heat and wave allow a feasible response", GameSessionTests::combinedHeatAndWave);
@@ -708,25 +712,83 @@ public final class GameSessionTests {
     }
 
     private static void waveBehavior() {
-        Boat exposed = new Boat();
-        Boat balanced = new Boat();
-        WaveHazard unsafe = new WaveHazard(1, 5, 1);
-        WaveHazard safe = new WaveHazard(2, 5, 1);
-        HazardContext unsafeContext = new HazardContext(exposed, new ArrayList<>(), s -> {});
-        HazardContext safeContext = new HazardContext(balanced, new ArrayList<>(), s -> {});
+        check(WaveHazard.inJumpZone(3f,-6.5f,1)&&WaveHazard.inJumpZone(3f,6.5f,1),"Jump strip covers bow through stern");
+        check(WaveHazard.inJumpZone(-3f,6.5f,-1),"Either rail supports its indicated strip");
+        check(!WaveHazard.inJumpZone(1.5f,0f,1)&&!WaveHazard.inJumpZone(-3f,0f,1)
+            &&!WaveHazard.inJumpZone(3f,7.2f,1),"Inner deck, wrong side and strip ends do not count");
+        Boat exposed = new Boat(), balanced = new Boat();
+        WaveHazard unsafe = new WaveHazard(1, 5, 1), safe = new WaveHazard(2, 5, 1);
+        HazardContext unsafeContext = new HazardContext(exposed, new ArrayList<>(), text -> {});
+        HazardContext safeContext = new HazardContext(balanced, new ArrayList<>(), text -> {});
         unsafeContext.fisherman.setPosition(0f, 2.5f, true);
         safeContext.fisherman.setPosition(2.5f, 0f, false);
-        check(unsafe.timeRemaining() >= 8f, "Player has a readable warning");
-        unsafe.update(2f, unsafeContext, false);
-        check(exposed.flood() == 0f && !unsafe.resolved(), "Warning is not instant damage");
-        for (int i = 0; i < 300; i++) {
-            if (!unsafe.resolved()) unsafe.update(.05f, unsafeContext, true);
-            if (!safe.resolved()) safe.update(.05f, safeContext, false);
+        safe.update(3.6f, safeContext, false);
+        float tiltBeforeJump=safe.severity();
+        check(safe.jump(safeContext), "First grounded jump helps on the raised side");
+        check(tiltBeforeJump-safe.severity()>0f&&tiltBeforeJump-safe.severity()<.07f,"Each jump removes less tilt than the earlier tuning");
+        float firstProgress = safe.progress();
+        check(firstProgress<1f/6f,"A single jump contributes less recovery than before");
+        for (int i=0; i<50; i++) check(!safe.jump(safeContext), "Duplicate input cannot repeat one jump");
+        equal(safe.progress(), firstProgress, .0001f, "Holding a jump cannot fill recovery");
+        safe.update(.4f, safeContext, false);
+        check(safe.jump(safeContext), "The next fast grounded hop can apply another recovery impulse");
+        safeContext.fisherman.setPosition(-2.5f, 0f, false);
+        safe.update(.7f, safeContext, false);
+        check(!safe.jump(safeContext), "Wrong-side jumps cannot rescue the boat");
+        safeContext.fisherman.setPosition(2.5f, 0f, false);
+        for (int i=0; i<70 && !safe.resolved(); i++) {
+            safe.update(.1f, safeContext, false);
+            if (i % 7 == 0) safe.jump(safeContext);
         }
-        check(unsafe.resolved() && safe.resolved(), "Waves resolve once");
-        check(unsafeContext.fatalReason() != null, "Shelter alone does not prevent capsize");
-        check(safeContext.fatalReason() == null && safe.progress() == 1f, "Actual side position solves balance");
-        check(balanced.flood() < 5f, "Balanced wave causes little flooding");
+        check(safe.resolved() && safeContext.fatalReason()==null && safe.progress()==1f,
+            "Repeated discrete jumps level the boat");
+        check(balanced.flood()<5f, "A recovered wave causes little flooding");
+        for (int i=0; i<150; i++) unsafe.update(.1f,unsafeContext,true);
+        check(unsafeContext.fatalReason()==null && unsafe.severity()>.25f && unsafe.severity()<.5f,
+            "Unattended boat remains below 45 degrees after fifteen seconds");
+        while (unsafe.severity()<.51f) unsafe.update(.1f,unsafeContext,true);
+        check(unsafeContext.fatalReason()==null && !unsafe.resolved(), "Boat remains recoverable past 45 degrees");
+        while (!unsafe.resolved()) unsafe.update(.1f,unsafeContext,true);
+        check(unsafeContext.fatalReason()!=null && unsafe.severity()==1f,
+            "Capsize waits for the full normalized 90-degree vertical limit");
+        WaveHazard standing = new WaveHazard(3,2,1);
+        HazardContext standingContext = new HazardContext(new Boat(),new ArrayList<>(),text -> {});
+        standingContext.fisherman.setPosition(2.5f,0f,false);
+        for(int i=0;i<600&&!standing.resolved();i++) standing.update(.1f,standingContext,false);
+        check(standingContext.fatalReason()!=null && standing.progress()==0f,
+            "Standing on the correct side alone never solves the emergency");
+    }
+
+    private static void practiceStages() throws IOException {
+        Path save=Files.createTempFile("fifth-tide-campaign-guard", ".properties");
+        try {
+            GameSession campaign=new GameSession(882);
+            campaign.save(save);
+            byte[] original=Files.readAllBytes(save);
+            for(int day=1;day<=5;day++) {
+                GameSession stage=new GameSession(881+day);
+                stage.startPracticeDay(day);
+                check(stage.practiceMode() && stage.dayNumber()==day && stage.phase()==GameSession.Phase.STORY,
+                    "Selected stage begins at its own dawn");
+                check(stage.family().history().isEmpty() && stage.coins()==0,
+                    "Choosing a later stage invents no prior deliveries or money");
+                expect(IOException.class,()->stage.save(save));
+                check(java.util.Arrays.equals(original,Files.readAllBytes(save)),"Practice cannot replace campaign save");
+                stage.startDay(); stage.boat().addWater(200f); stage.tick(.1f,0,.4f,false);
+                stage.retryDay();
+                check(stage.dayNumber()==day && stage.phase()==GameSession.Phase.STORY && stage.practiceMode(),
+                    "Retry returns to selected stage rather than day one");
+                playDay(stage,false); stage.settle();
+                check(stage.phase()==GameSession.Phase.WON && stage.family().history().isEmpty(),
+                    "Practice completes one stage without fictional campaign achievements");
+                check(!stage.beginNextDay(),"Practice cannot silently continue into campaign");
+            }
+            expect(IllegalArgumentException.class,()->new GameSession(1).startPracticeDay(0));
+            expect(IllegalArgumentException.class,()->new GameSession(1).startPracticeDay(6));
+            GameSession active=new GameSession(1);active.startDay();
+            expect(IllegalStateException.class,()->active.startPracticeDay(3));
+            check(!new GameSession(1).jump() && !active.jump(Float.NaN,0),"Jumps reject inactive phase and invalid coordinates");
+        } finally { Files.deleteIfExists(save); }
     }
 
     private static void crateBehavior() {
@@ -767,11 +829,47 @@ public final class GameSessionTests {
         GameSession game = successfulFirstDay(171);
         game.beginNextDay(); game.startDay();
         game.tick(50f, 0f, .4f, false);
-        check(!game.gearAvailable(), "Scheduled day-two wind changes session equipment state");
-        check(!castNear(game, game.spots().get(0).id()), "Cannot cast without rod");
+        Tool lost=game.displacedTool();
+        check(lost!=null && !game.toolAvailable(lost), "Scheduled day-two wind displaces a real tool");
+        if(lost==Tool.ROD)check(!castNear(game, game.spots().get(0).id()), "Cannot cast without rod");
         game.recoverGear(2f);
-        check(game.gearAvailable(), "Session recovery action restores gear");
+        check(game.toolAvailable(lost), "Session recovery action restores the displaced tool");
         check(castNear(game, game.spots().get(0).id()), "Can cast again after recovery");
+    }
+
+    private static void windTools() {
+        java.util.EnumSet<Tool> choices=java.util.EnumSet.noneOf(Tool.class);
+        for(int i=0;i<40;i++) {
+            GameSession scheduled=new GameSession(i*0x9E3779B97F4A7C15L);scheduled.startPracticeDay(2);scheduled.startDay();
+            scheduled.tick(50f,0f,.4f,false);Tool lost=scheduled.displacedTool();
+            check(lost!=null,"A scheduled gust displaces a tool");choices.add(lost);
+            scheduled.boat().addWater(100f);scheduled.tick(.01f,0f,.4f,false);scheduled.retryDay();scheduled.startDay();scheduled.tick(50f,0f,.4f,false);
+            check(scheduled.displacedTool()==lost,"Dawn retry chooses the same tool for the same gust");
+        }
+        check(choices.size()==Tool.values().length,"Scheduled gusts can select each of the four tools");
+        for(Tool tool:Tool.values()) {
+            HazardContext context=new HazardContext(new Boat(),new ArrayList<>(),text -> {});
+            WindHazard wind=new WindHazard(10,2.6f,-2f,tool);
+            wind.update(4.6f,context,false);
+            check(!context.fisherman.toolAvailable(tool), "Wind removes "+tool);
+            for(Tool other:Tool.values())if(other!=tool)check(context.fisherman.toolAvailable(other),"Other tools stay available");
+            wind.recover(1.5f,context);check(!context.fisherman.toolAvailable(tool),"Partial recovery leaves slot empty");
+            wind.recover(.11f,context);check(context.fisherman.toolAvailable(tool)&&wind.resolved(),"Recovery restores "+tool);
+        }
+        GameSession bucket=new GameSession(7);bucket.startDay();bucket.boat().addWater(30);
+        bucket.fisherman().displaceTool(Tool.BUCKET);bucket.bailWater(1f);equal(bucket.flood(),30f,.001f,"Missing bucket cannot bail");
+        bucket.fisherman().recoverTool(Tool.BUCKET);bucket.bailWater(1f);check(bucket.flood()<30f,"Recovered bucket can bail");
+        GameSession hammer=new GameSession(8);hammer.startDay();hammer.tick(70f,0f,.4f,false);
+        HazardView leak=hammer.hazards().stream().filter(h->h.type()==Hazard.Type.LEAK).findFirst().orElseThrow();
+        hammer.fisherman().displaceTool(Tool.HAMMER);hammer.patchLeak(leak.id(),.2f);
+        equal(hammer.hazards().stream().filter(h->h.id()==leak.id()).findFirst().orElseThrow().progress(),0f,.001f,"Missing hammer cannot patch");
+        hammer.fisherman().recoverTool(Tool.HAMMER);hammer.patchLeak(leak.id(),.2f);
+        check(hammer.hazards().stream().filter(h->h.id()==leak.id()).findFirst().orElseThrow().progress()>0f,"Recovered hammer can patch");
+        GameSession spear=sharkFixture();HazardView shark=shark(spear);spear.cancelFishing();spear.fisherman().displaceTool(Tool.SPEAR);
+        check(!spear.spearShark(shark.id(),shark.x(),shark.z()),"Missing spear cannot attack");
+        spear.fisherman().recoverTool(Tool.SPEAR);check(spear.spearShark(shark.id(),shark.x(),shark.z()),"Recovered spear can attack");
+        for(Tool tool:Tool.values())spear.fisherman().displaceTool(tool);
+        spear.fisherman().reset();for(Tool tool:Tool.values())check(spear.toolAvailable(tool),"Dawn restores every tool");
     }
 
     private static void sharkBehavior() {
@@ -822,7 +920,7 @@ public final class GameSessionTests {
         check(!game.spearShark(encounter.id(), railX, encounter.z()), "Session preserves spear cooldown");
         game.tick(.7f, game.balanceSide() * 2.5f, .4f, false);
         check(game.spearShark(encounter.id(), railX, encounter.z()), "Second legal strike repels encounter");
-        check(game.hazards().stream().noneMatch(h -> h.type() == Hazard.Type.SHARK), "Resolved shark removed immediately");
+        check(game.hazards().stream().noneMatch(h -> h.id() == encounter.id()), "Only the repelled shark is removed immediately");
         check(!game.spearShark(encounter.id(), railX, encounter.z()), "Old shark id cannot be attacked again");
         game.retryDay();
         check(game.hazards().isEmpty() && game.family().history().equals(history),
@@ -832,6 +930,39 @@ public final class GameSessionTests {
         equal(game.timeRemaining(), encounterTime, .001f, "Unrelated fishing RNG does not alter encounter timing");
         check(repeated.x() == encounter.x() && repeated.z() == encounter.z() && repeated.id() == encounter.id(),
             "Retry reproduces same randomly chosen shark side and position");
+    }
+
+    private static void sharkPacks() {
+        GameSession pack=new GameSession(551);pack.startPracticeDay(5);pack.startDay();pack.spawnSharkPack();
+        List<HazardView> sharks=pack.hazards().stream().filter(h->h.type()==Hazard.Type.SHARK).toList();
+        check(sharks.size()==2,"A shark encounter can start two sharks together");
+        check(sharks.get(0).x()*sharks.get(1).x()<0,"A pair approaches from opposite rails");
+        pack.tick(5.01f,0f,.4f,false);equal(pack.durability(),84f,.01f,"Both sharks retain independent bite damage");
+        HazardView first=sharks.get(0),second=sharks.get(1);
+        check(pack.spearShark(first.id(),first.x(),first.z()),"First shark accepts its own first hit");
+        check(pack.hazards().stream().filter(h->h.id()==second.id()).findFirst().orElseThrow().progress()==0f,"Hit never transfers to another shark");
+        check(pack.spearShark(second.id(),second.x(),second.z()),"Second shark has its own strike cooldown");
+        check(!pack.spearShark(first.id(),first.x(),first.z()),"First shark still enforces its own cooldown");
+        pack.tick(.7f,0f,.4f,false);check(pack.spearShark(first.id(),first.x(),first.z()),"Second hit repels the selected shark");
+        check(pack.hazards().stream().noneMatch(h->h.id()==first.id()),"Only selected shark is removed");
+        check(pack.hazards().stream().anyMatch(h->h.id()==second.id()&&h.progress()==.5f),"Other shark keeps its hit progress");
+        pack.spawnSharkPack();pack.spawnSharkPack();
+        check(pack.hazards().size()==3&&pack.hazards().size()<=pack.day().maxHazards(),"Later days allow three without exceeding global hazard cap");
+        var points=pack.hazards().stream().map(h->h.x()+":"+h.z()).distinct().count();check(points==3,"Concurrent sharks occupy separate reachable rails");
+        GameSession early=new GameSession(552);early.startPracticeDay(2);early.startDay();early.spawnSharkPack();early.spawnSharkPack();
+        check(early.hazards().size()==2,"Early-day total hazard limit still applies");
+        GameSession dawn=new GameSession(553);dawn.spawnSharkPack();check(dawn.hazards().isEmpty(),"No sharks before an eligible day starts");
+    }
+
+    private static void lateDaySharks() {
+        for(int day:new int[]{4,5}) {
+            boolean found=false;
+            for(int i=0;i<24&&!found;i++) {
+                GameSession stage=new GameSession(i*0x9E3779B97F4A7C15L+day);stage.startPracticeDay(day);
+                found=advanceToShark(stage,false);
+            }
+            check(found,"Natural scheduler permits sharks on Day "+day);
+        }
     }
 
     private static HazardView shark(GameSession game) {
@@ -855,10 +986,11 @@ public final class GameSessionTests {
             if (varyFishingRandom && game.gearAvailable() && !game.spots().isEmpty()) {
                 castNear(game, game.spots().get(0).id()); game.cancelFishing();
             }
-            if (!game.gearAvailable()) game.recoverGear(.1f);
+            if (game.displacedTool()!=null) game.recoverGear(.1f);
             for (HazardView hazard : game.hazards())
                 if (hazard.type() == Hazard.Type.LEAK) game.patchLeak(hazard.id(), .1f);
             if (game.flood() > 18f) game.bailWater(.1f);
+            game.jump(game.balanceSide() * 2.5f, .4f);
             game.tick(.1f, game.balanceSide() * 2.5f, .4f, false);
         }
         return false;
@@ -928,6 +1060,7 @@ public final class GameSessionTests {
             context.fisherman.heatStatus().cool(.1f, false, boat.roof());
             heat.update(.1f, context, false);
             wave.update(.1f, context, false);
+            if (i >= 35 && i % 7 == 0) wave.jump(context);
         }
         check(wave.resolved() && context.fatalReason() == null, "Can reach the correct side and balance in time");
         check(!context.fisherman.heatStatus().fatal(), "Permitted overlap does not force fatal heat during balance");
@@ -1301,10 +1434,11 @@ public final class GameSessionTests {
             if (game.balanceSide() != 0) {
                 game.cancelFishing();
                 x = game.balanceSide() * 2.5f;
+                game.jump(x, z);
             } else if (cooling) {
                 game.cancelFishing();
                 x = 0f; z = 2.5f; shade = true;
-            } else if (!game.gearAvailable()) {
+            } else if (game.displacedTool()!=null) {
                 game.cancelFishing();
                 x = game.gearX(); z = game.gearZ();
                 game.recoverGear(.05f);

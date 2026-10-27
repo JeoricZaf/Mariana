@@ -18,6 +18,11 @@ public final class SceneState {
     public List<SpotVisual> spots = new ArrayList<>();
     public List<LeakVisual> leaks = new ArrayList<>();
     public List<SharkVisual> sharks = new ArrayList<>();
+    /** Selected hotbar tool: ROD, BUCKET, HAMMER or SPEAR. */
+    public String equippedTool = "ROD";
+    public boolean selectedToolAvailable = true;
+    /** Typhoon-only marine fog; zero leaves normal weather visibility intact. */
+    public float fogAmount;
     public boolean spearEquipped;
     public float spearKick;
     public boolean crateLoose;

@@ -10,6 +10,7 @@ uniform float u_storm;
 uniform float u_dayProgress;
 uniform float u_lightning;
 uniform float u_heat;
+uniform float u_fogAmount;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -65,6 +66,7 @@ void main() {
     float heatHaze=u_heat*(1.0-u_storm*0.80);
     color=mix(color,color*vec3(1.10,1.035,0.88)+vec3(0.018,0.008,0.0),heatHaze*.58);
     color=mix(color,vec3(0.89,0.78,0.59),exp(-abs(rd.y)*13.0)*heatHaze*.21);
+    color = mix(color,vec3(0.43,0.51,0.53),u_fogAmount*(0.42+exp(-abs(rd.y)*4.0)*0.48));
     color += vec3(0.58,0.67,0.76)*u_lightning*0.72;
     color += (hash(gl_FragCoord.xy)-0.5)/280.0;
     gl_FragColor = vec4(color,1.0);

@@ -1,5 +1,17 @@
 # Verification record
 
+Latest tuning: [jump, camera, rail zones and shark frequency](verification/2026-10-28-jump-camera-sharks/REPORT.md).
+
+Latest sharks: [boat-facing shark packs](verification/2026-10-28-shark-packs/REPORT.md).
+
+Latest tools: [all four tools can be windblown](verification/2026-10-28-all-wind-tools/REPORT.md).
+
+Latest controls: [Space fishing and E tools](verification/2026-10-28-space-and-e-controls/REPORT.md).
+
+Latest correction: [fully vertical capsize limit](verification/2026-10-28-vertical-capsize/REPORT.md).
+
+Latest: [28 October hotbar, stage and weather verification](verification/2026-10-28-hotbar-stages-weather/REPORT.md).
+
 For the harness-neutral handover's fresh build and package checks, see the
 [26 October 2026 report](verification/2026-10-26-developer-handover/REPORT.md).
 The original Linux results below and subsequent continuation sections retain
@@ -119,7 +131,7 @@ Its SHA-256 is `356f5965eb02bd5e67381d17f259f1177184db91552aa0e03c25994bb52ad1b4
 `BUILD_MANIFEST.json`; `tools/package.py` checks ZIP integrity after creation.
 
 
-## macOS continuation — shark and species challenges (25 October 2026)
+## macOS continuation â€” shark and species challenges (25 October 2026)
 
 The earlier sections above are historical Linux baseline evidence. The current
 macOS ARM64 build has 44 passing model/input-helper checks and a rendered
@@ -134,7 +146,7 @@ Native captured-mouse fishing/spear targeting, human difficulty, Windows, and
 classroom performance remain unverified. Historical Linux counts are not
 claimed as rerun results.
 
-## macOS continuation — seven fish (25 October 2026)
+## macOS continuation â€” seven fish (25 October 2026)
 
 The seven-species build passed **53 model/input-helper checks**, with zero
 failures. The rendered smoke campaign passed in **698 frames**, reached WON
@@ -156,7 +168,7 @@ Windows execution, the Linux X11 harness on this Mac, human balancing and
 target-classroom performance remain open. The older counts above are
 historical results, not the current suite size.
 
-## macOS continuation — easier quotas and economy (25 October 2026)
+## macOS continuation â€” easier quotas and economy (25 October 2026)
 
 Family targets are now 5/10/15/20/25; future fish payouts and both upgrade levels
 are halved. The current canonical build passed **55 checks, zero failures**.

@@ -1,12 +1,17 @@
 package com.fifthtide.model;
 
-/** A gust displaces the rod onto a reachable deck position until the player retrieves it. */
+/** A gust displaces a tool onto a reachable deck position until the player retrieves it. */
 public final class WindHazard extends Hazard {
     private float warning = 4.5f;
+    private final Tool tool;
     private boolean displaced;
     private float recovery;
 
-    WindHazard(int id, float x, float z) { super(id, Type.WIND, x, z); }
+    WindHazard(int id, float x, float z) { this(id,x,z,Tool.ROD); }
+    WindHazard(int id, float x, float z, Tool tool) {
+        super(id, Type.WIND, x, z);this.tool=java.util.Objects.requireNonNull(tool);
+    }
+    public Tool tool() { return tool; }
     public boolean displaced() { return displaced; }
     @Override public float severity() { return displaced ? 1f : Math.max(0f, 1f - warning / 4.5f); }
     @Override public float progress() { return recovery; }
@@ -17,9 +22,9 @@ public final class WindHazard extends Hazard {
         warning -= dt;
         if (warning <= 0f) {
             displaced = true;
-            context.fisherman.displaceGear();
-            context.announce("The gust blew your rod across the deck! Retrieve it before fishing again.");
-            context.dog.warn("Your rod is loose on the deck!");
+            context.fisherman.displaceTool(tool);
+            context.announce("The gust blew your "+tool.label()+" across the deck! Retrieve it to use it again.");
+            context.dog.warn("Your "+tool.label()+" is loose on the deck!");
         }
     }
 
@@ -27,8 +32,8 @@ public final class WindHazard extends Hazard {
         if (!displaced) return;
         recovery = Math.min(1f, recovery + dt / 1.6f);
         if (recovery >= 1f) {
-            context.fisherman.recoverGear();
-            context.announce("Rod recovered. You can fish again.");
+            context.fisherman.recoverTool(tool);
+            context.announce("Your "+tool.label()+" is recovered and ready to use.");
             resolve();
         }
     }

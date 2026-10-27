@@ -8,6 +8,7 @@ uniform float u_storm;
 uniform float u_dayProgress;
 uniform float u_lightning;
 uniform float u_heat;
+uniform float u_fogAmount;
 varying vec3 v_world;
 varying vec3 v_normal;
 varying float v_crest;
@@ -55,9 +56,10 @@ void main() {
     float hullFoam = (1.0-smoothstep(0.03,0.16,abs(hullDistance-1.0))) * (0.20+foamNoise*0.43);
     water = mix(water,vec3(0.72,0.84,0.80),clamp(whiteCap+hullFoam*0.5,0.0,0.7));
 
-    float fog = 1.0-exp(-distanceToEye*mix(0.0016,0.0145,u_storm*u_storm));
+    float fog = 1.0-exp(-distanceToEye*(mix(0.0016,0.0145,u_storm*u_storm)+u_fogAmount*0.14));
     vec3 horizon = mix(vec3(0.75,0.79,0.74),vec3(0.34,0.42,0.46),u_storm);
     horizon = mix(horizon,vec3(0.83,0.60,0.44),dusk*(1.0-u_storm));
+    horizon = mix(horizon,vec3(0.43,0.51,0.53),u_fogAmount);
     water = mix(water,horizon,fog);
     water=mix(water,water*vec3(1.08,1.025,0.89),u_heat*(1.0-u_storm)*.50);
     water += vec3(0.25,0.33,0.39)*u_lightning;
