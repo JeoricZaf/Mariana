@@ -114,7 +114,7 @@ earlier build. These are different versions and different evidence scopes.
 
 No reproducible open gameplay blocker was established by the handover review.
 This does not certify unperformed human/platform checks. The local repository
-was recreated with a clean initial commit on 28 October 2026; it has no remote.
+was recreated with a clean initial commit on 28 October 2026 and is connected to a GitHub remote.
 Local caches, build folders and older extracted packages are working artifacts,
 not alternate authoritative source trees.
 

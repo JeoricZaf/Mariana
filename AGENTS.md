@@ -16,7 +16,7 @@ These instructions apply to Codex, Claude Code, and other coding harnesses.
 CLAUDE.md and START_HERE.md point here; AGENT_PROMPT.txt is the shared kickoff.
 The docs/codex directory retains its historical name and is harness-neutral.
 The local repository was recreated with a clean initial commit on 28 October
-2026 and has no remote. Inspect actual Git state before making history claims.
+2026 and is now connected to a GitHub remote. Inspect actual Git state before making history claims.
 Keep dated verification reports intact when adding new work.
 
 If requirements and code disagree, identify the discrepancy and fix a

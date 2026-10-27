@@ -31,4 +31,4 @@ fatal failure retries the current dawn. Preserve completed-save history.
 The [handover validation report](docs/verification/2026-10-26-developer-handover/REPORT.md)
 separates fresh checks from historical Linux/macOS gameplay evidence. Human
 five-day balancing, Windows and classroom-hardware performance remain open.
-No Git history or remote was supplied. Earlier conversations are not required.
+The maintained checkout now has clean Git history and a configured GitHub remote. Earlier conversations are not required.
