@@ -1,0 +1,13 @@
+PASS
+World viewport PASS logical=1440x810 backbuffer=2880x1620 viewport=0,0,2880,1620
+Started day 1
+Settled day 1 phase=SHOP
+Started day 2
+Settled day 2 phase=SHOP
+Started day 3
+Settled day 3 phase=SHOP
+Started day 4
+Settled day 4 phase=SHOP
+Started day 5
+Settled day 5 phase=WON
+Presentation coverage PASS: pet, heat, wind, rain, catch, noon/sunset, rod levels 0/1/2

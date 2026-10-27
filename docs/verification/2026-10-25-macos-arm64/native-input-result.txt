@@ -1,0 +1,81 @@
+FIFTH TIDE - macOS ARM64 native-input capture validation
+Date: 2026-10-25 (Asia/Manila)
+Result: 17 PASS, 0 failed snapshot comparisons.
+
+Method
+Normal game driven through native CUA keyboard/mouse/menu input, launched via a
+temporary .app wrapper under build so CUA could bind the process. No --smoke,
+domain automation, or save-file editing was used for these input captures.
+The actions (D/W/A/S, Esc, F1, E, Q, Space, F11, menu clicks and process restart)
+come from the session execution record; the input-*.txt files record the observed
+state, not an independent key-event log. Comparisons below were validated with
+Python 3 standard-library assertions; PNG dimensions use the IHDR header.
+These checks validate observed native-input outcomes, not unaided human play.
+Capture names below omit their .txt suffix unless a PNG is named explicitly.
+
+PASS 01: New Game story and play transition
+  input-story -> input-initial: STORY at 360.0 s becomes PLAYING at 359.8662 s, Day 1, zero fish.
+
+PASS 02: D moves right
+  input-paused-held -> input-right: X 0.0 -> 1.0383202; Z remains 0.4; yaw 0.
+
+PASS 03: W moves forward
+  input-right -> input-forward: Z 0.4 -> -0.6383305; X remains 1.0383202; yaw 0.
+
+PASS 04: A moves left
+  input-forward -> input-left: X 1.0383202 -> 0.51674175; Z remains -0.6383305; yaw 0.
+
+PASS 05: S moves backward
+  input-left -> input-back: Z -0.6383305 -> -0.1606313; X remains 0.51674175; yaw 0.
+
+PASS 06: Esc pause freezes clock/position; resume restores play
+  input-paused == input-paused-held: 359.78366 s, X 0.0, Z 0.4. input-right resumes at 359.2002 s and moves.
+
+PASS 07: F1 help freezes clock/position; closing restores play
+  input-help == input-help-held: 357.66843 s, X 0.51674175, Z -0.1606313. input-look has help=false at 356.61798 s.
+
+PASS 08: Save/title and Continue restore current dawn
+  input-saved-title -> input-continue-story -> input-continue-dawn: title -> STORY at 360.0 s -> PLAYING at 359.9167 s, Day 1, spawn (0.0, 0.4), zero fish. This sequence occurred before catching a fish.
+
+PASS 09: Moving into line of sight acquires fishing target
+  input-continue-dawn -> input-target: target -1 -> 3 at X 1.5578043, Z -1.160346; yaw 0 and pitch -8 unchanged. Confirms target acquisition by movement, not precise mouse aiming.
+
+PASS 10: E starts casting on acquired spot
+  input-target -> input-cast: NONE -> WAITING, progress 0.05778069, zero fish, unchanged position.
+
+PASS 11: Q cancels cast without adding a fish
+  input-cast -> input-q-cancel: WAITING -> NONE, progress 0, zero fish, unchanged position.
+
+PASS 12: Movement cancels a recast without adding a fish
+  input-recast -> input-movement-cancel: WAITING -> NONE; Z -1.160346 -> -1.4197558; zero fish.
+
+PASS 13: Normal-game cast reaches a live strike window
+  input-catch-attempt -> input-bite: WAITING -> STRIKE, progress 1.0, strikeRemaining 0.7500733 s, zero fish. No smoke/domain driver was used.
+
+PASS 14: Space hooks exactly one fish from strike
+  input-bite -> input-caught: STRIKE -> NONE, catchCount 0 -> 1, strikeRemaining 0. Pauses were used to inspect/freeze timing before the native hook input.
+
+PASS 15: Recasting and Q cancellation preserve the existing fish
+  input-caught -> input-recast-after-catch -> input-cancel-keeps-catch: catchCount stays 1 while NONE -> WAITING -> NONE.
+
+PASS 16: Continue after process restart clears attempt catch at dawn
+  input-cancel-keeps-catch -> input-reloaded-story -> input-reloaded-dawn: previous attempt had 1 fish; restarted process Continue gives STORY at 360.0 s and PLAYING at 359.9 s, Day 1, spawn (0.0, 0.4), zero fish. Restart provenance is recorded in session execution, not encoded in snapshots.
+
+PASS 17: F11 fullscreen and window restoration retain paused state
+  input-fullscreen.png is 1920x1200; input-window-restored.png is 2880x1620. Both .txt captures remain paused at 359.8 s, Day 1, spawn (0.0, 0.4), zero fish. Restoration means return to windowed rendering, not exact original window dimensions.
+
+Limitations / not counted as passed
+- Precise relative-mouse aiming: UNVERIFIED. input-look records yaw 224.28003 and
+  pitch -75.0 from yaw 0/pitch -8, demonstrating one camera response. Subsequent
+  synthetic absolute clicks/drags did not reliably rotate the captured camera.
+  This is a tool-control limitation, not evidence of a game defect.
+- Looking while casting without cancellation: UNVERIFIED by native input.
+- Pause-assisted bite inspection/hooking does not demonstrate unaided human
+  reaction timing, quota feasibility, or difficulty balance.
+- Captures cover a Day 1 attempt. Completed-day history, food shortfalls, fatal
+  retries, shop purchases, and duplicate-sale prevention rely on the separately
+  reported model suite; no native-input pass is claimed here for those rules.
+- The Linux X11 18-check harness was not run on this Mac. These 17 checks are a
+  distinct capture-based macOS validation, not a rerun of that harness.
+- Human five-day playtesting, Windows execution, and target-classroom-computer
+  performance remain unverified. Rendered smoke evidence is reported separately.

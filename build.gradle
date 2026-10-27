@@ -1,0 +1,44 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'com.fifthtide'
+version = '1.0.0'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+dependencies {
+    implementation fileTree(dir: 'lib', include: ['*.jar'])
+}
+
+application {
+    mainClass = 'com.fifthtide.DesktopLauncher'
+    if (System.getProperty('os.name').toLowerCase().contains('mac')) {
+        applicationDefaultJvmArgs = ['-XstartOnFirstThread']
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+tasks.register('verifyGame', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.fifthtide.model.GameSessionTests'
+    enableAssertions = true
+}
+
+tasks.named('check') { dependsOn 'verifyGame' }
+
+jar {
+    manifest {
+        attributes 'Main-Class': application.mainClass.get(),
+                   'Class-Path': configurations.runtimeClasspath.files.collect { 'lib/' + it.name }.join(' ')
+    }
+}

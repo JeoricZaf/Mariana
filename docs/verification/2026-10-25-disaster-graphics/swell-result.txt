@@ -1,0 +1,3 @@
+calm maxRoll=0.66175663deg maxHeave=0.048798677m
+rough maxRoll=9.999922deg maxHeave=0.40753978m
+PASS stronger motion over ten visual seconds per condition; frozen time stable; input camera unchanged across 600 frames

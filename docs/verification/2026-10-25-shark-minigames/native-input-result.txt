@@ -1,0 +1,3 @@
+PASS: normal build launched; Enter title/story, Escape pause, D frozen during pause, F1 help, keyboard resume/D movement, unchanged yaw/pitch across these menu transitions.
+Native CUA events on macOS, with F12 scene snapshots. Time while paused/help: 179.93333 seconds. After resume + D: X=1.3000504; yaw=0; pitch=-8.
+This session did not verify captured-mouse aiming, native species catches, or native spear hits. A later mouse-resume check was not completed because the user began interacting with the game; no subsequent human input is counted as agent verification.

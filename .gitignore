@@ -1,0 +1,14 @@
+# Generated build, test-save, screenshot, and packaging outputs.
+/build/
+/bin/
+/output/
+/out/
+
+# Local Gradle and Python caches.
+.gradle/
+__pycache__/
+*.py[cod]
+
+# macOS metadata.
+.DS_Store
+._*

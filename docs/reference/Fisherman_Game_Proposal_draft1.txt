@@ -1,0 +1,408 @@
+                   University of San Carlos
+                 School of Arts and Sciences
+Department of Computer, Information Sciences, and Mathematics
+
+
+
+
+         <Project Tittle>
+                        by
+                   <Group Name>
+
+                A Project Proposal Presented to
+           CIS 2103 – Object Oriented Programming
+
+
+
+            In Partial Fulfillment of the Degree
+    BACHELOR OF SCIENCE IN INFORMATION TECHNOLOGY
+      BACHELOR OF SCIENCE IN INFORMATION SYSTEMS
+       BACHELOR OF SCIENCE IN COMPUTER SCIENCES
+
+
+
+                       5 October 2026
+PROJECT PROPOSAL
+
+<Game Title>
+A 3D First-Person Fishing Survival Game Built with Java and LibGDX
+ Item                        Detail
+ Course Code and Title       CIS 2103 – Object Oriented Programming
+ Game type                   3D single-player first-person fishing survival game in Java and LibGDX
+ Theme                       Climate change, typhoons, and the livelihoods of eastern Philippine fishers
+ Team                        [Team Name]
+                             [Member Name 1]                         [ID Number 1]      [Program] – [Year]
+                             [Member Name 2]                         [ID Number 2]      [Program] – [Year]
+                             [Member Name 3]                         [ID Number 3]      [Program] – [Year]
+                             [Member Name 4]                         [ID Number 4]      [Program] – [Year]
+ Duration                    4 weeks
+ Prepared for                [Course Instructor] · [Course Code and Section]
+ Date                        September 29, 2026
+
+
+1. Project Overview
+
+1.1 The Idea
+The player is a Filipino fisherman working to feed his family during five increasingly difficult days at sea. The
+player moves around a stationary wooden boat, fishes at marked spots using a button-timing minigame, and
+chooses when to keep fishing or respond to urgent problems. Weather events interrupt the work. It will also
+imply that the worsening weather is caused by human caused global warming. The player must bring fish
+home for his family and sell surplus fish for cash to improve the boat and equipment. Missed family feeding
+targets remain part of the campaign record and shape later-day story feedback.
+
+1.2 Why This Theme
+The team chose this theme to draw attention to the lives of eastern Philippine fishers and the way climate
+change and typhoons can disrupt their work, income, and ability to provide food for their families. The game
+expresses that pressure through daily fishing targets, limited time, weather emergencies, and the lasting
+consequences of a poor catch. It is intended to encourage empathy through play rather than present hardship
+as a score-only challenge.
+
+1.3 Why First-Person 3D and LibGDX
+A first-person 3D view keeps the player close to the boat and its immediate problems while keeping the play
+area bounded. The boat remains stationary, allowing the team to focus on deck movement, fishing
+interactions, weather effects, and boat systems instead of vehicle navigation. Java with LibGDX supports the
+team's Java requirement and the planned 3D game. The first build will use simple geometry, then add
+modeled assets as time permits.
+
+
+
+
+                                         Fisherman Game Proposal · Page 2
+  Project goals: (1) a playable five-day 3D fishing survival game; (2) clear use of the four OOP pillars; (3)
+  an empathetic game experience showing how weather, low catches, and limited income affect a
+  fisher's family over time.
+
+
+2. Gameplay and Progression
+
+2.1 How to Play
+     Day 1 sample:
+     You start on the boat with zero fish. You can move around the boat and you have to keep fishing
+     throughout the day.
+
+     To fish, you have to go to certain spots on the boat where you can see a group of fish on the water
+     below. It will just be a quick time minigame where you click a button when it catches.
+
+     Random weather patterns will disrupt your fishing that you each have to manage differently.
+
+     Some examples of weather will be
+     -Strong winds that can blow your equipment,
+     -Strong waves that will rock the boat so you have to balance the boat by moving to the other side or
+     else it will tilt into the ocean.
+     -An intense heatwave that can give you heatstroke so you have to stop fishing and stay in shade,
+     -A strong typhoon that darkens vision and can flood your boat so you have to bucket the water out.
+
+     The time will continuously proceed so you can’t just do nothing without fishing.
+
+     At the end of the day, you will feed your family with some fish and sell the remaining fish, giving you
+     money to buy upgrades for the boat or equipment.
+
+  • Start the day: check the family fish target, available cash, boat condition and equipment.
+  • Fish: move to a marked fishing spot and press the button when the catch indicator reaches the target
+    zone.
+  • Respond: when a warning appears, decide whether to finish the catch or handle the immediate
+    threat.
+  • Manage: balance the boat, recover equipment, rest in shade, or bucket out water while time
+    continues.
+  • Settle the day: reserve the catch for the family up to its target, sell any surplus, review the
+    consequences, and buy upgrades if affordable.
+
+
+
+
+                                        Fisherman Game Proposal · Page 3
+                      Figure 1. Proposed first-person gameplay and resource display (concept mockup).
+
+2.2 Daily Food Target and Settlement
+ Daily settlement            Starting specification                      Effect on the family and campaign
+ Family food target          Day 1 starts at 10 fish; the target         The target communicates the growing
+                             increases by 10 each day to 50 on           pressure to provide.
+                             Day 5.
+ Below-target catch          Give the family the fish caught, up         FamilyState records the shortage for later-
+                             to the target. A shortfall does not         day story feedback; no sale income means
+                             immediately end the campaign.               fewer upgrade options.
+ Surplus sale                Fish above the family target may be         Low catches leave little or no sale income,
+                             sold; initial value is PHP 100 per          limiting future upgrades.
+                             fish.
+ Death and retry             Boat destruction or a fatal                 Retry the same day, keep completed-day
+                             status/disaster ends the day and            progress/upgrades, and lose the failed day's
+                             shows Game Over.                            catch.
+
+
+2.3 Five-Day Campaign
+ Day                    Family target            Campaign focus                                         Pressure
+                                                                                                        progression
+ 1                      10 fish                  Learn boat movement, fishing spots and the             Lower starting
+                                                 catch minigame.                                        pressure; teach
+                                                                                                        event warnings.
+ 2                      20 fish                  Continue fishing while managing the first              More decisions
+                                                 equipment and balance disruptions.                     compete with
+                                                                                                        fishing time.
+ 3                      30 fish                  Add heat management and more varied                    The cost of
+                                                 weather interruptions.                                 missed fishing
+                                                                                                        time becomes
+                                                                                                        clearer.
+
+
+                                            Fisherman Game Proposal · Page 4
+ Day                    Family target           Campaign focus                                      Pressure
+                                                                                                    progression
+ 4                      40 fish                 Use boat/equipment upgrades and manage              Reduced
+                                                stronger disruptions.                               income can
+                                                                                                    leave fewer
+                                                                                                    upgrade
+                                                                                                    options.
+ 5                      50 fish                 Final day of the campaign with the full event       Highest target
+                                                set.                                                and weather
+                                                                                                    pressure; tune
+                                                                                                    event mix
+                                                                                                    during
+                                                                                                    playtesting.
+
+
+2.4 Time, Boat Condition, and Weather Feedback
+ Pressure or system                   Player response and consequence
+ Fishing and time                     Move to marked spots and complete the timing challenge. Time advances
+                                      during play, so every response uses time that could have been spent
+                                      fishing.
+ Strong winds                         A warning may precede equipment being blown away; the player must
+                                      retrieve it or lose access to useful gear.
+ Strong waves                         The boat will become tilted from the waves. Move to the side of the waves
+                                      to balance the boat or else the boat will capsize.
+ Heatwave                             Stop fishing and reach the roof's shade to recover. Ignoring a fatal heat
+                                      status can end the day.
+ Typhoon                              Reduced visibility and rising water interrupt fishing. Use a bucket to throw
+                                      out water or else the boat will sink and will continuously take damage.
+ Boat condition                       The boat has durability but the fisherman has no health meter. If the hull
+                                      fails, the player dies and has to retry the day.
+ Dog companion                        The dog can alert the player to fish or threats and help with spotting or
+                                      balancing; exact assistance is tuned during playtesting.
+Starting economy and target values are initial balancing values. The team will adjust them through playtesting.
+Optional bonus: an endless mode after the five-day campaign works. Additional fish species, boat
+upgrades, sound and visual weather effects may be added if time allows.
+
+
+2.5 Description of other features/Context
+
+ The Boat                             It is a small wooden boat with a small fabric roof and a large deck. Design
+                                      is inspired by a filipino bangka but bigger to fit the gameplay better.
+ Time Progression                     The time will start at 5 am and stop at 5pm, from sunrise to sunset.
+ Graphics                             It will be a low poly style 3d game
+ Dialogue                             There will be a dialogue box in cases of characters speaking or
+                                      instructions for the player
+
+
+
+                                           Fisherman Game Proposal · Page 5
+ Main Menu                         Main Menu will show the ocean and buttons for “New Game”,
+                                   “Continue” (with current day), “Options”, “Credits”
+
+
+
+3. Object-Oriented Design
+
+3.1 The Four OOP Pillars in the Fishing Game
+ Pillar               Where it is used                       Concrete example
+ Encapsulation        Fisherman, Boat, Ocean, inventory      Money, durability and fish storage stay private;
+                      and upgrades                           methods such as receiveMoney(), damageHull(),
+                                                             and getFish() control changes.
+ Inheritance          Disaster, FishingRod and Fish          An abstract Disaster defines shared data and
+                                                             makeDisaster(); wind, waves, heat and typhoon
+                                                             subclasses provide their own behavior.
+ Polymorphism         Disasters, rods, fish species          The scheduler selects a Disaster subtype and calls
+                                                             makeDisaster() through the base type, without a
+                                                             chain of type checks.
+ Abstraction          Fishing and event actions              The player activates fishing through a simple
+                                                             interaction; Ocean and rod classes handle catch
+                                                             rules behind the public method.
+
+Other Java concepts practised: enums for game state and fish species, ArrayList/Map collections for
+inventory and upgrades, constructors and super(), static final balance constants, @Override, and
+toString().
+
+3.2 Main Classes
+ Class                         Kind                   Responsibility
+ Fisherman                     class                  Player-controlled character; movement, money and
+                                                      actions. Has no health meter.
+ Dog                           class                  Alerts the player, spots fish and may assist with boat
+                                                      balancing.
+ Boat                          class                  Stationary play space with durability; composed of a
+                                                      BoatHull and BoatRoof.
+ BoatHull, BoatRoof            component              Hull owns durability; roof provides shade/rain protection.
+                               classes                Boat owns both components.
+ Ocean                         class                  getFish() returns a catch based on conditions and rod;
+                                                      internal fish-generation state stays encapsulated.
+ Fish, FishSpecies             base and               Catchable food with sale/food value; species can
+                               subclasses             represent rarity and different values.
+ FishingRod, upgraded rods     base and               Starts the fishing interaction; rod variants adjust catch
+                               subclasses             behavior or minigame parameters.
+ Disaster                      abstract class         Shared warning/severity data and
+                                                      makeDisaster(GameSession); subclasses define unique
+                                                      event behavior.
+ Wind, Wave, Heatwave,         Disaster               Displace equipment, threaten boat balance, cause heat
+ Typhoon disasters             subclasses             status, or reduce visibility and flood the deck.
+
+
+                                         Fisherman Game Proposal · Page 6
+Class                            Kind                      Responsibility
+StatusEffect                     class or abstract         Tracks temporary conditions that affect available actions
+                                 base                      and may become fatal; the fisherman has no general
+                                                           health meter.
+GameSession                      class                     Coordinates campaign state, money, catch, upgrades,
+                                                           daily settlement and retry; owns or updates FamilyState.
+FamilyState                      class                     Records family fish shortfalls across days so later story
+                                                           feedback reflects earlier hardship; not a player-health
+                                                           meter.
+DayManager                       class                     Tracks day/time, family fish target, day transitions, end-
+                                                           of-day and retry.
+DisasterScheduler                class                     Selects weighted events, warnings and cooldowns so
+                                                           random events remain manageable.
+Shop, Upgrade                    classes                   Checks funds and applies rod, hull and roof upgrades
+                                                           between days.
+
+
+
+
+                    Figure 2. Class diagram: disasters, status effects, ocean and fishing rod hierarchy.
+
+
+
+
+                                           Fisherman Game Proposal · Page 7
+                   Figure 3. Class diagram: campaign state, boat composition and supporting systems.
+
+3.3 Package Layout
+   • model: Fisherman, Dog, Boat, BoatHull, BoatRoof, Fish, FishSpecies, FishingRod, Disaster,
+      StatusEffect, and upgrade classes. These classes own game data and rules.
+   • game: GameSession, DayManager, DisasterScheduler, Ocean and game-state coordination.
+   • screen/render: LibGDX screens, first-person camera, HUD, input, 3D scene and asset loading. UI
+      code displays model state and forwards player actions; game rules remain in model/game classes.
+
+3.4 Illustrative Code
+This example shows how an abstract disaster defines a common action while each subclass supplies its own
+behavior. GameSession provides the game context, and the scheduler can select a disaster without type-
+checking in the game loop.
+ public abstract class Disaster {
+     private final String name;
+     protected Disaster(String name) { this.name = name; }
+
+     public abstract void makeDisaster(GameSession session);
+     public String getName() { return name; }
+     // Each subtype defines its own response and effects.
+ }
+
+ public final class StrongWind extends Disaster {
+     private final int severity;
+     public StrongWind(int severity) {
+         super("Strong wind");
+         this.severity = severity;
+     }
+
+     @Override public void makeDisaster(GameSession session) {
+         session.getBoat().applyWind(severity);
+     }
+ }
+
+ // The game loop treats every disaster through the base class.
+ Disaster event = scheduler.nextDisaster();
+ event.makeDisaster(session);
+
+
+
+                                          Fisherman Game Proposal · Page 8
+3.5 Design Patterns: Bonus
+The team will first implement the core game without requiring a design pattern. After the main systems work,
+the team can review difficult-to-change areas and apply one suitable pattern as a bonus. Candidate ideas
+include an Observer for HUD updates or a Factory for creating scheduled disaster types.
+
+ Potential pain point                        Pattern                 How it could help
+ Choosing and constructing several           Factory                 A disaster factory can create the selected
+ weather event types is repeated.                                    subtype and keep construction details out
+                                                                     of the day manager.
+ HUD code checks game state in many          Observer                The HUD can refresh when time, fish, cash
+ places.                                                             or boat durability changes.
+ Upgrade effects become long                 Strategy                Separate upgrade behavior into focused
+ conditionals.                                                       objects if different rods or boat parts need
+                                                                     distinct rules.
+
+
+4. Four-Week Plan
+ Week        Focus                   Deliverables
+ 1           Plan and model          Confirm the five-day loop and starting balance; finish OOP UML and class
+                                     responsibilities; create LibGDX project and version-control repository.
+ 2           Core game               Implement movement on the boat, fishing spots and minigame,
+                                     Ocean/Fish, DayManager, family settlement and basic UI with
+                                     placeholder geometry.
+ 3           Pressure systems        Add all four weather events, boat durability and components, dog
+                                     assistance, status effects, rod/boat upgrades, shop and day retry.
+ 4           Campaign and finish     Integrate five days, tune event/fish/economy balance, replace
+                                     placeholders with final assets, resolve bugs, prepare README, diagrams
+                                     and demo. Endless mode is a stretch goal.
+
+
+Team Roles
+ Member or role               Main responsibility
+ [Assign member(s)]           Game model: Fisherman, Ocean, Fish, rod and resource/economy rules.
+ [Assign member(s)]           LibGDX scene, first-person movement, interaction prompts and HUD.
+ [Assign member(s)]           Disasters, boat components, dog, campaign integration, assets and
+                              documentation. Split across team as needed.
+
+Assign members to the game model, LibGDX scene and controls, and content/integration work. All members
+should contribute code, review a teammate's work, keep the UML diagram aligned with the implementation,
+and commit regularly.
+
+
+
+
+                                         Fisherman Game Proposal · Page 9
+5. Deliverables and Evaluation
+ Deliverable                         Evidence       Evaluation focus
+ Playable five-day campaign          Runnable       Core loop, pressure, clarity and stability.
+                                     build with
+                                     all days,
+                                     fishing,
+                                     settlement,
+                                     weather,
+                                     retry and
+                                     upgrades.
+ OOP implementation                  Source code    Meaningful encapsulation, inheritance, polymorphism
+                                     and class      and abstraction.
+                                     diagram
+                                     that match.
+ Documentation                       README,        Another person can run and understand the project.
+                                     controls,
+                                     setup
+                                     instructions
+                                     and asset
+                                     credits.
+ Team demo                           Live           Explain design choices and how the game communicates
+                                     walkthrough    the theme.
+                                     and short
+                                     reflection.
+
+Planned evaluation evidence: a playable five-day campaign, a class diagram that matches the
+implementation, clear use of the four OOP pillars, a README with run/play instructions, and a team
+demo. Any grading weights or instructor rubric will follow the course requirements.
+
+6. Tools and Assets
+Java and LibGDX with Gradle will be used for the game. The team may use IntelliJ IDEA or its preferred Java
+IDE, Git/GitHub for version control, Blender for low-poly models, and draw.io for UML diagrams. The first
+prototype should use primitive shapes and simple UI. Any external models, textures, or sounds should have
+a suitable license and be credited in the README.
+
+7. Risks and Mitigation
+ Risk                             Plan
+ LibGDX 3D work takes longer      Start with primitive blockout geometry and a minimal camera/movement
+ than expected.                   loop before detailed art.
+ Many systems compete with a      Make the fishing/day loop playable first; endless mode and extra species
+ four-week schedule.              remain stretch work.
+ Random weather feels unfair or   Use warnings, event cooldowns and playtesting to tune timing, probability
+ obscures the goal.               and consequences.
+ Family hardship is presented     Keep the tone grounded and respectful; show consequences through
+ insensitively.                   family feedback and persistent economic pressure.
+
+
+
+
+                                      Fisherman Game Proposal · Page 10
+

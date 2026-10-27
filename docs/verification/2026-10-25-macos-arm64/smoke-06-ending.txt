@@ -1,0 +1,16 @@
+title=false
+phase=WON
+day=5
+paused=false
+help=false
+timeRemaining=0.0
+playerX=-2.7
+playerZ=-2.0
+yaw=-69.0
+pitch=-17.0
+targetSpot=-1
+fishing=NONE
+catchCount=186
+fishingProgress=0.0
+strikeRemaining=0.0
+spot_187=-7.0,-5.0

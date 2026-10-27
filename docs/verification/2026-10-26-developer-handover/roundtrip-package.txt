@@ -1,0 +1,8 @@
+{
+  "archive": "<fresh-extraction>/build/roundtrip.zip",
+  "bytes": 100460126,
+  "files": 375,
+  "jar_sha256": "30ddbd45fc45cddae8234690ad59ad479ef1b7ee21efcb8d7b154fa8266c31b0",
+  "manifest_hashes_verified": 374,
+  "zip_integrity": "passed"
+}
