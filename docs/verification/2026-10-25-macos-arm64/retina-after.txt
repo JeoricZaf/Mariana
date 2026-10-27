@@ -1,0 +1,13 @@
+title=true
+phase=NONE
+day=0
+paused=false
+help=false
+timeRemaining=0.0
+playerX=0.0
+playerZ=0.4
+yaw=0.0
+pitch=-7.0
+targetSpot=-1
+fishing=NONE
+catchCount=0

@@ -1,0 +1,8 @@
+FIFTH TIDE ready | Apple M2 Pro
+no-heat heat=0.0 sceneHeat=0.0 heatwave=false
+heat-onset heat=0.0 sceneHeat=0.0 heatwave=true
+heat-30 heat=30.310837 sceneHeat=0.30310836 heatwave=true
+heat-70 heat=70.28786 sceneHeat=0.7028786 heatwave=true
+heat-90 heat=90.31258 sceneHeat=0.90312576 heatwave=true
+cooled-in-shade heat=0.0 sceneHeat=0.0 heatwave=false
+PASS real HUD: onset, natural exposure to 30/70/90 percent, shade recovery and effect clearing

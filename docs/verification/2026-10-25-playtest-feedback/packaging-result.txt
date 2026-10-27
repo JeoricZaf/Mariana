@@ -1,0 +1,11 @@
+PASS
+Command: python3 tools/package_codex.py
+Required handoff files retained; ZIP CRC/inventory and manifest SHA-256 checks passed.
+Fresh extraction launched through its bundled play.sh and adjacent lib folder.
+Command inside extraction (with the local JDK environment):
+  sh play.sh --smoke --screenshots ./build/extracted-feedback-smoke
+Result: PASS, 667 frames, five days completed, Retina viewport and presentation coverage passed.
+Extracted game JAR is byte-identical to the final production JAR.
+Final package was regenerated after adding this evidence, then independently extracted
+and checked against every final manifest hash. Build outputs, test saves, local JDK,
+temporary app wrapper and caches are excluded. Historical evidence/reference inputs retained.

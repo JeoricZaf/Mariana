@@ -1,0 +1,11 @@
+Continue the project owner's existing FIFTH TIDE Java/LibGDX project in this folder.
+
+This is the legacy Codex entry point. Read AGENTS.md, HANDOVER.md and the full
+AGENT_PROMPT.txt first, then follow their reading order. The shared prompt is
+also suitable for Claude Code and other coding agents; no previous chat or
+connected service is needed.
+
+Carry out the current developer's requested task. If none is supplied,
+establish the local baseline, fix reproducible blockers, record actual
+verification, and identify the next concrete backlog action. Preserve the
+existing implementation, current design decisions and save compatibility.

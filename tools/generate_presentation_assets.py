@@ -1,0 +1,84 @@
+#!/usr/bin/env python3
+"""Generate original audio and bitmap text atlases. Runtime does not require Python."""
+from pathlib import Path
+import math, wave, shutil
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = Path(__file__).resolve().parents[1]
+DEST = ROOT / 'src/main/resources/assets'
+DEST.mkdir(parents=True, exist_ok=True)
+
+def font_atlas(name, font_path, size):
+    font = ImageFont.truetype(font_path, size)
+    ascent, descent = font.getmetrics()
+    width = 1024
+    rows, cells = [], []
+    x=y=2
+    row_height=ascent+descent+6
+    for code in range(32,127):
+        char=chr(code)
+        box=font.getbbox(char,anchor='lt')
+        advance=round(font.getlength(char))
+        gw=max(1,box[2]-box[0]); gh=max(1,box[3]-box[1])
+        if x+gw+4>=width:
+            x=2; y+=row_height
+        cells.append((code,x,y,gw,gh,box[0],font.getbbox(char)[1],advance,char))
+        x+=gw+5
+    height=1
+    while height<y+row_height: height*=2
+    img=Image.new('RGBA',(width,height),(255,255,255,0))
+    draw=ImageDraw.Draw(img)
+    lines=[f'info face="DejaVu" size={size} bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1',
+           f'common lineHeight={ascent+descent} base={ascent} scaleW={width} scaleH={height} pages=1 packed=0',
+           f'page id=0 file="{name}.png"',f'chars count={len(cells)}']
+    for code,x,y,w,h,xo,yo,advance,char in cells:
+        draw.text((x-xo,y),char,font=font,fill='white',anchor='lt')
+        lines.append(f'char id={code} x={x} y={y} width={w} height={h} xoffset={xo} yoffset={yo} xadvance={advance} page=0 chnl=15')
+    img.save(DEST/f'{name}.png')
+    (DEST/f'{name}.fnt').write_text('\n'.join(lines)+'\n')
+
+fonts=Path('/usr/share/fonts/truetype/dejavu')
+font_atlas('body',str(fonts/'DejaVuSans.ttf'),28)
+font_atlas('bold',str(fonts/'DejaVuSans-Bold.ttf'),30)
+font_atlas('display',str(fonts/'DejaVuSerif.ttf'),112)
+license_path=Path('/usr/share/doc/fonts-dejavu-core/copyright')
+if license_path.exists(): shutil.copyfile(license_path,DEST/'FONT_LICENSE.txt')
+
+RATE=22050
+rng=np.random.default_rng(82835)
+def save_sound(name, samples):
+    samples=np.asarray(samples)
+    peak=max(1.0,float(np.max(np.abs(samples))))
+    samples=np.int16(np.clip(samples/peak,-1,1)*32767)
+    with wave.open(str(DEST/(name+'.wav')),'wb') as f:
+        f.setnchannels(1);f.setsampwidth(2);f.setframerate(RATE);f.writeframes(samples.tobytes())
+
+def noise_loop(seconds, smooth, amount):
+    n=int(RATE*seconds); t=np.arange(n)/RATE
+    raw=rng.standard_normal(n)
+    smooth_noise=np.convolve(np.pad(raw,(smooth,smooth),mode='wrap'),np.ones(smooth)/smooth,mode='same')[smooth:-smooth]
+    return smooth_noise*amount*(0.7+0.3*np.sin(2*np.pi*t/seconds))
+
+save_sound('sea',noise_loop(8,55,1.6))
+save_sound('wind',noise_loop(8,18,.65))
+save_sound('rain',noise_loop(6,3,.2))
+for name,notes,length in [('catch',[659.25,880,1318.5],.7),('buy',[440,659.25],.32),('bite',[880,1174.66],.22),('fail',[196,146.83],.5)]:
+    t=np.arange(int(length*RATE))/RATE; sig=np.zeros_like(t)
+    for j,freq in enumerate(notes):
+        start=j*length/(len(notes)*2)
+        at=np.maximum(0,t-start)
+        sig+=np.sin(2*np.pi*freq*at)*np.exp(-at*9)*(t>=start)*.17
+    sig*=np.minimum(1,t*90)*np.minimum(1,(length-t)*35)
+    save_sound(name,sig)
+t=np.arange(3*RATE)/RATE
+thunder=noise_loop(3,35,1.6)*(1-np.exp(-t*12))*np.exp(-t*1.3)
+save_sound('thunder',thunder)
+t=np.arange(int(.65*RATE))/RATE
+bark=np.zeros_like(t)
+for start in [0,.28]:
+ a=np.maximum(0,t-start)
+ envelope=(t>=start)*(1-np.exp(-a*120))*np.exp(-a*22)
+ bark+=envelope*(.22*np.sin(2*np.pi*155*a)+.13*np.sin(2*np.pi*310*a)+.08*rng.standard_normal(len(t)))
+save_sound('bark',bark)
+print('Generated fonts and original procedural audio in',DEST)

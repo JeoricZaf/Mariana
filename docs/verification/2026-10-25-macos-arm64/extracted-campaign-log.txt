@@ -1,0 +1,22 @@
+FIFTH TIDE ready | Apple M2 Pro
+World viewport PASS logical=1440x810 backbuffer=2880x1620 viewport=0,0,2880,1620
+CAPTURE ./build/extracted-smoke/01-title.png
+CAPTURE ./build/extracted-smoke/02-story.png
+CAPTURE ./build/extracted-smoke/day-1-deck.png
+CAPTURE ./build/extracted-smoke/day-1-deck.png
+CAPTURE ./build/extracted-smoke/03-fishing.png
+CAPTURE ./build/extracted-smoke/day-1-shop.png
+CAPTURE ./build/extracted-smoke/day-2-deck.png
+CAPTURE ./build/extracted-smoke/day-2-deck.png
+CAPTURE ./build/extracted-smoke/day-2-shop.png
+CAPTURE ./build/extracted-smoke/day-3-deck.png
+CAPTURE ./build/extracted-smoke/day-3-deck.png
+CAPTURE ./build/extracted-smoke/day-3-shop.png
+CAPTURE ./build/extracted-smoke/day-4-deck.png
+CAPTURE ./build/extracted-smoke/day-4-deck.png
+CAPTURE ./build/extracted-smoke/day-4-shop.png
+CAPTURE ./build/extracted-smoke/day-5-deck.png
+CAPTURE ./build/extracted-smoke/day-5-deck.png
+CAPTURE ./build/extracted-smoke/05-typhoon.png
+CAPTURE ./build/extracted-smoke/06-ending.png
+SMOKE PASS frames=1196
