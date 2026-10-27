@@ -1,0 +1,1 @@
+PASS: Port and starboard gold rail rectangles render; enlarged jump prompt renders; camera stays upright, aim unchanged, eye height vertical, and deck remains tilted in both comfort settings. Programmatic fixture, no native input.

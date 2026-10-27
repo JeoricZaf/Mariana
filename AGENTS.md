@@ -1,4 +1,4 @@
-# Fifth Tide — project instructions for coding agents
+# Fifth Tide â€” project instructions for coding agents
 
 ## Purpose and authority
 
@@ -15,8 +15,9 @@ document explains how the proposal and the spoken clarifications were combined.
 These instructions apply to Codex, Claude Code, and other coding harnesses.
 CLAUDE.md and START_HERE.md point here; AGENT_PROMPT.txt is the shared kickoff.
 The docs/codex directory retains its historical name and is harness-neutral.
-This supplied workspace has no Git metadata or known remote; do not invent
-commit history. Keep dated verification reports intact when adding new work.
+The local repository was recreated with a clean initial commit on 28 October
+2026 and has no remote. Inspect actual Git state before making history claims.
+Keep dated verification reports intact when adding new work.
 
 If requirements and code disagree, identify the discrepancy and fix a
 reproducible defect; do not silently redefine the requirement. Historical
@@ -35,9 +36,18 @@ verification logs describe the delivered baseline, not checks you have just run.
   Reserve the cheapest fish first. Cash does not replace the physical reserve.
 - A below-target catch is delivered and recorded in FamilyState; the campaign
   continues. Fatal disasters or boat failure retry the current dawn. Completed
-  days cannot be replayed without New Game.
-- Wind requires gear recovery; waves require lateral movement; heat requires
-  putting the line away and resting in shade; typhoon flooding requires bailing.
+  days cannot be replayed in the campaign without New Game. Choose stage is a
+  separate stock-equipment playtest of one day and never saves campaign progress.
+- Hotbar: 1 rod, 2 bucket, 3 hammer, 4 spear; mouse wheel cycles. Left click or E
+  casts/uses the tool (hold for bailing/patching/crate); E also pets or retrieves gear.
+  Space plays fishing prompts and jumps only when not fishing; Q reels in. Keep anchovy letters and mackerel A/D prompts.
+- Wind can displace any hotbar tool: blank its slot, hide and block the missing tool, and restore it only after recovery; waves require reaching the gold raised side
+  and repeatedly jumping after landing (at least ten accepted jumps). Standing
+  alone only buys time; capsize occurs at 90 degrees (fully vertical) with a longer recovery
+  window and audible creaking. Heat requires putting the line away and resting
+  in shade; typhoon flooding requires bailing. Keep the larger rail-height sharks,
+  facing the hull and attacking in packs within the daily hazard cap,
+  and Day 5 fog with reduced distant shoal sparkle visibility.
   Retain hull durability, Bantay, and rod/boat upgrades.
 - Preserve the current stylized art direction and readable weather effects.
   Prefer bounded improvements the class team can understand and demonstrate.
@@ -113,3 +123,5 @@ Proceed with routine reversible fixes. Finish with what changed, why, what
 actually ran, remaining risks, and the next concrete action. Do not stop at a
 plan when a reproducible blocker can be fixed in the current environment.
 
+
+Current jump/camera tuning: normal jumps retain the original rise with a slightly faster fall; Ctrl increases downward acceleration while airborne. Jump recovery is smaller and needs at least ten deliberate jumps in the long gold rail strip. The player view stays upright while the boat visibly tilts. Sharks are eligible on Days 4 and 5 as well as Days 2 and 3.

@@ -70,17 +70,18 @@ and verify the archive's published SHA-256 before extracting it.
 | W A S D | Move around the deck |
 | Mouse | Look around and aim at sparkling fishing spots |
 | Shift | Move faster |
-| E or left click | Cast at the fishing spot under the crosshair within 5 m |
-| Space or left click | Sprat tap, bream hold, trevally green-zone timing; Space also plays sardine taps and snapper beats |
+| 1 / 2 / 3 / 4 or mouse wheel | Equip fishing rod / bucket / hammer / spear. A windblown tool leaves a blank slot and reappears on recovery. |
+| Left click or E with the rod | Cast at the shoal under the crosshair within 5 m |
 | Displayed letter | Answer the anchovy's random key prompt |
 | A then D, repeatedly | Alternate eight taps during the mackerel challenge |
-| Space without a cast | Cosmetic jump |
-| E or left click near a shark, looking at it | Thrust the automatically equipped spear |
+| Space | Play fishing tap/hold/mash/timing/rhythm prompts; jump when not fishing; hold Ctrl in mid-air to fall faster. Q reels in so you can jump to recover a tilting boat. |
+| Left click or E with the spear | Thrust at a nearby shark while looking at it |
+| Hold left click or E with the bucket | Bail at a rail |
+| Hold left click or E with the hammer | Patch a nearby leak or secure the loose catch crate |
 | E near Bantay, looking at him | Pet the dog (requires a free hand) |
-| Q | Cancel the current cast |
-| Hold E near an interaction | Patch a leak, bail at the bucket station, secure the crate, or retrieve displaced gear |
-| Hold R at a rail | Bucket water over the side |
-| Move to the gold wave marker | Counterbalance the boat until the wave challenge resolves |
+| Hold E near displaced gear | Retrieve the fishing gear |
+| Q or selecting another tool | Cancel the current cast |
+| Move to the gold rail-side jump rectangle, then jump repeatedly | Push the raised side down until the boat levels out |
 | Stand under the fabric canopy | Cool down during a heatwave |
 | Esc | Pause / resume; from story or settlement screens, return to the title |
 | F1 | Controls and comfort options |
@@ -105,13 +106,13 @@ Each species has one simple response after the bite:
 
 | Fish | Rarity / sale price | Minigame |
 | --- | --- | --- |
-| Silver sprat | Common / PHP 50 | Tap Space or left click before the bite timer runs out. |
-| Blue sardine | Common / PHP 50 | Tap Space ten times within three seconds. Holding does not repeat taps. |
+| Silver sprat | Common / PHP 50 | Tap Space before the bite timer runs out. |
+| Blue sardine | Common / PHP 50 | Press Space ten times within three seconds. Holding does not repeat taps. |
 | Striped anchovy | Common / PHP 50 | Press the displayed random letter (F, G, H, J, K, or L) within two seconds. A wrong letter fails. |
-| Reef bream | Uncommon / PHP 100 | Hold Space or left click until the reel meter fills (about 0.65 seconds). Release first if the button is still held from casting. |
+| Reef bream | Uncommon / PHP 100 | Hold Space until the reel meter fills (about 0.65 seconds). Release first if Space was held when the bite arrived. |
 | Island mackerel | Uncommon / PHP 100 | Press A, D, A, D, A, D, A, D within three seconds. The prompt shows the next key; repeating the previous A/D key fails. |
-| Coral snapper | Uncommon / PHP 100 | Four bars arrive from right to left. Tap Space as each crosses the target, in order. An early, extra, or missed beat fails. |
-| Golden trevally | Rare / PHP 250 | Tap Space or left click when the moving marker enters the green zone. |
+| Coral snapper | Uncommon / PHP 100 | Four bars arrive from right to left. Press Space as each crosses the target, in order. An early, extra, or missed beat fails. |
+| Golden trevally | Rare / PHP 250 | Press Space when the moving marker enters the green zone. |
 
 The prompt names the species and explains its response. Each success still
 lands exactly one fish; a missed challenge gives no catch. New species appear
@@ -122,7 +123,12 @@ wider beat tolerance for snapper. Pause and help freeze every challenge.
 
 ## The five-day campaign
 
-Each day starts with a brief story, forecast, and feedback about the family.
+The title menu's **Choose stage** button starts any individual day with stock
+gear for playtesting. The selected day ends after its settlement; it does not
+advance the campaign, invent earlier family deliveries, or overwrite your save.
+Return to the harbor to resume your voyage or choose another stage.
+
+Each campaign day starts with a brief story, forecast, and feedback about the family.
 A normal day lasts **180 seconds of active play**, mapping 05:00 AM to 05:00 PM
 on the game clock. Menus, the pause screen, and the help screen stop the active
 attempt. Days target **5, 10, 15, 20, and 25 fish** respectively. Each successful
@@ -165,25 +171,28 @@ the family's five-day record.
 ### Dealing with trouble
 
 - **Strong wind:** equipment can be blown to another reachable part of the
-  deck. Follow the warning and hold E to recover the rod before fishing again.
-- **Large wave:** move onto the indicated side of the deck to counterbalance
-  the tilt. Stay there until the boat levels out. Standing in shade does not
-  solve a balance challenge.
+  deck. Any of the four tools can be lost. Its slot goes blank and the tool becomes unusable; follow its marker and hold E to recover it.
+- **Large wave:** reach the long gold rectangle along the raised-side rail, then repeatedly
+  press Space after each landing to drive that side down. At least ten accepted
+  jumps are needed; keep jumping until the boat levels out. Standing alone only
+  buys time. Timber creaks grow louder as tilt increases. The longer recovery
+  window now ends in capsize only when the roll reaches 90 degrees (fully vertical).
 - **Heatwave:** stop fishing and stand under the fabric roof until the heat
   status falls. This is a specific exposure status; there is no general
   fisherman-health meter.
-- **Typhoon:** visibility drops and rain admits water. Hold R near a rail to
-  bail with the bucket, or hold E at the bucket station. Watch both water and
-  hull durability.
-- **Leak:** reach the breach and hold E to patch it. Patching stops additional
-  water; bailing removes water already in the hull.
-- **Loose crate:** return to the catch crate and hold E to secure it before
-  fish are lost.
-- **Shark:** from Day 2, a shark may approach either side of the boat. Cancel
-  fishing, reach the affected rail, and look at the shark within 2.5 m. Tap E
-  or left click twice, allowing the spear to recover between thrusts. The spear
-  equips automatically. After a five-second warning, an unresolved shark bites
-  every four seconds and damages the hull; two hits drive it away.
+- **Typhoon:** Day 5 fog reduces visibility and dims distant shoal sparkles;
+  rain admits water. Equip the bucket (2), reach a rail,
+  and hold left click or E to bail. Watch both water and hull durability.
+- **Leak:** equip the hammer (3), reach the breach and hold left click or E to patch
+  it. Patching stops additional water; use the bucket to remove existing water.
+- **Loose crate:** equip the hammer (3), return to the catch crate and hold
+  left click to secure it before fish are lost.
+- **Shark:** from Day 2, a shark may approach either side of the boat. Its
+  enlarged body and fin rise to railing height. Equip the spear (4), reach the
+  affected rail, and aim at the shark within 2.5 m. Left click or press E twice, allowing
+  the spear to recover between thrusts. After a five-second warning, an
+  unresolved shark bites every four seconds and damages the hull; two hits
+  drive it away.
 
 Bantay, the dog, gives timed alerts to fish and danger and provides a small
 balance assist. The fisher must still make the decisions and respond. Weather
@@ -287,7 +296,7 @@ platform limits. See `THIRD_PARTY_NOTICES.md` for bundled library notices and
 source archives. All game art in this build is generated procedurally; font
 licensing is retained in `assets/FONT_LICENSE.txt`.
 
-## Playtest feedback update — 25 October 2026
+## Playtest feedback update â€” 25 October 2026
 
 The catch display now shows species icons, rarity, counts, and surplus prices.
 Fishing has cast/reel and landed-fish motion; patching, securing the crate,
@@ -303,7 +312,7 @@ earnings. Future settlements use PHP 50/100/250 rarity prices; existing cash
 and gear remain intact, while future upgrade prices are halved. See docs/codex/SESSION_REPORT.md for verification and limits.
 
 
-### Wave and boat presentation — 25 October 2026
+### Wave and boat presentation â€” 25 October 2026
 
 The boat gently rises, pitches, and rolls with the swells. Rough water increases
 wave height and rocking strength, with gradual transitions rather than speeding
@@ -314,7 +323,7 @@ coordinates and behavior. V (steady camera) suppresses ambient rocking; hazard b
 Verification and remaining human checks: `docs/verification/2026-10-25-graphics-waves/REPORT.md`.
 
 
-### Rod tension animation — 25 October 2026
+### Rod tension animation â€” 25 October 2026
 
 A hooked fish bends the rod and tightens the line, with small tugging pulses.
 A landed fish lifts the rod before it springs back; cancellation relaxes it.
@@ -322,14 +331,14 @@ All three rod upgrades animate. This is visual feedback and adds no tension
 rule or meter. Evidence: `docs/verification/2026-10-25-rod-tension/REPORT.md`.
 
 
-### Strong-wind presentation — 25 October 2026
+### Strong-wind presentation â€” 25 October 2026
 
-Windblown gear hides the held rod until recovery. Strong gusts sweep visible
+A windblown tool disappears from your hand and leaves its hotbar slot blank until recovery. Strong gusts sweep visible
 streaks across the view; clouds keep their normal gentle speed in all weather.
 Evidence: `docs/verification/2026-10-25-wind-graphics/REPORT.md`.
 
 
-### Disaster visibility — 25 October 2026
+### Disaster visibility â€” 25 October 2026
 
 Heat creates broad red side gradients; floodwater rises across the full deck
 up to the rails. Wave danger banks the whole boat, and rough waves amplify slow
@@ -337,3 +346,9 @@ rocking. Steady camera keeps the horizon level while the deck still visibly
 banks. Leaks, loose crates and sharks also have screen cues alongside wind/rain.
 These effects display existing hazard states without changing survival rules.
 Evidence: `docs/verification/2026-10-25-disaster-graphics/REPORT.md`.
+
+Sharks face nose-first toward the hull and may attack in small packs. Up to three can be active, within each day's total hazard limit (two on Days 2-4, three on Day 5). Each occupies a separate rail position and needs two spear hits; hits, bite warnings and cooldowns are independent. Aim at the shark you want to strike.
+
+Current jump/camera tuning: normal jumps retain the original rise with a slightly faster fall; Ctrl increases downward acceleration while airborne. Jump recovery is smaller and needs at least ten deliberate jumps in the long gold rail strip. The player view stays upright while the boat visibly tilts. Sharks are eligible on Days 4 and 5 as well as Days 2 and 3.
+
+Shark encounters now have three entries in the random hazard choices, increasing their chance when eligible. Days 4 and 5 introduce sharks after the first typhoon instead of letting the other introductions crowd them out. Active hazard and shark caps still apply.

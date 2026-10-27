@@ -1,0 +1,1 @@
+PASS: Three sharks rendered together; all six rail poses point nose-first toward hull; best-aimed spear target selected. Programmatic fixture, no native input.

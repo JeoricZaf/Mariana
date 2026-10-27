@@ -1,0 +1,1 @@
+PASS: Actual game rendered bucket before displacement, blank selected bucket slot with hidden held model, and restored bucket after recovery. Programmatic fixture, no native input.
