@@ -21,6 +21,7 @@ public final class GameSessionTests {
     private static int failed;
 
     public static void main(String[] args) throws Exception {
+        run("world weather follows surfaces and steers full-width curved paths", com.fifthtide.render.WeatherChecks::verify);
         run("casting rejects distant shoals and accepts nearby rail positions", GameSessionTests::castingRange);
         run("rarity prices increase and cheapest family fish are selected", GameSessionTests::rarityEconomy);
         run("legacy schema-2 settlement earnings are not repriced", GameSessionTests::legacyEconomy);

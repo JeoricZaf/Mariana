@@ -698,41 +698,12 @@ public final class FifthTideGame extends ApplicationAdapter {
     }
     private void drawWeatherEffects() {
         // Effects stay behind the HUD so warnings and interaction prompts remain readable.
-        if(scene.rain>.05f) {
-            hud.rect(0,0,1280,720,MUTED,scene.rain*.10f);
-            for(int i=0;i<16;i++) {
-                float x=(i*83+visualTime*90)%1380-50,y=(i*137-visualTime*450)%800;
-                if(y<0)y+=800;
-                hud.line(x,y,x-11,y-36,1.2f,PAPER,scene.rain*.18f);
-            }
-        }
         if(scene.heat>.02f||scene.heatwave) {
             float amount=MathUtils.clamp(Math.max(scene.heat,scene.heatwave?.24f:0),0,1);
             float pulse=amount>.65f?.92f+.08f*MathUtils.sin(visualTime*3.2f):1;
             float width=180+amount*150,opacity=(.12f+amount*.62f)*pulse;
             hud.horizontalGradient(0,0,width,720,HEAT_RED,opacity,0);
             hud.horizontalGradient(1280-width,0,width,720,HEAT_RED,0,opacity);
-        }
-        float wind=Math.max(scene.wind,scene.storm>.7f?.6f:0);
-        if(wind>0) {
-            float gust=.72f+.28f*MathUtils.sin(visualTime*1.7f+MathUtils.sin(visualTime*.63f));
-            // Curved air/spray streaks sweep across the view; keep the central prompts readable.
-            for(int i=0;i<34;i++) {
-                float phase=(visualTime*(.29f+(i%5)*.037f)+i*.618034f)%1f;
-                float x=phase*1680-220;
-                float y=25+(i*113)%670+MathUtils.sin(visualTime*2.2f+i)*14;
-                float length=78+(i%4)*31+wind*34;
-                float curl=MathUtils.sin(visualTime*2.6f+i*1.8f)*12;
-                float edge=.50f+.50f*Math.abs(y-360)/360;
-                float opacity=wind*gust*edge*MathUtils.sin(phase*MathUtils.PI)*.40f;
-                hud.line(x,y,x+length*.55f,y+curl,1.1f,PAPER,opacity*.65f);
-                hud.line(x+length*.55f,y+curl,x+length,y+curl+7,1.5f,PAPER,opacity);
-            }
-            for(int edge=0;edge<6;edge++) {
-                float opacity=wind*gust*(6-edge)*.007f;
-                hud.rect(edge*9,0,9,720,MUTED,opacity);
-                hud.rect(1271-edge*9,0,9,720,MUTED,opacity);
-            }
         }
         if(scene.waveWarning>.01f||scene.waveImpact>.01f) {
             hud.rect(0,0,1280,36+scene.waveImpact*60,TEAL,.07f+scene.waveImpact*.13f);
