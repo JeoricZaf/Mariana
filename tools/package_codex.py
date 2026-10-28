@@ -15,8 +15,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 TOP_FILES = [
-    "AGENTS.md", "CLAUDE.md", "HANDOVER.md", "AGENT_PROMPT.txt",
-    "START_HERE.md", "CODEX_PROMPT.txt", ".gitignore",
+    "AGENTS.md", ".gitignore", ".graphifyignore",
     "README.md", "THIRD_PARTY_NOTICES.md", "DEPENDENCIES.json",
     "build.gradle", "settings.gradle",
     "play.sh", "play.command", "play.bat", "fifth-tide.jar",
@@ -27,7 +26,7 @@ DIRECTORIES = [
 ]
 EXCLUDED_DIRS = {"__pycache__", ".git", "node_modules", ".gradle"}
 EXCLUDED_SUFFIXES = {".pyc", ".class", ".tmp"}
-BASELINE_MANIFEST = ROOT / "docs/codex/baseline/ORIGINAL_BUILD_MANIFEST.json"
+BASELINE_MANIFEST = ROOT / "docs/reference/ORIGINAL_BUILD_MANIFEST.json"
 
 
 def sha256(path):
@@ -78,13 +77,10 @@ def main():
         "libgdx": "1.14.2",
         "lwjgl": "3.3.3",
         "proposal": "docs/reference/Fisherman_Game_Proposal_draft1.pdf",
-        "entry_guide": "START_HERE.md",
-        "developer_handover": "HANDOVER.md",
+        "entry_guide": "README.md",
+        "developer_handover": "docs/DEVELOPMENT.md",
         "agent_instructions": "AGENTS.md",
-        "claude_instructions": "CLAUDE.md",
-        "shared_agent_prompt": "AGENT_PROMPT.txt",
-        "kickoff_prompt": "CODEX_PROMPT.txt",
-        "baseline_manifest": "docs/codex/baseline/ORIGINAL_BUILD_MANIFEST.json",
+        "baseline_manifest": BASELINE_MANIFEST.relative_to(ROOT).as_posix(),
         "baseline_jar_sha256": baseline["jar_sha256"],
         "jar_sha256": sha256(ROOT / "fifth-tide.jar"),
         "files": {

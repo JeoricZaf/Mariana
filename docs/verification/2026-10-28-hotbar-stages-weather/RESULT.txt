@@ -1,3 +1,0 @@
-PASS: Actual FifthTideGame rendered title, stage picker, Day 5 story, Day 5 bucket/hotbar/fog, restored campaign.
-Practice checkpoint produced no save file; existing campaign save bytes unchanged after practice and return.
-Fixture invokes production menu actions with reflection; no native input or human balance claims.

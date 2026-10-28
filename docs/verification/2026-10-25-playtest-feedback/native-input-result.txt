@@ -1,9 +1,0 @@
-PASS — normal game on macOS ARM64; CUA native input, no smoke automation.
-Continue an existing schema-2 Day-1 dawn: timer is 180 seconds.
-Enter the day; F12 captures before pause.
-Escape; move/click menu pointer near window edge; F12.
-Click Resume; F12; Escape; F12.
-All four captures retain yaw=0 and pitch=-8; position stays x=0,z=0.4.
-Resume, press Space, F12: positive jumpHeight with unchanged deck x/z.
-Screenshots and state files are named native-*. This is assisted native-input
-verification, not a human difficulty or mouse-aiming playtest.

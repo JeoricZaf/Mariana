@@ -1,0 +1,139 @@
+# Development
+
+Commands run from the project root. Java 17+ JDK and Python 3.9+ are sufficient;
+use `python3` if that is the installed command. Verify `java -version` and
+`javac -version`, not just command existence. Java is not bundled. Keep `lib/`
+intact; pinned versions/checksums are in [DEPENDENCIES.json](../DEPENDENCIES.json).
+No API key, IDE, agent plugin, Gradle installation or network is a build prerequisite.
+
+## Workflow
+
+1. Inspect Git state and preserve existing work. Agents follow [AGENTS.md](../AGENTS.md)
+   and use Graphify before source discovery; there is no mandatory handoff-reading chain.
+2. Reproduce the specific issue. Keep changes within the requested scope and add
+   regression coverage for changed rules or reproducible bugs.
+3. For game changes, run `python tools/build.py --test`. It compiles main/test
+   Java with `--release 17`, copies resources, rebuilds the root JAR and runs the
+   custom assertion-based suite, including CPU weather geometry checks.
+4. For hygiene/packaging, run `python -m unittest discover -s tools -p 'test_*.py'`.
+   Documentation-only work need not rebuild/replace the root JAR. A disposable
+   extracted package can establish a fresh compile without touching that binary.
+5. Launch normal play only when needed and with an isolated save:
+
+   ```sh
+   sh play.sh --save-dir ./build/dev-save --screenshots ./build/dev-captures
+   ```
+
+   Windows: use `play.bat` with the same arguments. Do not use a personal campaign.
+6. Record exact results and unperformed checks. New evidence goes under ignored
+   `build/verification/<date>-<topic>/`, not a new tracked narrative report.
+
+Installed Gradle's `verifyGame` or `check` runs the custom suite; `test` alone does
+not. Gradle writes `build/libs`, while packaging consumes **root** `fifth-tide.jar`.
+Asset generation is optional: its script requires NumPy/Pillow and configured
+Linux font paths. Normal builds consume committed fonts/audio/shaders unchanged.
+
+## Domain and rendering contracts
+
+- Gameplay/persistence remains pure Java in `model`; input is translated by the
+  application, and render/HUD consume views. Use domain operations, not mutable
+  collection/money/history shortcuts. [OOP guide](OOP_GUIDE.md) explains the
+  actual inheritance and composition; query Graphify for source relationships.
+- New family results use `DayConfig` targets (`day * 5`). `FamilyDay` also accepts
+  historical `day * 10` records. Quota changes require coordinated config,
+  validation and persistence tests. `Settlement.success` means target met;
+  `WON` means five days completed and may include shortfalls.
+- Production tick is `tick(dt, playerX, playerZ, inShade)`; the legacy boolean
+  overload is not real lateral wave input. Water/heat/hull use 0..100 in the
+  domain, sometimes 0..1 in presentation. `coins()` means PHP; each fish's
+  `foodUnits()` currently contributes one actual fish.
+- Preserve dawn retries, idempotent settlement, immutable result lists and
+  overnight hull/water restoration. Do not relax validation to load a bad save.
+- Keep cabin/deck bounds, shade, rails, interaction reach and geometry consistent.
+  Presentation boat transforms do not change stationary gameplay coordinates.
+  CPU `OceanSwell` and `ocean.vert` must agree; rod flex adds no tension rule.
+- World-space rain follows its full sky trajectory to physical triangles,
+  including transformed canopy, deck, fittings and held tools; it cannot reappear
+  beneath a roof. Wind uses at most 72 tapered curved ribbons steered around
+  current physical geometry within 15 m of boat bounds. Foam/markers are not
+  physical obstacles. Preserve moving/tilted-obstacle and stability checks.
+- The first cast frame can collapse adjacent line points. Segments shorter than
+  one millionth of a world unit must not submit singular transforms to weather
+  inversion. A fully cast line retains five physical segments.
+
+## Save compatibility
+
+Schema is **2**; default is `~/.fifth-tide/save.properties`.
+
+| Economy metadata | Completed-sale interpretation |
+| --- | --- |
+| Absent / 1 | Historical PHP 100 per sold fish |
+| 2 | Original common/uncommon/rare PHP 100/200/500 |
+| 3 | Current PHP 50/100/250 |
+
+Preserve nominal cash, purchased upgrades, recorded targets, deliveries,
+shortfalls and settled earnings. Mixed historical/current targets are valid.
+Never reprice a completed sale, resell a loaded catch or charge/refund a purchase
+again. Future shop costs use the current scale; old wallets are not rescaled.
+
+STORY/PLAYING/FAILED and unsettled sunset restore that day's STORY dawn,
+discarding the attempt. SHOP retains settlement/purchases; WON retains the
+ending. Fatal retry preserves earlier family history and restores dawn equipment.
+Schema 1 is intentionally rejected. Persisted SMALL/MEDIUM/LARGE species names
+remain valid; appended species names require a supporting binary. Older binaries
+may reject newer species, targets or economy 3. Keep explicit compatibility tests
+with any persistence change. Choose stage never saves campaign progress.
+
+## Choose the right check
+
+| Check | Proves / does not prove |
+| --- | --- |
+| Build with `--test` | Compilation and deterministic model/input/CPU-weather rules; not graphics or human difficulty |
+| `sh play.sh --smoke --screenshots ./build/smoke` | Real renderer and scripted campaign; not native aiming or balance |
+| Normal isolated game | Only the input, sound, saving and interactions actually exercised |
+| [Human checklist](PLAYTEST.md) | Open until actual observations are recorded |
+| `tools/input-smoke-x11.py` | Linux-only real input; requires an isolated 1600x900 X11 display, never an active personal desktop |
+
+`--smoke` stores saves below the screenshot directory even if `--save-dir` is
+also passed. A GUI/OpenGL context is required for graphical checks. Windows
+classpaths use `;`; Unix uses `:`. Use launchers for macOS's first-thread option.
+
+After building, these Windows PowerShell commands run existing fixtures without
+reading/writing a campaign or injecting desktop input:
+
+```powershell
+java -ea -cp 'build/test-classes;fifth-tide.jar;lib/*' com.fifthtide.render.FishingCastRenderChecks
+java -ea -Xmx1G -cp 'build/test-classes;build/classes;lib/*' com.fifthtide.render.WeatherPreview --scripted
+```
+
+The cast fixture checks 96 poses across rod levels/weather. WeatherPreview's
+script runs 1,560 frames; interactive keys: 1/2/3 rain/wind/both, Space viewpoint,
+T tilt, M moving prop, P pause, C capture, Esc exit. Output: `build/weather-preview`.
+Historical one-off Java harnesses remain inside the [history archive](archive/README.md),
+not active build inputs or proof of current behavior.
+
+## Package and troubleshoot
+
+```sh
+python tools/package_codex.py --output ./build/Fifth_Tide_Developer.zip
+```
+
+The legacy script name remains; its default output is
+`../output/Fifth_Tide_Codex_Kickoff.zip`. It packages source, bundled dependencies,
+resources, guides, compact historical archive, notices, upstream sources, launchers
+and the root JAR. It verifies ZIP inventory/CRC and every distribution hash,
+and refreshes BUILD_MANIFEST.json. Graphify data and build/test outputs are
+excluded. `tools/package.py` is the unchanged original game-only exporter.
+
+Extract into a new location to test delivery. Check the immutable packaged JAR
+before rebuilding there: a rebuild can change ZIP metadata and its hash without
+changing behavior. The original provenance manifest is retained under
+`docs/reference/ORIGINAL_BUILD_MANIFEST.json`; it is not current navigation context.
+
+For native-load errors, check JVM/native architecture, adjacent `lib/` and the
+launcher. For stale graphics, coordinate a normal relaunch with the player;
+Continue restores dawn. Never overwrite a JAR while another JVM is loading it.
+An earlier settlement class-loading error passed reruns but has no confirmed
+cause: preserve logs and the JAR hash if it recurs. No display means graphical
+checks are unavailable, not passed. Build/package sequentially after source
+stabilizes; do not discard another developer's work to obtain a clean result.

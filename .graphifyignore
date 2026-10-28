@@ -1,0 +1,15 @@
+# Code navigation is AST-only; read concise guides directly on demand.
+/build/
+/bin/
+/out/
+/output/
+/graphify-out/
+/docs/
+/*.md
+/previews/
+/lib/
+/third-party-licenses/
+/third-party-sources/
+/BUILD_MANIFEST.json
+/DEPENDENCIES.json
+/THIRD_PARTY_NOTICES.md

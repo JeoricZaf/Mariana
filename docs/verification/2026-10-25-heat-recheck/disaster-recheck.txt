@@ -1,8 +1,0 @@
-FIFTH TIDE ready | Apple M2 Pro
-flood-low waterHeight=1.169927 flood=0.15
-flood-mid waterHeight=1.5718583 flood=0.55
-flood-full waterHeight=2.0070562 flood=0.99
-wave-left heel=19.126648 steady=false
-wave-right heel=-17.844639 steady=false
-wave-steady heel=17.904379 steady=true
-PASS real HUD: heat, three flood levels, both wave sides, steady bank, leak, crate, shark, typhoon and bailing

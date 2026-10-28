@@ -1,8 +1,0 @@
-Model verification summary (not a raw console transcript)
-Date: 25 October 2026
-Java: OpenJDK 17
-Runner: com.fifthtide.model.GameSessionTests
-Result: 33 passed; 0 failed
-The final run was completed by the model implementation task after the shade-recovery regression was added.
-Final regression: shade prevents additional heat exposure while casting; accumulated heat recovers after the fishing line is put away and the fisher rests.
-Reproduce the suite with: python3 tools/build.py --test
