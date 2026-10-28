@@ -42,6 +42,10 @@ Use `python3` where appropriate. The build uses bundled libraries and does not r
 
 Documentation-only changes do not require rebuilding the JAR. See the development guide for hygiene checks and packaging.
 
+## Shared code graph
+
+The repository includes a shared Graphify code graph. To query or refresh it on a new device, run `python tools/graphify.py setup` once, then use `python tools/graphify.py query "your question"`. Setup requires Python 3.10+ and internet access; see the [Graphify workflow](docs/DEVELOPMENT.md#shared-code-graph) for details.
+
 ## Further documentation
 
 - [Backlog](docs/BACKLOG.md) and [verification evidence](docs/VERIFICATION.md)
