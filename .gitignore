@@ -4,8 +4,12 @@
 /output/
 /out/
 
-# Rebuildable retrieval index; never a game or package dependency.
-/graphify-out/
+# Share the core graph outputs, not local caches or manifests.
+/graphify-out/*
+!/graphify-out/graph.json
+!/graphify-out/graph.html
+!/graphify-out/GRAPH_REPORT.md
+/.graphify-venv/
 
 # New evidence belongs in build/verification, not a tracked report tree.
 /docs/verification/

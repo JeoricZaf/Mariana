@@ -4,6 +4,7 @@
 /out/
 /output/
 /graphify-out/
+/.graphify-venv/
 /docs/
 /*.md
 /previews/

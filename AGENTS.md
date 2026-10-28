@@ -16,17 +16,17 @@
 ## Mandatory navigation: Graphify first, not Graphify only
 
 1. For initial code discovery or a codebase question, first run
-   `graphify query "<specific question>" --budget 1500` when
-   `graphify-out/graph.json` exists. Use `graphify explain "<symbol>"` for a focused
-   concept and `graphify path "<A>" "<B>"` for relationships.
+   `python tools/graphify.py query "<specific question>" --budget 1500` when
+   `graphify-out/graph.json` exists. Use `explain` for a focused concept and
+   `path` for relationships. See the development guide for one-time setup.
 2. Read relevant source returned by the query; source inspection and tests remain
    necessary. Narrow an insufficient query before broad repository search.
-3. If the graph is missing/stale and Graphify is available, run `graphify update .`.
+3. If the graph is missing/stale and Graphify is available, run `python tools/graphify.py update .`.
    If unavailable, failing, or still insufficient, state the limitation and use
    targeted file search. Preference alone is not grounds to bypass Graphify.
    Do not install tools, call paid/semantic extraction or alter user-wide hooks
    merely to navigate this repository.
-4. After code edits or file moves/deletions, run `graphify update .`; check that
+4. After code edits or file moves/deletions, run `python tools/graphify.py update .`; check that
    results reference existing files. Use `--force` only for an understood,
    intentional shrink after checking the normal rebuild's refusal.
 5. Never read raw graph/cache JSON or the whole `GRAPH_REPORT.md` by default.
@@ -35,7 +35,7 @@
 
 ## Documentation: read only what the task needs
 
-- [README](README.md): play, controls, current balance and launch options.
+- [README](README.md): quick start and developer entry point.
 - [Development](docs/DEVELOPMENT.md): build/test/package workflow and save contracts.
 - [Playtest](docs/PLAYTEST.md): normal-input, campaign and classroom checks.
 - [Backlog](docs/BACKLOG.md): unresolved work, not feature authorization.
@@ -74,10 +74,9 @@
 - New reports, logs, screenshots, saves and packages belong under ignored
   `build/verification/<date>-<topic>/` or external task storage. Update an active
   guide only when enduring facts change; hand off actual results in the response.
-- `graphify-out/` is ignored, rebuildable development data: not a game dependency
-  or default context input. `.graphifyignore` excludes archives, generated output,
-  dependency inventories, prose guides and legal/reference material from indexing.
-  The local index is AST-only; read the short guides above directly when needed.
+- Share the graph JSON, HTML and report; other Graphify outputs and the local
+  environment are ignored. The graph is AST-only, not a game dependency or a substitute for
+  source. `.graphifyignore` excludes guides, dependencies and generated output.
 - `docs/archive/` preserves prior evidence in an opt-in ZIP. Do not expand it in
   the source tree or create historical bundles for routine tasks. Preserve the
   original proposal, notices, upstream sources and provenance manifest.

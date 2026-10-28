@@ -6,6 +6,35 @@ use `python3` if that is the installed command. Verify `java -version` and
 intact; pinned versions/checksums are in [DEPENDENCIES.json](../DEPENDENCIES.json).
 No API key, IDE, agent plugin, Gradle installation or network is a build prerequisite.
 
+## Shared code graph
+
+The repository tracks `graphify-out/graph.json`, `graph.html` and
+`GRAPH_REPORT.md`. To use the Graphify CLI on each checkout, install Python 3.10+
+with `venv` and pip support, then from the project root run:
+
+```sh
+python tools/graphify.py setup
+python tools/graphify.py query "Where is game state managed?" --budget 1500
+```
+
+Use `python3` when that is the Python 3 command. Setup downloads the pinned
+`graphifyy` package and dependencies into `.graphify-venv/` in this checkout; it
+does not modify a global Python environment or install Git hooks. Network access
+is needed for setup, not for querying the shared graph or AST-only updates.
+Graphify is optional for building and playing the game. On unsupported Python or
+platform combinations, report the failure and use targeted source search.
+
+After code changes or file moves/deletions, run
+`python tools/graphify.py update .` and review the graph output alongside the
+code change. Pull the latest graph before updating; resolve graph conflicts by
+regenerating from the merged source, not by guessing at JSON. Avoid `--force`
+unless an intentional graph shrink is understood. Local caches and manifests
+are ignored, so the first update in a new checkout can take longer. Do not run
+LLM-backed extraction or install hooks without explicit approval. The shared
+`.agents/skills/graphify/SKILL.md` is a project-specific agent guide; discovery
+depends on the agent. `AGENTS.md` remains the repository's canonical guidance.
+The developer ZIP excludes the graph, so clone the repository for the shared copy.
+
 ## Workflow
 
 1. Inspect Git state and preserve existing work. Agents follow [AGENTS.md](../AGENTS.md)
