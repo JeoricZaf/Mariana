@@ -1,4 +1,0 @@
-FIFTH TIDE ready | Apple M2 Pro
-PASS waiting rendered; bite after additional 8.5199995 simulated seconds
-PASS real challenge drives rod bend=0.5102332 species=MEDIUM
-PASS cancel rendered without changing gameplay rules

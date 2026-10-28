@@ -1,9 +1,0 @@
-Verified on 25 October 2026
-Ubuntu 24.04 x86-64
-OpenJDK 17.0.20
-LibGDX 1.14.2 / LWJGL 3.3.3
-Mesa llvmpipe OpenGL 4.5 Compatibility
-Virtual X display 1600x900
-Native-input test: normal game at 1280x720, XTest events, no scripted-domain smoke mode
-Rendered full campaign: 1196 frames; all five days reached WON
-Windows/macOS native execution not tested in this environment.

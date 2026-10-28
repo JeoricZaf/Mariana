@@ -4,6 +4,12 @@
 /output/
 /out/
 
+# Rebuildable retrieval index; never a game or package dependency.
+/graphify-out/
+
+# New evidence belongs in build/verification, not a tracked report tree.
+/docs/verification/
+
 # Local Gradle and Python caches.
 .gradle/
 __pycache__/

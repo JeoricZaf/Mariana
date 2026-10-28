@@ -28,7 +28,7 @@ input into domain actions and builds presentation snapshots for the renderer.
 | `Wallet` | A balance with controlled spending and crediting |
 | `Hazard` | Shared disaster identity, location, resolution, and behavior contract |
 | `LeakHazard` | A persistent breach that admits water until patched |
-| `WaveHazard` | A lateral balance challenge resolved by moving to the indicated side |
+| `WaveHazard` | A lateral balance challenge requiring the raised-side rail zone and repeated accepted jumps |
 | `CrateHazard` | A timed threat to the current catch |
 | `WindHazard` | Displaced equipment that must be recovered |
 | `HeatwaveHazard` | Exposure that requires a break in shade |
