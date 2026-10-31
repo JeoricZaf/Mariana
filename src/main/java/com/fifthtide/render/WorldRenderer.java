@@ -148,7 +148,7 @@ public final class WorldRenderer implements Disposable {
         porchLight.set(1f,.65f,.28f,0,3.65f,2.9f,8f);
         environment.add(porchLight);
 
-        boat = instance(buildBoat());
+        boat = instance(keep(BoatAsset.load()));
         scenery.add(instance(buildIslands()));
         crate = instance(buildCrate());
         for(int level=0;level<3;level++) {
@@ -268,9 +268,11 @@ public final class WorldRenderer implements Disposable {
 
         weatherObstacles.clear();
         batch.begin(camera);
-        boat.transform.set(boatTransform);
+        // The source's +Z bow faces the old scene's -Z bow. Keep the shared
+        // motion transform for the boat and every other on-boat object.
+        boat.transform.set(boatTransform).rotate(Vector3.Y,180);
         renderSurface(boat);
-        boat.calculateBoundingBox(weatherBoatBounds).mul(boatTransform);
+        boat.calculateBoundingBox(weatherBoatBounds).mul(boat.transform);
         for (ModelInstance object : scenery) renderSurface(object);
         drawCrate(state);
         drawDog(state);

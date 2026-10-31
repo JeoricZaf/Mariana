@@ -1,0 +1,96 @@
+00:03.860  blend            | Read blend: "C:\Users\Nathaniel\Desktop\USC COLLEGE\OOP\3d models\Philippine_Fishing_Boat.blend"
+SOURCE_INSPECTION {
+  "blender": "5.2.1 LTS",
+  "source": "C:\\Users\\Nathaniel\\Desktop\\USC COLLEGE\\OOP\\3d models\\Philippine_Fishing_Boat.blend",
+  "scenes": [
+    "Philippine Fishing Boat",
+    "Scene"
+  ],
+  "boat_mesh_count": 169,
+  "bounds_min": [
+    -6.513557434082031,
+    -3.869999885559082,
+    0.08949655294418335
+  ],
+  "bounds_max": [
+    6.513557434082031,
+    3.869999885559082,
+    2.922825336456299
+  ],
+  "collections": [
+    "01 Hull",
+    "02 Deck and benches",
+    "03 Outriggers",
+    "04 Canopy and poles",
+    "05 Rigging",
+    "06 Side nets",
+    "07 Boarding plank",
+    "Collection",
+    "Studio - excluded from export"
+  ],
+  "images": [
+    {
+      "name": "Blue gunwale finish",
+      "packed": true,
+      "filepath": "//textures\\Blue_gunwale.png"
+    },
+    {
+      "name": "Cobalt blue paint finish",
+      "packed": true,
+      "filepath": "//textures\\Cobalt_blue_paint.png"
+    },
+    {
+      "name": "Honey boarding timber finish",
+      "packed": true,
+      "filepath": "//textures\\Honey_boarding_timber.png"
+    },
+    {
+      "name": "Ivory painted timber finish",
+      "packed": true,
+      "filepath": "//textures\\Ivory_painted_timber.png"
+    },
+    {
+      "name": "Off white woven canopy finish",
+      "packed": true,
+      "filepath": "//textures\\Off_white_woven_canopy.png"
+    },
+    {
+      "name": "Pale bamboo spars finish",
+      "packed": true,
+      "filepath": "//textures\\Pale_bamboo_spars.png"
+    },
+    {
+      "name": "Render Result",
+      "packed": false,
+      "filepath": ""
+    },
+    {
+      "name": "Viewer Node",
+      "packed": false,
+      "filepath": ""
+    },
+    {
+      "name": "Weathered floor boards finish",
+      "packed": true,
+      "filepath": "//textures\\Weathered_floor_boards.png"
+    }
+  ],
+  "materials": [
+    "Blue gunwale",
+    "Cobalt blue paint",
+    "Galvanised hardware",
+    "Honey boarding timber",
+    "Ivory painted timber",
+    "Material",
+    "Natural rope",
+    "Off white woven canopy",
+    "Pale bamboo spars",
+    "Side net cord",
+    "Studio pale blue",
+    "Timber seams",
+    "Weathered floor boards"
+  ]
+}
+Blender 5.2.1 LTS (hash 9e2066aef7ef built 2026-08-25 02:38:20)
+
+Blender quit

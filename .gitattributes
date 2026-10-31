@@ -1,0 +1,3 @@
+# Preserve supplied boat-source snapshots and generated runtime bytes exactly.
+/assets/source/boat/originals/** -text whitespace=cr-at-eol
+/src/main/resources/models/boat/*.g3dj -text whitespace=cr-at-eol

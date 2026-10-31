@@ -1,0 +1,10 @@
+00:03.828  blend            | Read blend: "C:\Users\Nathaniel\Desktop\USC COLLEGE\OOP\fishing-game\assets\source\material-studies\Fifth_Tide_Moderate_Material_Studies.blend"
+01:08.953  render           | Saved: 'C:\Users\Nathaniel\Desktop\USC COLLEGE\OOP\fishing-game\assets\source\material-studies\material-board.png'
+02:32.562  render           | Saved: 'C:\Users\Nathaniel\Desktop\USC COLLEGE\OOP\fishing-game\assets\source\material-studies\boat-study.png'
+03:20.062  render           | Saved: 'C:\Users\Nathaniel\Desktop\USC COLLEGE\OOP\fishing-game\assets\source\material-studies\tool-studies.png'
+RENDERED_PREVIEW {"scene": "02 Six material specimens", "preview": "material-board.png", "bytes": 1632511, "seconds": 64.97, "engine": "CYCLES", "samples": 48, "resolution": [1600, 1100]}
+RENDERED_PREVIEW {"scene": "01 Boat material application", "preview": "boat-study.png", "bytes": 1694697, "seconds": 83.58, "engine": "CYCLES", "samples": 48, "resolution": [1600, 1100]}
+RENDERED_PREVIEW {"scene": "03 In-scope tool finish studies", "preview": "tool-studies.png", "bytes": 1552083, "seconds": 47.46, "engine": "CYCLES", "samples": 48, "resolution": [1600, 1100]}
+Blender 5.2.1 LTS (hash 9e2066aef7ef built 2026-08-25 02:38:20)
+
+Blender quit
