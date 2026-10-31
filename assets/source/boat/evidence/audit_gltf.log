@@ -1,0 +1,192 @@
+02:40:06 | INFO: Data are loaded, start creating Blender stuff
+02:40:06 | INFO: Blender create Mesh node Aft mast foot binding mesh
+02:40:06 | INFO: Blender create Mesh node Aft outrigger stay 1 3.98 mesh
+02:40:06 | INFO: Blender create Mesh node Aft outrigger stay 1 -4.45 mesh
+02:40:06 | INFO: Blender create Mesh node Aft outrigger stay -1 3.98 mesh
+02:40:06 | INFO: Blender create Mesh node Aft outrigger stay -1 -4.45 mesh
+02:40:06 | INFO: Blender create Mesh node Aft rigging pole mesh
+02:40:06 | INFO: Blender create Mesh node Aft stem stay mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank board 1 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank board 2 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank board 3 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank board 4 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank board 5 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank cross cleat 01 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank cross cleat 02 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank cross cleat 03 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank cross cleat 04 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank cross cleat 05 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank cross cleat 06 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank cross cleat 07 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank cross cleat 08 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank cross cleat 09 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank cross cleat 10 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank nail 00 0.26 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank nail 00 -0.26 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank nail 01 0.26 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank nail 01 -0.26 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank nail 02 0.26 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank nail 02 -0.26 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank nail 03 0.26 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank nail 03 -0.26 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank nail 04 0.26 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank nail 04 -0.26 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank nail 05 0.26 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank nail 05 -0.26 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank nail 06 0.26 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank nail 06 -0.26 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank nail 07 0.26 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank nail 07 -0.26 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank nail 08 0.26 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank nail 08 -0.26 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank nail 09 0.26 mesh
+02:40:06 | INFO: Blender create Mesh node Boarding plank nail 09 -0.26 mesh
+02:40:06 | INFO: Blender create Mesh node Bow blue deck mesh
+02:40:06 | INFO: Blender create Mesh node Bow boarding plank resting beam mesh
+02:40:06 | INFO: Blender create Mesh node Canopy - editable draped fabric grid mesh
+02:40:06 | INFO: Blender create Mesh node Canopy arched rib 2.45 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy arched rib -0.55 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy arched rib -3.55 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy longitudinal support 0 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy longitudinal support 1.1 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy longitudinal support -1.1 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy panel seam 0.57 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy panel seam 2.7 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy panel seam -1.56 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy panel seam -3.7 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy sewn side hem 1 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy sewn side hem -1 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy tie 0.5 1 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy tie 0.5 -1 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy tie 1.5 1 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy tie 1.5 -1 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy tie 2.5 1 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy tie 2.5 -1 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy tie -0.5 1 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy tie -0.5 -1 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy tie -1.5 1 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy tie -1.5 -1 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy tie -2.5 1 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy tie -2.5 -1 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy tie -3.5 1 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy tie -3.5 -1 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy upright 2.45 1 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy upright 2.45 -1 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy upright -0.55 1 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy upright -0.55 -1 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy upright -3.55 1 mesh
+02:40:06 | INFO: Blender create Mesh node Canopy upright -3.55 -1 mesh
+02:40:06 | INFO: Blender create Mesh node Cleat foot 5.80 0.07 mesh
+02:40:06 | INFO: Blender create Mesh node Cleat foot 5.80 -0.07 mesh
+02:40:06 | INFO: Blender create Mesh node Cleat foot -5.45 0.07 mesh
+02:40:06 | INFO: Blender create Mesh node Cleat foot -5.45 -0.07 mesh
+02:40:06 | INFO: Blender create Mesh node Cockpit end bulkhead 3.2 mesh
+02:40:06 | INFO: Blender create Mesh node Cockpit end bulkhead -4.3 mesh
+02:40:06 | INFO: Blender create Mesh node Cockpit floor plank 01 mesh
+02:40:06 | INFO: Blender create Mesh node Cockpit floor plank 02 mesh
+02:40:06 | INFO: Blender create Mesh node Cockpit floor plank 03 mesh
+02:40:06 | INFO: Blender create Mesh node Cockpit floor plank 04 mesh
+02:40:06 | INFO: Blender create Mesh node Cockpit floor plank 05 mesh
+02:40:06 | INFO: Blender create Mesh node Cockpit floor plank 06 mesh
+02:40:06 | INFO: Blender create Mesh node Cockpit floor plank 07 mesh
+02:40:06 | INFO: Blender create Mesh node Cockpit floor plank 08 mesh
+02:40:06 | INFO: Blender create Mesh node Cockpit floor plank 09 mesh
+02:40:06 | INFO: Blender create Mesh node Cockpit floor plank 10 mesh
+02:40:06 | INFO: Blender create Mesh node Cockpit floor plank 11 mesh
+02:40:06 | INFO: Blender create Mesh node Deck mooring cleat 5.8 mesh
+02:40:06 | INFO: Blender create Mesh node Deck mooring cleat -5.45 mesh
+02:40:06 | INFO: Blender create Mesh node Forward mast foot binding mesh
+02:40:06 | INFO: Blender create Mesh node Forward outrigger stay 1 3.98 mesh
+02:40:06 | INFO: Blender create Mesh node Forward outrigger stay 1 -4.45 mesh
+02:40:06 | INFO: Blender create Mesh node Forward outrigger stay -1 3.98 mesh
+02:40:06 | INFO: Blender create Mesh node Forward outrigger stay -1 -4.45 mesh
+02:40:06 | INFO: Blender create Mesh node Forward rigging pole mesh
+02:40:06 | INFO: Blender create Mesh node Forward stem stay mesh
+02:40:06 | INFO: Blender create Mesh node Hull - open editable quad shell mesh
+02:40:06 | INFO: Blender create Mesh node Hull to spar binding 0 1 mesh
+02:40:06 | INFO: Blender create Mesh node Hull to spar binding 0 -1 mesh
+02:40:06 | INFO: Blender create Mesh node Hull to spar binding 1 1 mesh
+02:40:06 | INFO: Blender create Mesh node Hull to spar binding 1 -1 mesh
+02:40:06 | INFO: Blender create Mesh node Hull to spar binding 2 1 mesh
+02:40:06 | INFO: Blender create Mesh node Hull to spar binding 2 -1 mesh
+02:40:06 | INFO: Blender create Mesh node Hull to spar binding 3 1 mesh
+02:40:06 | INFO: Blender create Mesh node Hull to spar binding 3 -1 mesh
+02:40:06 | INFO: Blender create Mesh node Port bench leg 00 mesh
+02:40:06 | INFO: Blender create Mesh node Port bench leg 01 mesh
+02:40:06 | INFO: Blender create Mesh node Port bench leg 02 mesh
+02:40:06 | INFO: Blender create Mesh node Port bench leg 03 mesh
+02:40:06 | INFO: Blender create Mesh node Port bench leg 04 mesh
+02:40:06 | INFO: Blender create Mesh node Port bench leg 05 mesh
+02:40:06 | INFO: Blender create Mesh node Port blue gunwale mesh
+02:40:06 | INFO: Blender create Mesh node Port blue outrigger float mesh
+02:40:06 | INFO: Blender create Mesh node Port blue seat edging mesh
+02:40:06 | INFO: Blender create Mesh node Port blue sheer stripe mesh
+02:40:06 | INFO: Blender create Mesh node Port float binding 1 mesh
+02:40:06 | INFO: Blender create Mesh node Port float binding 2 mesh
+02:40:06 | INFO: Blender create Mesh node Port float binding 3 mesh
+02:40:06 | INFO: Blender create Mesh node Port float binding 4 mesh
+02:40:06 | INFO: Blender create Mesh node Port hull plank joint 0.68 mesh
+02:40:06 | INFO: Blender create Mesh node Port hull plank joint 0.86 mesh
+02:40:06 | INFO: Blender create Mesh node Port inside top rail mesh
+02:40:06 | INFO: Blender create Mesh node Port long bench seat mesh
+02:40:06 | INFO: Blender create Mesh node Port longitudinal bamboo rail 1.55 mesh
+02:40:06 | INFO: Blender create Mesh node Port longitudinal bamboo rail 2.58 mesh
+02:40:06 | INFO: Blender create Mesh node Port net perimeter cord mesh
+02:40:06 | INFO: Blender create Mesh node Port outer frame diagonal 3.98 mesh
+02:40:06 | INFO: Blender create Mesh node Port outer frame diagonal -4.45 mesh
+02:40:06 | INFO: Blender create Mesh node Port sloping blue outrigger arm 1 mesh
+02:40:06 | INFO: Blender create Mesh node Port sloping blue outrigger arm 2 mesh
+02:40:06 | INFO: Blender create Mesh node Port sloping blue outrigger arm 3 mesh
+02:40:06 | INFO: Blender create Mesh node Port sloping blue outrigger arm 4 mesh
+02:40:06 | INFO: Blender create Mesh node Port spar binding 1 mesh
+02:40:06 | INFO: Blender create Mesh node Port spar binding 2 mesh
+02:40:06 | INFO: Blender create Mesh node Port spar binding 3 mesh
+02:40:06 | INFO: Blender create Mesh node Port spar binding 4 mesh
+02:40:06 | INFO: Blender create Mesh node Port woven cargo net mesh
+02:40:06 | INFO: Blender create Mesh node Side overhead lifeline 1 mesh
+02:40:06 | INFO: Blender create Mesh node Side overhead lifeline -1 mesh
+02:40:06 | INFO: Blender create Mesh node Starboard bench leg 00 mesh
+02:40:06 | INFO: Blender create Mesh node Starboard bench leg 01 mesh
+02:40:06 | INFO: Blender create Mesh node Starboard bench leg 02 mesh
+02:40:06 | INFO: Blender create Mesh node Starboard bench leg 03 mesh
+02:40:06 | INFO: Blender create Mesh node Starboard bench leg 04 mesh
+02:40:06 | INFO: Blender create Mesh node Starboard bench leg 05 mesh
+02:40:06 | INFO: Blender create Mesh node Starboard blue gunwale mesh
+02:40:06 | INFO: Blender create Mesh node Starboard blue outrigger float mesh
+02:40:06 | INFO: Blender create Mesh node Starboard blue seat edging mesh
+02:40:06 | INFO: Blender create Mesh node Starboard blue sheer stripe mesh
+02:40:06 | INFO: Blender create Mesh node Starboard float binding 1 mesh
+02:40:06 | INFO: Blender create Mesh node Starboard float binding 2 mesh
+02:40:06 | INFO: Blender create Mesh node Starboard float binding 3 mesh
+02:40:06 | INFO: Blender create Mesh node Starboard float binding 4 mesh
+02:40:06 | INFO: Blender create Mesh node Starboard hull plank joint 0.68 mesh
+02:40:06 | INFO: Blender create Mesh node Starboard hull plank joint 0.86 mesh
+02:40:06 | INFO: Blender create Mesh node Starboard inside top rail mesh
+02:40:06 | INFO: Blender create Mesh node Starboard long bench seat mesh
+02:40:06 | INFO: Blender create Mesh node Starboard longitudinal bamboo rail 1.55 mesh
+02:40:06 | INFO: Blender create Mesh node Starboard longitudinal bamboo rail 2.58 mesh
+02:40:06 | INFO: Blender create Mesh node Starboard net perimeter cord mesh
+02:40:06 | INFO: Blender create Mesh node Starboard outer frame diagonal 3.98 mesh
+02:40:06 | INFO: Blender create Mesh node Starboard outer frame diagonal -4.45 mesh
+02:40:06 | INFO: Blender create Mesh node Starboard sloping blue outrigger arm 1 mesh
+02:40:06 | INFO: Blender create Mesh node Starboard sloping blue outrigger arm 2 mesh
+02:40:06 | INFO: Blender create Mesh node Starboard sloping blue outrigger arm 3 mesh
+02:40:06 | INFO: Blender create Mesh node Starboard sloping blue outrigger arm 4 mesh
+02:40:06 | INFO: Blender create Mesh node Starboard spar binding 1 mesh
+02:40:07 | INFO: Blender create Mesh node Starboard spar binding 2 mesh
+02:40:07 | INFO: Blender create Mesh node Starboard spar binding 3 mesh
+02:40:07 | INFO: Blender create Mesh node Starboard spar binding 4 mesh
+02:40:07 | INFO: Blender create Mesh node Starboard woven cargo net mesh
+02:40:07 | INFO: Blender create Mesh node Stern blue deck mesh
+02:40:07 | INFO: Blender create Mesh node Transverse bamboo spar 1 mesh
+02:40:07 | INFO: Blender create Mesh node Transverse bamboo spar 2 mesh
+02:40:07 | INFO: Blender create Mesh node Transverse bamboo spar 3 mesh
+02:40:07 | INFO: Blender create Mesh node Transverse bamboo spar 4 mesh
+02:40:07 | INFO: Blender create Mesh node Upper ridge lifeline mesh
+02:40:07 | INFO: glTF import finished in 0.83s
+AUDIT_RESULT {"source": "C:\\Users\\Nathaniel\\Desktop\\USC COLLEGE\\OOP\\fishing-game\\assets\\source\\boat\\originals\\Philippine_Fishing_Boat.gltf", "output": "C:\\Users\\Nathaniel\\Desktop\\USC COLLEGE\\OOP\\fishing-game\\assets\\source\\boat\\evidence\\audit_gltf.json", "boat_counts": {"MESH": 184}, "all_counts": {"MESH": 184, "EMPTY": 1}, "packed_images": 7, "boat_bounds_evaluated": {"min": [-6.513557434082031, -3.869999885559082, 0.08949655294418335], "max": [6.513557434082031, 3.869999885559082, 4.060685634613037], "dimensions": [13.027114868164062, 7.739999771118164, 3.9711890816688538]}}
+Blender 5.2.1 LTS (hash 9e2066aef7ef built 2026-08-25 02:38:20)
+
+Blender quit
+C:\Users\Nathaniel\Desktop\USC COLLEGE\OOP\fishing-game\assets\source\boat\workflow\inspect_blender.py:158: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  'materials': [{'name': m.name, 'use_nodes': m.use_nodes,

@@ -1,0 +1,12 @@
+{
+  "boat_meshes": 184,
+  "base_vertices": 35102,
+  "base_faces": 33558,
+  "dimensions_m": {
+    "hull_length": 12.96,
+    "overall_beam": 7.74,
+    "mast_height": 4.06
+  },
+  "blend": "C:\\Users\\Nathaniel\\Desktop\\USC COLLEGE\\OOP\\3d models\\Philippine_Fishing_Boat.blend",
+  "gltf": "C:\\Users\\Nathaniel\\Desktop\\USC COLLEGE\\OOP\\3d models\\Philippine_Fishing_Boat.gltf"
+}

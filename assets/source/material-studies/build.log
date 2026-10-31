@@ -1,0 +1,13 @@
+00:03.812  blend            | Read blend: "C:\Users\Nathaniel\Desktop\USC COLLEGE\OOP\3d models\Philippine_Fishing_Boat.blend"
+C:\Users\Nathaniel\Desktop\USC COLLEGE\OOP\fishing-game\assets\source\material-studies\build_studies.py:47: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m=bpy.data.materials.new(name); m.use_nodes=True; m.use_fake_user=True
+C:\Users\Nathaniel\Desktop\USC COLLEGE\OOP\fishing-game\assets\source\material-studies\build_studies.py:138: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m=bpy.data.materials.new(name); m.diffuse_color=(*color,1); m.use_nodes=True
+C:\Users\Nathaniel\Desktop\USC COLLEGE\OOP\fishing-game\assets\source\material-studies\build_studies.py:161: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  s.world=bpy.data.worlds.new(name+' world'); s.world.use_nodes=True
+Info: No new files have been packed
+Info: Saved as "Fifth_Tide_Moderate_Material_Studies.blend"
+STUDIES_BUILT 169 source boat meshes; 29 materials; C:\Users\Nathaniel\Desktop\USC COLLEGE\OOP\fishing-game\assets\source\material-studies\Fifth_Tide_Moderate_Material_Studies.blend
+Blender 5.2.1 LTS (hash 9e2066aef7ef built 2026-08-25 02:38:20)
+
+Blender quit

@@ -1,0 +1,38 @@
+[
+  {
+    "scene": "02 Six material specimens",
+    "preview": "material-board.png",
+    "bytes": 1632511,
+    "seconds": 64.97,
+    "engine": "CYCLES",
+    "samples": 48,
+    "resolution": [
+      1600,
+      1100
+    ]
+  },
+  {
+    "scene": "01 Boat material application",
+    "preview": "boat-study.png",
+    "bytes": 1694697,
+    "seconds": 83.58,
+    "engine": "CYCLES",
+    "samples": 48,
+    "resolution": [
+      1600,
+      1100
+    ]
+  },
+  {
+    "scene": "03 In-scope tool finish studies",
+    "preview": "tool-studies.png",
+    "bytes": 1552083,
+    "seconds": 47.46,
+    "engine": "CYCLES",
+    "samples": 48,
+    "resolution": [
+      1600,
+      1100
+    ]
+  }
+]

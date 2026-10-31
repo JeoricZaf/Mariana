@@ -1,0 +1,7 @@
+00:03.812  blend            | Read blend: "C:\Users\Nathaniel\Desktop\USC COLLEGE\OOP\fishing-game\assets\source\boat\originals\Philippine_Fishing_Boat.blend"
+AUDIT_RESULT {"source": "C:\\Users\\Nathaniel\\Desktop\\USC COLLEGE\\OOP\\fishing-game\\assets\\source\\boat\\originals\\Philippine_Fishing_Boat.blend", "output": "C:\\Users\\Nathaniel\\Desktop\\USC COLLEGE\\OOP\\fishing-game\\assets\\source\\boat\\evidence\\audit_main.json", "boat_counts": {"MESH": 169}, "all_counts": {"MESH": 171, "EMPTY": 1, "CAMERA": 2, "LIGHT": 4}, "packed_images": 7, "boat_bounds_evaluated": {"min": [-6.513557434082031, -3.869999885559082, 0.08949655294418335], "max": [6.513557434082031, 3.869999885559082, 2.922825336456299], "dimensions": [13.027114868164062, 7.739999771118164, 2.8333287835121155]}}
+Blender 5.2.1 LTS (hash 9e2066aef7ef built 2026-08-25 02:38:20)
+
+Blender quit
+C:\Users\Nathaniel\Desktop\USC COLLEGE\OOP\fishing-game\assets\source\boat\workflow\inspect_blender.py:158: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  'materials': [{'name': m.name, 'use_nodes': m.use_nodes,
