@@ -73,7 +73,8 @@ Linux font paths. Normal builds consume committed fonts/audio/shaders unchanged.
   validation and persistence tests. `Settlement.success` means target met;
   `WON` means five days completed and may include shortfalls.
 - Production tick is `tick(dt, playerX, playerZ, inShade)`; the legacy boolean
-  overload is not real lateral wave input. Water/heat/hull use 0..100 in the
+  overload supplies shade only. Wave balance uses the tick overload with a signed
+  boat-relative held input (-1 A/port, +1 D/starboard, 0 neither/both) and `braceWave`. Water/heat/hull use 0..100 in the
   domain, sometimes 0..1 in presentation. `coins()` means PHP; each fish's
   `foodUnits()` currently contributes one actual fish.
 - Preserve dawn retries, idempotent settlement, immutable result lists and
@@ -81,7 +82,7 @@ Linux font paths. Normal builds consume committed fonts/audio/shaders unchanged.
 - Keep cabin/deck bounds, shade, rails, interaction reach and geometry consistent.
   Presentation boat transforms do not change stationary gameplay coordinates.
   Water queries use the same-frame spectral displacement readback, including the
-  inverse horizontal-displacement solve, wake and coast. Rod flex adds no tension rule.
+  inverse horizontal-displacement solve, wake and coast. Rod flex consumes model tension.
 - World-space rain follows its full sky trajectory to physical triangles,
   including transformed canopy, deck, fittings and held tools; it cannot reappear
   beneath a roof. Wind uses at most 72 tapered curved ribbons steered around
@@ -100,7 +101,7 @@ derivatives. Weather blends its Calm/Breezy/Choppy/Storm spectra (3.5/7/12/20 m/
 40/120/300/900 km fetch), .75â€“1.2 choppiness and wind-dependent foam without
 resetting wave phases. Total energy is calibrated to .55/1/1.4/1.8 times Breezy's
 RMS height to preserve Fifth Tide's boat/hazard scale; Breezy is unscaled.
-Existing wave damage, timing and balance rules remain in
+Wave damage, timing and balance rules live in
 the model; the marked crest is now part of the rendered/sampled interface.
 Steady-camera retains the existing ambient boat-motion suppression.
 The complete boat presentation has a -.53 m draft offset, matching the imported
@@ -186,7 +187,7 @@ java -ea -cp 'build/test-classes;fifth-tide.jar;lib/*' com.fifthtide.render.Fish
 java -ea -Xmx1G -cp 'build/test-classes;build/classes;lib/*' com.fifthtide.render.WeatherPreview --scripted
 ```
 
-The cast fixture checks 96 poses across rod levels/weather. WeatherPreview's
+The cast fixture checks 96 cast poses and 24 hauling poses across rod levels/weather. WeatherPreview's
 script runs 1,560 frames; interactive keys: 1/2/3 rain/wind/both, Space viewpoint,
 T tilt, M moving prop, P pause, C capture, Esc exit. Output: `build/weather-preview`.
 Historical one-off Java harnesses remain inside the [history archive](archive/README.md),
@@ -217,3 +218,67 @@ An earlier settlement class-loading error passed reruns but has no confirmed
 cause: preserve logs and the JAR hash if it recurs. No display means graphical
 checks are unavailable, not passed. Build/package sequentially after source
 stabilizes; do not discard another developer's work to obtain a clean result.
+
+### Boat-balance emergency
+
+Hold E anywhere during a wave to brace in the central cockpit at (0, 1.4).
+This intentionally avoids a run to a marker. Releasing E frees movement and tools;
+use click for tools during a wave because E takes priority for bracing. Bracing
+cancels fishing, blocks tools and jumping, and rests under the canopy. Other
+hazards continue; pause/help freeze game time. Resolution/failure/retry clear the
+brace view and held direction never persists between ticks.
+
+A is port/-X, D starboard/+X regardless of camera yaw. The incoming/raised side
+is the required key; downhill rocking is the opposite side. A 9-second cosine
+roll cycle changes direction every 4.5 seconds (first switch 2.25 seconds after
+the 3.5-second warning). Ten accumulated seconds following the cue level the
+boat; mistakes erode recovery at .25 seconds per second and increase capsize
+pressure, with wrong input 1.5 times worse than neutral. The event is bounded at
+32 seconds: capsize is fatal; surviving an incomplete recovery adds 9 water and
+5 hull damage, successful recovery adds 2 water. Campaign/save rules are unchanged.
+
+Runtime rail meshes 0128/0162 map to the source inside top rails. After the
+renderer’s 180-degree yaw their bounds are |x|=.586..966, y=1.186..1.380;
+benches top out at 1.045. Grips at (+/-.91, 1.28, 1.10) sit between canopy
+posts at z=.55 and 3.55; braced eye height is 1.9. General walking now follows
+the measured central floor via `BoatDeck`. CPU checks verify
+the grip resource bounds, but clipping and comfort require a normal-input playtest.
+
+The spectral ocean keeps running. Emergency roughness targets its strongest
+preset and a broad additive crest follows the model’s direction/strength, using
+the same CPU and shader profile. Emergency blending and boat heel unwind after
+resolution. This presentation cannot decide recovery or failure.
+
+### Measured boat and fishing loop
+
+The runtime asset has identity nodes; the renderer applies a 180-degree yaw.
+Boat-local forward is -Z, port -X. `BoatDeck` owns the measured floor, player margin,
+crate, gear and shade contract. Floor top is .688 m; side benches and end bulkheads
+exclude the outriggers and raised ends from walking. Normal eye height is 2.15 m;
+jumping under the canopy is limited by headroom. The -.53 m draft offset remains.
+
+Hold left click (or E outside a wave), then release toward unobstructed water.
+Charge fills in 1.2 seconds and sets 4.5..11.5 m range independently of pitch.
+`Ocean` owns at most 24 identified living fish in schools, groups and singles.
+`FishingLine` attracts an actual nearby fish, moves its mouth to visible bait .07 m
+below sampled sea, exposes a bite,
+and requires a fresh click to hook. Hold to reel; release to ease tension. Sustained
+strain breaks the line and sustained slack frees the fish. Q, movement, tool swaps,
+bracing, rod loss, sunset and retry release ownership. Pause/help freeze time;
+release physical controls before resuming. All seven persisted species names and
+food/sale values remain unchanged. Rod upgrades improve attraction, hook time,
+reel speed and strain growth. No species keyboard challenges or selectable circles remain.
+
+`FloodSurface` fits conservative hull sections cut from runtime triangles. It rises
+from .700 to 1.160 m with bounded slosh; 100 model water still means failure. Leaks,
+typhoon rain and wave outcomes remain the only ingress sources; ordinary showers
+remain visual. Typhoon ingress counts only time after its five-second warning.
+Bailing subtracts model water and drives visible pouring. This is not a fluid solver.
+The hooked fish and line share a smooth hauling envelope over the measured floats
+and net platforms and raised ends; articulated tackle, snag physics and human
+realism remain unverified.
+
+Bantay is retired from active play, including spotting, petting, alerts and bark.
+His former 10% wave assistance is now the explicit .90 baseline stability factor;
+brace controls, direction cycle, recovery, timeout and water/damage outcomes remain.
+Inactive dog source/assets are retained. No dog fields occur in schema-2 saves.

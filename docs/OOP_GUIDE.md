@@ -13,13 +13,15 @@ input into domain actions and builds presentation snapshots for the renderer.
 
 | Class / record | Responsibility |
 | --- | --- |
-| `GameSession` | Current day, phase transitions, species fishing challenges, event scheduling, upgrades, dawn checkpoint, saving |
+| `GameSession` | Current day, phase transitions, fish-loop orchestration, event scheduling, upgrades, dawn checkpoint, saving |
 | `DayConfig` | Immutable story, duration, food target, weather, and event settings for one day |
-| `Fish`, `Fish.Species`, and `Fish.Minigame` | An individual catch, seven species with rarity/price data, and the species response type |
-| `FishingRod` | Upgrade-dependent bite wait and hook-window width |
+| `Fish`, `Fish.Species`, `FishView` | A landed catch, persisted rarity/price data, and immutable living-fish identity/position/activity |
+| `FishingLine` | Charged cast, real fish approach/bite ownership, hook, tension, reeling and loss/landing |
+| `BoatDeck` | Measured walking floor, swept movement, station anchors and hauling clearance |
+| `FishingRod` | Upgrade-dependent attraction, hook window, reel speed and strain |
 | `Fisherman` | Position / interaction context, gear availability, and a specific heat status; no general health meter |
-| `Ocean` | Encapsulated species selection and bite / strike timing |
-| `Dog` | Timed fish and threat alerts, plus a small balance assist |
+| `Ocean` | Seeded living fish schools/groups/singles, movement, stable identities and replenishment |
+| `Dog` | Retired source retained for history; not part of active gameplay |
 | `Boat` | Water, durability, and owned hull, roof, pump, and crate components |
 | `Hull` | Durability, damage, repair, and upgrade-dependent protection |
 | `BoatRoof` | Shade recovery and rain protection |
@@ -28,7 +30,7 @@ input into domain actions and builds presentation snapshots for the renderer.
 | `Wallet` | A balance with controlled spending and crediting |
 | `Hazard` | Shared disaster identity, location, resolution, and behavior contract |
 | `LeakHazard` | A persistent breach that admits water until patched |
-| `WaveHazard` | A lateral balance challenge requiring the raised-side rail zone and repeated accepted jumps |
+| `WaveHazard` | A lateral balance challenge: hold E to grip both inside rails and follow the boat-relative HOLD A / HOLD D cue |
 | `CrateHazard` | A timed threat to the current catch |
 | `WindHazard` | Displaced equipment that must be recovered |
 | `HeatwaveHazard` | Exposure that requires a break in shade |
@@ -112,7 +114,7 @@ classDiagram
 This permits independent upgrades. Improving the bucket/repair kit changes
 water removal and patching through `BilgePump`; it does not require a new boat subclass for every possible
 combination of equipment. `GameSession` likewise owns a `Boat`, `FishingRod`,
-`Wallet`, `Fisherman`, `Dog`, `Ocean`, `FamilyState`, catches, and current hazards.
+`Wallet`, `Fisherman`, `Ocean`, `FishingLine`, `FamilyState`, catches, and current hazards.
 
 **Presentation demonstration:** buy a bucket/repair-kit upgrade and show the changed
 capability. Then point to the `Boat` component fields and `BilgePump` methods.
