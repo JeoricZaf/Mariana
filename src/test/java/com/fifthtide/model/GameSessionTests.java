@@ -36,6 +36,9 @@ public final class GameSessionTests {
         run("active session retires dog interactions and preserves neutral wave difficulty", GameSessionTests::dogRetirement);
         run("essential stations fit and can be reached from measured floor", GameSessionTests::stationReach);
         run("flood surface fits measured hull and rises monotonically with bounded motion", GameSessionTests::floodSurface);
+        run("shallow hull water forms a localized pool that expands with flooding", GameSessionTests::floodFootprint);
+        run("hull water slosh follows tilt with delay and settles", GameSessionTests::floodSlosh);
+        run("bucket cycles progress through scoop lift throw and reset", GameSessionTests::bucketCycle);
         run("typhoon ingress counts only active rain time across a large step", GameSessionTests::rainAccounting);
         run("a reeled fish lifts continuously clear of measured floats and raised ends", GameSessionTests::retrievalClearance);
         run("ocean inverse FFT matches direct inverse DFT", com.fifthtide.render.SpectralTransformChecks::verify);
@@ -243,6 +246,42 @@ public final class GameSessionTests {
             }
         }
         check(com.fifthtide.render.FloodSurface.halfWidth(-4,.5f)==0,"Flood stops inside end bulkheads");
+    }
+    private static void floodFootprint() throws Exception {
+        var radius=com.fifthtide.render.FloodSurface.class.getMethod("poolRadius",float.class);
+        float dry=(float)radius.invoke(null,0f), shallow=(float)radius.invoke(null,.01f);
+        float medium=(float)radius.invoke(null,.25f), full=(float)radius.invoke(null,1f);
+        check(dry==0f,"Dry hull has no pool");
+        check(shallow>0f&&shallow<medium&&medium<full,"Pool expands as water accumulates");
+        check(full<=1f,"Pool remains inside the hull footprint");
+    }
+    private static void floodSlosh() throws Exception {
+        Class<?> type=Class.forName("com.fifthtide.render.HullWaterMotion");
+        Object motion=type.getConstructor().newInstance();
+        var advance=type.getMethod("advance",float.class,float.class,float.class);
+        var x=type.getMethod("slopeX");
+        advance.invoke(motion,.01f,.2f,0f);
+        float initial=(float)x.invoke(motion);
+        for(int i=0;i<180;i++)advance.invoke(motion,1f/60f,.2f,0f);
+        float settled=(float)x.invoke(motion);
+        check(Math.abs(initial)<Math.abs(settled)*.1f,"Slosh responds gradually rather than snapping");
+        check(settled<-.05f&&settled>-.25f,"Water leans opposite the boat tilt");
+        for(int i=0;i<360;i++)advance.invoke(motion,1f/60f,0f,0f);
+        check(Math.abs((float)x.invoke(motion))<.002f,"Water settles when tilt is removed");
+    }
+    private static void bucketCycle() throws Exception {
+        Class<?> type=Class.forName("com.fifthtide.render.BucketCycle");
+        Object cycle=type.getConstructor().newInstance();
+        var advance=type.getMethod("advance",float.class,boolean.class);
+        var phase=type.getMethod("phase");
+        advance.invoke(cycle,.3f,true);
+        float scoop=(float)phase.invoke(cycle);
+        advance.invoke(cycle,.5f,true);
+        float throwing=(float)phase.invoke(cycle);
+        check(scoop>0&&scoop<.4f&&throwing>.5f&&throwing<1f,"Held bailing progresses through distinct phases");
+        check(Boolean.TRUE.equals(advance.invoke(cycle,.4f,true)),"Each thrown bucket emits an ocean impact");
+        advance.invoke(cycle,.1f,false);
+        check((float)phase.invoke(cycle)==0f,"Releasing bailing resets the cycle");
     }
     private static void rainAccounting() {
         Boat one=new Boat(),many=new Boat();

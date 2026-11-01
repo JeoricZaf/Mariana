@@ -1,61 +1,58 @@
 # Graph Report - fishing-game  (2026-11-01)
 
 ## Corpus Check
-- 146 files · ~250,323 words
+- 149 files · ~250,892 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 44 file(s) not represented in the graph (top: .log 11, .frag 5, .vert 5)
+- Unclassified: 45 file(s) not represented in the graph (top: .log 11, .vert 6, .frag 5)
 
 ## Summary
-- 1518 nodes · 4508 edges · 84 communities (35 shown, 49 thin omitted)
-- Extraction: 73% EXTRACTED · 27% INFERRED · 0% AMBIGUOUS · INFERRED: 1199 edges (avg confidence: 0.85)
+- 1540 nodes · 4558 edges · 80 communities (36 shown, 44 thin omitted)
+- Extraction: 73% EXTRACTED · 27% INFERRED · 0% AMBIGUOUS · INFERRED: 1210 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f926d9d6`
+- Built from commit: `22da8942`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - verify_assets.py
 - GameSessionTests
-- FifthTideGame
+- .drawPlay
 - Fisherman
 - com.badlogic.gdx.math.Vector3
-- Fisherman
+- .startDay
 - Boat
 - Hazard
-- DebugScript
+- .scenarioResetDoesNotRetainSessionState
 - pipeline.py
 - New Boat Integration: Regression Scope and Investigation Plan
 - DebugTelemetry
-- FifthTideGame.java
+- FifthTideGame
 - Ocean
 - WaveHazard
 - Action
-- .day
+- .startPracticeDay
 - WorldRenderer
 - .buyUpgrade
-- com.badlogic.gdx.utils.Disposable
+- .findInteraction
 - package_codex.py
 - SpectralTransform
 - DebugEvidence
 - ModelValidationTests
 - test_pipeline.py
-- FishingCastRenderChecks.java
+- FifthTideGame.java
 - json
 - HazardContext
 - Fifth Tide Boat and Fishing Integration — Implementer Handoff
-- G3djProbe.java
 - SharkHazard
 - build_boat.py
 - build_studies.py
-- list
-- .clock
-- com.badlogic.gdx.graphics.PerspectiveCamera
+- .dispose
 - input-smoke-x11.py
 - .phase
 - Species
-- .scenarioResetDoesNotRetainSessionState
+- .leakBehavior
 - HeatwaveHazard
 - TyphoonHazard
 - Boat editable-source handoff
@@ -64,7 +61,7 @@
 - Fifth Tide — moderate marine material studies
 - play.sh
 - PROVENANCE.md
-- com.badlogic.gdx.math.Matrix4
+- MouseLookFilter
 - .playDay
 - generate_presentation_assets.py
 - WorldRenderer.java
@@ -76,37 +73,33 @@
 - Dog
 - .render
 - FishingState
-- StrictJson
+- .fatalHeatRetry
 - DebugWorldOverlay.java
-- DebugRenderChecks
-- .verify
+- FloodSurface
+- BoatAsset.java
 - WaterHazard
-- DebugController
+- 5. Implementation slices — one test/red/green cycle per checkbox
 - Working bangka material sources and reproduction
 - Phase
-- .easierEconomy
-- BoatRenderCheck
+- Activity
+- G3djProbe
 - 2. Build the debug mode in vertical TDD slices
-- DebugClock
 - OceanSpectrum
 - DebugEvidence
 - DebugModeIntegration
 - CatchCrate
-- WaterDetailChecks
-- .reset
 - FishingRod
-- Fish
+- .load
 - .pump
-- DesktopLauncher.java
 
 ## God Nodes (most connected - your core abstractions)
 1. `GameSession` - 119 edges
-2. `WorldRenderer` - 110 edges
-3. `FifthTideGame` - 83 edges
-4. `GameSessionTests` - 82 edges
+2. `WorldRenderer` - 112 edges
+3. `GameSessionTests` - 85 edges
+4. `FifthTideGame` - 83 edges
 5. `GameHud` - 35 edges
 6. `Boat` - 33 edges
-7. `SceneState` - 31 edges
+7. `SceneState` - 32 edges
 8. `require()` - 23 edges
 9. `Hazard` - 22 edges
 10. `HazardContext` - 22 edges
@@ -126,35 +119,27 @@
 ## Import Cycles
 - None detected.
 
-## Communities (84 total, 49 thin omitted)
+## Communities (80 total, 44 thin omitted)
 
 ### Community 0 - "verify_assets.py"
 Cohesion: 0.11
 Nodes (13): inventory(), main(), sha(), checked(), inventory(), load(), main(), sha() (+5 more)
 
-### Community 2 - "FifthTideGame"
-Cohesion: 0.06
-Nodes (9): Read first, AudioDirector, FifthTideGame, InputAdapter, CastFrame, FishingButtons, Motion, MouseLookFilter (+1 more)
-
 ### Community 3 - "Fisherman"
-Cohesion: 0.16
+Cohesion: 0.15
 Nodes (6): Tool, BUCKET, HAMMER, ROD, SPEAR, WindHazard
 
 ### Community 4 - "com.badlogic.gdx.math.Vector3"
-Cohesion: 0.23
-Nodes (5): Index, Placed, TriangleOps, WeatherSurfaces, WindPaths
-
-### Community 6 - "Boat"
 Cohesion: 0.11
-Nodes (3): Boat, BoatRoof, Hull
+Nodes (9): DebugWorldOverlay, Segment, Index, Placed, Triangle, TriangleOps, WeatherSurfaces, WindPaths (+1 more)
 
 ### Community 7 - "Hazard"
-Cohesion: 0.13
-Nodes (10): Hazard, Type, CRATE, HEATWAVE, LEAK, SHARK, TYPHOON, WAVE (+2 more)
+Cohesion: 0.14
+Nodes (9): Hazard, Type, CRATE, HEATWAVE, LEAK, SHARK, TYPHOON, WAVE (+1 more)
 
-### Community 8 - "DebugScript"
-Cohesion: 0.18
-Nodes (8): Action, CAPTURE, OVERLAY, QUIT, SCENARIO, STEP, Command, DebugScript
+### Community 8 - ".scenarioResetDoesNotRetainSessionState"
+Cohesion: 0.05
+Nodes (23): DebugClock, DebugController, Overlay, FISHING, SPATIAL, WATER, DebugScenario, CALM (+15 more)
 
 ### Community 9 - "pipeline.py"
 Cohesion: 0.16
@@ -164,25 +149,21 @@ Nodes (29): export(), export_material(), image_bytes(), rounded(), static_object
 Cohesion: 0.15
 Nodes (12): 1. Establish a reproducible baseline, 2. Agree on gameplay and visual behavior, 3. Design a coherent spatial contract, 4. Design flooding after the baseline, 5. Implementation and verification, only after scope approval, Acceptance criteria to finalize with owner, Expanded boat-asset impact audit, Investigation and decision gates (+4 more)
 
-### Community 12 - "FifthTideGame.java"
+### Community 12 - "FifthTideGame"
 Cohesion: 0.10
-Nodes (3): HeldInputGate, DebugEvidenceChecks, DebugScriptIntegrationChecks
-
-### Community 13 - "Ocean"
-Cohesion: 0.17
-Nodes (7): Activity, APPROACHING, BITING, HOOKED, SWIMMING, Ocean, Swimmer
+Nodes (4): FifthTideGame, CastFrame, FishingButtons, HeldInputGate
 
 ### Community 15 - "Action"
 Cohesion: 0.22
 Nodes (9): Action, CRATE, FISH, GEAR, NONE, PATCH, PUMP, SHELTER (+1 more)
 
 ### Community 18 - ".buyUpgrade"
-Cohesion: 0.14
-Nodes (7): UpgradeId, CRATE, HULL, PUMP, ROD, ROOF, UpgradeOffer
+Cohesion: 0.11
+Nodes (8): UpgradeId, CRATE, HULL, PUMP, ROD, ROOF, UpgradeOffer, Wallet
 
-### Community 19 - "com.badlogic.gdx.utils.Disposable"
-Cohesion: 0.14
-Nodes (3): OceanMaterial, WaterBreakers, WaterCaustics
+### Community 19 - ".findInteraction"
+Cohesion: 0.07
+Nodes (4): Read first, AudioDirector, InputAdapter, HazardView
 
 ### Community 20 - "package_codex.py"
 Cohesion: 0.14
@@ -201,8 +182,8 @@ Cohesion: 0.09
 Nodes (10): main(), mesh_digest(), digest(), bake(), geometry_digest(), make_charts(), pack(), shade() (+2 more)
 
 ### Community 28 - "Fifth Tide Boat and Fishing Integration — Implementer Handoff"
-Cohesion: 0.10
-Nodes (17): 0. Mandate, context and non-negotiable safety, 1. Current source map — verify before relying on it, 2. Approved experience and explicit engineering defaults, 3. Investigation and baseline tasks — do these before choosing coordinates, 4. TDD discipline and exact isolated commands, 5. Implementation slices — one test/red/green cycle per checkbox, 6. Risks and decision gates, A. Spatial contract (+9 more)
+Cohesion: 0.20
+Nodes (10): 0. Mandate, context and non-negotiable safety, 1. Current source map — verify before relying on it, 2. Approved experience and explicit engineering defaults, 3. Investigation and baseline tasks — do these before choosing coordinates, 4. TDD discipline and exact isolated commands, 6. Risks and decision gates, Boat, water, hazards and dog, Fifth Tide Boat and Fishing Integration — Implementer Handoff (+2 more)
 
 ### Community 31 - "build_boat.py"
 Cohesion: 0.19
@@ -212,13 +193,17 @@ Nodes (8): bevel(), box(), lashing(), material(), mesh(), rope(), tube(), tubes(
 Cohesion: 0.15
 Nodes (12): apply(), bamboo_piece(), box(), curve(), cylinder(), light(), material(), mathnode() (+4 more)
 
+### Community 35 - ".dispose"
+Cohesion: 0.08
+Nodes (4): BoatRenderCheck, HullWaterRenderChecks, WaterDetailChecks, WaterRenderChecks
+
 ### Community 36 - "input-smoke-x11.py"
 Cohesion: 0.30
 Nodes (6): aim_at_spot(), capture(), flush(), key(), num(), press()
 
 ### Community 37 - ".phase"
-Cohesion: 0.15
-Nodes (4): FamilyDay, FamilyState, Dawn, Settlement
+Cohesion: 0.20
+Nodes (3): FamilyDay, FamilyState, Dawn
 
 ### Community 38 - "Species"
 Cohesion: 0.14
@@ -228,6 +213,10 @@ Nodes (8): Species, ANCHOVY, LARGE, MACKEREL, MEDIUM, SARDINE, SMALL, SNAPPER
 Cohesion: 0.22
 Nodes (8): Actual Blender verification, Boat editable-source handoff, Bounded scope and limitations, Coordinates and dimensions, Re-run without overwriting the working source, Resolved 169 versus 184 discrepancy, Source retention and provenance, What to open
 
+### Community 43 - "SpectralOcean"
+Cohesion: 0.07
+Nodes (5): OceanMaterial, SpectralOcean, WaterBreakers, WaterCaustics, WaterCoast
+
 ### Community 45 - "Fifth Tide — moderate marine material studies"
 Cohesion: 0.25
 Nodes (7): Actual renders, Exact reproduction commands, Fifth Tide — moderate marine material studies, File inventory, Open the deliverable, Provenance and limitations, Verification and scope
@@ -236,21 +225,25 @@ Nodes (7): Actual renders, Exact reproduction commands, Fifth Tide — moderate 
 Cohesion: 0.29
 Nodes (3): generate_creak(), noise_loop(), save_sound()
 
+### Community 53 - "WorldRenderer.java"
+Cohesion: 0.07
+Nodes (3): FishView, BoatMaterialsGpuChecks, FishingCastRenderChecks
+
 ### Community 57 - "math"
 Cohesion: 0.25
 Nodes (8): bounds(), custom_properties(), digest_mesh(), main(), object_record(), scalar_properties(), snapshot(), main()
 
 ### Community 60 - ".render"
-Cohesion: 0.13
-Nodes (6): LeakVisual, SceneState, SharkVisual, RodFlex, WaterSample, WorldRenderer
+Cohesion: 0.08
+Nodes (10): BucketCycle, HullWaterMotion, LeakVisual, SceneState, SharkVisual, Diagnostics, RodFlex, WaterSample (+2 more)
 
 ### Community 61 - "FishingState"
 Cohesion: 0.17
 Nodes (10): Task 2.7 — Record the actual render and interaction state, FishingState, APPROACH, BITE, CASTING, CHARGING, HOOKED, NONE (+2 more)
 
-### Community 67 - "DebugController"
-Cohesion: 0.38
-Nodes (5): DebugController, Overlay, FISHING, SPATIAL, WATER
+### Community 67 - "5. Implementation slices — one test/red/green cycle per checkbox"
+Cohesion: 0.33
+Nodes (6): 5. Implementation slices — one test/red/green cycle per checkbox, A. Spatial contract, B. Fish entities and casting, C. Bantay retirement and wave integration, D. Flooding and environment, E. Campaign, documentation and delivery
 
 ### Community 68 - "Working bangka material sources and reproduction"
 Cohesion: 0.25
@@ -260,33 +253,37 @@ Nodes (7): Existing model provenance is NOT cleared by the texture licence, Incl
 Cohesion: 0.29
 Nodes (7): Phase, DAY_END, FAILED, PLAYING, SHOP, STORY, WON
 
+### Community 70 - "Activity"
+Cohesion: 0.40
+Nodes (5): Activity, APPROACHING, BITING, HOOKED, SWIMMING
+
 ### Community 72 - "2. Build the debug mode in vertical TDD slices"
 Cohesion: 0.18
 Nodes (11): 2. Build the debug mode in vertical TDD slices, Task 2.10 — Bundle same-frame screenshot, state and best-effort failure, Task 2.11 — Execute the script to completion through the real render loop, Task 2.1 — Parse flags without initializing the graphics backend, Task 2.2 — Enforce isolated ephemeral practice sessions, Task 2.3 — Parse the bounded JSON script, Task 2.4 — Share command actions and scenario reset, Task 2.5 — Freeze and fixed-step the actual game (+3 more)
 
-### Community 79 - ".reset"
-Cohesion: 0.22
-Nodes (4): DebugScenario, CALM, FISHING, ROUGH
+### Community 81 - ".load"
+Cohesion: 0.12
+Nodes (4): Fish, Settlement, Selection, SettlementPlanner
 
 ## Knowledge Gaps
 - **59 isolated node(s):** `NONE`, `FISH`, `PATCH`, `PUMP`, `CRATE` (+54 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 354 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **49 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 357 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **44 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `FifthTideGame` connect `FifthTideGame` to `Fisherman`, `com.badlogic.gdx.math.Vector3`, `Hazard`, `DebugScript`, `DebugTelemetry`, `FifthTideGame.java`, `Action`, `.day`, `FishingCastRenderChecks.java`, `.clock`, `com.badlogic.gdx.graphics.PerspectiveCamera`, `Species`, `.playDay`, `.render`, `FishingState`, `DebugWorldOverlay.java`, `DebugController`, `Phase`, `DebugClock`, `DebugEvidence`, `Fish`?**
-  _High betweenness centrality (0.296) - this node is a cross-community bridge._
+- **Why does `FifthTideGame` connect `FifthTideGame` to `.drawPlay`, `.renderFrame`, `com.badlogic.gdx.math.Vector3`, `Phase`, `Species`, `Fisherman`, `.scenarioResetDoesNotRetainSessionState`, `DebugEvidence`, `DebugTelemetry`, `Action`, `.load`, `MouseLookFilter`, `.findInteraction`, `.playDay`, `FifthTideGame.java`, `.render`, `FishingState`?**
+  _High betweenness centrality (0.284) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `GameSessionTests` (e.g. with `1. Current source map — verify before relying on it` and `Read first`) actually correct?**
   _`GameSessionTests` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `NONE`, `FISH`, `PATCH` to the rest of the system?**
   _59 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `verify_assets.py` be split into smaller, more focused modules?**
   _Cohesion score 0.10795454545454546 - nodes in this community are weakly interconnected._
-- **Why does `GameSession` connect `.playDay` to `GameSessionTests`, `FifthTideGame`, `Fisherman`, `Boat`, `Hazard`, `FifthTideGame.java`, `Ocean`, `.day`, `HazardContext`, `.phase`, `.scenarioResetDoesNotRetainSessionState`, `FishingLine`, `DebugController`, `Phase`, `.easierEconomy`, `DebugClock`, `.reset`, `FishingRod`, `Fish`?**
-  _High betweenness centrality (0.178) - this node is a cross-community bridge._
-- **Should `GameSessionTests` be split into smaller, more focused modules?**
-  _Cohesion score 0.1440185830429733 - nodes in this community are weakly interconnected._
-- **Why does `WorldRenderer` connect `.render` to `DebugRenderChecks`, `.verify`, `FifthTideGame`, `com.badlogic.gdx.graphics.PerspectiveCamera`, `com.badlogic.gdx.math.Vector3`, `BoatRenderCheck`, `SpectralOcean`, `FifthTideGame.java`, `WaterWake`, `WaterDetailChecks`, `WorldRenderer`, `com.badlogic.gdx.math.Matrix4`, `com.badlogic.gdx.utils.Disposable`, `WorldRenderer.java`, `WeatherPreview`?**
-  _High betweenness centrality (0.132) - this node is a cross-community bridge._
+- **Why does `GameSession` connect `.playDay` to `GameSessionTests`, `.drawPlay`, `.startDay`, `Boat`, `Hazard`, `.scenarioResetDoesNotRetainSessionState`, `FifthTideGame`, `Ocean`, `.startPracticeDay`, `.buyUpgrade`, `.findInteraction`, `HazardContext`, `list`, `.renderFrame`, `.phase`, `FishingLine`, `.fatalHeatRetry`, `Phase`, `FishingRod`, `.load`?**
+  _High betweenness centrality (0.175) - this node is a cross-community bridge._
+- **Should `.drawPlay` be split into smaller, more focused modules?**
+  _Cohesion score 0.1310344827586207 - nodes in this community are weakly interconnected._
+- **Why does `WorldRenderer` connect `.render` to `.dispose`, `com.badlogic.gdx.math.Vector3`, `SpectralOcean`, `FifthTideGame`, `WaterWake`, `WorldRenderer`, `.findInteraction`, `WorldRenderer.java`, `WeatherPreview`, `FifthTideGame.java`?**
+  _High betweenness centrality (0.138) - this node is a cross-community bridge._

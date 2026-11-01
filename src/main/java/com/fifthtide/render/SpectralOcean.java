@@ -97,6 +97,9 @@ final class SpectralOcean implements Disposable {
     private void uniform(String name,float v) { glUniform1f(glGetUniformLocation(program,name),v); }
     void bind(ShaderProgram shader) {
         glActiveTexture(GL_TEXTURE0+4);glBindTexture(GL_TEXTURE_2D_ARRAY,displacement);shader.setUniformi("u_displacement",4);
+        bindDerivatives(shader);
+    }
+    void bindDerivatives(ShaderProgram shader) {
         glActiveTexture(GL_TEXTURE0+5);glBindTexture(GL_TEXTURE_2D_ARRAY,derivatives);shader.setUniformi("u_derivatives",5);
         glActiveTexture(GL_TEXTURE0);
     }

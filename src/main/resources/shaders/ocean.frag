@@ -5,6 +5,8 @@ uniform float u_time,u_storm,u_dayProgress,u_lightning,u_heat,u_fogAmount;
 uniform sampler2DArray u_derivatives;
 uniform sampler2D u_sceneColor,u_sceneDepth,u_foamPattern;
 uniform mat4 u_invProjectionView,u_projectionView;
+uniform mat4 u_hullTransform;
+uniform int u_hull;
 uniform vec2 u_resolution;
 uniform vec3 u_wave;
 uniform float u_windSpeed;
@@ -67,25 +69,33 @@ void main() {
     float rough=mix(.5,1.5,gust)*(1.0-slick*.8)*(1.0-streak*1.5);
     vec4 d=vec4(0);
     float seaDepth=coastDepth(v_lag);
-    for(int c=0;c<4;c++)d+=texture(u_derivatives,vec3(v_lag/sizes[c],float(c)))*(c>=2?rough:c==1?mix(1.0,rough,.4):1.0)*attenuate(c,seaDepth);
+    for(int c=0;c<4;c++)d+=texture(u_derivatives,vec3(v_lag/sizes[c],float(c)))*(c>=2?rough:c==1?mix(1.0,rough,.4):1.0)*(u_hull==1?.035:attenuate(c,seaDepth));
     vec2 slopes=d.xy/max(d.zw+1.0,vec2(.2));
     float nearV=(1.0-smoothstep(.01,.04,footprint))*rough;
     mat2 r1=mat2(.808,.589,-.589,.808),r2=mat2(-.539,.843,-.843,-.539);
     vec2 g1=texture(u_derivatives,vec3(r1*v_lag*7.3/7.1,3)).xy,g2=texture(u_derivatives,vec3(r2*v_lag*3.1/7.1,3)).xy;
-    slopes+=(transpose(r1)*g1*.55+transpose(r2)*g2*.35)*nearV;
-    if(seaDepth<26.0)slopes+=vec2(coastWave(v_lag+vec2(.15,0)).y-coastWave(v_lag-vec2(.15,0)).y,coastWave(v_lag+vec2(0,.15)).y-coastWave(v_lag-vec2(0,.15)).y)/.3;
-    vec4 wake=texture(u_wake,clamp(v_world.xz/204.8+.5,0.0,1.0));slopes+=wake.yz;
-    float hazardH=hazard(v_world.xz);
-    slopes+=vec2(hazard(v_world.xz+vec2(.12,0))-hazard(v_world.xz-vec2(.12,0)),hazard(v_world.xz+vec2(0,.12))-hazard(v_world.xz-vec2(0,.12)))/.24;
-    vec3 N=normalize(vec3(-slopes.x,1,-slopes.y));N=normalize(N+V*max(-dot(N,V)+.03,0.0));
+    slopes+=(transpose(r1)*g1*.55+transpose(r2)*g2*.35)*nearV*(u_hull==1?.035:1.0);
+    if(u_hull==0&&seaDepth<26.0)slopes+=vec2(coastWave(v_lag+vec2(.15,0)).y-coastWave(v_lag-vec2(.15,0)).y,coastWave(v_lag+vec2(0,.15)).y-coastWave(v_lag-vec2(0,.15)).y)/.3;
+    vec4 wake=u_hull==1?vec4(0):texture(u_wake,clamp(v_world.xz/204.8+.5,0.0,1.0));slopes+=wake.yz;
+    float hazardH=u_hull==1?0.0:hazard(v_world.xz);
+    if(u_hull==0)slopes+=vec2(hazard(v_world.xz+vec2(.12,0))-hazard(v_world.xz-vec2(.12,0)),hazard(v_world.xz+vec2(0,.12))-hazard(v_world.xz-vec2(0,.12)))/.24;
+    vec3 N=normalize(vec3(-slopes.x,1,-slopes.y));
+    if(u_hull==1) {
+        vec3 up=normalize(mat3(u_hullTransform)*vec3(0,1,0));
+        vec3 geometric=normalize(cross(dFdx(v_world),dFdy(v_world)));
+        if(dot(geometric,up)<0.0)geometric=-geometric;
+        N=normalize(geometric+mat3(u_hullTransform)*vec3(-slopes.x,0,-slopes.y));
+    }
+    N=normalize(N+V*max(-dot(N,V)+.03,0.0));
     float jac=(d.z+1.0)*(d.w+1.0);
     float foamBias=.5+.16*(.2+u_roughness*.8)+.01*clamp(u_windSpeed-7.0,-5.0,12.0);
     float coverage=sat((v_foam+sat((foamBias-.15-jac)*2.0))*mix(.5,1.5,gust)+streak*.5);
     coverage=max(coverage,smoothstep(1.0,1.7,hazardH)*(.65+noise(v_world.xz*3.0)*.35));
-    coverage=sat(coverage+wake.w);
+    coverage=u_hull==1?0.0:sat(coverage+wake.w);
     vec2 fuv=v_lag*.09;vec4 pat=texture(u_foamPattern,fuv),pat2=texture(u_foamPattern,mat2(.8,.6,-.6,.8)*fuv*2.37+vec2(.31,.77));
     float pattern=pat.x*.62+pat2.x*.38,thresh=1.05-coverage*1.1,soft=.06+footprint*.1;
     float foam=mix(smoothstep(thresh-soft,thresh+soft,pattern)*(pat.y*.25+.8),coverage*.85,smoothstep(.15,1.2,footprint));
+    if(u_hull==1)foam=0.0;
     float NdV=max(dot(N,V),.0001),F=fresnel(NdV,1.333);
     float mss=.003+u_windSpeed*.00512,unresolved=sat(log2(110.0/(PI/footprint))/9.0);
     float alpha2=.035*.035+mss*2.0*unresolved*rough*rough+foam*.2;
@@ -113,13 +123,15 @@ void main() {
     vec3 Tv=refract(-V,N,1.0/1.333);Tv.y=min(Tv.y,-.15);Tv=normalize(Tv);
     vec2 uv=gl_FragCoord.xy/u_resolution;float dep=texture(u_sceneDepth,uv).r;vec3 ground=worldAt(uv,dep);
     float depthV=dep<.99999?max(v_world.y-ground.y,0.0):500.0,path=min(depthV/max(-Tv.y,.15),500.0);
-    vec3 scene=vec3(0);
+    // At the hull rim the resolved depth can belong to a wall above the water;
+    // preserve that opaque scene color instead of turning those pixels black.
+    vec3 scene=u_hull==1?pow(texture(u_sceneColor,uv).rgb,vec3(2.2)):vec3(0);
     if(depthV<40.0&&ground.y<v_world.y-.02) {
         vec2 ruv=screenAt(v_world+Tv*path);float rd=texture(u_sceneDepth,clamp(ruv,.001,.999)).r;vec3 rg=worldAt(ruv,rd);
         if(rd<.99999&&rg.y<v_world.y-.02&&all(greaterThan(ruv,vec2(0)))&&all(lessThan(ruv,vec2(1))))scene=pow(texture(u_sceneColor,ruv).rgb,vec3(2.2));
         else scene=pow(texture(u_sceneColor,uv).rgb,vec3(2.2));
     }
-    vec3 sigA=vec3(.42,.075,.035),sigS=vec3(.012,.018,.024)+coverage*.03,sigT=sigA+sigS;
+    vec3 sigA=vec3(.42,.075,.035)*(u_hull==1?.45:1.0),sigS=vec3(.012,.018,.024)+coverage*.03,sigT=sigA+sigS;
     vec3 Ls=-refract(-L,vec3(0,1,0),1.0/1.333);
     float muS=max(Ls.y,.1),muV=max(-Tv.y,.15),cosPh=dot(Tv,Ls),g=.86;
     float phase=(1.0-g*g)/(4.0*PI*pow(max(1.0+g*g-2.0*g*cosPh,.0001),1.5))*.7+.3/(4.0*PI);
