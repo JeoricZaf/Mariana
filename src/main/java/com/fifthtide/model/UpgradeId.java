@@ -1,7 +1,7 @@
 package com.fifthtide.model;
 
 public enum UpgradeId {
-    ROD("Fishing rod", "A faster bite and a wider hook window.", 600, 1100),
+    ROD("Fishing rod", "Draw fish from farther away; faster reeling and a wider hook window.", 600, 1100),
     HULL("Hull reinforcement", "Reduces water ingress and structural damage.", 700, 1250),
     PUMP("Bucket and repair kit", "Bail water and patch leaks faster.", 450, 800),
     CRATE("Catch-crate fittings", "More time to secure a loose crate; less catch lost.", 400, 700),

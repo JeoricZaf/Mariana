@@ -43,14 +43,15 @@ public final class OceanGpuChecks extends ApplicationAdapter {
             if(foamMax<=0)throw new AssertionError("no persistent whitecaps in rough sea");
             System.out.println("PASS weather spectrum transitions; persistent foam max="+foamMax);
             WaterWake wake=new WaterWake();SceneState s=new SceneState();
-            s.fishing=true;s.targetSpotId=7;s.spots.add(new SceneState.SpotVisual(7,-7,0,1));
+            s.fishing=true;s.baitX=-7;s.baitZ=0;s.castFlight=0;
             float remote=0,peak=0;
             for(int i=0;i<180;i++) {
-                s.time=i/60f;wake.update(s,1/60f,0);
+                s.time=i/60f;s.castFlight=Math.min(1,i/30f);wake.update(s,1/60f,0);
                 float h=wake.height(-7,0),r=wake.height(-7,2);
                 if(!Float.isFinite(h)||!Float.isFinite(r)||Math.abs(h)>1)throw new AssertionError("unstable wake");
                 peak=Math.max(peak,Math.abs(h));remote=Math.max(remote,Math.abs(r));
             }
+            if(wake.splashes[2]<0||wake.splashes[5]>=0)throw new AssertionError("Cast flight landing must create exactly one impact splash");
             if(peak<.002||remote<.001)throw new AssertionError("fishing impulse did not propagate "+peak+" "+remote);
             wake.dispose();System.out.println("PASS dispersive fishing impulse peak="+peak+" remote="+remote);
             checkCoast();

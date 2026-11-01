@@ -6,7 +6,7 @@ public final class TyphoonHazard extends Hazard {
     private float remaining;
 
     TyphoonHazard(int id, int day) {
-        super(id, Type.TYPHOON, -2.7f, 3.6f);
+        super(id, Type.TYPHOON, 0f, 0f);
         duration = day >= 5 ? 55f : 42f;
         remaining = duration;
     }
@@ -15,10 +15,12 @@ public final class TyphoonHazard extends Hazard {
     @Override public float timeRemaining() { return Math.max(0f, remaining); }
 
     @Override void update(float dt, HazardContext context, boolean braced) {
-        remaining -= dt;
-        if (remaining < duration - 5f) {
-            context.boat.addRain(2.1f * dt);
-            context.boat.damageHull(.10f * dt);
+        float previous=remaining;
+        remaining = Math.max(0,remaining-dt);
+        float active=Math.max(0,Math.min(previous,duration-5f)-remaining);
+        if (active>0) {
+            context.boat.addRain(2.1f * active);
+            context.boat.damageHull(.10f * active);
         }
         if (remaining <= 0f) {
             context.announce("The squall is moving past. Clear remaining water and check the hull.");
