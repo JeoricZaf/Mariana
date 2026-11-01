@@ -268,6 +268,8 @@ public final class FifthTideGame extends ApplicationAdapter {
         hud.text(d==null?"Boat matrix: N/A":"Boat matrix translation: "+d.matrix().get(12)+", "+d.matrix().get(13)+", "+d.matrix().get(14),18,468,12,PAPER);
         hud.text(String.format(java.util.Locale.ROOT,"Frame interval ms current %.1f / avg %.1f / max %.1f (CPU wall)",telemetry.currentMs(),telemetry.averageMs(),telemetry.maxMs()),18,448,12,PAPER);
         hud.text("Input logging: "+(telemetry.enabled()?"ON":"OFF")+" (GLFW virtual cursor)",18,428,12,PAPER);
+        hud.text("Green: deck rectangle  Red: crate exclusion  Cyan: CPU water",18,408,12,PAPER);
+        hud.text("Yellow: anchors / horizontal reach / clear cast; red: rejected cast",18,388,12,PAPER);
     }
     private Map<String,Object> debugSnapshot() {
         Map<String,Object> state=new LinkedHashMap<>();
@@ -420,7 +422,7 @@ public final class FifthTideGame extends ApplicationAdapter {
             interactionDetail="Click on a bite; hold to reel, release to ease tension. Q puts the line away.";return;
         }
         Tool lost=session.displacedTool();
-        if(lost!=null&&distance(session.gearX(),session.gearZ())<1.85f) {
+        if(lost!=null&&distance(session.gearX(),session.gearZ())<BoatDeck.GEAR_REACH) {
             targetAction=Action.GEAR;interaction="Hold E to recover your "+lost.label();
             interactionDetail="Retrieve the marked tool bag. Its hotbar slot fills when recovered.";return;
         }
@@ -442,11 +444,11 @@ public final class FifthTideGame extends ApplicationAdapter {
             interactionDetail="Two hits per shark. Aim at the one you want to strike.";return;
         }
         if(equippedTool==Tool.HAMMER) {
-            for(HazardView hazard:session.hazards())if(hazard.type()==Hazard.Type.LEAK&&distance(hazard.x(),hazard.z())<1.9f) {
+            for(HazardView hazard:session.hazards())if(hazard.type()==Hazard.Type.LEAK&&distance(hazard.x(),hazard.z())<BoatDeck.REPAIR_REACH) {
                 targetAction=Action.PATCH;targetLeak=hazard.id();interaction="Hold LEFT CLICK or E to hammer the leak shut";
                 interactionDetail="After patching, equip the bucket (2) to clear the water.";interactionProgress=hazard.progress();return;
             }
-            if(distance(BoatDeck.CRATE_X,BoatDeck.CRATE_Z)<1.8f)for(HazardView hazard:session.hazards())if(hazard.type()==Hazard.Type.CRATE) {
+            if(distance(BoatDeck.CRATE_X,BoatDeck.CRATE_Z)<BoatDeck.CRATE_REACH)for(HazardView hazard:session.hazards())if(hazard.type()==Hazard.Type.CRATE) {
                 targetAction=Action.CRATE;interaction="Hold LEFT CLICK or E to secure the catch crate";
                 interactionDetail="Hammer the loose fastenings back into place.";interactionProgress=hazard.progress();return;
             }

@@ -78,7 +78,9 @@ frame and may include local runtime paths, but do not contain campaign save data
 Boat-local forward is -Z, port is -X; positions use metres. Gameplay coordinates
 remain stationary while presentation applies the recorded boat matrix. FloodPercent
 is model 0–100; floodNormalized is presentation 0–1. Green marks the rectangular
-walk boundary, red the crate exclusion; yellow marks player/gear. Cyan marks five
+walk boundary, red the crate exclusion; yellow marks player/gear and horizontal
+interaction reach at deck height (gear, crate, active leaks and sharks). These
+circles show distance thresholds, not aim-cone approval. Cyan marks five
 CPU water height samples and transformed boat axes. CPU samples approximate the
 rendered water; they are not exact per-pixel GPU surface measurements. Fishing
 shows the actual tested ray, yellow when clear and red when rejected; it does not

@@ -59,12 +59,16 @@ public final class DebugRenderChecks extends ApplicationAdapter {
                 if(!DebugWorldOverlay.geometry(transform,scene,data,false,false,false).isEmpty())
                     throw new AssertionError("disabled geometry");
                 var spatial=DebugWorldOverlay.geometry(transform,scene,data,true,false,false);
-                if(spatial.size()!=10 || !spatial.get(0).family().equals("deck") ||
+                if(spatial.size()!=42 || !spatial.get(0).family().equals("deck") ||
                         !spatial.get(4).family().equals("crate exclusion"))throw new AssertionError("deck geometry");
                 Vector3 corner=new Vector3(BoatDeck.MIN_X,BoatDeck.FLOOR_Y,BoatDeck.MIN_Z).mul(transform);
                 var edge=spatial.get(0);
                 if(Math.abs(corner.x-edge.ax())>1e-6f||Math.abs(corner.y-edge.ay())>1e-6f||
                         Math.abs(corner.z-edge.az())>1e-6f)throw new AssertionError("deck transform");
+                Vector3 reach=new Vector3(BoatDeck.GEAR_X+BoatDeck.GEAR_REACH,BoatDeck.FLOOR_Y,BoatDeck.GEAR_Z).mul(transform);
+                var ring=spatial.get(10);
+                if(Math.abs(reach.x-ring.ax())>1e-6f||Math.abs(reach.y-ring.ay())>1e-6f||Math.abs(reach.z-ring.az())>1e-6f)
+                    throw new AssertionError("interaction reach transform");
                 if(DebugWorldOverlay.geometry(transform,scene,data,false,true,false).size()!=13)
                     throw new AssertionError("water geometry");
                 if(DebugWorldOverlay.geometry(transform,scene,data,false,false,true).size()!=3)
