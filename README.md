@@ -6,7 +6,9 @@ Fifth Tide is a Java/LibGDX first-person fishing game and OOP class project set 
 
 Install Java 17 or newer and keep `fifth-tide.jar` beside the `lib/` folder.
 On Windows, run `play.bat`; on macOS or Linux, run `sh play.sh`.
-A desktop display with OpenGL support is required; Java is not bundled.
+A desktop display with OpenGL 4.3 compute shader support is required for the spectral
+ocean; Java is not bundled. This backend is verified on the available Intel Arc
+Windows device. macOS OpenGL (maximum 4.1) cannot run this backend.
 
 ## Build and test
 
