@@ -7,6 +7,7 @@ public final class BoatDeck {
     public static final float SPAWN_X=0f, SPAWN_Z=.4f, CRATE_X=0f, CRATE_Z=3.80f;
     public static final float MIN_X=-.40f, MAX_X=.40f, MIN_Z=-3f, MAX_Z=4.08f;
     public static final float CRATE_HALF_X=.49f, CRATE_HALF_Z=.52f;
+    public static final float GEAR_REACH=1.85f, CRATE_REACH=1.8f, REPAIR_REACH=1.9f;
     public static final float GEAR_X=.20f, GEAR_Z=-2.5f;
     public static final float LEAK_X=.74f;
     public static boolean contains(float x, float z) {

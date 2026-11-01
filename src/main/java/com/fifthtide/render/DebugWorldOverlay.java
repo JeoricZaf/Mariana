@@ -30,6 +30,13 @@ public final class DebugWorldOverlay implements Disposable {
         line(out,family,a,b);line(out,family,b,c);line(out,family,c,d);line(out,family,d,a);
     }
     private static Vector3 vec(List<Float> values) { return new Vector3(values.get(0),values.get(1),values.get(2)); }
+    private static void reach(List<Segment> out,Matrix4 transform,float x,float z,float radius) {
+        for(int i=0;i<16;i++) {
+            double a=i*Math.PI/8,b=(i+1)*Math.PI/8;
+            line(out,"horizontal reach",point(transform,x+radius*(float)Math.cos(a),BoatDeck.FLOOR_Y,z+radius*(float)Math.sin(a)),
+                    point(transform,x+radius*(float)Math.cos(b),BoatDeck.FLOOR_Y,z+radius*(float)Math.sin(b)));
+        }
+    }
     public static List<Segment> geometry(Matrix4 transform,SceneState state,WorldRenderer.Diagnostics data,
                                          boolean spatial,boolean water,boolean fishing) {
         List<Segment> out=new ArrayList<>();
@@ -39,8 +46,13 @@ public final class DebugWorldOverlay implements Disposable {
                     BoatDeck.CRATE_X+BoatDeck.CRATE_HALF_X,BoatDeck.CRATE_Z+BoatDeck.CRATE_HALF_Z);
             Vector3 player=point(transform,state.playerX,BoatDeck.FLOOR_Y,state.playerZ);
             line(out,"player",player,new Vector3(player).add(0,.5f,0));
-            Vector3 gear=point(transform,BoatDeck.GEAR_X,BoatDeck.FLOOR_Y,BoatDeck.GEAR_Z);
+            float gearX=state.gearLoose?state.gearX:BoatDeck.GEAR_X, gearZ=state.gearLoose?state.gearZ:BoatDeck.GEAR_Z;
+            Vector3 gear=point(transform,gearX,BoatDeck.FLOOR_Y,gearZ);
             line(out,"gear",gear,new Vector3(gear).add(0,.5f,0));
+            reach(out,transform,gearX,gearZ,BoatDeck.GEAR_REACH);
+            reach(out,transform,BoatDeck.CRATE_X,BoatDeck.CRATE_Z,BoatDeck.CRATE_REACH);
+            for(var leak:state.leaks)reach(out,transform,leak.x,leak.z,BoatDeck.REPAIR_REACH);
+            for(var shark:state.sharks)reach(out,transform,shark.x,shark.z,com.fifthtide.model.GameSession.SPEAR_RANGE);
         }
         if(water) {
             for(WorldRenderer.WaterSample sample:data.samples()) {
