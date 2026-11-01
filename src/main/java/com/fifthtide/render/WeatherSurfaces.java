@@ -56,7 +56,7 @@ final class WeatherSurfaces {
         }
         if(left==null)return -1;
         float a=left.hit(placed,radius,normal),b=right.hit(placed,radius,null);
-        return b>=0&&(a<0||b<a)?right.hit(placed,radius,normal):a;
+        return b>=0&&(a<0||b<a)?(normal==null?b:right.hit(placed,radius,normal)):a;
     }
     private float nearest(Placed placed,float distance,Vector3 normal) {
         placed.margin.set(placed.scale).scl(distance);
@@ -168,7 +168,7 @@ final class WeatherSurfaces {
             if(object!=null)return object.hit(start,end,radius,normal);
             if(left==null)return -1;
             float a=left.hit(start,end,radius,normal),b=right.hit(start,end,radius,null);
-            return b>=0&&(a<0||b<a)?right.hit(start,end,radius,normal):a;
+            return b>=0&&(a<0||b<a)?(normal==null?b:right.hit(start,end,radius,normal)):a;
         }
         void nearby(Vector3 point,float radius,List<Placed> out) {
             if(point.x<bounds.min.x-radius||point.x>bounds.max.x+radius

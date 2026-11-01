@@ -4,6 +4,7 @@ import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.math.Vector3;
 import org.lwjgl.BufferUtils;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -42,6 +43,8 @@ public final class OceanGpuChecks extends ApplicationAdapter {
             float foamMax=0;for(int i=0;i<displacement.capacity();i++){float value=displacement.get(i);if(!Float.isFinite(value))throw new AssertionError("weather transition nonfinite");if((i&3)==3)foamMax=Math.max(foamMax,value);}
             if(foamMax<=0)throw new AssertionError("no persistent whitecaps in rough sea");
             System.out.println("PASS weather spectrum transitions; persistent foam max="+foamMax);
+            checkReadback(ocean);
+            checkCaustics(ocean);
             WaterWake wake=new WaterWake();SceneState s=new SceneState();
             s.fishing=true;s.baitX=-7;s.baitZ=0;s.castFlight=0;
             float remote=0,peak=0;
@@ -58,6 +61,72 @@ public final class OceanGpuChecks extends ApplicationAdapter {
             if(glGetError()!=GL_NO_ERROR)throw new AssertionError("GPU check OpenGL error");
         } catch(Exception e){throw new IllegalStateException(e);}finally{ocean.dispose();}
         Gdx.app.exit();
+    }
+    private static void checkReadback(SpectralOcean ocean) {
+        float maxLagError=0;
+        for(int frame=0;frame<60;frame++) {
+            float time=10+frame/60f;
+            ocean.update(time,1/60f,.8f);
+            float[] delayed=new float[12];
+            for(int i=0;i<delayed.length;i++)delayed[i]=ocean.height(i*2-11,i%3*4-4);
+            glFinish();ocean.update(time,0,.8f);
+            for(int i=0;i<delayed.length;i++)if(frame>0)maxLagError=Math.max(maxLagError,Math.abs(delayed[i]-ocean.height(i*2-11,i%3*4-4)));
+        }
+        if(maxLagError>.15f)throw new AssertionError("ocean readback lag error "+maxLagError);
+        System.out.println("PASS asynchronous ocean readback max one-frame height difference="+maxLagError);
+        var pixels=BufferUtils.createFloatBuffer(256*256*4*4);
+        glBindTexture(GL_TEXTURE_2D_ARRAY,ocean.displacement);glGetTexImage(GL_TEXTURE_2D_ARRAY,0,GL_RGBA,GL_FLOAT,pixels);
+        for(int c=0;c<3;c++) {
+            float expected=0;
+            for(int layer=0;layer<4;layer++) {
+                int base=layer*256*256*4;
+                expected+=(pixels.get(base+c)+pixels.get(base+255*4+c)+pixels.get(base+255*256*4+c)+pixels.get(base+(255*256+255)*4+c))*.25f;
+            }
+            if(Math.abs(ocean.sample(0,0,c)-expected)>.0001f)throw new AssertionError("readback does not match completed GPU texture: component="+c+" expected="+expected+" actual="+ocean.sample(0,0,c));
+        }
+        System.out.println("PASS completed asynchronous transfer matches GPU texture");
+        var sync=BufferUtils.createFloatBuffer(256*256*4*4);
+        double asyncMs=0,syncMs=0;
+        for(int i=0;i<40;i++) {
+            glFinish();long start=System.nanoTime();ocean.update(20+i/60f,1/60f,.8f);asyncMs+=(System.nanoTime()-start)/1e6;
+        }
+        for(int i=0;i<40;i++) {
+            glFinish();long start=System.nanoTime();ocean.update(21+i/60f,1/60f,.8f);
+            glBindTexture(GL_TEXTURE_2D_ARRAY,ocean.displacement);sync.clear();glGetTexImage(GL_TEXTURE_2D_ARRAY,0,GL_RGBA,GL_FLOAT,sync);
+            syncMs+=(System.nanoTime()-start)/1e6;
+        }
+        System.out.println("Ocean CPU ms/update async="+asyncMs/40+" with extra synchronous read="+syncMs/40);
+    }
+    private static void checkCaustics(SpectralOcean ocean) {
+        WaterCaustics reduced=new WaterCaustics(),original=new WaterCaustics(436,218);
+        try {
+            Vector3 sun=new Vector3(.4f,.8f,-.3f).nor();
+            original.update(ocean,sun);reduced.update(ocean,sun);
+            float[] a=causticsPixels(original),b=causticsPixels(reduced);
+            double error=0,energy=0;
+            for(int i=0;i<a.length;i+=4)for(int c=0;c<2;c++){error+=Math.abs(a[i+c]-b[i+c]);energy+=Math.abs(a[i+c]);}
+            double relative=error/Math.max(energy,1);
+            if(relative>.35)throw new AssertionError("caustic image difference "+relative);
+            System.out.println("PASS reduced caustics relative mean absolute difference="+relative);
+            System.out.println("Caustics GPU time ms/update original="+causticsTime(original,ocean,sun)+" reduced="+causticsTime(reduced,ocean,sun));
+        } finally {reduced.dispose();original.dispose();}
+    }
+    private static double causticsTime(WaterCaustics caustics,SpectralOcean ocean,Vector3 sun) {
+        int query=glGenQueries();glFinish();glBeginQuery(GL_TIME_ELAPSED,query);
+        for(int i=0;i<20;i++)caustics.update(ocean,sun);
+        glEndQuery(GL_TIME_ELAPSED);long nanos=glGetQueryObjectui64(query,GL_QUERY_RESULT);glDeleteQueries(query);
+        return nanos/20_000_000.0;
+    }
+    private static float[] causticsPixels(WaterCaustics caustics) {
+        int program=glGetInteger(GL_CURRENT_PROGRAM);
+        var shader=new com.badlogic.gdx.graphics.glutils.ShaderProgram("#version 330\nvoid main(){gl_Position=vec4(0);}","#version 330\nuniform sampler2DArray u_caustics;out vec4 c;void main(){c=texture(u_caustics,vec3(0));}");
+        shader.bind();caustics.bind(shader);
+        glActiveTexture(GL_TEXTURE0+10);
+        var pixels=BufferUtils.createFloatBuffer(512*512*4*2);
+        glGetTexImage(GL_TEXTURE_2D_ARRAY,0,GL_RGBA,GL_FLOAT,pixels);
+        float[] result=new float[pixels.capacity()];pixels.get(result);
+        glActiveTexture(GL_TEXTURE0);shader.dispose();glUseProgram(program);
+        return result;
     }
     private static void checkCoast() {
         WaterCoast coast=new WaterCoast();float[] points=new float[128];
