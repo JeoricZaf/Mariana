@@ -21,6 +21,7 @@ public final class GameSessionTests {
     private static int failed;
 
     public static void main(String[] args) throws Exception {
+        run("ocean inverse FFT matches direct inverse DFT", com.fifthtide.render.SpectralTransformChecks::verify);
         run("world weather follows surfaces and steers full-width curved paths", com.fifthtide.render.WeatherChecks::verify);
         run("casting rejects distant shoals and accepts nearby rail positions", GameSessionTests::castingRange);
         run("rarity prices increase and cheapest family fish are selected", GameSessionTests::rarityEconomy);
@@ -29,6 +30,7 @@ public final class GameSessionTests {
         run("legacy targets, cash and purchases survive every checkpoint", GameSessionTests::legacyQuotaCheckpoints);
         run("short tutorial, deterministic showers and nearby pet interaction", GameSessionTests::newPresentationRules);
         run("menu cursor warps cannot enter mouse look", GameSessionTests::cursorWarpFilter);
+        run("fast captured mouse swipes are not discarded", GameSessionTests::fastMouseSwipe);
         run("menu resume cannot become a held fishing action", GameSessionTests::heldInputGate);
         run("fishing button edges reject held repeats and menu-closing input", GameSessionTests::fishingButtonEdges);
         run("alternating keys stay out of walking until physically released", GameSessionTests::alternatingInputOwnership);
@@ -250,12 +252,31 @@ public final class GameSessionTests {
 
     private static void cursorWarpFilter() {
         MouseLookFilter filter=new MouseLookFilter();filter.captureChanged();
-        check(!filter.accepts(900,-400,1280,720),"Initial warp suppressed");
-        filter.advance(.1f);check(!filter.accepts(12,8,1280,720),"Recapture grace period");
-        filter.advance(.11f);check(filter.accepts(12,8,1280,720),"Ordinary mouse look resumes");
-        check(!filter.accepts(700,0,1280,720),"Late centre warp rejected");
-        filter.captureChanged();check(!filter.accepts(12,8,1280,720),"Pause/resume resets suppression");
-        check(!filter.accepts(Integer.MIN_VALUE,0,1280,720),"No overflow on pathological delta");
+        check(filter.sample(900,-400).dx()==0,"Initial warp suppressed");
+        filter.advance(.1f);check(filter.sample(912,-392).dx()==0,"Recapture grace period");
+        filter.advance(.11f);check(filter.sample(924,-384).dx()==12,"Ordinary mouse look resumes");
+        filter.captureChanged();check(filter.sample(-500,300).dx()==0,"Pause/resume resets baseline");
+        filter.advance(.21f);check(filter.sample(-499.5,299.75).dx()==.5,"Fractional motion is retained");
+    }
+
+    private static void fastMouseSwipe() {
+        MouseLookFilter filter = new MouseLookFilter();
+        filter.captureChanged();
+        filter.sample(0,0);
+        filter.advance(.21f);
+        MouseLookFilter.Motion flick = filter.sample(700,-500);
+        check(flick.dx()==700 && flick.dy()==-500, "Fast diagonal flick must rotate on both axes");
+        check(filter.sample(700,-500).dx()==0, "Motion is consumed exactly once");
+        MouseLookFilter.Motion next = filter.sample(1700,-300);
+        check(next.dx()==1000 && next.dy()==200, "Continuous large swipe is retained");
+        // A virtual cursor's final position includes all intermediate reports between render ticks.
+        double x=1700, y=-300;
+        for(int i=0;i<1000;i++) { x+=.25; y-=.125; }
+        MouseLookFilter.Motion highRate = filter.sample(x,y);
+        check(highRate.dx()==250 && highRate.dy()==-125, "1000 subpixel reports survive one render interval");
+        check(filter.sample(Double.NaN,0).dx()==0, "Invalid coordinates are ignored");
+        check(filter.sample(100,200).dx()==0, "Invalid coordinates force a fresh baseline");
+        check(filter.sample(101,201).dx()==1, "Input resumes after a fresh baseline");
     }
 
     private static void heldInputGate() {

@@ -35,6 +35,7 @@ public final class DesktopLauncher {
         config.setIdleFPS(30);
         config.setBackBufferConfig(8, 8, 8, 8, 24, 8, smoke ? 0 : 4);
         config.disableAudio(muted || smoke);
+        config.setInitialVisible(!smoke);
         new Lwjgl3Application(new FifthTideGame(save, captures, smoke, muted || smoke), config);
     }
 }
