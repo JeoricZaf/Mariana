@@ -31,12 +31,14 @@ def manifest_line(name, value):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--test", action="store_true", help="Run deterministic pure-Java game model checks")
+    parser.add_argument("--output-dir", type=Path, help="Isolate classes, tests and JAR below this directory")
     args = parser.parse_args()
     libraries = sorted((ROOT / "lib").glob("*.jar"))
     if not libraries:
         raise SystemExit("No dependencies found. Run: python3 tools/fetch-dependencies.py")
     cp = os.pathsep.join(str(p) for p in libraries)
-    classes = ROOT / "build" / "classes"
+    output = args.output_dir.resolve() if args.output_dir else ROOT
+    classes = output / "build" / "classes"
     if classes.exists():
         shutil.rmtree(classes)
     compile_java(sorted((ROOT / "src/main/java").rglob("*.java")), classes, cp)
@@ -45,9 +47,9 @@ def main():
         shutil.copytree(resources, classes, dirs_exist_ok=True)
     manifest = "Manifest-Version: 1.0\r\n"
     manifest += manifest_line("Main-Class", MAIN)
-    manifest += manifest_line("Class-Path", " ".join("lib/" + p.name for p in libraries))
+    manifest += manifest_line("Class-Path", " ".join(Path(os.path.relpath(p, output)).as_posix().replace(" ", "%20") for p in libraries))
     manifest += "\r\n"
-    jar = ROOT / "fifth-tide.jar"
+    jar = output / "fifth-tide.jar"
     with zipfile.ZipFile(jar, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("META-INF/MANIFEST.MF", manifest)
         for path in sorted(classes.rglob("*")):
@@ -55,11 +57,13 @@ def main():
                 archive.write(path, path.relative_to(classes).as_posix())
     print("Built " + str(jar))
     if args.test:
-        tests = ROOT / "build" / "test-classes"
+        tests = output / "build" / "test-classes"
         if tests.exists():
             shutil.rmtree(tests)
         compile_java(sorted((ROOT / "src/test/java").rglob("*.java")), tests, str(classes) + os.pathsep + cp)
-        command = ["java", "-ea", "-cp", str(tests) + os.pathsep + str(classes) + os.pathsep + cp,
+        test_tmp = output / "build" / "test-tmp"
+        test_tmp.mkdir(parents=True, exist_ok=True)
+        command = ["java", "-Djava.io.tmpdir=" + str(test_tmp), "-ea", "-cp", str(tests) + os.pathsep + str(classes) + os.pathsep + cp,
                    "com.fifthtide.model.GameSessionTests"]
         raise SystemExit(subprocess.run(command, cwd=ROOT).returncode)
 
