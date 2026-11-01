@@ -434,7 +434,7 @@ public final class FifthTideGame extends ApplicationAdapter {
         for(HazardView hazard:session.hazards()) {
             if(equippedTool!=Tool.SPEAR||hazard.type()!=Hazard.Type.SHARK||distance(hazard.x(),hazard.z())>GameSession.SPEAR_RANGE)continue;
             world.aimAtWater(camera,hazard.x(),hazard.z(),.70f,direction);
-            float aim=direction.dot(camera.direction);
+            float aim=direction.dot(world.worldViewDirection(camera,new Vector3()));
             if(aim>bestSharkAim) {
                 bestSharkAim=aim;targetShark=hazard.id();interactionProgress=hazard.progress();
             }
@@ -480,7 +480,8 @@ public final class FifthTideGame extends ApplicationAdapter {
             FishingState state=session.fishing().state();
             if(state==FishingState.NONE&&fishingButtons.pressed()&&targetAction==Action.FISH)session.beginCast(playerX,playerZ,underShade());
             else if(state==FishingState.CHARGING&&fishingButtons.released()) {
-                if(session.releaseCast(camera.direction.x,camera.direction.y,camera.direction.z,world.clearCastAim(camera)))castKick=1;
+                world.worldViewDirection(camera,direction);
+                if(session.releaseCast(direction.x,direction.y,direction.z,world.clearCastAim(camera)))castKick=1;
             } else if(state==FishingState.BITE&&fishingButtons.pressed()) {session.attemptHook();reelKick=1;}
             session.setFishingHeld(fishingButtons.held()&&session.fishing().state()==FishingState.HOOKED);
             return false;

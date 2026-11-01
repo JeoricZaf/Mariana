@@ -38,6 +38,7 @@
 - [README](README.md): quick start and developer entry point.
 - [Development](docs/DEVELOPMENT.md): build/test/package workflow and save contracts.
 - [Playtest](docs/PLAYTEST.md): normal-input, campaign and classroom checks.
+- For gameplay, rendering, input or spatial bugs, use [developer diagnostics](docs/DEBUGGING.md) when useful; they do not replace regression tests or physical-input playtests.
 - [Backlog](docs/BACKLOG.md): unresolved work, not feature authorization.
 - [Verification](docs/VERIFICATION.md): historical evidence and limitations.
 - [Proposal alignment](docs/PROPOSAL_ALIGNMENT.md) and [OOP guide](docs/OOP_GUIDE.md):

@@ -1,0 +1,7631 @@
+{
+  "geometry_sha256": "31a3fa09ca7ddd2c55f07675f9f1fb5e45292f60ab9449ed2bac28447730feed",
+  "atlas_sha256": "1b985a7abc402e6230673455fe7a744b34c784393530eb782443a7f81181e6a8",
+  "atlas_size": [
+    4096,
+    2048
+  ],
+  "pixels_per_metre": 130,
+  "padding_px": 8,
+  "objects": [
+    "Aft mast foot binding",
+    "Aft outrigger stay -1 -4.45",
+    "Aft outrigger stay -1 3.98",
+    "Aft outrigger stay 1 -4.45",
+    "Aft outrigger stay 1 3.98",
+    "Aft rigging pole",
+    "Aft stem stay",
+    "Boarding plank board 1",
+    "Boarding plank board 2",
+    "Boarding plank board 3",
+    "Boarding plank board 4",
+    "Boarding plank board 5",
+    "Boarding plank cross cleat 01",
+    "Boarding plank cross cleat 02",
+    "Boarding plank cross cleat 03",
+    "Boarding plank cross cleat 04",
+    "Boarding plank cross cleat 05",
+    "Boarding plank cross cleat 06",
+    "Boarding plank cross cleat 07",
+    "Boarding plank cross cleat 08",
+    "Boarding plank cross cleat 09",
+    "Boarding plank cross cleat 10",
+    "Boarding plank nail 00 -0.26",
+    "Boarding plank nail 00 0.26",
+    "Boarding plank nail 01 -0.26",
+    "Boarding plank nail 01 0.26",
+    "Boarding plank nail 02 -0.26",
+    "Boarding plank nail 02 0.26",
+    "Boarding plank nail 03 -0.26",
+    "Boarding plank nail 03 0.26",
+    "Boarding plank nail 04 -0.26",
+    "Boarding plank nail 04 0.26",
+    "Boarding plank nail 05 -0.26",
+    "Boarding plank nail 05 0.26",
+    "Boarding plank nail 06 -0.26",
+    "Boarding plank nail 06 0.26",
+    "Boarding plank nail 07 -0.26",
+    "Boarding plank nail 07 0.26",
+    "Boarding plank nail 08 -0.26",
+    "Boarding plank nail 08 0.26",
+    "Boarding plank nail 09 -0.26",
+    "Boarding plank nail 09 0.26",
+    "Bow blue deck",
+    "Bow boarding plank resting beam",
+    "Canopy - editable draped fabric grid",
+    "Canopy arched rib -0.55",
+    "Canopy arched rib -3.55",
+    "Canopy arched rib 2.45",
+    "Canopy longitudinal support -1.1",
+    "Canopy longitudinal support 0",
+    "Canopy longitudinal support 1.1",
+    "Canopy panel seam -1.56",
+    "Canopy panel seam -3.7",
+    "Canopy panel seam 0.57",
+    "Canopy panel seam 2.7",
+    "Canopy sewn side hem -1",
+    "Canopy sewn side hem 1",
+    "Canopy tie -0.5 -1",
+    "Canopy tie -0.5 1",
+    "Canopy tie -1.5 -1",
+    "Canopy tie -1.5 1",
+    "Canopy tie -2.5 -1",
+    "Canopy tie -2.5 1",
+    "Canopy tie -3.5 -1",
+    "Canopy tie -3.5 1",
+    "Canopy tie 0.5 -1",
+    "Canopy tie 0.5 1",
+    "Canopy tie 1.5 -1",
+    "Canopy tie 1.5 1",
+    "Canopy tie 2.5 -1",
+    "Canopy tie 2.5 1",
+    "Canopy upright -0.55 -1",
+    "Canopy upright -0.55 1",
+    "Canopy upright -3.55 -1",
+    "Canopy upright -3.55 1",
+    "Canopy upright 2.45 -1",
+    "Canopy upright 2.45 1",
+    "Cleat foot -5.45 -0.07",
+    "Cleat foot -5.45 0.07",
+    "Cleat foot 5.80 -0.07",
+    "Cleat foot 5.80 0.07",
+    "Cockpit end bulkhead -4.3",
+    "Cockpit end bulkhead 3.2",
+    "Cockpit floor plank 01",
+    "Cockpit floor plank 02",
+    "Cockpit floor plank 03",
+    "Cockpit floor plank 04",
+    "Cockpit floor plank 05",
+    "Cockpit floor plank 06",
+    "Cockpit floor plank 07",
+    "Cockpit floor plank 08",
+    "Cockpit floor plank 09",
+    "Cockpit floor plank 10",
+    "Cockpit floor plank 11",
+    "Deck mooring cleat -5.45",
+    "Deck mooring cleat 5.8",
+    "Forward mast foot binding",
+    "Forward outrigger stay -1 -4.45",
+    "Forward outrigger stay -1 3.98",
+    "Forward outrigger stay 1 -4.45",
+    "Forward outrigger stay 1 3.98",
+    "Forward rigging pole",
+    "Forward stem stay",
+    "Hull - open editable quad shell",
+    "Hull to spar binding 0 -1",
+    "Hull to spar binding 0 1",
+    "Hull to spar binding 1 -1",
+    "Hull to spar binding 1 1",
+    "Hull to spar binding 2 -1",
+    "Hull to spar binding 2 1",
+    "Hull to spar binding 3 -1",
+    "Hull to spar binding 3 1",
+    "Port bench leg 00",
+    "Port bench leg 01",
+    "Port bench leg 02",
+    "Port bench leg 03",
+    "Port bench leg 04",
+    "Port bench leg 05",
+    "Port blue gunwale",
+    "Port blue outrigger float",
+    "Port blue seat edging",
+    "Port blue sheer stripe",
+    "Port float binding 1",
+    "Port float binding 2",
+    "Port float binding 3",
+    "Port float binding 4",
+    "Port hull plank joint 0.68",
+    "Port hull plank joint 0.86",
+    "Port inside top rail",
+    "Port long bench seat",
+    "Port longitudinal bamboo rail 1.55",
+    "Port longitudinal bamboo rail 2.58",
+    "Port net perimeter cord",
+    "Port outer frame diagonal -4.45",
+    "Port outer frame diagonal 3.98",
+    "Port sloping blue outrigger arm 1",
+    "Port sloping blue outrigger arm 2",
+    "Port sloping blue outrigger arm 3",
+    "Port sloping blue outrigger arm 4",
+    "Port spar binding 1",
+    "Port spar binding 2",
+    "Port spar binding 3",
+    "Port spar binding 4",
+    "Port woven cargo net",
+    "Side overhead lifeline -1",
+    "Side overhead lifeline 1",
+    "Starboard bench leg 00",
+    "Starboard bench leg 01",
+    "Starboard bench leg 02",
+    "Starboard bench leg 03",
+    "Starboard bench leg 04",
+    "Starboard bench leg 05",
+    "Starboard blue gunwale",
+    "Starboard blue outrigger float",
+    "Starboard blue seat edging",
+    "Starboard blue sheer stripe",
+    "Starboard float binding 1",
+    "Starboard float binding 2",
+    "Starboard float binding 3",
+    "Starboard float binding 4",
+    "Starboard hull plank joint 0.68",
+    "Starboard hull plank joint 0.86",
+    "Starboard inside top rail",
+    "Starboard long bench seat",
+    "Starboard longitudinal bamboo rail 1.55",
+    "Starboard longitudinal bamboo rail 2.58",
+    "Starboard net perimeter cord",
+    "Starboard outer frame diagonal -4.45",
+    "Starboard outer frame diagonal 3.98",
+    "Starboard sloping blue outrigger arm 1",
+    "Starboard sloping blue outrigger arm 2",
+    "Starboard sloping blue outrigger arm 3",
+    "Starboard sloping blue outrigger arm 4",
+    "Starboard spar binding 1",
+    "Starboard spar binding 2",
+    "Starboard spar binding 3",
+    "Starboard spar binding 4",
+    "Starboard woven cargo net",
+    "Stern blue deck",
+    "Transverse bamboo spar 1",
+    "Transverse bamboo spar 2",
+    "Transverse bamboo spar 3",
+    "Transverse bamboo spar 4",
+    "Upper ridge lifeline"
+  ],
+  "donor_sha256": "31bdd475c6f1520fccc34a6823bfab8ba61ce5fd6dd97a3d1d868c21295e1000",
+  "charts": [
+    {
+      "id": "0:uv",
+      "object": 0,
+      "name": "Aft mast foot binding",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        1.44677734375,
+        0.042
+      ],
+      "size": [
+        189,
+        16
+      ],
+      "origin": [
+        1482,
+        1848
+      ]
+    },
+    {
+      "id": "1:uv",
+      "object": 1,
+      "name": "Aft outrigger stay -1 -4.45",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        3.80810546875,
+        0.042
+      ],
+      "size": [
+        496,
+        16
+      ],
+      "origin": [
+        8,
+        1784
+      ]
+    },
+    {
+      "id": "2:uv",
+      "object": 2,
+      "name": "Aft outrigger stay -1 3.98",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        9.0009765625,
+        0.042
+      ],
+      "size": [
+        1171,
+        16
+      ],
+      "origin": [
+        2420,
+        1464
+      ]
+    },
+    {
+      "id": "3:uv",
+      "object": 3,
+      "name": "Aft outrigger stay 1 -4.45",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        3.80810546875,
+        0.042
+      ],
+      "size": [
+        496,
+        16
+      ],
+      "origin": [
+        520,
+        1784
+      ]
+    },
+    {
+      "id": "4:uv",
+      "object": 4,
+      "name": "Aft outrigger stay 1 3.98",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        9.0009765625,
+        0.042
+      ],
+      "size": [
+        1171,
+        16
+      ],
+      "origin": [
+        8,
+        1496
+      ]
+    },
+    {
+      "id": "5:uv",
+      "object": 5,
+      "name": "Aft rigging pole",
+      "material": 7,
+      "mode": "tube",
+      "metres": [
+        2.80078125,
+        0.18
+      ],
+      "size": [
+        365,
+        24
+      ],
+      "origin": [
+        1704,
+        1316
+      ]
+    },
+    {
+      "id": "6:uv",
+      "object": 6,
+      "name": "Aft stem stay",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        2.97998046875,
+        0.042
+      ],
+      "size": [
+        388,
+        16
+      ],
+      "origin": [
+        3658,
+        1528
+      ]
+    },
+    {
+      "id": "7:axis0",
+      "object": 7,
+      "name": "Boarding plank board 1",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        2.7749338150000002,
+        0.17527604099999983
+      ],
+      "endgrain": false,
+      "size": [
+        361,
+        23
+      ],
+      "origin": [
+        1587,
+        1356
+      ]
+    },
+    {
+      "id": "7:axis1",
+      "object": 7,
+      "name": "Boarding plank board 1",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        2.775379181,
+        0.11589950400000001
+      ],
+      "endgrain": false,
+      "size": [
+        361,
+        16
+      ],
+      "origin": [
+        1786,
+        1784
+      ]
+    },
+    {
+      "id": "7:axis2",
+      "object": 7,
+      "name": "Boarding plank board 1",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.17572140699999994,
+        0.11589950400000001
+      ],
+      "endgrain": true,
+      "size": [
+        23,
+        16
+      ],
+      "origin": [
+        2933,
+        1880
+      ]
+    },
+    {
+      "id": "8:axis0",
+      "object": 8,
+      "name": "Boarding plank board 2",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        2.7749338150000002,
+        0.17527604099999983
+      ],
+      "endgrain": false,
+      "size": [
+        361,
+        23
+      ],
+      "origin": [
+        1964,
+        1356
+      ]
+    },
+    {
+      "id": "8:axis1",
+      "object": 8,
+      "name": "Boarding plank board 2",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        2.775379181,
+        0.11589949599999999
+      ],
+      "endgrain": false,
+      "size": [
+        361,
+        16
+      ],
+      "origin": [
+        2163,
+        1784
+      ]
+    },
+    {
+      "id": "8:axis2",
+      "object": 8,
+      "name": "Boarding plank board 2",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.17572140699999994,
+        0.11589949599999999
+      ],
+      "endgrain": true,
+      "size": [
+        23,
+        16
+      ],
+      "origin": [
+        2972,
+        1880
+      ]
+    },
+    {
+      "id": "9:axis0",
+      "object": 9,
+      "name": "Boarding plank board 3",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        2.7749338150000002,
+        0.17527604099999983
+      ],
+      "endgrain": false,
+      "size": [
+        361,
+        23
+      ],
+      "origin": [
+        2341,
+        1356
+      ]
+    },
+    {
+      "id": "9:axis1",
+      "object": 9,
+      "name": "Boarding plank board 3",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        2.775379181,
+        0.115899488
+      ],
+      "endgrain": false,
+      "size": [
+        361,
+        16
+      ],
+      "origin": [
+        2540,
+        1784
+      ]
+    },
+    {
+      "id": "9:axis2",
+      "object": 9,
+      "name": "Boarding plank board 3",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.17572140699999994,
+        0.115899488
+      ],
+      "endgrain": true,
+      "size": [
+        23,
+        16
+      ],
+      "origin": [
+        3011,
+        1880
+      ]
+    },
+    {
+      "id": "10:axis0",
+      "object": 10,
+      "name": "Boarding plank board 4",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        2.7749338150000002,
+        0.17527604099999983
+      ],
+      "endgrain": false,
+      "size": [
+        361,
+        23
+      ],
+      "origin": [
+        833,
+        1356
+      ]
+    },
+    {
+      "id": "10:axis1",
+      "object": 10,
+      "name": "Boarding plank board 4",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        2.775379181,
+        0.11589949599999999
+      ],
+      "endgrain": false,
+      "size": [
+        361,
+        16
+      ],
+      "origin": [
+        1032,
+        1784
+      ]
+    },
+    {
+      "id": "10:axis2",
+      "object": 10,
+      "name": "Boarding plank board 4",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.17572140699999994,
+        0.11589949599999999
+      ],
+      "endgrain": true,
+      "size": [
+        23,
+        16
+      ],
+      "origin": [
+        2777,
+        1880
+      ]
+    },
+    {
+      "id": "11:axis0",
+      "object": 11,
+      "name": "Boarding plank board 5",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        2.7749338150000002,
+        0.17527604099999983
+      ],
+      "endgrain": false,
+      "size": [
+        361,
+        23
+      ],
+      "origin": [
+        1210,
+        1356
+      ]
+    },
+    {
+      "id": "11:axis1",
+      "object": 11,
+      "name": "Boarding plank board 5",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        2.775379181,
+        0.11589950400000001
+      ],
+      "endgrain": false,
+      "size": [
+        361,
+        16
+      ],
+      "origin": [
+        1409,
+        1784
+      ]
+    },
+    {
+      "id": "11:axis2",
+      "object": 11,
+      "name": "Boarding plank board 5",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.17572140699999994,
+        0.11589950400000001
+      ],
+      "endgrain": true,
+      "size": [
+        23,
+        16
+      ],
+      "origin": [
+        2816,
+        1880
+      ]
+    },
+    {
+      "id": "12:axis0",
+      "object": 12,
+      "name": "Boarding plank cross cleat 01",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.052071093999999984,
+        0.02907109199999991
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        3595,
+        1880
+      ]
+    },
+    {
+      "id": "12:axis1",
+      "object": 12,
+      "name": "Boarding plank cross cleat 01",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.667071044,
+        0.052071093999999984
+      ],
+      "endgrain": false,
+      "size": [
+        87,
+        16
+      ],
+      "origin": [
+        3870,
+        1848
+      ]
+    },
+    {
+      "id": "12:axis2",
+      "object": 12,
+      "name": "Boarding plank cross cleat 01",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.667071044,
+        0.02907109199999991
+      ],
+      "endgrain": false,
+      "size": [
+        87,
+        16
+      ],
+      "origin": [
+        3973,
+        1848
+      ]
+    },
+    {
+      "id": "13:axis0",
+      "object": 13,
+      "name": "Boarding plank cross cleat 02",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.052071093999999984,
+        0.029071092999999992
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        3627,
+        1880
+      ]
+    },
+    {
+      "id": "13:axis1",
+      "object": 13,
+      "name": "Boarding plank cross cleat 02",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.667071044,
+        0.052071093999999984
+      ],
+      "endgrain": false,
+      "size": [
+        87,
+        16
+      ],
+      "origin": [
+        8,
+        1880
+      ]
+    },
+    {
+      "id": "13:axis2",
+      "object": 13,
+      "name": "Boarding plank cross cleat 02",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.667071044,
+        0.029071092999999992
+      ],
+      "endgrain": false,
+      "size": [
+        87,
+        16
+      ],
+      "origin": [
+        111,
+        1880
+      ]
+    },
+    {
+      "id": "14:axis0",
+      "object": 14,
+      "name": "Boarding plank cross cleat 03",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.05207109500000007,
+        0.029071092999999992
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        3659,
+        1880
+      ]
+    },
+    {
+      "id": "14:axis1",
+      "object": 14,
+      "name": "Boarding plank cross cleat 03",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.667071044,
+        0.05207109500000007
+      ],
+      "endgrain": false,
+      "size": [
+        87,
+        16
+      ],
+      "origin": [
+        214,
+        1880
+      ]
+    },
+    {
+      "id": "14:axis2",
+      "object": 14,
+      "name": "Boarding plank cross cleat 03",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.667071044,
+        0.029071092999999992
+      ],
+      "endgrain": false,
+      "size": [
+        87,
+        16
+      ],
+      "origin": [
+        317,
+        1880
+      ]
+    },
+    {
+      "id": "15:axis0",
+      "object": 15,
+      "name": "Boarding plank cross cleat 04",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.05207109400000043,
+        0.029071092999999992
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        3723,
+        1880
+      ]
+    },
+    {
+      "id": "15:axis1",
+      "object": 15,
+      "name": "Boarding plank cross cleat 04",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.667071044,
+        0.05207109400000043
+      ],
+      "endgrain": false,
+      "size": [
+        87,
+        16
+      ],
+      "origin": [
+        420,
+        1880
+      ]
+    },
+    {
+      "id": "15:axis2",
+      "object": 15,
+      "name": "Boarding plank cross cleat 04",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.667071044,
+        0.029071092999999992
+      ],
+      "endgrain": false,
+      "size": [
+        87,
+        16
+      ],
+      "origin": [
+        523,
+        1880
+      ]
+    },
+    {
+      "id": "16:axis0",
+      "object": 16,
+      "name": "Boarding plank cross cleat 05",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.052070618000000124,
+        0.02907109200000013
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        3819,
+        1880
+      ]
+    },
+    {
+      "id": "16:axis1",
+      "object": 16,
+      "name": "Boarding plank cross cleat 05",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.667071044,
+        0.052070618000000124
+      ],
+      "endgrain": false,
+      "size": [
+        87,
+        16
+      ],
+      "origin": [
+        626,
+        1880
+      ]
+    },
+    {
+      "id": "16:axis2",
+      "object": 16,
+      "name": "Boarding plank cross cleat 05",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.667071044,
+        0.02907109200000013
+      ],
+      "endgrain": false,
+      "size": [
+        87,
+        16
+      ],
+      "origin": [
+        729,
+        1880
+      ]
+    },
+    {
+      "id": "17:axis0",
+      "object": 17,
+      "name": "Boarding plank cross cleat 06",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.052070618000000124,
+        0.02907109200000013
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        3851,
+        1880
+      ]
+    },
+    {
+      "id": "17:axis1",
+      "object": 17,
+      "name": "Boarding plank cross cleat 06",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.667071044,
+        0.052070618000000124
+      ],
+      "endgrain": false,
+      "size": [
+        87,
+        16
+      ],
+      "origin": [
+        832,
+        1880
+      ]
+    },
+    {
+      "id": "17:axis2",
+      "object": 17,
+      "name": "Boarding plank cross cleat 06",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.667071044,
+        0.02907109200000013
+      ],
+      "endgrain": false,
+      "size": [
+        87,
+        16
+      ],
+      "origin": [
+        935,
+        1880
+      ]
+    },
+    {
+      "id": "18:axis0",
+      "object": 18,
+      "name": "Boarding plank cross cleat 07",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.05207061700000004,
+        0.029071092999999992
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        3883,
+        1880
+      ]
+    },
+    {
+      "id": "18:axis1",
+      "object": 18,
+      "name": "Boarding plank cross cleat 07",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.667071044,
+        0.05207061700000004
+      ],
+      "endgrain": false,
+      "size": [
+        87,
+        16
+      ],
+      "origin": [
+        1038,
+        1880
+      ]
+    },
+    {
+      "id": "18:axis2",
+      "object": 18,
+      "name": "Boarding plank cross cleat 07",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.667071044,
+        0.029071092999999992
+      ],
+      "endgrain": false,
+      "size": [
+        87,
+        16
+      ],
+      "origin": [
+        1141,
+        1880
+      ]
+    },
+    {
+      "id": "19:axis0",
+      "object": 19,
+      "name": "Boarding plank cross cleat 08",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.05207061700000004,
+        0.029071092999999992
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        3915,
+        1880
+      ]
+    },
+    {
+      "id": "19:axis1",
+      "object": 19,
+      "name": "Boarding plank cross cleat 08",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.667071044,
+        0.05207061700000004
+      ],
+      "endgrain": false,
+      "size": [
+        87,
+        16
+      ],
+      "origin": [
+        1244,
+        1880
+      ]
+    },
+    {
+      "id": "19:axis2",
+      "object": 19,
+      "name": "Boarding plank cross cleat 08",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.667071044,
+        0.029071092999999992
+      ],
+      "endgrain": false,
+      "size": [
+        87,
+        16
+      ],
+      "origin": [
+        1347,
+        1880
+      ]
+    },
+    {
+      "id": "20:axis0",
+      "object": 20,
+      "name": "Boarding plank cross cleat 09",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.05207061700000004,
+        0.029071092999999992
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        3947,
+        1880
+      ]
+    },
+    {
+      "id": "20:axis1",
+      "object": 20,
+      "name": "Boarding plank cross cleat 09",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.667071044,
+        0.05207061700000004
+      ],
+      "endgrain": false,
+      "size": [
+        87,
+        16
+      ],
+      "origin": [
+        1450,
+        1880
+      ]
+    },
+    {
+      "id": "20:axis2",
+      "object": 20,
+      "name": "Boarding plank cross cleat 09",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.667071044,
+        0.029071092999999992
+      ],
+      "endgrain": false,
+      "size": [
+        87,
+        16
+      ],
+      "origin": [
+        1553,
+        1880
+      ]
+    },
+    {
+      "id": "21:axis0",
+      "object": 21,
+      "name": "Boarding plank cross cleat 10",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.05207061700000004,
+        0.029071092999999992
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        3979,
+        1880
+      ]
+    },
+    {
+      "id": "21:axis1",
+      "object": 21,
+      "name": "Boarding plank cross cleat 10",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.667071044,
+        0.05207061700000004
+      ],
+      "endgrain": false,
+      "size": [
+        87,
+        16
+      ],
+      "origin": [
+        1656,
+        1880
+      ]
+    },
+    {
+      "id": "21:axis2",
+      "object": 21,
+      "name": "Boarding plank cross cleat 10",
+      "material": 3,
+      "mode": "planar",
+      "metres": [
+        0.667071044,
+        0.029071092999999992
+      ],
+      "endgrain": false,
+      "size": [
+        87,
+        16
+      ],
+      "origin": [
+        1759,
+        1880
+      ]
+    },
+    {
+      "id": "22:axis0",
+      "object": 22,
+      "name": "Boarding plank nail 00 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727738000000155,
+        0.008
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        4011,
+        1880
+      ]
+    },
+    {
+      "id": "22:axis1",
+      "object": 22,
+      "name": "Boarding plank nail 00 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.018000126000000005,
+        0.01800000700000004
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        4043,
+        1880
+      ]
+    },
+    {
+      "id": "22:axis2",
+      "object": 22,
+      "name": "Boarding plank nail 00 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727916999999977,
+        0.008
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        8,
+        1912
+      ]
+    },
+    {
+      "id": "23:axis0",
+      "object": 23,
+      "name": "Boarding plank nail 00 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727738000000155,
+        0.008
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        40,
+        1912
+      ]
+    },
+    {
+      "id": "23:axis1",
+      "object": 23,
+      "name": "Boarding plank nail 00 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.018000126000000005,
+        0.01800000700000004
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        72,
+        1912
+      ]
+    },
+    {
+      "id": "23:axis2",
+      "object": 23,
+      "name": "Boarding plank nail 00 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727916999999977,
+        0.008
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        104,
+        1912
+      ]
+    },
+    {
+      "id": "24:axis0",
+      "object": 24,
+      "name": "Boarding plank nail 01 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727737000000072,
+        0.008
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        136,
+        1912
+      ]
+    },
+    {
+      "id": "24:axis1",
+      "object": 24,
+      "name": "Boarding plank nail 01 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.018000126000000005,
+        0.01800000700000004
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        168,
+        1912
+      ]
+    },
+    {
+      "id": "24:axis2",
+      "object": 24,
+      "name": "Boarding plank nail 01 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727916999999977,
+        0.008
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        200,
+        1912
+      ]
+    },
+    {
+      "id": "25:axis0",
+      "object": 25,
+      "name": "Boarding plank nail 01 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727737000000072,
+        0.008
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        232,
+        1912
+      ]
+    },
+    {
+      "id": "25:axis1",
+      "object": 25,
+      "name": "Boarding plank nail 01 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.018000126000000005,
+        0.01800000700000004
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        264,
+        1912
+      ]
+    },
+    {
+      "id": "25:axis2",
+      "object": 25,
+      "name": "Boarding plank nail 01 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727916999999977,
+        0.008
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        296,
+        1912
+      ]
+    },
+    {
+      "id": "26:axis0",
+      "object": 26,
+      "name": "Boarding plank nail 02 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727737000000072,
+        0.008
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        328,
+        1912
+      ]
+    },
+    {
+      "id": "26:axis1",
+      "object": 26,
+      "name": "Boarding plank nail 02 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.018000126000000005,
+        0.01800000700000004
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        360,
+        1912
+      ]
+    },
+    {
+      "id": "26:axis2",
+      "object": 26,
+      "name": "Boarding plank nail 02 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727916999999977,
+        0.008
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        392,
+        1912
+      ]
+    },
+    {
+      "id": "27:axis0",
+      "object": 27,
+      "name": "Boarding plank nail 02 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727737000000072,
+        0.008
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        424,
+        1912
+      ]
+    },
+    {
+      "id": "27:axis1",
+      "object": 27,
+      "name": "Boarding plank nail 02 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.018000126000000005,
+        0.01800000700000004
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        456,
+        1912
+      ]
+    },
+    {
+      "id": "27:axis2",
+      "object": 27,
+      "name": "Boarding plank nail 02 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727916999999977,
+        0.008
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        488,
+        1912
+      ]
+    },
+    {
+      "id": "28:axis0",
+      "object": 28,
+      "name": "Boarding plank nail 03 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727737999999711,
+        0.008
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        520,
+        1912
+      ]
+    },
+    {
+      "id": "28:axis1",
+      "object": 28,
+      "name": "Boarding plank nail 03 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.01800012599999956,
+        0.01800000700000004
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        552,
+        1912
+      ]
+    },
+    {
+      "id": "28:axis2",
+      "object": 28,
+      "name": "Boarding plank nail 03 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727916999999977,
+        0.008
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        584,
+        1912
+      ]
+    },
+    {
+      "id": "29:axis0",
+      "object": 29,
+      "name": "Boarding plank nail 03 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727737999999711,
+        0.008
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        616,
+        1912
+      ]
+    },
+    {
+      "id": "29:axis1",
+      "object": 29,
+      "name": "Boarding plank nail 03 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.01800012599999956,
+        0.01800000700000004
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        648,
+        1912
+      ]
+    },
+    {
+      "id": "29:axis2",
+      "object": 29,
+      "name": "Boarding plank nail 03 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727916999999977,
+        0.008
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        680,
+        1912
+      ]
+    },
+    {
+      "id": "30:axis0",
+      "object": 30,
+      "name": "Boarding plank nail 04 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727738000000599,
+        0.008
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        712,
+        1912
+      ]
+    },
+    {
+      "id": "30:axis1",
+      "object": 30,
+      "name": "Boarding plank nail 04 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.01800000700000004,
+        0.017999649000000062
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        744,
+        1912
+      ]
+    },
+    {
+      "id": "30:axis2",
+      "object": 30,
+      "name": "Boarding plank nail 04 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727916999999977,
+        0.008
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        776,
+        1912
+      ]
+    },
+    {
+      "id": "31:axis0",
+      "object": 31,
+      "name": "Boarding plank nail 04 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727738000000599,
+        0.008
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        808,
+        1912
+      ]
+    },
+    {
+      "id": "31:axis1",
+      "object": 31,
+      "name": "Boarding plank nail 04 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.01800000700000004,
+        0.017999649000000062
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        840,
+        1912
+      ]
+    },
+    {
+      "id": "31:axis2",
+      "object": 31,
+      "name": "Boarding plank nail 04 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727916999999977,
+        0.008
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        872,
+        1912
+      ]
+    },
+    {
+      "id": "32:axis0",
+      "object": 32,
+      "name": "Boarding plank nail 05 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727737000000516,
+        0.008
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        904,
+        1912
+      ]
+    },
+    {
+      "id": "32:axis1",
+      "object": 32,
+      "name": "Boarding plank nail 05 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.01800000700000004,
+        0.017999649000000062
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        936,
+        1912
+      ]
+    },
+    {
+      "id": "32:axis2",
+      "object": 32,
+      "name": "Boarding plank nail 05 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727916999999977,
+        0.008
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        968,
+        1912
+      ]
+    },
+    {
+      "id": "33:axis0",
+      "object": 33,
+      "name": "Boarding plank nail 05 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727737000000516,
+        0.008
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1000,
+        1912
+      ]
+    },
+    {
+      "id": "33:axis1",
+      "object": 33,
+      "name": "Boarding plank nail 05 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.01800000700000004,
+        0.017999649000000062
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1032,
+        1912
+      ]
+    },
+    {
+      "id": "33:axis2",
+      "object": 33,
+      "name": "Boarding plank nail 05 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727916999999977,
+        0.008
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1064,
+        1912
+      ]
+    },
+    {
+      "id": "34:axis0",
+      "object": 34,
+      "name": "Boarding plank nail 06 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727737000000516,
+        0.008
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1096,
+        1912
+      ]
+    },
+    {
+      "id": "34:axis1",
+      "object": 34,
+      "name": "Boarding plank nail 06 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.01800000700000004,
+        0.017999649000000062
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1128,
+        1912
+      ]
+    },
+    {
+      "id": "34:axis2",
+      "object": 34,
+      "name": "Boarding plank nail 06 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727916999999977,
+        0.008
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1160,
+        1912
+      ]
+    },
+    {
+      "id": "35:axis0",
+      "object": 35,
+      "name": "Boarding plank nail 06 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727737000000516,
+        0.008
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1192,
+        1912
+      ]
+    },
+    {
+      "id": "35:axis1",
+      "object": 35,
+      "name": "Boarding plank nail 06 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.01800000700000004,
+        0.017999649000000062
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1224,
+        1912
+      ]
+    },
+    {
+      "id": "35:axis2",
+      "object": 35,
+      "name": "Boarding plank nail 06 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727916999999977,
+        0.008
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1256,
+        1912
+      ]
+    },
+    {
+      "id": "36:axis0",
+      "object": 36,
+      "name": "Boarding plank nail 07 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727736999999628,
+        0.008
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1288,
+        1912
+      ]
+    },
+    {
+      "id": "36:axis1",
+      "object": 36,
+      "name": "Boarding plank nail 07 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.01800000700000004,
+        0.017999649000000062
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1320,
+        1912
+      ]
+    },
+    {
+      "id": "36:axis2",
+      "object": 36,
+      "name": "Boarding plank nail 07 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727916999999977,
+        0.008
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1352,
+        1912
+      ]
+    },
+    {
+      "id": "37:axis0",
+      "object": 37,
+      "name": "Boarding plank nail 07 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727736999999628,
+        0.008
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1384,
+        1912
+      ]
+    },
+    {
+      "id": "37:axis1",
+      "object": 37,
+      "name": "Boarding plank nail 07 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.01800000700000004,
+        0.017999649000000062
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1416,
+        1912
+      ]
+    },
+    {
+      "id": "37:axis2",
+      "object": 37,
+      "name": "Boarding plank nail 07 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727916999999977,
+        0.008
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1448,
+        1912
+      ]
+    },
+    {
+      "id": "38:axis0",
+      "object": 38,
+      "name": "Boarding plank nail 08 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727736999999628,
+        0.008
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1480,
+        1912
+      ]
+    },
+    {
+      "id": "38:axis1",
+      "object": 38,
+      "name": "Boarding plank nail 08 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.01800000700000004,
+        0.017999649000000062
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1512,
+        1912
+      ]
+    },
+    {
+      "id": "38:axis2",
+      "object": 38,
+      "name": "Boarding plank nail 08 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727916999999977,
+        0.008
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1544,
+        1912
+      ]
+    },
+    {
+      "id": "39:axis0",
+      "object": 39,
+      "name": "Boarding plank nail 08 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727736999999628,
+        0.008
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1576,
+        1912
+      ]
+    },
+    {
+      "id": "39:axis1",
+      "object": 39,
+      "name": "Boarding plank nail 08 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.01800000700000004,
+        0.017999649000000062
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1608,
+        1912
+      ]
+    },
+    {
+      "id": "39:axis2",
+      "object": 39,
+      "name": "Boarding plank nail 08 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727916999999977,
+        0.008
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1640,
+        1912
+      ]
+    },
+    {
+      "id": "40:axis0",
+      "object": 40,
+      "name": "Boarding plank nail 09 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727736999999628,
+        0.008
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1672,
+        1912
+      ]
+    },
+    {
+      "id": "40:axis1",
+      "object": 40,
+      "name": "Boarding plank nail 09 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.01800000700000004,
+        0.017999649000000062
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1704,
+        1912
+      ]
+    },
+    {
+      "id": "40:axis2",
+      "object": 40,
+      "name": "Boarding plank nail 09 -0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727916999999977,
+        0.008
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1736,
+        1912
+      ]
+    },
+    {
+      "id": "41:axis0",
+      "object": 41,
+      "name": "Boarding plank nail 09 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727736999999628,
+        0.008
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1768,
+        1912
+      ]
+    },
+    {
+      "id": "41:axis1",
+      "object": 41,
+      "name": "Boarding plank nail 09 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.01800000700000004,
+        0.017999649000000062
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1800,
+        1912
+      ]
+    },
+    {
+      "id": "41:axis2",
+      "object": 41,
+      "name": "Boarding plank nail 09 0.26",
+      "material": 2,
+      "mode": "planar",
+      "metres": [
+        0.012727916999999977,
+        0.008
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1832,
+        1912
+      ]
+    },
+    {
+      "id": "42:axis0",
+      "object": 42,
+      "name": "Bow blue deck",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        3.2220027439999996,
+        0.3493229149999999
+      ],
+      "endgrain": false,
+      "size": [
+        419,
+        46
+      ],
+      "origin": [
+        635,
+        1209
+      ]
+    },
+    {
+      "id": "42:axis1",
+      "object": 42,
+      "name": "Bow blue deck",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        3.2325253489999994,
+        1.6506084799999998
+      ],
+      "endgrain": false,
+      "size": [
+        421,
+        215
+      ],
+      "origin": [
+        2562,
+        8
+      ]
+    },
+    {
+      "id": "42:axis2",
+      "object": 42,
+      "name": "Bow blue deck",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        1.651385784,
+        0.36136889399999994
+      ],
+      "endgrain": true,
+      "size": [
+        215,
+        47
+      ],
+      "origin": [
+        3869,
+        1003
+      ]
+    },
+    {
+      "id": "43:axis0",
+      "object": 43,
+      "name": "Bow boarding plank resting beam",
+      "material": 7,
+      "mode": "planar",
+      "metres": [
+        0.14121341700000034,
+        0.14121317899999997
+      ],
+      "endgrain": true,
+      "size": [
+        19,
+        19
+      ],
+      "origin": [
+        1376,
+        1396
+      ]
+    },
+    {
+      "id": "43:axis1",
+      "object": 43,
+      "name": "Bow boarding plank resting beam",
+      "material": 7,
+      "mode": "planar",
+      "metres": [
+        1.631213308,
+        0.14121341700000034
+      ],
+      "endgrain": false,
+      "size": [
+        213,
+        19
+      ],
+      "origin": [
+        778,
+        1396
+      ]
+    },
+    {
+      "id": "43:axis2",
+      "object": 43,
+      "name": "Bow boarding plank resting beam",
+      "material": 7,
+      "mode": "planar",
+      "metres": [
+        1.631213308,
+        0.14121317899999997
+      ],
+      "endgrain": false,
+      "size": [
+        213,
+        19
+      ],
+      "origin": [
+        1007,
+        1396
+      ]
+    },
+    {
+      "id": "44:uv",
+      "object": 44,
+      "name": "Canopy - editable draped fabric grid",
+      "material": 6,
+      "mode": "shell",
+      "metres": [
+        6.4,
+        2.3
+      ],
+      "size": [
+        832,
+        299
+      ],
+      "origin": [
+        1714,
+        8
+      ]
+    },
+    {
+      "id": "45:uv",
+      "object": 45,
+      "name": "Canopy arched rib -0.55",
+      "material": 7,
+      "mode": "tube",
+      "metres": [
+        2.31884765625,
+        0.18
+      ],
+      "size": [
+        302,
+        24
+      ],
+      "origin": [
+        2085,
+        1316
+      ]
+    },
+    {
+      "id": "46:uv",
+      "object": 46,
+      "name": "Canopy arched rib -3.55",
+      "material": 7,
+      "mode": "tube",
+      "metres": [
+        2.31884765625,
+        0.18
+      ],
+      "size": [
+        302,
+        24
+      ],
+      "origin": [
+        2403,
+        1316
+      ]
+    },
+    {
+      "id": "47:uv",
+      "object": 47,
+      "name": "Canopy arched rib 2.45",
+      "material": 7,
+      "mode": "tube",
+      "metres": [
+        2.31884765625,
+        0.18
+      ],
+      "size": [
+        302,
+        24
+      ],
+      "origin": [
+        2721,
+        1316
+      ]
+    },
+    {
+      "id": "48:uv",
+      "object": 48,
+      "name": "Canopy longitudinal support -1.1",
+      "material": 7,
+      "mode": "tube",
+      "metres": [
+        6.39990234375,
+        0.18
+      ],
+      "size": [
+        832,
+        24
+      ],
+      "origin": [
+        3248,
+        1272
+      ]
+    },
+    {
+      "id": "49:uv",
+      "object": 49,
+      "name": "Canopy longitudinal support 0",
+      "material": 7,
+      "mode": "tube",
+      "metres": [
+        6.39990234375,
+        0.18
+      ],
+      "size": [
+        832,
+        24
+      ],
+      "origin": [
+        8,
+        1316
+      ]
+    },
+    {
+      "id": "50:uv",
+      "object": 50,
+      "name": "Canopy longitudinal support 1.1",
+      "material": 7,
+      "mode": "tube",
+      "metres": [
+        6.39990234375,
+        0.18
+      ],
+      "size": [
+        832,
+        24
+      ],
+      "origin": [
+        856,
+        1316
+      ]
+    },
+    {
+      "id": "51:uv",
+      "object": 51,
+      "name": "Canopy panel seam -1.56",
+      "material": 4,
+      "mode": "tube",
+      "metres": [
+        2.318359375,
+        0.36
+      ],
+      "size": [
+        302,
+        47
+      ],
+      "origin": [
+        3730,
+        838
+      ]
+    },
+    {
+      "id": "52:uv",
+      "object": 52,
+      "name": "Canopy panel seam -3.7",
+      "material": 4,
+      "mode": "tube",
+      "metres": [
+        2.32861328125,
+        0.36
+      ],
+      "size": [
+        303,
+        47
+      ],
+      "origin": [
+        3709,
+        1146
+      ]
+    },
+    {
+      "id": "53:uv",
+      "object": 53,
+      "name": "Canopy panel seam 0.57",
+      "material": 4,
+      "mode": "tube",
+      "metres": [
+        2.3291015625,
+        0.36
+      ],
+      "size": [
+        303,
+        47
+      ],
+      "origin": [
+        3411,
+        838
+      ]
+    },
+    {
+      "id": "54:uv",
+      "object": 54,
+      "name": "Canopy panel seam 2.7",
+      "material": 4,
+      "mode": "tube",
+      "metres": [
+        2.3203125,
+        0.36
+      ],
+      "size": [
+        302,
+        47
+      ],
+      "origin": [
+        3383,
+        741
+      ]
+    },
+    {
+      "id": "55:uv",
+      "object": 55,
+      "name": "Canopy sewn side hem -1",
+      "material": 6,
+      "mode": "tube",
+      "metres": [
+        6.43701171875,
+        0.18
+      ],
+      "size": [
+        837,
+        24
+      ],
+      "origin": [
+        1542,
+        1272
+      ]
+    },
+    {
+      "id": "56:uv",
+      "object": 56,
+      "name": "Canopy sewn side hem 1",
+      "material": 6,
+      "mode": "tube",
+      "metres": [
+        6.43701171875,
+        0.18
+      ],
+      "size": [
+        837,
+        24
+      ],
+      "origin": [
+        2395,
+        1272
+      ]
+    },
+    {
+      "id": "57:uv",
+      "object": 57,
+      "name": "Canopy tie -0.5 -1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        0.1591796875,
+        0.042
+      ],
+      "size": [
+        21,
+        16
+      ],
+      "origin": [
+        3126,
+        1880
+      ]
+    },
+    {
+      "id": "58:uv",
+      "object": 58,
+      "name": "Canopy tie -0.5 1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        0.1640625,
+        0.042
+      ],
+      "size": [
+        22,
+        16
+      ],
+      "origin": [
+        3050,
+        1880
+      ]
+    },
+    {
+      "id": "59:uv",
+      "object": 59,
+      "name": "Canopy tie -1.5 -1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        0.17529296875,
+        0.042
+      ],
+      "size": [
+        23,
+        16
+      ],
+      "origin": [
+        2855,
+        1880
+      ]
+    },
+    {
+      "id": "60:uv",
+      "object": 60,
+      "name": "Canopy tie -1.5 1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        0.1796875,
+        0.042
+      ],
+      "size": [
+        24,
+        16
+      ],
+      "origin": [
+        2737,
+        1880
+      ]
+    },
+    {
+      "id": "61:uv",
+      "object": 61,
+      "name": "Canopy tie -2.5 -1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        0.2099609375,
+        0.042
+      ],
+      "size": [
+        28,
+        16
+      ],
+      "origin": [
+        4051,
+        1752
+      ]
+    },
+    {
+      "id": "62:uv",
+      "object": 62,
+      "name": "Canopy tie -2.5 1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        0.212890625,
+        0.042
+      ],
+      "size": [
+        28,
+        16
+      ],
+      "origin": [
+        2650,
+        1880
+      ]
+    },
+    {
+      "id": "63:uv",
+      "object": 63,
+      "name": "Canopy tie -3.5 -1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        0.234375,
+        0.042
+      ],
+      "size": [
+        31,
+        16
+      ],
+      "origin": [
+        4052,
+        1624
+      ]
+    },
+    {
+      "id": "64:uv",
+      "object": 64,
+      "name": "Canopy tie -3.5 1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        0.23486328125,
+        0.042
+      ],
+      "size": [
+        31,
+        16
+      ],
+      "origin": [
+        4052,
+        1656
+      ]
+    },
+    {
+      "id": "65:uv",
+      "object": 65,
+      "name": "Canopy tie 0.5 -1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        0.16845703125,
+        0.042
+      ],
+      "size": [
+        22,
+        16
+      ],
+      "origin": [
+        3088,
+        1880
+      ]
+    },
+    {
+      "id": "66:uv",
+      "object": 66,
+      "name": "Canopy tie 0.5 1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        0.173828125,
+        0.042
+      ],
+      "size": [
+        23,
+        16
+      ],
+      "origin": [
+        2894,
+        1880
+      ]
+    },
+    {
+      "id": "67:uv",
+      "object": 67,
+      "name": "Canopy tie 1.5 -1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        0.19580078125,
+        0.042
+      ],
+      "size": [
+        26,
+        16
+      ],
+      "origin": [
+        4062,
+        1528
+      ]
+    },
+    {
+      "id": "68:uv",
+      "object": 68,
+      "name": "Canopy tie 1.5 1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        0.20068359375,
+        0.042
+      ],
+      "size": [
+        27,
+        16
+      ],
+      "origin": [
+        2694,
+        1880
+      ]
+    },
+    {
+      "id": "69:uv",
+      "object": 69,
+      "name": "Canopy tie 2.5 -1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        0.2158203125,
+        0.042
+      ],
+      "size": [
+        29,
+        16
+      ],
+      "origin": [
+        4052,
+        1688
+      ]
+    },
+    {
+      "id": "70:uv",
+      "object": 70,
+      "name": "Canopy tie 2.5 1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        0.21875,
+        0.042
+      ],
+      "size": [
+        29,
+        16
+      ],
+      "origin": [
+        4052,
+        1720
+      ]
+    },
+    {
+      "id": "71:uv",
+      "object": 71,
+      "name": "Canopy upright -0.55 -1",
+      "material": 7,
+      "mode": "tube",
+      "metres": [
+        1.986328125,
+        0.18
+      ],
+      "size": [
+        259,
+        24
+      ],
+      "origin": [
+        3039,
+        1316
+      ]
+    },
+    {
+      "id": "72:uv",
+      "object": 72,
+      "name": "Canopy upright -0.55 1",
+      "material": 7,
+      "mode": "tube",
+      "metres": [
+        1.986328125,
+        0.18
+      ],
+      "size": [
+        259,
+        24
+      ],
+      "origin": [
+        3314,
+        1316
+      ]
+    },
+    {
+      "id": "73:uv",
+      "object": 73,
+      "name": "Canopy upright -3.55 -1",
+      "material": 7,
+      "mode": "tube",
+      "metres": [
+        1.986328125,
+        0.18
+      ],
+      "size": [
+        259,
+        24
+      ],
+      "origin": [
+        3589,
+        1316
+      ]
+    },
+    {
+      "id": "74:uv",
+      "object": 74,
+      "name": "Canopy upright -3.55 1",
+      "material": 7,
+      "mode": "tube",
+      "metres": [
+        1.986328125,
+        0.18
+      ],
+      "size": [
+        259,
+        24
+      ],
+      "origin": [
+        8,
+        1356
+      ]
+    },
+    {
+      "id": "75:uv",
+      "object": 75,
+      "name": "Canopy upright 2.45 -1",
+      "material": 7,
+      "mode": "tube",
+      "metres": [
+        1.986328125,
+        0.18
+      ],
+      "size": [
+        259,
+        24
+      ],
+      "origin": [
+        283,
+        1356
+      ]
+    },
+    {
+      "id": "76:uv",
+      "object": 76,
+      "name": "Canopy upright 2.45 1",
+      "material": 7,
+      "mode": "tube",
+      "metres": [
+        1.986328125,
+        0.18
+      ],
+      "size": [
+        259,
+        24
+      ],
+      "origin": [
+        558,
+        1356
+      ]
+    },
+    {
+      "id": "77:axis0",
+      "object": 77,
+      "name": "Cleat foot -5.45 -0.07",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.110000015,
+        0.043686867000000795
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1864,
+        1912
+      ]
+    },
+    {
+      "id": "77:axis1",
+      "object": 77,
+      "name": "Cleat foot -5.45 -0.07",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.05399990100000007,
+        0.051357057
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1896,
+        1912
+      ]
+    },
+    {
+      "id": "77:axis2",
+      "object": 77,
+      "name": "Cleat foot -5.45 -0.07",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.110000015,
+        0.031740400999999994
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1928,
+        1912
+      ]
+    },
+    {
+      "id": "78:axis0",
+      "object": 78,
+      "name": "Cleat foot -5.45 0.07",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.110000015,
+        0.043686867000000795
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1960,
+        1912
+      ]
+    },
+    {
+      "id": "78:axis1",
+      "object": 78,
+      "name": "Cleat foot -5.45 0.07",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.05399990100000007,
+        0.051357057
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        1992,
+        1912
+      ]
+    },
+    {
+      "id": "78:axis2",
+      "object": 78,
+      "name": "Cleat foot -5.45 0.07",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.110000015,
+        0.031740400999999994
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        2024,
+        1912
+      ]
+    },
+    {
+      "id": "79:axis0",
+      "object": 79,
+      "name": "Cleat foot 5.80 -0.07",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.110000015,
+        0.043686867000000795
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        2056,
+        1912
+      ]
+    },
+    {
+      "id": "79:axis1",
+      "object": 79,
+      "name": "Cleat foot 5.80 -0.07",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.05399990100000007,
+        0.051357057
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        2088,
+        1912
+      ]
+    },
+    {
+      "id": "79:axis2",
+      "object": 79,
+      "name": "Cleat foot 5.80 -0.07",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.110000015,
+        0.031740400999999994
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        2120,
+        1912
+      ]
+    },
+    {
+      "id": "80:axis0",
+      "object": 80,
+      "name": "Cleat foot 5.80 0.07",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.110000015,
+        0.043686867000000795
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        2152,
+        1912
+      ]
+    },
+    {
+      "id": "80:axis1",
+      "object": 80,
+      "name": "Cleat foot 5.80 0.07",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.05399990100000007,
+        0.051357057
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        2184,
+        1912
+      ]
+    },
+    {
+      "id": "80:axis2",
+      "object": 80,
+      "name": "Cleat foot 5.80 0.07",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.110000015,
+        0.031740400999999994
+      ],
+      "endgrain": false,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        2216,
+        1912
+      ]
+    },
+    {
+      "id": "81:axis0",
+      "object": 81,
+      "name": "Cockpit end bulkhead -4.3",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        0.621213198,
+        0.0562133789999999
+      ],
+      "endgrain": true,
+      "size": [
+        81,
+        16
+      ],
+      "origin": [
+        1862,
+        1880
+      ]
+    },
+    {
+      "id": "81:axis1",
+      "object": 81,
+      "name": "Cockpit end bulkhead -4.3",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        1.281213164,
+        0.0562133789999999
+      ],
+      "endgrain": false,
+      "size": [
+        167,
+        16
+      ],
+      "origin": [
+        3920,
+        1784
+      ]
+    },
+    {
+      "id": "81:axis2",
+      "object": 81,
+      "name": "Cockpit end bulkhead -4.3",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        1.281213164,
+        0.621213198
+      ],
+      "endgrain": false,
+      "size": [
+        167,
+        81
+      ],
+      "origin": [
+        3816,
+        601
+      ]
+    },
+    {
+      "id": "82:axis0",
+      "object": 82,
+      "name": "Cockpit end bulkhead 3.2",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        0.621213198,
+        0.0562133789999999
+      ],
+      "endgrain": true,
+      "size": [
+        81,
+        16
+      ],
+      "origin": [
+        1959,
+        1880
+      ]
+    },
+    {
+      "id": "82:axis1",
+      "object": 82,
+      "name": "Cockpit end bulkhead 3.2",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        1.281213164,
+        0.0562133789999999
+      ],
+      "endgrain": false,
+      "size": [
+        167,
+        16
+      ],
+      "origin": [
+        2097,
+        1848
+      ]
+    },
+    {
+      "id": "82:axis2",
+      "object": 82,
+      "name": "Cockpit end bulkhead 3.2",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        1.281213164,
+        0.621213198
+      ],
+      "endgrain": false,
+      "size": [
+        167,
+        81
+      ],
+      "origin": [
+        1604,
+        741
+      ]
+    },
+    {
+      "id": "83:axis0",
+      "object": 83,
+      "name": "Cockpit floor plank 01",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        7.646485805,
+        0.05148530000000007
+      ],
+      "endgrain": false,
+      "size": [
+        995,
+        16
+      ],
+      "origin": [
+        1021,
+        1592
+      ]
+    },
+    {
+      "id": "83:axis1",
+      "object": 83,
+      "name": "Cockpit floor plank 01",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        7.646485805,
+        0.10748529399999995
+      ],
+      "endgrain": false,
+      "size": [
+        995,
+        16
+      ],
+      "origin": [
+        2032,
+        1592
+      ]
+    },
+    {
+      "id": "83:axis2",
+      "object": 83,
+      "name": "Cockpit floor plank 01",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        0.10748529399999995,
+        0.05148530000000007
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        2248,
+        1912
+      ]
+    },
+    {
+      "id": "84:axis0",
+      "object": 84,
+      "name": "Cockpit floor plank 02",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        7.646485805,
+        0.05148530000000007
+      ],
+      "endgrain": false,
+      "size": [
+        995,
+        16
+      ],
+      "origin": [
+        3043,
+        1592
+      ]
+    },
+    {
+      "id": "84:axis1",
+      "object": 84,
+      "name": "Cockpit floor plank 02",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        7.646485805,
+        0.10748529499999998
+      ],
+      "endgrain": false,
+      "size": [
+        995,
+        16
+      ],
+      "origin": [
+        8,
+        1624
+      ]
+    },
+    {
+      "id": "84:axis2",
+      "object": 84,
+      "name": "Cockpit floor plank 02",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        0.10748529499999998,
+        0.05148530000000007
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        2280,
+        1912
+      ]
+    },
+    {
+      "id": "85:axis0",
+      "object": 85,
+      "name": "Cockpit floor plank 03",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        7.646485805,
+        0.05148530000000007
+      ],
+      "endgrain": false,
+      "size": [
+        995,
+        16
+      ],
+      "origin": [
+        1019,
+        1624
+      ]
+    },
+    {
+      "id": "85:axis1",
+      "object": 85,
+      "name": "Cockpit floor plank 03",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        7.646485805,
+        0.10748529400000001
+      ],
+      "endgrain": false,
+      "size": [
+        995,
+        16
+      ],
+      "origin": [
+        2030,
+        1624
+      ]
+    },
+    {
+      "id": "85:axis2",
+      "object": 85,
+      "name": "Cockpit floor plank 03",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        0.10748529400000001,
+        0.05148530000000007
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        2312,
+        1912
+      ]
+    },
+    {
+      "id": "86:axis0",
+      "object": 86,
+      "name": "Cockpit floor plank 04",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        7.646485805,
+        0.05148530000000007
+      ],
+      "endgrain": false,
+      "size": [
+        995,
+        16
+      ],
+      "origin": [
+        3041,
+        1624
+      ]
+    },
+    {
+      "id": "86:axis1",
+      "object": 86,
+      "name": "Cockpit floor plank 04",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        7.646485805,
+        0.10748529399999998
+      ],
+      "endgrain": false,
+      "size": [
+        995,
+        16
+      ],
+      "origin": [
+        8,
+        1656
+      ]
+    },
+    {
+      "id": "86:axis2",
+      "object": 86,
+      "name": "Cockpit floor plank 04",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        0.10748529399999998,
+        0.05148530000000007
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        2344,
+        1912
+      ]
+    },
+    {
+      "id": "87:axis0",
+      "object": 87,
+      "name": "Cockpit floor plank 05",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        7.646485805,
+        0.05148530000000007
+      ],
+      "endgrain": false,
+      "size": [
+        995,
+        16
+      ],
+      "origin": [
+        1019,
+        1656
+      ]
+    },
+    {
+      "id": "87:axis1",
+      "object": 87,
+      "name": "Cockpit floor plank 05",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        7.646485805,
+        0.10748529500000001
+      ],
+      "endgrain": false,
+      "size": [
+        995,
+        16
+      ],
+      "origin": [
+        2030,
+        1656
+      ]
+    },
+    {
+      "id": "87:axis2",
+      "object": 87,
+      "name": "Cockpit floor plank 05",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        0.10748529500000001,
+        0.05148530000000007
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        2376,
+        1912
+      ]
+    },
+    {
+      "id": "88:axis0",
+      "object": 88,
+      "name": "Cockpit floor plank 06",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        7.646485805,
+        0.05148530000000007
+      ],
+      "endgrain": false,
+      "size": [
+        995,
+        16
+      ],
+      "origin": [
+        3041,
+        1656
+      ]
+    },
+    {
+      "id": "88:axis1",
+      "object": 88,
+      "name": "Cockpit floor plank 06",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        7.646485805,
+        0.107485294
+      ],
+      "endgrain": false,
+      "size": [
+        995,
+        16
+      ],
+      "origin": [
+        8,
+        1688
+      ]
+    },
+    {
+      "id": "88:axis2",
+      "object": 88,
+      "name": "Cockpit floor plank 06",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        0.107485294,
+        0.05148530000000007
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        2408,
+        1912
+      ]
+    },
+    {
+      "id": "89:axis0",
+      "object": 89,
+      "name": "Cockpit floor plank 07",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        7.646485805,
+        0.05148530000000007
+      ],
+      "endgrain": false,
+      "size": [
+        995,
+        16
+      ],
+      "origin": [
+        1019,
+        1688
+      ]
+    },
+    {
+      "id": "89:axis1",
+      "object": 89,
+      "name": "Cockpit floor plank 07",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        7.646485805,
+        0.10748529500000001
+      ],
+      "endgrain": false,
+      "size": [
+        995,
+        16
+      ],
+      "origin": [
+        2030,
+        1688
+      ]
+    },
+    {
+      "id": "89:axis2",
+      "object": 89,
+      "name": "Cockpit floor plank 07",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        0.10748529500000001,
+        0.05148530000000007
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        2440,
+        1912
+      ]
+    },
+    {
+      "id": "90:axis0",
+      "object": 90,
+      "name": "Cockpit floor plank 08",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        7.646485805,
+        0.05148530000000007
+      ],
+      "endgrain": false,
+      "size": [
+        995,
+        16
+      ],
+      "origin": [
+        3041,
+        1688
+      ]
+    },
+    {
+      "id": "90:axis1",
+      "object": 90,
+      "name": "Cockpit floor plank 08",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        7.646485805,
+        0.10748529399999998
+      ],
+      "endgrain": false,
+      "size": [
+        995,
+        16
+      ],
+      "origin": [
+        8,
+        1720
+      ]
+    },
+    {
+      "id": "90:axis2",
+      "object": 90,
+      "name": "Cockpit floor plank 08",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        0.10748529399999998,
+        0.05148530000000007
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        2472,
+        1912
+      ]
+    },
+    {
+      "id": "91:axis0",
+      "object": 91,
+      "name": "Cockpit floor plank 09",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        7.646485805,
+        0.05148530000000007
+      ],
+      "endgrain": false,
+      "size": [
+        995,
+        16
+      ],
+      "origin": [
+        1019,
+        1720
+      ]
+    },
+    {
+      "id": "91:axis1",
+      "object": 91,
+      "name": "Cockpit floor plank 09",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        7.646485805,
+        0.10748529400000001
+      ],
+      "endgrain": false,
+      "size": [
+        995,
+        16
+      ],
+      "origin": [
+        2030,
+        1720
+      ]
+    },
+    {
+      "id": "91:axis2",
+      "object": 91,
+      "name": "Cockpit floor plank 09",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        0.10748529400000001,
+        0.05148530000000007
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        2504,
+        1912
+      ]
+    },
+    {
+      "id": "92:axis0",
+      "object": 92,
+      "name": "Cockpit floor plank 10",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        7.646485805,
+        0.05148530000000007
+      ],
+      "endgrain": false,
+      "size": [
+        995,
+        16
+      ],
+      "origin": [
+        3041,
+        1720
+      ]
+    },
+    {
+      "id": "92:axis1",
+      "object": 92,
+      "name": "Cockpit floor plank 10",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        7.646485805,
+        0.10748529499999998
+      ],
+      "endgrain": false,
+      "size": [
+        995,
+        16
+      ],
+      "origin": [
+        8,
+        1752
+      ]
+    },
+    {
+      "id": "92:axis2",
+      "object": 92,
+      "name": "Cockpit floor plank 10",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        0.10748529499999998,
+        0.05148530000000007
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        2536,
+        1912
+      ]
+    },
+    {
+      "id": "93:axis0",
+      "object": 93,
+      "name": "Cockpit floor plank 11",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        7.646485805,
+        0.05148530000000007
+      ],
+      "endgrain": false,
+      "size": [
+        995,
+        16
+      ],
+      "origin": [
+        1019,
+        1752
+      ]
+    },
+    {
+      "id": "93:axis1",
+      "object": 93,
+      "name": "Cockpit floor plank 11",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        7.646485805,
+        0.10748529399999995
+      ],
+      "endgrain": false,
+      "size": [
+        995,
+        16
+      ],
+      "origin": [
+        2030,
+        1752
+      ]
+    },
+    {
+      "id": "93:axis2",
+      "object": 93,
+      "name": "Cockpit floor plank 11",
+      "material": 10,
+      "mode": "planar",
+      "metres": [
+        0.10748529399999995,
+        0.05148530000000007
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        2568,
+        1912
+      ]
+    },
+    {
+      "id": "94:uv",
+      "object": 94,
+      "name": "Deck mooring cleat -5.45",
+      "material": 4,
+      "mode": "tube",
+      "metres": [
+        0.27978515625,
+        0.36
+      ],
+      "size": [
+        37,
+        47
+      ],
+      "origin": [
+        4048,
+        838
+      ]
+    },
+    {
+      "id": "95:uv",
+      "object": 95,
+      "name": "Deck mooring cleat 5.8",
+      "material": 4,
+      "mode": "tube",
+      "metres": [
+        0.27978515625,
+        0.36
+      ],
+      "size": [
+        37,
+        47
+      ],
+      "origin": [
+        4045,
+        923
+      ]
+    },
+    {
+      "id": "96:uv",
+      "object": 96,
+      "name": "Forward mast foot binding",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        1.44677734375,
+        0.042
+      ],
+      "size": [
+        189,
+        16
+      ],
+      "origin": [
+        1892,
+        1848
+      ]
+    },
+    {
+      "id": "97:uv",
+      "object": 97,
+      "name": "Forward outrigger stay -1 -4.45",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        8.77490234375,
+        0.042
+      ],
+      "size": [
+        1141,
+        16
+      ],
+      "origin": [
+        1195,
+        1496
+      ]
+    },
+    {
+      "id": "98:uv",
+      "object": 98,
+      "name": "Forward outrigger stay -1 3.98",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        3.833984375,
+        0.042
+      ],
+      "size": [
+        499,
+        16
+      ],
+      "origin": [
+        3143,
+        1528
+      ]
+    },
+    {
+      "id": "99:uv",
+      "object": 99,
+      "name": "Forward outrigger stay 1 -4.45",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        8.77490234375,
+        0.042
+      ],
+      "size": [
+        1141,
+        16
+      ],
+      "origin": [
+        2352,
+        1496
+      ]
+    },
+    {
+      "id": "100:uv",
+      "object": 100,
+      "name": "Forward outrigger stay 1 3.98",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        3.833984375,
+        0.042
+      ],
+      "size": [
+        499,
+        16
+      ],
+      "origin": [
+        3509,
+        1496
+      ]
+    },
+    {
+      "id": "101:uv",
+      "object": 101,
+      "name": "Forward rigging pole",
+      "material": 7,
+      "mode": "tube",
+      "metres": [
+        2.80078125,
+        0.18
+      ],
+      "size": [
+        365,
+        24
+      ],
+      "origin": [
+        3507,
+        1209
+      ]
+    },
+    {
+      "id": "102:uv",
+      "object": 102,
+      "name": "Forward stem stay",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        3.5302734375,
+        0.042
+      ],
+      "size": [
+        459,
+        16
+      ],
+      "origin": [
+        3607,
+        1464
+      ]
+    },
+    {
+      "id": "103:uv",
+      "object": 103,
+      "name": "Hull - open editable quad shell",
+      "material": 4,
+      "mode": "shell",
+      "metres": [
+        13.0,
+        3.2
+      ],
+      "size": [
+        1690,
+        416
+      ],
+      "origin": [
+        8,
+        8
+      ]
+    },
+    {
+      "id": "104:uv",
+      "object": 104,
+      "name": "Hull to spar binding 0 -1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        2.05908203125,
+        0.042
+      ],
+      "size": [
+        268,
+        16
+      ],
+      "origin": [
+        2138,
+        1816
+      ]
+    },
+    {
+      "id": "105:uv",
+      "object": 105,
+      "name": "Hull to spar binding 0 1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        2.05908203125,
+        0.042
+      ],
+      "size": [
+        268,
+        16
+      ],
+      "origin": [
+        2422,
+        1816
+      ]
+    },
+    {
+      "id": "106:uv",
+      "object": 106,
+      "name": "Hull to spar binding 1 -1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        2.05908203125,
+        0.042
+      ],
+      "size": [
+        268,
+        16
+      ],
+      "origin": [
+        2706,
+        1816
+      ]
+    },
+    {
+      "id": "107:uv",
+      "object": 107,
+      "name": "Hull to spar binding 1 1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        2.05908203125,
+        0.042
+      ],
+      "size": [
+        268,
+        16
+      ],
+      "origin": [
+        2990,
+        1816
+      ]
+    },
+    {
+      "id": "108:uv",
+      "object": 108,
+      "name": "Hull to spar binding 2 -1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        2.05908203125,
+        0.042
+      ],
+      "size": [
+        268,
+        16
+      ],
+      "origin": [
+        3274,
+        1816
+      ]
+    },
+    {
+      "id": "109:uv",
+      "object": 109,
+      "name": "Hull to spar binding 2 1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        2.05908203125,
+        0.042
+      ],
+      "size": [
+        268,
+        16
+      ],
+      "origin": [
+        3558,
+        1816
+      ]
+    },
+    {
+      "id": "110:uv",
+      "object": 110,
+      "name": "Hull to spar binding 3 -1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        2.05908203125,
+        0.042
+      ],
+      "size": [
+        268,
+        16
+      ],
+      "origin": [
+        8,
+        1848
+      ]
+    },
+    {
+      "id": "111:uv",
+      "object": 111,
+      "name": "Hull to spar binding 3 1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        2.05908203125,
+        0.042
+      ],
+      "size": [
+        268,
+        16
+      ],
+      "origin": [
+        292,
+        1848
+      ]
+    },
+    {
+      "id": "112:axis0",
+      "object": 112,
+      "name": "Port bench leg 00",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.291213155,
+        0.08121299799999981
+      ],
+      "endgrain": false,
+      "size": [
+        38,
+        16
+      ],
+      "origin": [
+        4024,
+        1496
+      ]
+    },
+    {
+      "id": "112:axis1",
+      "object": 112,
+      "name": "Port bench leg 00",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.15121316899999993,
+        0.08121299799999981
+      ],
+      "endgrain": true,
+      "size": [
+        20,
+        16
+      ],
+      "origin": [
+        3163,
+        1880
+      ]
+    },
+    {
+      "id": "112:axis2",
+      "object": 112,
+      "name": "Port bench leg 00",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.291213155,
+        0.15121316899999993
+      ],
+      "endgrain": false,
+      "size": [
+        38,
+        20
+      ],
+      "origin": [
+        3948,
+        1316
+      ]
+    },
+    {
+      "id": "113:axis0",
+      "object": 113,
+      "name": "Port bench leg 01",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.291213155,
+        0.08121299700000018
+      ],
+      "endgrain": false,
+      "size": [
+        38,
+        16
+      ],
+      "origin": [
+        2056,
+        1880
+      ]
+    },
+    {
+      "id": "113:axis1",
+      "object": 113,
+      "name": "Port bench leg 01",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.15121316899999993,
+        0.08121299700000018
+      ],
+      "endgrain": true,
+      "size": [
+        20,
+        16
+      ],
+      "origin": [
+        3199,
+        1880
+      ]
+    },
+    {
+      "id": "113:axis2",
+      "object": 113,
+      "name": "Port bench leg 01",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.291213155,
+        0.15121316899999993
+      ],
+      "endgrain": false,
+      "size": [
+        38,
+        20
+      ],
+      "origin": [
+        4002,
+        1316
+      ]
+    },
+    {
+      "id": "114:axis0",
+      "object": 114,
+      "name": "Port bench leg 02",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.291213155,
+        0.08121323599999997
+      ],
+      "endgrain": false,
+      "size": [
+        38,
+        16
+      ],
+      "origin": [
+        2110,
+        1880
+      ]
+    },
+    {
+      "id": "114:axis1",
+      "object": 114,
+      "name": "Port bench leg 02",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.15121316899999993,
+        0.08121323599999997
+      ],
+      "endgrain": true,
+      "size": [
+        20,
+        16
+      ],
+      "origin": [
+        3235,
+        1880
+      ]
+    },
+    {
+      "id": "114:axis2",
+      "object": 114,
+      "name": "Port bench leg 02",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.291213155,
+        0.15121316899999993
+      ],
+      "endgrain": false,
+      "size": [
+        38,
+        20
+      ],
+      "origin": [
+        3750,
+        1356
+      ]
+    },
+    {
+      "id": "115:axis0",
+      "object": 115,
+      "name": "Port bench leg 03",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.291213155,
+        0.08121320600000001
+      ],
+      "endgrain": false,
+      "size": [
+        38,
+        16
+      ],
+      "origin": [
+        2164,
+        1880
+      ]
+    },
+    {
+      "id": "115:axis1",
+      "object": 115,
+      "name": "Port bench leg 03",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.15121316899999993,
+        0.08121320600000001
+      ],
+      "endgrain": true,
+      "size": [
+        20,
+        16
+      ],
+      "origin": [
+        3271,
+        1880
+      ]
+    },
+    {
+      "id": "115:axis2",
+      "object": 115,
+      "name": "Port bench leg 03",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.291213155,
+        0.15121316899999993
+      ],
+      "endgrain": false,
+      "size": [
+        38,
+        20
+      ],
+      "origin": [
+        3804,
+        1356
+      ]
+    },
+    {
+      "id": "116:axis0",
+      "object": 116,
+      "name": "Port bench leg 04",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.291213155,
+        0.08121323599999997
+      ],
+      "endgrain": false,
+      "size": [
+        38,
+        16
+      ],
+      "origin": [
+        2218,
+        1880
+      ]
+    },
+    {
+      "id": "116:axis1",
+      "object": 116,
+      "name": "Port bench leg 04",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.15121316899999993,
+        0.08121323599999997
+      ],
+      "endgrain": true,
+      "size": [
+        20,
+        16
+      ],
+      "origin": [
+        3307,
+        1880
+      ]
+    },
+    {
+      "id": "116:axis2",
+      "object": 116,
+      "name": "Port bench leg 04",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.291213155,
+        0.15121316899999993
+      ],
+      "endgrain": false,
+      "size": [
+        38,
+        20
+      ],
+      "origin": [
+        3858,
+        1356
+      ]
+    },
+    {
+      "id": "117:axis0",
+      "object": 117,
+      "name": "Port bench leg 05",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.291213155,
+        0.08121299799999981
+      ],
+      "endgrain": false,
+      "size": [
+        38,
+        16
+      ],
+      "origin": [
+        2272,
+        1880
+      ]
+    },
+    {
+      "id": "117:axis1",
+      "object": 117,
+      "name": "Port bench leg 05",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.15121316899999993,
+        0.08121299799999981
+      ],
+      "endgrain": true,
+      "size": [
+        20,
+        16
+      ],
+      "origin": [
+        3343,
+        1880
+      ]
+    },
+    {
+      "id": "117:axis2",
+      "object": 117,
+      "name": "Port bench leg 05",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.291213155,
+        0.15121316899999993
+      ],
+      "endgrain": false,
+      "size": [
+        38,
+        20
+      ],
+      "origin": [
+        3912,
+        1356
+      ]
+    },
+    {
+      "id": "118:uv",
+      "object": 118,
+      "name": "Port blue gunwale",
+      "material": 0,
+      "mode": "tube",
+      "metres": [
+        13.2412109375,
+        0.36
+      ],
+      "size": [
+        1722,
+        47
+      ],
+      "origin": [
+        1040,
+        1082
+      ]
+    },
+    {
+      "id": "119:uv",
+      "object": 119,
+      "name": "Port blue outrigger float",
+      "material": 1,
+      "mode": "tube",
+      "metres": [
+        12.0,
+        0.94
+      ],
+      "size": [
+        1560,
+        123
+      ],
+      "origin": [
+        1709,
+        601
+      ]
+    },
+    {
+      "id": "120:axis0",
+      "object": 120,
+      "name": "Port blue seat edging",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        7.696485757,
+        0.07648533600000007
+      ],
+      "endgrain": false,
+      "size": [
+        1001,
+        16
+      ],
+      "origin": [
+        3024,
+        1396
+      ]
+    },
+    {
+      "id": "120:axis1",
+      "object": 120,
+      "name": "Port blue seat edging",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        7.696485757,
+        0.03148531900000007
+      ],
+      "endgrain": false,
+      "size": [
+        1001,
+        16
+      ],
+      "origin": [
+        1109,
+        1528
+      ]
+    },
+    {
+      "id": "120:axis2",
+      "object": 120,
+      "name": "Port blue seat edging",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        0.07648533600000007,
+        0.03148531900000007
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        4072,
+        1560
+      ]
+    },
+    {
+      "id": "121:axis0",
+      "object": 121,
+      "name": "Port blue sheer stripe",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        12.960000038,
+        0.5229762789999999
+      ],
+      "endgrain": false,
+      "size": [
+        1685,
+        68
+      ],
+      "origin": [
+        1710,
+        838
+      ]
+    },
+    {
+      "id": "121:axis1",
+      "object": 121,
+      "name": "Port blue sheer stripe",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        12.960000038,
+        0.952788293
+      ],
+      "endgrain": false,
+      "size": [
+        1685,
+        124
+      ],
+      "origin": [
+        8,
+        601
+      ]
+    },
+    {
+      "id": "121:axis2",
+      "object": 121,
+      "name": "Port blue sheer stripe",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        0.008,
+        0.344337463
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        45
+      ],
+      "origin": [
+        4062,
+        440
+      ]
+    },
+    {
+      "id": "122:uv",
+      "object": 122,
+      "name": "Port float binding 1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        2.25927734375,
+        0.042
+      ],
+      "size": [
+        294,
+        16
+      ],
+      "origin": [
+        3610,
+        1784
+      ]
+    },
+    {
+      "id": "123:uv",
+      "object": 123,
+      "name": "Port float binding 2",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        2.25927734375,
+        0.042
+      ],
+      "size": [
+        294,
+        16
+      ],
+      "origin": [
+        8,
+        1816
+      ]
+    },
+    {
+      "id": "124:uv",
+      "object": 124,
+      "name": "Port float binding 3",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        2.25927734375,
+        0.042
+      ],
+      "size": [
+        294,
+        16
+      ],
+      "origin": [
+        318,
+        1816
+      ]
+    },
+    {
+      "id": "125:uv",
+      "object": 125,
+      "name": "Port float binding 4",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        2.25927734375,
+        0.042
+      ],
+      "size": [
+        294,
+        16
+      ],
+      "origin": [
+        628,
+        1816
+      ]
+    },
+    {
+      "id": "126:uv",
+      "object": 126,
+      "name": "Port hull plank joint 0.68",
+      "material": 9,
+      "mode": "tube",
+      "metres": [
+        12.27880859375,
+        0.042
+      ],
+      "size": [
+        1597,
+        16
+      ],
+      "origin": [
+        1411,
+        1396
+      ]
+    },
+    {
+      "id": "127:uv",
+      "object": 127,
+      "name": "Port hull plank joint 0.86",
+      "material": 9,
+      "mode": "tube",
+      "metres": [
+        12.2841796875,
+        0.042
+      ],
+      "size": [
+        1597,
+        16
+      ],
+      "origin": [
+        8,
+        1432
+      ]
+    },
+    {
+      "id": "128:uv",
+      "object": 128,
+      "name": "Port inside top rail",
+      "material": 4,
+      "mode": "tube",
+      "metres": [
+        7.822265625,
+        0.36
+      ],
+      "size": [
+        1017,
+        47
+      ],
+      "origin": [
+        1214,
+        1146
+      ]
+    },
+    {
+      "id": "129:axis0",
+      "object": 129,
+      "name": "Port long bench seat",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        7.692969799,
+        0.06297057900000014
+      ],
+      "endgrain": false,
+      "size": [
+        1001,
+        16
+      ],
+      "origin": [
+        2126,
+        1528
+      ]
+    },
+    {
+      "id": "129:axis1",
+      "object": 129,
+      "name": "Port long bench seat",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        7.692969799,
+        0.29297053800000006
+      ],
+      "endgrain": false,
+      "size": [
+        1001,
+        39
+      ],
+      "origin": [
+        1070,
+        1209
+      ]
+    },
+    {
+      "id": "129:axis2",
+      "object": 129,
+      "name": "Port long bench seat",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.29297053800000006,
+        0.06297057900000014
+      ],
+      "endgrain": true,
+      "size": [
+        39,
+        16
+      ],
+      "origin": [
+        4041,
+        1396
+      ]
+    },
+    {
+      "id": "130:uv",
+      "object": 130,
+      "name": "Port longitudinal bamboo rail 1.55",
+      "material": 4,
+      "mode": "tube",
+      "metres": [
+        9.14990234375,
+        0.36
+      ],
+      "size": [
+        1190,
+        47
+      ],
+      "origin": [
+        2778,
+        1082
+      ]
+    },
+    {
+      "id": "131:uv",
+      "object": 131,
+      "name": "Port longitudinal bamboo rail 2.58",
+      "material": 4,
+      "mode": "tube",
+      "metres": [
+        9.14990234375,
+        0.36
+      ],
+      "size": [
+        1190,
+        47
+      ],
+      "origin": [
+        8,
+        1146
+      ]
+    },
+    {
+      "id": "132:uv",
+      "object": 132,
+      "name": "Port net perimeter cord",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        8.33984375,
+        0.042
+      ],
+      "size": [
+        1085,
+        16
+      ],
+      "origin": [
+        8,
+        1528
+      ]
+    },
+    {
+      "id": "133:uv",
+      "object": 133,
+      "name": "Port outer frame diagonal -4.45",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        1.88525390625,
+        0.042
+      ],
+      "size": [
+        246,
+        16
+      ],
+      "origin": [
+        3842,
+        1816
+      ]
+    },
+    {
+      "id": "134:uv",
+      "object": 134,
+      "name": "Port outer frame diagonal 3.98",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        1.88525390625,
+        0.042
+      ],
+      "size": [
+        246,
+        16
+      ],
+      "origin": [
+        576,
+        1848
+      ]
+    },
+    {
+      "id": "135:uv",
+      "object": 135,
+      "name": "Port sloping blue outrigger arm 1",
+      "material": 1,
+      "mode": "tube",
+      "metres": [
+        1.4775390625,
+        0.36
+      ],
+      "size": [
+        193,
+        47
+      ],
+      "origin": [
+        3701,
+        741
+      ]
+    },
+    {
+      "id": "136:uv",
+      "object": 136,
+      "name": "Port sloping blue outrigger arm 2",
+      "material": 1,
+      "mode": "tube",
+      "metres": [
+        1.4775390625,
+        0.36
+      ],
+      "size": [
+        193,
+        47
+      ],
+      "origin": [
+        8,
+        1209
+      ]
+    },
+    {
+      "id": "137:uv",
+      "object": 137,
+      "name": "Port sloping blue outrigger arm 3",
+      "material": 1,
+      "mode": "tube",
+      "metres": [
+        1.4775390625,
+        0.36
+      ],
+      "size": [
+        193,
+        47
+      ],
+      "origin": [
+        217,
+        1209
+      ]
+    },
+    {
+      "id": "138:uv",
+      "object": 138,
+      "name": "Port sloping blue outrigger arm 4",
+      "material": 1,
+      "mode": "tube",
+      "metres": [
+        1.4775390625,
+        0.36
+      ],
+      "size": [
+        193,
+        47
+      ],
+      "origin": [
+        426,
+        1209
+      ]
+    },
+    {
+      "id": "139:uv",
+      "object": 139,
+      "name": "Port spar binding 1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        2.18408203125,
+        0.042
+      ],
+      "size": [
+        284,
+        16
+      ],
+      "origin": [
+        938,
+        1816
+      ]
+    },
+    {
+      "id": "140:uv",
+      "object": 140,
+      "name": "Port spar binding 2",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        2.18408203125,
+        0.042
+      ],
+      "size": [
+        284,
+        16
+      ],
+      "origin": [
+        1238,
+        1816
+      ]
+    },
+    {
+      "id": "141:uv",
+      "object": 141,
+      "name": "Port spar binding 3",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        2.18408203125,
+        0.042
+      ],
+      "size": [
+        284,
+        16
+      ],
+      "origin": [
+        1538,
+        1816
+      ]
+    },
+    {
+      "id": "142:uv",
+      "object": 142,
+      "name": "Port spar binding 4",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        2.18408203125,
+        0.042
+      ],
+      "size": [
+        284,
+        16
+      ],
+      "origin": [
+        1838,
+        1816
+      ]
+    },
+    {
+      "id": "143:uv",
+      "object": 143,
+      "name": "Port woven cargo net",
+      "material": 8,
+      "mode": "tube",
+      "metres": [
+        2.32177734375,
+        0.042
+      ],
+      "size": [
+        302,
+        16
+      ],
+      "origin": [
+        3292,
+        1784
+      ]
+    },
+    {
+      "id": "144:uv",
+      "object": 144,
+      "name": "Side overhead lifeline -1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        7.66357421875,
+        0.042
+      ],
+      "size": [
+        997,
+        16
+      ],
+      "origin": [
+        3059,
+        1560
+      ]
+    },
+    {
+      "id": "145:uv",
+      "object": 145,
+      "name": "Side overhead lifeline 1",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        7.66357421875,
+        0.042
+      ],
+      "size": [
+        997,
+        16
+      ],
+      "origin": [
+        8,
+        1592
+      ]
+    },
+    {
+      "id": "146:axis0",
+      "object": 146,
+      "name": "Starboard bench leg 00",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.291213155,
+        0.08121299799999981
+      ],
+      "endgrain": false,
+      "size": [
+        38,
+        16
+      ],
+      "origin": [
+        2326,
+        1880
+      ]
+    },
+    {
+      "id": "146:axis1",
+      "object": 146,
+      "name": "Starboard bench leg 00",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.15121316899999993,
+        0.08121299799999981
+      ],
+      "endgrain": true,
+      "size": [
+        20,
+        16
+      ],
+      "origin": [
+        3379,
+        1880
+      ]
+    },
+    {
+      "id": "146:axis2",
+      "object": 146,
+      "name": "Starboard bench leg 00",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.291213155,
+        0.15121316899999993
+      ],
+      "endgrain": false,
+      "size": [
+        38,
+        20
+      ],
+      "origin": [
+        3966,
+        1356
+      ]
+    },
+    {
+      "id": "147:axis0",
+      "object": 147,
+      "name": "Starboard bench leg 01",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.291213155,
+        0.08121299700000018
+      ],
+      "endgrain": false,
+      "size": [
+        38,
+        16
+      ],
+      "origin": [
+        2380,
+        1880
+      ]
+    },
+    {
+      "id": "147:axis1",
+      "object": 147,
+      "name": "Starboard bench leg 01",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.15121316899999993,
+        0.08121299700000018
+      ],
+      "endgrain": true,
+      "size": [
+        20,
+        16
+      ],
+      "origin": [
+        3415,
+        1880
+      ]
+    },
+    {
+      "id": "147:axis2",
+      "object": 147,
+      "name": "Starboard bench leg 01",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.291213155,
+        0.15121316899999993
+      ],
+      "endgrain": false,
+      "size": [
+        38,
+        20
+      ],
+      "origin": [
+        4020,
+        1356
+      ]
+    },
+    {
+      "id": "148:axis0",
+      "object": 148,
+      "name": "Starboard bench leg 02",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.291213155,
+        0.08121323599999997
+      ],
+      "endgrain": false,
+      "size": [
+        38,
+        16
+      ],
+      "origin": [
+        2434,
+        1880
+      ]
+    },
+    {
+      "id": "148:axis1",
+      "object": 148,
+      "name": "Starboard bench leg 02",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.15121316899999993,
+        0.08121323599999997
+      ],
+      "endgrain": true,
+      "size": [
+        20,
+        16
+      ],
+      "origin": [
+        3451,
+        1880
+      ]
+    },
+    {
+      "id": "148:axis2",
+      "object": 148,
+      "name": "Starboard bench leg 02",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.291213155,
+        0.15121316899999993
+      ],
+      "endgrain": false,
+      "size": [
+        38,
+        20
+      ],
+      "origin": [
+        8,
+        1396
+      ]
+    },
+    {
+      "id": "149:axis0",
+      "object": 149,
+      "name": "Starboard bench leg 03",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.291213155,
+        0.08121320600000001
+      ],
+      "endgrain": false,
+      "size": [
+        38,
+        16
+      ],
+      "origin": [
+        2488,
+        1880
+      ]
+    },
+    {
+      "id": "149:axis1",
+      "object": 149,
+      "name": "Starboard bench leg 03",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.15121316899999993,
+        0.08121320600000001
+      ],
+      "endgrain": true,
+      "size": [
+        20,
+        16
+      ],
+      "origin": [
+        3487,
+        1880
+      ]
+    },
+    {
+      "id": "149:axis2",
+      "object": 149,
+      "name": "Starboard bench leg 03",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.291213155,
+        0.15121316899999993
+      ],
+      "endgrain": false,
+      "size": [
+        38,
+        20
+      ],
+      "origin": [
+        62,
+        1396
+      ]
+    },
+    {
+      "id": "150:axis0",
+      "object": 150,
+      "name": "Starboard bench leg 04",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.291213155,
+        0.08121323599999997
+      ],
+      "endgrain": false,
+      "size": [
+        38,
+        16
+      ],
+      "origin": [
+        2542,
+        1880
+      ]
+    },
+    {
+      "id": "150:axis1",
+      "object": 150,
+      "name": "Starboard bench leg 04",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.15121316899999993,
+        0.08121323599999997
+      ],
+      "endgrain": true,
+      "size": [
+        20,
+        16
+      ],
+      "origin": [
+        3523,
+        1880
+      ]
+    },
+    {
+      "id": "150:axis2",
+      "object": 150,
+      "name": "Starboard bench leg 04",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.291213155,
+        0.15121316899999993
+      ],
+      "endgrain": false,
+      "size": [
+        38,
+        20
+      ],
+      "origin": [
+        116,
+        1396
+      ]
+    },
+    {
+      "id": "151:axis0",
+      "object": 151,
+      "name": "Starboard bench leg 05",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.291213155,
+        0.08121299799999981
+      ],
+      "endgrain": false,
+      "size": [
+        38,
+        16
+      ],
+      "origin": [
+        2596,
+        1880
+      ]
+    },
+    {
+      "id": "151:axis1",
+      "object": 151,
+      "name": "Starboard bench leg 05",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.15121316899999993,
+        0.08121299799999981
+      ],
+      "endgrain": true,
+      "size": [
+        20,
+        16
+      ],
+      "origin": [
+        3559,
+        1880
+      ]
+    },
+    {
+      "id": "151:axis2",
+      "object": 151,
+      "name": "Starboard bench leg 05",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.291213155,
+        0.15121316899999993
+      ],
+      "endgrain": false,
+      "size": [
+        38,
+        20
+      ],
+      "origin": [
+        170,
+        1396
+      ]
+    },
+    {
+      "id": "152:axis0",
+      "object": 152,
+      "name": "Starboard blue gunwale",
+      "material": 0,
+      "mode": "planar",
+      "metres": [
+        13.027114868,
+        0.48685479099999984
+      ],
+      "endgrain": false,
+      "size": [
+        1694,
+        64
+      ],
+      "origin": [
+        8,
+        923
+      ]
+    },
+    {
+      "id": "152:axis1",
+      "object": 152,
+      "name": "Starboard blue gunwale",
+      "material": 0,
+      "mode": "planar",
+      "metres": [
+        13.022730351,
+        1.038566649
+      ],
+      "endgrain": false,
+      "size": [
+        1693,
+        136
+      ],
+      "origin": [
+        442,
+        440
+      ]
+    },
+    {
+      "id": "152:axis2",
+      "object": 152,
+      "name": "Starboard blue gunwale",
+      "material": 0,
+      "mode": "planar",
+      "metres": [
+        0.094613135,
+        0.3546971080000001
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        47
+      ],
+      "origin": [
+        4030,
+        440
+      ]
+    },
+    {
+      "id": "153:axis0",
+      "object": 153,
+      "name": "Starboard blue outrigger float",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        11.670000077000001,
+        0.469705641
+      ],
+      "endgrain": false,
+      "size": [
+        1518,
+        62
+      ],
+      "origin": [
+        1604,
+        1003
+      ]
+    },
+    {
+      "id": "153:axis1",
+      "object": 153,
+      "name": "Starboard blue outrigger float",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        11.670000077000001,
+        0.21213197699999986
+      ],
+      "endgrain": false,
+      "size": [
+        1518,
+        28
+      ],
+      "origin": [
+        8,
+        1272
+      ]
+    },
+    {
+      "id": "153:axis2",
+      "object": 153,
+      "name": "Starboard blue outrigger float",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        0.398000016,
+        0.16629838900000005
+      ],
+      "endgrain": true,
+      "size": [
+        52,
+        22
+      ],
+      "origin": [
+        3888,
+        1209
+      ]
+    },
+    {
+      "id": "154:axis0",
+      "object": 154,
+      "name": "Starboard blue seat edging",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        7.696485757,
+        0.07648533600000007
+      ],
+      "endgrain": false,
+      "size": [
+        1001,
+        16
+      ],
+      "origin": [
+        8,
+        1560
+      ]
+    },
+    {
+      "id": "154:axis1",
+      "object": 154,
+      "name": "Starboard blue seat edging",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        7.696485757,
+        0.03148531900000007
+      ],
+      "endgrain": false,
+      "size": [
+        1001,
+        16
+      ],
+      "origin": [
+        1025,
+        1560
+      ]
+    },
+    {
+      "id": "154:axis2",
+      "object": 154,
+      "name": "Starboard blue seat edging",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        0.07648533600000007,
+        0.03148531900000007
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        3691,
+        1880
+      ]
+    },
+    {
+      "id": "155:axis0",
+      "object": 155,
+      "name": "Starboard blue sheer stripe",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        12.966900825,
+        0.524005651
+      ],
+      "endgrain": false,
+      "size": [
+        1686,
+        69
+      ],
+      "origin": [
+        8,
+        838
+      ]
+    },
+    {
+      "id": "155:axis1",
+      "object": 155,
+      "name": "Starboard blue sheer stripe",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        12.966900825,
+        0.9537547230000001
+      ],
+      "endgrain": false,
+      "size": [
+        1686,
+        124
+      ],
+      "origin": [
+        2151,
+        440
+      ]
+    },
+    {
+      "id": "155:axis2",
+      "object": 155,
+      "name": "Starboard blue sheer stripe",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        0.008,
+        0.344337463
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        45
+      ],
+      "origin": [
+        4028,
+        1146
+      ]
+    },
+    {
+      "id": "156:axis0",
+      "object": 156,
+      "name": "Starboard float binding 1",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        0.142000884,
+        0.14213657400000024
+      ],
+      "endgrain": false,
+      "size": [
+        19,
+        19
+      ],
+      "origin": [
+        1236,
+        1396
+      ]
+    },
+    {
+      "id": "156:axis1",
+      "object": 156,
+      "name": "Starboard float binding 1",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        0.197276354,
+        0.15395879700000048
+      ],
+      "endgrain": true,
+      "size": [
+        26,
+        21
+      ],
+      "origin": [
+        4001,
+        1209
+      ]
+    },
+    {
+      "id": "156:axis2",
+      "object": 156,
+      "name": "Starboard float binding 1",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        0.20078459399999998,
+        0.20078420699999988
+      ],
+      "endgrain": false,
+      "size": [
+        27,
+        27
+      ],
+      "origin": [
+        4026,
+        8
+      ]
+    },
+    {
+      "id": "157:axis0",
+      "object": 157,
+      "name": "Starboard float binding 2",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        0.142000884,
+        0.14213693100000002
+      ],
+      "endgrain": false,
+      "size": [
+        19,
+        19
+      ],
+      "origin": [
+        1271,
+        1396
+      ]
+    },
+    {
+      "id": "157:axis1",
+      "object": 157,
+      "name": "Starboard float binding 2",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        0.197276354,
+        0.15395963199999985
+      ],
+      "endgrain": true,
+      "size": [
+        26,
+        21
+      ],
+      "origin": [
+        4043,
+        1209
+      ]
+    },
+    {
+      "id": "157:axis2",
+      "object": 157,
+      "name": "Starboard float binding 2",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        0.20078459399999998,
+        0.20078420699999988
+      ],
+      "endgrain": false,
+      "size": [
+        27,
+        27
+      ],
+      "origin": [
+        3999,
+        601
+      ]
+    },
+    {
+      "id": "158:axis0",
+      "object": 158,
+      "name": "Starboard float binding 3",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        0.142000884,
+        0.14213693199999988
+      ],
+      "endgrain": false,
+      "size": [
+        19,
+        19
+      ],
+      "origin": [
+        1306,
+        1396
+      ]
+    },
+    {
+      "id": "158:axis1",
+      "object": 158,
+      "name": "Starboard float binding 3",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        0.197276354,
+        0.15395963200000007
+      ],
+      "endgrain": true,
+      "size": [
+        26,
+        21
+      ],
+      "origin": [
+        3864,
+        1316
+      ]
+    },
+    {
+      "id": "158:axis2",
+      "object": 158,
+      "name": "Starboard float binding 3",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        0.20078459399999998,
+        0.20078420699999988
+      ],
+      "endgrain": false,
+      "size": [
+        27,
+        27
+      ],
+      "origin": [
+        4042,
+        601
+      ]
+    },
+    {
+      "id": "159:axis0",
+      "object": 159,
+      "name": "Starboard float binding 4",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        0.142000884,
+        0.1421372889999999
+      ],
+      "endgrain": false,
+      "size": [
+        19,
+        19
+      ],
+      "origin": [
+        1341,
+        1396
+      ]
+    },
+    {
+      "id": "159:axis1",
+      "object": 159,
+      "name": "Starboard float binding 4",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        0.197276354,
+        0.15395951200000013
+      ],
+      "endgrain": true,
+      "size": [
+        26,
+        21
+      ],
+      "origin": [
+        3906,
+        1316
+      ]
+    },
+    {
+      "id": "159:axis2",
+      "object": 159,
+      "name": "Starboard float binding 4",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        0.20078459399999998,
+        0.20078420699999988
+      ],
+      "endgrain": false,
+      "size": [
+        27,
+        27
+      ],
+      "origin": [
+        3984,
+        1082
+      ]
+    },
+    {
+      "id": "160:axis0",
+      "object": 160,
+      "name": "Starboard hull plank joint 0.68",
+      "material": 9,
+      "mode": "planar",
+      "metres": [
+        12.15327835,
+        0.5852789880000001
+      ],
+      "endgrain": false,
+      "size": [
+        1580,
+        77
+      ],
+      "origin": [
+        1787,
+        741
+      ]
+    },
+    {
+      "id": "160:axis1",
+      "object": 160,
+      "name": "Starboard hull plank joint 0.68",
+      "material": 9,
+      "mode": "planar",
+      "metres": [
+        12.15327835,
+        0.49221366600000005
+      ],
+      "endgrain": false,
+      "size": [
+        1580,
+        64
+      ],
+      "origin": [
+        1718,
+        923
+      ]
+    },
+    {
+      "id": "160:axis2",
+      "object": 160,
+      "name": "Starboard hull plank joint 0.68",
+      "material": 9,
+      "mode": "planar",
+      "metres": [
+        0.23353207100000006,
+        0.008972703999999998
+      ],
+      "endgrain": true,
+      "size": [
+        31,
+        16
+      ],
+      "origin": [
+        4054,
+        1592
+      ]
+    },
+    {
+      "id": "161:axis0",
+      "object": 161,
+      "name": "Starboard hull plank joint 0.86",
+      "material": 9,
+      "mode": "planar",
+      "metres": [
+        12.153310776,
+        0.47812956500000003
+      ],
+      "endgrain": false,
+      "size": [
+        1580,
+        63
+      ],
+      "origin": [
+        8,
+        1003
+      ]
+    },
+    {
+      "id": "161:axis1",
+      "object": 161,
+      "name": "Starboard hull plank joint 0.86",
+      "material": 9,
+      "mode": "planar",
+      "metres": [
+        12.153310776,
+        0.620907784
+      ],
+      "endgrain": false,
+      "size": [
+        1580,
+        81
+      ],
+      "origin": [
+        8,
+        741
+      ]
+    },
+    {
+      "id": "161:axis2",
+      "object": 161,
+      "name": "Starboard hull plank joint 0.86",
+      "material": 9,
+      "mode": "planar",
+      "metres": [
+        0.008814215999999986,
+        0.2336776250000001
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        31
+      ],
+      "origin": [
+        4060,
+        1146
+      ]
+    },
+    {
+      "id": "162:axis0",
+      "object": 162,
+      "name": "Starboard inside top rail",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        7.808918952999999,
+        0.16808188000000013
+      ],
+      "endgrain": false,
+      "size": [
+        1016,
+        22
+      ],
+      "origin": [
+        2718,
+        1356
+      ]
+    },
+    {
+      "id": "162:axis1",
+      "object": 162,
+      "name": "Starboard inside top rail",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        7.808690070999999,
+        0.36608541000000006
+      ],
+      "endgrain": false,
+      "size": [
+        1016,
+        48
+      ],
+      "origin": [
+        8,
+        1082
+      ]
+    },
+    {
+      "id": "162:axis2",
+      "object": 162,
+      "name": "Starboard inside top rail",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.22208041,
+        0.15625321800000003
+      ],
+      "endgrain": true,
+      "size": [
+        29,
+        21
+      ],
+      "origin": [
+        3956,
+        1209
+      ]
+    },
+    {
+      "id": "163:axis0",
+      "object": 163,
+      "name": "Starboard long bench seat",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        7.692969799,
+        0.06297057900000014
+      ],
+      "endgrain": false,
+      "size": [
+        1001,
+        16
+      ],
+      "origin": [
+        2042,
+        1560
+      ]
+    },
+    {
+      "id": "163:axis1",
+      "object": 163,
+      "name": "Starboard long bench seat",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        7.692969799,
+        0.29297053800000006
+      ],
+      "endgrain": false,
+      "size": [
+        1001,
+        39
+      ],
+      "origin": [
+        2087,
+        1209
+      ]
+    },
+    {
+      "id": "163:axis2",
+      "object": 163,
+      "name": "Starboard long bench seat",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.29297053800000006,
+        0.06297057900000014
+      ],
+      "endgrain": true,
+      "size": [
+        39,
+        16
+      ],
+      "origin": [
+        4033,
+        1432
+      ]
+    },
+    {
+      "id": "164:axis0",
+      "object": 164,
+      "name": "Starboard longitudinal bamboo rail 1.55",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        9.149999618999999,
+        0.04937386499999996
+      ],
+      "endgrain": false,
+      "size": [
+        1190,
+        16
+      ],
+      "origin": [
+        1621,
+        1432
+      ]
+    },
+    {
+      "id": "164:axis1",
+      "object": 164,
+      "name": "Starboard longitudinal bamboo rail 1.55",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        9.149999618999999,
+        0.06795740099999992
+      ],
+      "endgrain": false,
+      "size": [
+        1190,
+        16
+      ],
+      "origin": [
+        2827,
+        1432
+      ]
+    },
+    {
+      "id": "164:axis2",
+      "object": 164,
+      "name": "Starboard longitudinal bamboo rail 1.55",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.08400011100000015,
+        0.07988882000000008
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        3755,
+        1880
+      ]
+    },
+    {
+      "id": "165:axis0",
+      "object": 165,
+      "name": "Starboard longitudinal bamboo rail 2.58",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        9.149999618999999,
+        0.04937386499999996
+      ],
+      "endgrain": false,
+      "size": [
+        1190,
+        16
+      ],
+      "origin": [
+        8,
+        1464
+      ]
+    },
+    {
+      "id": "165:axis1",
+      "object": 165,
+      "name": "Starboard longitudinal bamboo rail 2.58",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        9.149999618999999,
+        0.06795740100000014
+      ],
+      "endgrain": false,
+      "size": [
+        1190,
+        16
+      ],
+      "origin": [
+        1214,
+        1464
+      ]
+    },
+    {
+      "id": "165:axis2",
+      "object": 165,
+      "name": "Starboard longitudinal bamboo rail 2.58",
+      "material": 4,
+      "mode": "planar",
+      "metres": [
+        0.08400011099999993,
+        0.07988882000000008
+      ],
+      "endgrain": true,
+      "size": [
+        16,
+        16
+      ],
+      "origin": [
+        3787,
+        1880
+      ]
+    },
+    {
+      "id": "166:axis0",
+      "object": 166,
+      "name": "Starboard net perimeter cord",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        2.75493145,
+        0.03399991899999999
+      ],
+      "endgrain": false,
+      "size": [
+        359,
+        16
+      ],
+      "origin": [
+        2917,
+        1784
+      ]
+    },
+    {
+      "id": "166:axis1",
+      "object": 166,
+      "name": "Starboard net perimeter cord",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        2.747629166,
+        1.4626530410000003
+      ],
+      "endgrain": false,
+      "size": [
+        358,
+        191
+      ],
+      "origin": [
+        2999,
+        8
+      ]
+    },
+    {
+      "id": "166:axis2",
+      "object": 166,
+      "name": "Starboard net perimeter cord",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        1.4720362420000002,
+        0.03399991899999999
+      ],
+      "endgrain": true,
+      "size": [
+        192,
+        16
+      ],
+      "origin": [
+        1274,
+        1848
+      ]
+    },
+    {
+      "id": "167:axis0",
+      "object": 167,
+      "name": "Starboard outer frame diagonal -4.45",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        1.129229784,
+        0.08115625400000015
+      ],
+      "endgrain": true,
+      "size": [
+        147,
+        16
+      ],
+      "origin": [
+        2992,
+        1848
+      ]
+    },
+    {
+      "id": "167:axis1",
+      "object": 167,
+      "name": "Starboard outer frame diagonal -4.45",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        1.541178227,
+        1.1150970460000003
+      ],
+      "endgrain": false,
+      "size": [
+        201,
+        145
+      ],
+      "origin": [
+        8,
+        440
+      ]
+    },
+    {
+      "id": "167:axis2",
+      "object": 167,
+      "name": "Starboard outer frame diagonal -4.45",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        1.5510147810000001,
+        0.08115625400000015
+      ],
+      "endgrain": false,
+      "size": [
+        202,
+        16
+      ],
+      "origin": [
+        838,
+        1848
+      ]
+    },
+    {
+      "id": "168:axis0",
+      "object": 168,
+      "name": "Starboard outer frame diagonal 3.98",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        1.129229546,
+        0.08115625400000015
+      ],
+      "endgrain": true,
+      "size": [
+        147,
+        16
+      ],
+      "origin": [
+        3155,
+        1848
+      ]
+    },
+    {
+      "id": "168:axis1",
+      "object": 168,
+      "name": "Starboard outer frame diagonal 3.98",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        1.5411781070000001,
+        1.1150970459999998
+      ],
+      "endgrain": false,
+      "size": [
+        201,
+        145
+      ],
+      "origin": [
+        225,
+        440
+      ]
+    },
+    {
+      "id": "168:axis2",
+      "object": 168,
+      "name": "Starboard outer frame diagonal 3.98",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        1.5510147810000001,
+        0.08115625400000015
+      ],
+      "endgrain": false,
+      "size": [
+        202,
+        16
+      ],
+      "origin": [
+        1056,
+        1848
+      ]
+    },
+    {
+      "id": "169:axis0",
+      "object": 169,
+      "name": "Starboard sloping blue outrigger arm 1",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        0.9336895650000001,
+        0.12199974100000066
+      ],
+      "endgrain": true,
+      "size": [
+        122,
+        16
+      ],
+      "origin": [
+        3318,
+        1848
+      ]
+    },
+    {
+      "id": "169:axis1",
+      "object": 169,
+      "name": "Starboard sloping blue outrigger arm 1",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        1.2442421909999997,
+        0.060999869999999845
+      ],
+      "endgrain": false,
+      "size": [
+        162,
+        16
+      ],
+      "origin": [
+        2280,
+        1848
+      ]
+    },
+    {
+      "id": "169:axis2",
+      "object": 169,
+      "name": "Starboard sloping blue outrigger arm 1",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        1.2383151049999999,
+        0.9184580740000001
+      ],
+      "endgrain": false,
+      "size": [
+        161,
+        120
+      ],
+      "origin": [
+        3853,
+        440
+      ]
+    },
+    {
+      "id": "170:axis0",
+      "object": 170,
+      "name": "Starboard sloping blue outrigger arm 2",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        0.9336895650000001,
+        0.12199997899999993
+      ],
+      "endgrain": true,
+      "size": [
+        122,
+        16
+      ],
+      "origin": [
+        3456,
+        1848
+      ]
+    },
+    {
+      "id": "170:axis1",
+      "object": 170,
+      "name": "Starboard sloping blue outrigger arm 2",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        1.2442421909999997,
+        0.06100010900000008
+      ],
+      "endgrain": false,
+      "size": [
+        162,
+        16
+      ],
+      "origin": [
+        2458,
+        1848
+      ]
+    },
+    {
+      "id": "170:axis2",
+      "object": 170,
+      "name": "Starboard sloping blue outrigger arm 2",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        1.2383151049999999,
+        0.9184580740000001
+      ],
+      "endgrain": false,
+      "size": [
+        161,
+        120
+      ],
+      "origin": [
+        3285,
+        601
+      ]
+    },
+    {
+      "id": "171:axis0",
+      "object": 171,
+      "name": "Starboard sloping blue outrigger arm 3",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        0.9336895650000001,
+        0.12199997900000015
+      ],
+      "endgrain": true,
+      "size": [
+        122,
+        16
+      ],
+      "origin": [
+        3594,
+        1848
+      ]
+    },
+    {
+      "id": "171:axis1",
+      "object": 171,
+      "name": "Starboard sloping blue outrigger arm 3",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        1.2442421909999997,
+        0.06100010899999986
+      ],
+      "endgrain": false,
+      "size": [
+        162,
+        16
+      ],
+      "origin": [
+        2636,
+        1848
+      ]
+    },
+    {
+      "id": "171:axis2",
+      "object": 171,
+      "name": "Starboard sloping blue outrigger arm 3",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        1.2383151049999999,
+        0.9184580740000001
+      ],
+      "endgrain": false,
+      "size": [
+        161,
+        120
+      ],
+      "origin": [
+        3462,
+        601
+      ]
+    },
+    {
+      "id": "172:axis0",
+      "object": 172,
+      "name": "Starboard sloping blue outrigger arm 4",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        0.9336895650000001,
+        0.12199997899999993
+      ],
+      "endgrain": true,
+      "size": [
+        122,
+        16
+      ],
+      "origin": [
+        3732,
+        1848
+      ]
+    },
+    {
+      "id": "172:axis1",
+      "object": 172,
+      "name": "Starboard sloping blue outrigger arm 4",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        1.2442421909999997,
+        0.06099987000000029
+      ],
+      "endgrain": false,
+      "size": [
+        162,
+        16
+      ],
+      "origin": [
+        2814,
+        1848
+      ]
+    },
+    {
+      "id": "172:axis2",
+      "object": 172,
+      "name": "Starboard sloping blue outrigger arm 4",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        1.2383151049999999,
+        0.9184580740000001
+      ],
+      "endgrain": false,
+      "size": [
+        161,
+        120
+      ],
+      "origin": [
+        3639,
+        601
+      ]
+    },
+    {
+      "id": "173:axis0",
+      "object": 173,
+      "name": "Starboard spar binding 1",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        0.19125318499999988,
+        0.1947846419999999
+      ],
+      "endgrain": false,
+      "size": [
+        25,
+        26
+      ],
+      "origin": [
+        4027,
+        1082
+      ]
+    },
+    {
+      "id": "173:axis1",
+      "object": 173,
+      "name": "Starboard spar binding 1",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        0.16823339500000056,
+        0.15074753800000007
+      ],
+      "endgrain": false,
+      "size": [
+        22,
+        20
+      ],
+      "origin": [
+        4056,
+        1316
+      ]
+    },
+    {
+      "id": "173:axis2",
+      "object": 173,
+      "name": "Starboard spar binding 1",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        0.13775980499999996,
+        0.15074753800000007
+      ],
+      "endgrain": true,
+      "size": [
+        18,
+        20
+      ],
+      "origin": [
+        4069,
+        8
+      ]
+    },
+    {
+      "id": "174:axis0",
+      "object": 174,
+      "name": "Starboard spar binding 2",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        0.19125318499999988,
+        0.1947846419999999
+      ],
+      "endgrain": false,
+      "size": [
+        25,
+        26
+      ],
+      "origin": [
+        3384,
+        1209
+      ]
+    },
+    {
+      "id": "174:axis1",
+      "object": 174,
+      "name": "Starboard spar binding 2",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        0.16823291800000018,
+        0.15074753800000007
+      ],
+      "endgrain": false,
+      "size": [
+        22,
+        20
+      ],
+      "origin": [
+        224,
+        1396
+      ]
+    },
+    {
+      "id": "174:axis2",
+      "object": 174,
+      "name": "Starboard spar binding 2",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        0.13775992400000003,
+        0.15074753800000007
+      ],
+      "endgrain": true,
+      "size": [
+        18,
+        20
+      ],
+      "origin": [
+        4068,
+        1082
+      ]
+    },
+    {
+      "id": "175:axis0",
+      "object": 175,
+      "name": "Starboard spar binding 3",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        0.19125330399999996,
+        0.1947846419999999
+      ],
+      "endgrain": false,
+      "size": [
+        25,
+        26
+      ],
+      "origin": [
+        3425,
+        1209
+      ]
+    },
+    {
+      "id": "175:axis1",
+      "object": 175,
+      "name": "Starboard spar binding 3",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        0.16823279800000002,
+        0.15074753800000007
+      ],
+      "endgrain": false,
+      "size": [
+        22,
+        20
+      ],
+      "origin": [
+        262,
+        1396
+      ]
+    },
+    {
+      "id": "175:axis2",
+      "object": 175,
+      "name": "Starboard spar binding 3",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        0.13775992400000003,
+        0.15074753800000007
+      ],
+      "endgrain": true,
+      "size": [
+        18,
+        20
+      ],
+      "origin": [
+        338,
+        1396
+      ]
+    },
+    {
+      "id": "176:axis0",
+      "object": 176,
+      "name": "Starboard spar binding 4",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        0.19125318500000033,
+        0.1947846419999999
+      ],
+      "endgrain": false,
+      "size": [
+        25,
+        26
+      ],
+      "origin": [
+        3466,
+        1209
+      ]
+    },
+    {
+      "id": "176:axis1",
+      "object": 176,
+      "name": "Starboard spar binding 4",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        0.16823291799999973,
+        0.15074753800000007
+      ],
+      "endgrain": false,
+      "size": [
+        22,
+        20
+      ],
+      "origin": [
+        300,
+        1396
+      ]
+    },
+    {
+      "id": "176:axis2",
+      "object": 176,
+      "name": "Starboard spar binding 4",
+      "material": 5,
+      "mode": "planar",
+      "metres": [
+        0.1377600430000001,
+        0.15074753800000007
+      ],
+      "endgrain": true,
+      "size": [
+        18,
+        20
+      ],
+      "origin": [
+        372,
+        1396
+      ]
+    },
+    {
+      "id": "177:axis0",
+      "object": 177,
+      "name": "Starboard woven cargo net",
+      "material": 8,
+      "mode": "planar",
+      "metres": [
+        2.737496376,
+        0.14119744300000003
+      ],
+      "endgrain": false,
+      "size": [
+        356,
+        19
+      ],
+      "origin": [
+        406,
+        1396
+      ]
+    },
+    {
+      "id": "177:axis1",
+      "object": 177,
+      "name": "Starboard woven cargo net",
+      "material": 8,
+      "mode": "planar",
+      "metres": [
+        2.736701966,
+        1.4493702650000002
+      ],
+      "endgrain": false,
+      "size": [
+        356,
+        189
+      ],
+      "origin": [
+        3373,
+        8
+      ]
+    },
+    {
+      "id": "177:axis2",
+      "object": 177,
+      "name": "Starboard woven cargo net",
+      "material": 8,
+      "mode": "planar",
+      "metres": [
+        1.449370623,
+        0.075299263
+      ],
+      "endgrain": true,
+      "size": [
+        189,
+        16
+      ],
+      "origin": [
+        1687,
+        1848
+      ]
+    },
+    {
+      "id": "178:axis0",
+      "object": 178,
+      "name": "Stern blue deck",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        2.0236206050000005,
+        0.19940614700000014
+      ],
+      "endgrain": false,
+      "size": [
+        264,
+        26
+      ],
+      "origin": [
+        3104,
+        1209
+      ]
+    },
+    {
+      "id": "178:axis1",
+      "object": 178,
+      "name": "Stern blue deck",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        2.0312867169999995,
+        1.332199991
+      ],
+      "endgrain": false,
+      "size": [
+        265,
+        174
+      ],
+      "origin": [
+        3745,
+        8
+      ]
+    },
+    {
+      "id": "178:axis2",
+      "object": 178,
+      "name": "Stern blue deck",
+      "material": 1,
+      "mode": "planar",
+      "metres": [
+        1.3333033319999998,
+        0.21235466000000014
+      ],
+      "endgrain": true,
+      "size": [
+        174,
+        28
+      ],
+      "origin": [
+        3910,
+        741
+      ]
+    },
+    {
+      "id": "179:uv",
+      "object": 179,
+      "name": "Transverse bamboo spar 1",
+      "material": 4,
+      "mode": "tube",
+      "metres": [
+        5.5,
+        0.36
+      ],
+      "size": [
+        715,
+        47
+      ],
+      "origin": [
+        3314,
+        923
+      ]
+    },
+    {
+      "id": "180:uv",
+      "object": 180,
+      "name": "Transverse bamboo spar 2",
+      "material": 4,
+      "mode": "tube",
+      "metres": [
+        5.5,
+        0.36
+      ],
+      "size": [
+        715,
+        47
+      ],
+      "origin": [
+        3138,
+        1003
+      ]
+    },
+    {
+      "id": "181:uv",
+      "object": 181,
+      "name": "Transverse bamboo spar 3",
+      "material": 4,
+      "mode": "tube",
+      "metres": [
+        5.5,
+        0.36
+      ],
+      "size": [
+        715,
+        47
+      ],
+      "origin": [
+        2247,
+        1146
+      ]
+    },
+    {
+      "id": "182:uv",
+      "object": 182,
+      "name": "Transverse bamboo spar 4",
+      "material": 4,
+      "mode": "tube",
+      "metres": [
+        5.5,
+        0.36
+      ],
+      "size": [
+        715,
+        47
+      ],
+      "origin": [
+        2978,
+        1146
+      ]
+    },
+    {
+      "id": "183:uv",
+      "object": 183,
+      "name": "Upper ridge lifeline",
+      "material": 5,
+      "mode": "tube",
+      "metres": [
+        7.64453125,
+        0.042
+      ],
+      "size": [
+        994,
+        16
+      ],
+      "origin": [
+        3041,
+        1752
+      ]
+    }
+  ]
+}

@@ -69,6 +69,17 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
         System.out.println("Render cast: rod="+scene.rodLevel+" weather="+weather+" kick="+scene.castKick);
         renderer.render(camera,scene,1/60f);
         if(frames==0)try {
+            Field cameraField=WorldRenderer.class.getDeclaredField("renderCamera");cameraField.setAccessible(true);
+            Field matrixField=WorldRenderer.class.getDeclaredField("boatTransform");matrixField.setAccessible(true);
+            var actualCamera=(PerspectiveCamera)cameraField.get(renderer);
+            var transform=(com.badlogic.gdx.math.Matrix4)matrixField.get(renderer);
+            var expectedEye=new com.badlogic.gdx.math.Vector3(camera.position).mul(transform);
+            var expectedDirection=new com.badlogic.gdx.math.Vector3(camera.direction).rot(transform).nor();
+            var expectedUp=new com.badlogic.gdx.math.Vector3(camera.up).rot(transform).nor();
+            if(!actualCamera.position.epsilonEquals(expectedEye,.0001f)
+                || !actualCamera.direction.epsilonEquals(expectedDirection,.0001f)
+                || !actualCamera.up.epsilonEquals(expectedUp,.0001f))
+                throw new AssertionError("Eye and view must follow boat pose: eye="+actualCamera.position+" expected="+expectedEye+" direction="+actualCamera.direction+" expected="+expectedDirection);
             Field sharkField=WorldRenderer.class.getDeclaredField("shark");sharkField.setAccessible(true);
             var shark=(ModelInstance)sharkField.get(renderer);
             var bounds=shark.calculateBoundingBox(new com.badlogic.gdx.math.collision.BoundingBox()).mul(shark.transform);
@@ -108,7 +119,11 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
             }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
             var original=new com.badlogic.gdx.math.Vector3(camera.direction);
             var waterDirection=new com.badlogic.gdx.math.Vector3();renderer.aimAtWater(camera,-6,0,0,waterDirection);
-            camera.direction.set(waterDirection);camera.update();
+            try {
+                Field transformField=WorldRenderer.class.getDeclaredField("boatTransform");transformField.setAccessible(true);
+                var inverse=new com.badlogic.gdx.math.Matrix4((com.badlogic.gdx.math.Matrix4)transformField.get(renderer)).inv();
+                camera.direction.set(waterDirection).rot(inverse).nor();camera.update();
+            }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
             if(!renderer.clearCastAim(camera)) {
                 StringBuilder clear=new StringBuilder();
                 for(int pitch=-35;pitch<=-5;pitch+=5) {
@@ -156,6 +171,26 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
                 float determinant=obstacle.transform.det();
                 if(!Float.isFinite(determinant)||determinant==0)
                     throw new AssertionError("cast submitted a singular weather transform");
+            }
+        } catch(ReflectiveOperationException e) { throw new IllegalStateException(e); }
+        try {
+            Field cameraField=WorldRenderer.class.getDeclaredField("renderCamera");cameraField.setAccessible(true);
+            Field transformField=WorldRenderer.class.getDeclaredField("boatTransform");transformField.setAccessible(true);
+            var rendered=(PerspectiveCamera)cameraField.get(renderer);
+            var transform=(com.badlogic.gdx.math.Matrix4)transformField.get(renderer);
+            var expectedEye=new com.badlogic.gdx.math.Vector3(camera.position).mul(transform);
+            var expectedDirection=new com.badlogic.gdx.math.Vector3(camera.direction).rot(transform).nor();
+            var expectedUp=new com.badlogic.gdx.math.Vector3(camera.up).rot(transform).nor();
+            if(!rendered.position.epsilonEquals(expectedEye,.0001f)||!rendered.direction.epsilonEquals(expectedDirection,.0001f)
+                    ||!rendered.up.epsilonEquals(expectedUp,.0001f)
+                    ||!renderer.worldViewDirection(camera,new com.badlogic.gdx.math.Vector3()).epsilonEquals(rendered.direction,.0001f))
+                throw new AssertionError("Camera or gameplay aim diverged from rocking boat at frame "+frames);
+            if(frames==119) {
+                scene.steadyCamera=true;renderer.render(camera,scene,0);
+                if(!rendered.direction.epsilonEquals(camera.direction,.0001f)||!rendered.up.epsilonEquals(camera.up,.0001f)
+                        ||!renderer.worldViewDirection(camera,new com.badlogic.gdx.math.Vector3()).epsilonEquals(camera.direction,.0001f))
+                    throw new AssertionError("Steady camera must keep view level and aim aligned");
+                System.out.println("PASS synced eye/view/aim across 120 poses and steady-camera fallback");
             }
         } catch(ReflectiveOperationException e) { throw new IllegalStateException(e); }
         frames++;
