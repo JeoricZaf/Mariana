@@ -6,6 +6,9 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Graphics;
 import com.fifthtide.input.HeldInputGate;
+import com.fifthtide.debug.*;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.PerspectiveCamera;
@@ -35,6 +38,14 @@ public final class FifthTideGame extends ApplicationAdapter {
     private static final Color HEAT_RED=Color.valueOf("D52F28");
     private final Path savePath, captureDir;
     private final boolean smoke, startMuted;
+    private final boolean debug;
+    private final DebugScript script;
+    private DebugController debugController;
+    private DebugScriptRunner scriptRunner;
+    private DebugEvidence evidence;
+    private final DebugTelemetry telemetry=new DebugTelemetry();
+    private boolean debugPanel=true, debugCapture;
+    private long debugFrame;
     private WorldRenderer world;
     private GameHud hud;
     private AudioDirector audio;
@@ -80,7 +91,11 @@ public final class FifthTideGame extends ApplicationAdapter {
     private enum Action { NONE, FISH, PATCH, PUMP, CRATE, SHELTER, GEAR, SPEAR }
 
     public FifthTideGame(Path savePath,Path captureDir,boolean smoke,boolean startMuted) {
+        this(savePath,captureDir,smoke,startMuted,false,null);
+    }
+    public FifthTideGame(Path savePath,Path captureDir,boolean smoke,boolean startMuted,boolean debug,DebugScript script) {
         this.savePath=savePath;this.captureDir=captureDir;this.smoke=smoke;this.startMuted=startMuted;
+        this.debug=debug;this.script=script;
         smokeViewport=smoke?BufferUtils.newIntBuffer(4):null;
     }
     @Override public void create() {
@@ -94,9 +109,15 @@ public final class FifthTideGame extends ApplicationAdapter {
                 return true;
             }
         });
-        if(!smoke&&Files.isRegularFile(savePath)) {
+        if(!smoke&&!debug&&Files.isRegularFile(savePath)) {
             try { session=GameSession.load(savePath);hasSave=true; }
             catch(Exception e) { notifyPlayer("The saved voyage could not be read. New Game starts a fresh voyage."); }
+        }
+        if(debug) {
+            debugController=new DebugController();
+            evidence=new DebugEvidence(captureDir);
+            scriptRunner=script==null?null:new DebugScriptRunner(script,debugController,captureDir);
+            resetDebugScenario();
         }
         scene.day=1;scene.storm=.08f;
         Gdx.input.setCursorCatched(false);
@@ -106,25 +127,28 @@ public final class FifthTideGame extends ApplicationAdapter {
     }
 
     @Override public void render() {
+        if(!debug) { renderFrame(); return; }
+        try { renderFrame(); }
+        catch(Throwable failure) {
+            try { evidence.crash(failure); if(scriptRunner!=null)scriptRunner.fail(failure); }
+            catch(Exception reporting) { failure.addSuppressed(reporting); }
+            failure.printStackTrace();
+            System.exit(1);
+        }
+    }
+    private void renderFrame() {
         frame++;
-        float dt=Math.min(Gdx.graphics.getDeltaTime(),.05f);
+        if(debug)telemetry.recordFrame(Gdx.graphics.getDeltaTime()*1000.0);
+        if(debug && scriptRunner!=null)scriptRunner.beforeFrame(this::resetDebugScenario);
+        if(debug && scriptRunner==null)debugInput();
+        float dt=debug ? debugController.clock().nextDelta(!paused&&!help&&!credits) : Math.min(Gdx.graphics.getDeltaTime(),.05f);
         if(!paused&&!help&&!credits)visualTime+=dt;
         if(!paused&&!help&&!credits) {catchFlash=Math.max(0,catchFlash-dt);castKick=Math.max(0,castKick-dt*2.8f);reelKick=Math.max(0,reelKick-dt*2f);spearKick=Math.max(0,spearKick-dt*2.5f);}
         impact=Math.max(0,impact-dt*1.4f);toastTime=Math.max(0,toastTime-dt);
-        globalInput();
+        if(scriptRunner==null)globalInput();
         mouseLook.advance(dt);
         if(smoke)smokeAutomation();
-        if(!title&&session!=null&&session.phase()==GameSession.Phase.PLAYING&&!paused&&!help&&!credits&&!smoke) {
-            session.braceWave(Gdx.input.isKeyPressed(Input.Keys.E));
-            selectTool();
-            sampleFishingButtons();
-            movePlayer(dt);
-            updateCamera(false);
-            findInteraction();
-            handleInteraction(dt);
-            session.tick(dt,playerX,playerZ,underShade(),
-                (Gdx.input.isKeyPressed(Input.Keys.D)?1:0)-(Gdx.input.isKeyPressed(Input.Keys.A)?1:0));
-        }
+        updateGameplay(dt);
         if(session!=null&&!title) {
             observeSession();
             updateScene();
@@ -148,7 +172,9 @@ public final class FifthTideGame extends ApplicationAdapter {
         scene.steadyCamera=steadyCamera;
         scene.castKick=castKick;scene.reelKick=reelKick;scene.workAmount=workAmount;scene.catchAmount=MathUtils.clamp((catchFlash-1.2f)/1.8f,0,1);
         scene.catchSpecies=latestFish==null?0:latestFish.species().ordinal();
+        if(debug)world.setDebugOverlays(debugController.overlay("spatial"),debugController.overlay("water"),debugController.overlay("fishing"));
         world.render(camera,scene,dt);
+        if(debug)debugFrame++;
         if(smoke&&!verifySmokeViewport())return;
         Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
         hud.begin();
@@ -170,12 +196,118 @@ public final class FifthTideGame extends ApplicationAdapter {
         if(toastTime>0) {
             hud.panel(310,23,660,44,.94f);hud.centered("body",toast,640,51,13,PAPER);
         }
+        if(debug)drawDebug();
         hud.end();
+        if(debug)evidence.remember(debugSnapshot());
+        if(debug && (debugCapture || (scriptRunner!=null && scriptRunner.captureReady()))) {
+            Path captured=evidence.capture(debugSnapshot());
+            debugCapture=false;
+            if(scriptRunner!=null)scriptRunner.captured(captured);
+        }
+        if(scriptRunner!=null)scriptRunner.afterFrame();
         audio.update(scene.storm,inWorld&&!paused&&!help,Math.abs(scene.boatTilt));
-        if(Gdx.input.isKeyJustPressed(Input.Keys.F12)) capture("capture-"+System.currentTimeMillis());
+        if(scriptRunner==null && Gdx.input.isKeyJustPressed(Input.Keys.F12)) capture("capture-"+System.currentTimeMillis());
         if(smoke)smokeCapture();
     }
 
+    private void updateGameplay(float dt) {
+        if(!title&&session!=null&&session.phase()==GameSession.Phase.PLAYING&&!paused&&!help&&!credits&&!smoke&&(!debug||dt>0)) {
+            if(scriptRunner==null && (!debug || !debugController.clock().frozen())) {
+                session.braceWave(Gdx.input.isKeyPressed(Input.Keys.E));
+                selectTool();
+                sampleFishingButtons();
+                movePlayer(dt);
+                updateCamera(false);
+                findInteraction();
+                handleInteraction(dt);
+            }
+            session.tick(dt,playerX,playerZ,underShade(),
+                (scriptRunner!=null || (debug && debugController.clock().frozen()))?0:(Gdx.input.isKeyPressed(Input.Keys.D)?1:0)-(Gdx.input.isKeyPressed(Input.Keys.A)?1:0));
+        }
+    }
+    private void resetDebugScenario() {
+        session=debugController.session(); title=false; paused=false; help=false; credits=false;
+        visualTime=0; debugFrame=0; previousPhase=null; resetPlayer();
+        impact=0;toastTime=0;toast="";lastThunderCycle=-1;previousWave=false;
+        interaction="";interactionDetail="";interactionProgress=0;targetLeak=-1;targetShark=-1;
+        fishingButtons=null;fishingInput.blockUntilRelease();toolUse.blockUntilRelease();mouseLook.captureChanged();
+        if(debugController.scenario()==DebugScenario.FISHING) { yaw=-170; pitch=-10; }
+        if(world!=null)world.dispose();
+        world=new WorldRenderer(); world.setDebugEnabled(true);
+        world.resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
+        captureCursor(false);
+    }
+    private void debugInput() {
+        if(Gdx.input.isKeyJustPressed(Input.Keys.F2))debugPanel=!debugPanel;
+        if(Gdx.input.isKeyJustPressed(Input.Keys.F3)) {
+            debugController.clock().toggleFrozen();
+            captureCursor(!debugController.clock().frozen()&&!paused&&!help&&!credits);
+        }
+        if(Gdx.input.isKeyJustPressed(Input.Keys.F4) && debugController.clock().frozen() && debugController.clock().pending()==0 && !paused&&!help&&!credits)debugController.clock().requestSteps(1);
+        if(Gdx.input.isKeyJustPressed(Input.Keys.F5)) {debugController.cycleScenario();resetDebugScenario();}
+        if(Gdx.input.isKeyJustPressed(Input.Keys.F6))debugController.toggleOverlay("spatial");
+        if(Gdx.input.isKeyJustPressed(Input.Keys.F7))debugController.toggleOverlay("water");
+        if(Gdx.input.isKeyJustPressed(Input.Keys.F8))debugController.toggleOverlay("fishing");
+        if(Gdx.input.isKeyJustPressed(Input.Keys.F9))debugCapture=true;
+        if(Gdx.input.isKeyJustPressed(Input.Keys.F10))telemetry.toggle();
+    }
+    private void drawDebug() {
+        hud.panel(8,680,110,30,.9f);hud.text("bold","DEBUG",18,702,17,GOLD);
+        if(!debugPanel)return;
+        hud.panel(8,370,620,300,.92f);
+        hud.text("bold","DEBUG  "+debugController.scenario().label()+"  seed 72831",18,651,15,GOLD);
+        hud.text("F2 panel  F3 freeze  F4 step  F5 scenario",18,628,12,PAPER);
+        hud.text("F6 spatial F7 water F8 fishing F9 capture F10 input",18,609,12,PAPER);
+        hud.text("Fixed steps: "+debugController.clock().steps()+"  frozen: "+debugController.clock().frozen(),18,588,12,PAPER);
+        hud.text(String.format(java.util.Locale.ROOT,"Boat local %.2f, %.2f  yaw %.1f pitch %.1f",playerX,playerZ,yaw,pitch),18,568,12,PAPER);
+        hud.text("Target: "+targetAction+"  "+interaction,18,548,12,PAPER);
+        hud.text(String.format(java.util.Locale.ROOT,"Flood %.1f%%  FPS %d  frame %.1f ms CPU",session.flood(),Gdx.graphics.getFramesPerSecond(),Gdx.graphics.getDeltaTime()*1000),18,528,12,PAPER);
+        WorldRenderer.Diagnostics d=world.diagnostics();
+        hud.text(d==null?"Renderer: N/A":"CPU water (world): "+d.samples().stream().map(sample->sample.name()+"="+String.format(java.util.Locale.ROOT,"%.2f",sample.height())).collect(java.util.stream.Collectors.joining(" ")),18,508,12,PAPER);
+        hud.text(String.format(java.util.Locale.ROOT,"Camera %.2f %.2f %.2f",camera.position.x,camera.position.y,camera.position.z),18,488,12,PAPER);
+        hud.text(d==null?"Boat matrix: N/A":"Boat matrix translation: "+d.matrix().get(12)+", "+d.matrix().get(13)+", "+d.matrix().get(14),18,468,12,PAPER);
+        hud.text(String.format(java.util.Locale.ROOT,"Frame interval ms current %.1f / avg %.1f / max %.1f (CPU wall)",telemetry.currentMs(),telemetry.averageMs(),telemetry.maxMs()),18,448,12,PAPER);
+        hud.text("Input logging: "+(telemetry.enabled()?"ON":"OFF")+" (GLFW virtual cursor)",18,428,12,PAPER);
+    }
+    private Map<String,Object> debugSnapshot() {
+        Map<String,Object> state=new LinkedHashMap<>();
+        state.put("schemaVersion",1);state.put("scenario",debugController.scenario().label());state.put("seed",72831);
+        state.put("fixedStepCount",debugController.clock().steps());state.put("simulationTime",debugController.clock().time());
+        state.put("visualTime",visualTime);state.put("frozen",debugController.clock().frozen());
+        long renderedFrame=world.diagnostics()==null?debugFrame:world.diagnostics().frame();
+        state.put("frame",renderedFrame);state.put("renderFrame",renderedFrame);state.put("captureFrame",renderedFrame);
+        state.put("overlays",Map.of("spatial",debugController.overlay("spatial"),"water",debugController.overlay("water"),"fishing",debugController.overlay("fishing")));
+        state.put("playerBoatLocal",List.of(playerX,playerZ));state.put("yaw",yaw);state.put("pitch",pitch);
+        state.put("gameplayCameraPosition",List.of(camera.position.x,camera.position.y,camera.position.z));
+        state.put("gameplayCameraDirection",List.of(camera.direction.x,camera.direction.y,camera.direction.z));
+        state.put("phase",session.phase().name());state.put("day",session.dayNumber());state.put("timeRemaining",session.timeRemaining());
+        state.put("floodPercent",session.flood());state.put("floodNormalized",scene.flood);
+        state.put("selectedTool",equippedTool.name());state.put("targetAction",targetAction.name());state.put("interactionReason",interaction);state.put("interactionDetail",interactionDetail);
+        FishingView fishing=session.fishing();Map<String,Object> fishingState=new LinkedHashMap<>();
+        fishingState.put("state",fishing.state().name());fishingState.put("charge",fishing.charge());fishingState.put("castProgress",fishing.castProgress());
+        fishingState.put("baitX",fishing.baitX());fishingState.put("baitZ",fishing.baitZ());fishingState.put("fishId",fishing.fishId());
+        fishingState.put("species",fishing.species()==null?null:fishing.species().name());fishingState.put("biteSeconds",fishing.biteSeconds());
+        fishingState.put("tension",fishing.tension());fishingState.put("pull",fishing.pull());fishingState.put("distance",fishing.distance());fishingState.put("feedback",fishing.feedback());
+        state.put("fishing",fishingState);
+        state.put("hazards",session.hazards().stream().map(h->Map.of("type",h.type().name(),"x",h.x(),"z",h.z(),"progress",h.progress(),"timeRemaining",h.timeRemaining())).toList());
+        WorldRenderer.Diagnostics diagnostics=world.diagnostics();
+        if(diagnostics==null)state.put("renderer",null);
+        else {
+            Map<String,Object> renderer=new LinkedHashMap<>();
+            renderer.put("frame",diagnostics.frame());renderer.put("time",diagnostics.time());renderer.put("matrix",diagnostics.matrix());
+            renderer.put("samples",diagnostics.samples().stream().map(sample->Map.of("name",sample.name(),"x",sample.x(),"z",sample.z(),"height",sample.height())).toList());
+            renderer.put("cameraPosition",diagnostics.cameraPosition());renderer.put("cameraDirection",diagnostics.cameraDirection());
+            renderer.put("castClear",diagnostics.castClear());renderer.put("castEnd",diagnostics.castEnd());
+            renderer.put("castOrigin",diagnostics.castOrigin());renderer.put("castDirection",diagnostics.castDirection());
+            renderer.put("waterSampleSpace","world coordinates, CPU approximations");state.put("renderer",renderer);
+        }
+        state.put("javaVersion",System.getProperty("java.version"));state.put("os",System.getProperty("os.name"));
+        state.put("glVendor",Gdx.gl.glGetString(GL20.GL_VENDOR));state.put("glRenderer",Gdx.gl.glGetString(GL20.GL_RENDERER));state.put("glVersion",Gdx.gl.glGetString(GL20.GL_VERSION));
+        state.put("logicalSize",List.of(Gdx.graphics.getWidth(),Gdx.graphics.getHeight()));state.put("backbufferSize",List.of(Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight()));
+        state.put("timingSource","CPU wall frame interval including vsync, not GPU time");state.put("inputTelemetryEnabled",telemetry.enabled());state.put("frameTimesMs",telemetry.frames());
+        state.put("inputSamples",telemetry.inputs().stream().map(i->Map.of("timestampNanos",i.timestampNanos(),"x",i.x(),"y",i.y(),"virtualDx",i.rawDx(),"virtualDy",i.rawDy(),"appliedDx",i.appliedDx(),"appliedDy",i.appliedDy(),"captured",i.captured())).toList());state.put("buildIdentity",DebugEvidence.buildIdentity());
+        return state;
+    }
     private void globalInput() {
         if(Gdx.input.isKeyJustPressed(Input.Keys.M)) { audio.toggle();notifyPlayer(audio.muted()?"Sound muted":"Sound on"); }
         if(Gdx.input.isKeyJustPressed(Input.Keys.V)) {steadyCamera=!steadyCamera;notifyPlayer(steadyCamera?"Steady camera on":"Gentle camera motion on");}
@@ -199,7 +331,9 @@ public final class FifthTideGame extends ApplicationAdapter {
     private long windowHandle() {return ((Lwjgl3Graphics)Gdx.graphics).getWindow().getWindowHandle();}
     private void captureCursor(boolean capture) {
         if(smoke)return;
+        if(debug && debugController.clock().frozen())capture=false;
         if(cursorCaptured!=capture) {
+            if(debug)telemetry.captureChanged();
             cursorCaptured=capture;Gdx.input.setCursorCatched(capture);mouseLook.captureChanged();
             fishingInput.blockUntilRelease();toolUse.blockUntilRelease();
             if(session!=null&&session.fishing().state()==FishingState.CHARGING)session.cancelFishing();
@@ -210,8 +344,10 @@ public final class FifthTideGame extends ApplicationAdapter {
         if(cursorCaptured) {
             GLFW.glfwGetCursorPos(windowHandle(),cursorX,cursorY);
             MouseLookFilter.Motion motion=mouseLook.sample(cursorX[0],cursorY[0]);
+            float previousPitch=pitch;
             yaw=(float)(((yaw+motion.dx()*sensitivity)%360+360)%360);
             pitch=MathUtils.clamp((float)(pitch-motion.dy()*sensitivity),-75,72);
+            if(debug)telemetry.recordInput(System.nanoTime(),cursorX[0],cursorY[0],motion.dx()*sensitivity,pitch-previousPitch,true);
         }
         if(session.waveBraced()) {
             playerX=WaveHazard.BRACE_X;playerZ=WaveHazard.BRACE_Z;
@@ -459,6 +595,7 @@ public final class FifthTideGame extends ApplicationAdapter {
         resetPlayer();captureCursor(false);
     }
     private void returnToTitle() {
+        if(debug) {debugController.reset(debugController.scenario());resetDebugScenario();return;}
         if(session!=null&&session.practiceMode()) {session=campaignSession;campaignSession=null;}
         else if(session!=null) {
             if(!saveCheckpoint())return;
@@ -769,7 +906,7 @@ public final class FifthTideGame extends ApplicationAdapter {
 
     private boolean saveCheckpoint() {
         if(session==null)return false;
-        if(session.practiceMode())return true;
+        if(debug||session.practiceMode())return true;
         try {Path parent=savePath.toAbsolutePath().getParent();if(parent!=null)Files.createDirectories(parent);session.save(savePath);hasSave=true;return true;}
         catch(Exception e) {notifyPlayer("Checkpoint could not be saved. Keep this window open to continue.");System.err.println("Save failed: "+e);return false;}
     }
@@ -920,6 +1057,6 @@ public final class FifthTideGame extends ApplicationAdapter {
         if(camera!=null){camera.viewportWidth=width;camera.viewportHeight=height;camera.update();}
         if(world!=null)world.resize(width,height);if(hud!=null)hud.resize(width,height);
     }
-    @Override public void pause() {if(isPlaying()&&!title){paused=true;captureCursor(false);saveCheckpoint();}}
+    @Override public void pause() {if(!debug&&isPlaying()&&!title){paused=true;captureCursor(false);saveCheckpoint();}}
     @Override public void dispose() {saveCheckpoint();if(world!=null)world.dispose();if(hud!=null)hud.dispose();if(audio!=null)audio.dispose();}
 }

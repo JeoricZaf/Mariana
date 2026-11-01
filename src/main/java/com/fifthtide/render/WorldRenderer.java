@@ -121,6 +121,33 @@ public final class WorldRenderer implements Disposable {
     private final Map<Mesh,float[]> floodVertices=new java.util.IdentityHashMap<>();
     private int width = 1280, height = 720;
     private boolean disposed;
+    public record WaterSample(String name, float x, float z, float height) { }
+    public record Diagnostics(long frame, float time, List<Float> matrix, List<WaterSample> samples,
+                              List<Float> cameraPosition, List<Float> cameraDirection,
+                              Boolean castClear, List<Float> castOrigin, List<Float> castDirection, List<Float> castEnd) {
+        public Diagnostics {
+            matrix=List.copyOf(matrix);samples=List.copyOf(samples);
+            cameraPosition=List.copyOf(cameraPosition);cameraDirection=List.copyOf(cameraDirection);
+            if(castOrigin!=null)castOrigin=List.copyOf(castOrigin);
+            if(castDirection!=null)castDirection=List.copyOf(castDirection);
+            if(castEnd!=null)castEnd=List.copyOf(castEnd);
+        }
+    }
+    private boolean debugEnabled, debugSpatial, debugWater, debugFishing;
+    private DebugWorldOverlay debugOverlay;
+    private Diagnostics diagnostics;
+    private long debugFrame;
+    private Boolean lastCastClear;
+    private List<Float> lastCastEnd;
+    private List<Float> lastCastOrigin, lastCastDirection;
+    private float sampleLeft, sampleRight, sampleStern, sampleBow, sampleCenter;
+
+    public void setDebugEnabled(boolean enabled) { debugEnabled=enabled; if(!enabled) diagnostics=null; }
+    public void setDebugOverlays(boolean spatial, boolean water, boolean fishing) {
+        debugSpatial=spatial; debugWater=water; debugFishing=fishing;
+    }
+    public Diagnostics diagnostics() { return diagnostics; }
+    private static List<Float> vector(Vector3 v) { return List.of(v.x,v.y,v.z); }
 
     private final Material hullBlue = matte("hull", "284c56");
     private final Material hullShadow = matte("hull-shadow", "16343e");
@@ -444,6 +471,19 @@ public final class WorldRenderer implements Disposable {
         }
         Gdx.gl.glDepthMask(true);
         Gdx.gl.glDisable(GL20.GL_CULL_FACE);
+        if(debugEnabled) {
+            List<Float> matrix=new ArrayList<>(16);
+            for(float value:boatTransform.val) matrix.add(value);
+            diagnostics=new Diagnostics(++debugFrame,state.time,List.copyOf(matrix),List.of(
+                new WaterSample("left",-4,0,sampleLeft), new WaterSample("right",4,0,sampleRight),
+                new WaterSample("stern",0,6.5f,sampleStern), new WaterSample("bow",0,-6.5f,sampleBow),
+                new WaterSample("center",0,0,sampleCenter)),vector(renderCamera.position),
+                vector(renderCamera.direction),lastCastClear,lastCastOrigin,lastCastDirection,lastCastEnd);
+            if(debugSpatial||debugWater||debugFishing) {
+                if(debugOverlay==null)debugOverlay=new DebugWorldOverlay();
+                debugOverlay.draw(renderCamera,boatTransform,state,diagnostics,debugSpatial,debugWater,debugFishing);
+            }
+        }
     }
 
     private float seaHeight(float x, float z, float time) {
@@ -456,6 +496,10 @@ public final class WorldRenderer implements Disposable {
         float t = state.time;
         float left=seaHeight(-4,0,t), right=seaHeight(4,0,t);
         float stern=seaHeight(0,6.5f,t), bow=seaHeight(0,-6.5f,t);
+        if(debugEnabled) {
+            sampleLeft=left; sampleRight=right; sampleStern=stern; sampleBow=bow;
+            sampleCenter=seaHeight(0,0,t);
+        }
         float heave=(left+right+stern+bow)*.25f+.13f;
         float roll=MathUtils.atan2(right-left,8)*MathUtils.radiansToDegrees;
         float pitch=-MathUtils.atan2(stern-bow,13)*MathUtils.radiansToDegrees;
@@ -488,15 +532,20 @@ public final class WorldRenderer implements Disposable {
     private final List<WeatherSurfaces.Placed> castObstacles=new java.util.ArrayList<>();
     /** The first water intersection must be unobstructed by measured boat/prop triangles. */
     public boolean clearCastAim(PerspectiveCamera source) {
-        if(source.direction.y>=-.035f)return false;
         Vector3 eye=new Vector3(source.position.x,com.fifthtide.model.BoatDeck.FLOOR_Y,source.position.z).mul(boatTransform);
         eye.y+=source.position.y-com.fifthtide.model.BoatDeck.FLOOR_Y;
+        if(debugEnabled){lastCastOrigin=vector(eye);lastCastDirection=vector(source.direction);}
+        if(source.direction.y>=-.035f) { if(debugEnabled){lastCastClear=false;lastCastEnd=null;} return false; }
         Vector3 end=new Vector3();
         for(float t=.2f;t<=65;t+=.2f) {
             end.set(eye).mulAdd(source.direction,t);
-            if(end.y<=seaHeight(end.x,end.z,previousSeaTime))
-                return WeatherSurfaces.firstHit(castObstacles,eye,end,.012f,null)<0;
+            if(end.y<=seaHeight(end.x,end.z,previousSeaTime)) {
+                boolean clear=WeatherSurfaces.firstHit(castObstacles,eye,end,.012f,null)<0;
+                if(debugEnabled){lastCastClear=clear;lastCastEnd=vector(end);}
+                return clear;
+            }
         }
+        if(debugEnabled){lastCastClear=false;lastCastEnd=null;}
         return false;
     }
 
@@ -1471,6 +1520,7 @@ public final class WorldRenderer implements Disposable {
     @Override public void dispose() {
         if(disposed)return;
         disposed=true;
+        if(debugOverlay!=null)debugOverlay.dispose();
         batch.dispose();
         skyMesh.dispose();oceanMesh.dispose();horizonMesh.dispose();rainMesh.dispose();
         skyShader.dispose();oceanShader.dispose();rainShader.dispose();

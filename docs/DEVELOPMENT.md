@@ -282,3 +282,7 @@ Bantay is retired from active play, including spotting, petting, alerts and bark
 His former 10% wave assistance is now the explicit .90 baseline stability factor;
 brace controls, direction cycle, recovery, timeout and water/damage outcomes remain.
 Inactive dog source/assets are retained. No dog fields occur in schema-2 saves.
+
+## Developer diagnostics
+
+See [Developer mode](DEBUGGING.md) for isolated practice scenarios, fixed stepping, overlays and evidence.
