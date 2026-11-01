@@ -78,6 +78,10 @@ final class WeatherSurfaces {
     }
     private static float entry(BoundingBox box,Vector3 p,Vector3 d,Vector3 margin) {
         if(!box.isValid())return -1;
+        // Nearest-surface queries dominate storm streamlines; their ray is exactly zero.
+        if(d.x==0&&d.y==0&&d.z==0)return p.x>=box.min.x-margin.x&&p.x<=box.max.x+margin.x
+                &&p.y>=box.min.y-margin.y&&p.y<=box.max.y+margin.y
+                &&p.z>=box.min.z-margin.z&&p.z<=box.max.z+margin.z?0:-1;
         float min=0,max=1;
         for(int axis=0;axis<3;axis++) {
             float start=axis==0?p.x:axis==1?p.y:p.z,delta=axis==0?d.x:axis==1?d.y:d.z;
