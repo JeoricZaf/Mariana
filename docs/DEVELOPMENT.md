@@ -80,7 +80,8 @@ Linux font paths. Normal builds consume committed fonts/audio/shaders unchanged.
   overnight hull/water restoration. Do not relax validation to load a bad save.
 - Keep cabin/deck bounds, shade, rails, interaction reach and geometry consistent.
   Presentation boat transforms do not change stationary gameplay coordinates.
-  CPU `OceanSwell` and `ocean.vert` must agree; rod flex adds no tension rule.
+  Water queries use the same-frame spectral displacement readback, including the
+  inverse horizontal-displacement solve, wake and coast. Rod flex adds no tension rule.
 - World-space rain follows its full sky trajectory to physical triangles,
   including transformed canopy, deck, fittings and held tools; it cannot reappear
   beneath a roof. Wind uses at most 72 tapered curved ribbons steered around
@@ -89,6 +90,56 @@ Linux font paths. Normal builds consume committed fonts/audio/shaders unchanged.
 - The first cast frame can collapse adjacent line points. Segments shorter than
   one millionth of a world unit must not submit singular transforms to weather
   inversion. A fully cast line retains five physical segments.
+
+## Spectral water
+
+The production ocean requires OpenGL 4.3. It uses Tidewater's four 256² cascades
+(733, 157, 33.3 and 7.1 m), paired JONSWAP wind/swell systems,
+packed GPU IFFTs, persistent compression foam and mip-filtered displacement and
+derivatives. Weather blends its Calm/Breezy/Choppy/Storm spectra (3.5/7/12/20 m/s,
+40/120/300/900 km fetch), .75–1.2 choppiness and wind-dependent foam without
+resetting wave phases. Total energy is calibrated to .55/1/1.4/1.8 times Breezy's
+RMS height to preserve Fifth Tide's boat/hazard scale; Breezy is unscaled.
+Existing wave damage, timing and balance rules remain in
+the model; the marked crest is now part of the rendered/sampled interface.
+Steady-camera retains the existing ambient boat-motion suppression.
+The complete boat presentation has a -.53 m draft offset, matching the imported
+outrigger centres at model Y=.40 to mean sea level -.13. Attached props and the
+rendered eye share it. Aiming uses that same presentation transform and sampled
+water; gameplay coordinates, aim-cone thresholds and reach limits stay unchanged.
+
+The anchored hull and fishing impulses drive a 512², .4 m wake grid with the
+deep-water `|k| tanh(|k| depth)` operator and absorbing edge. There is no engine,
+helm or moving boat in Fifth Tide, so propulsion/Kelvin wakes are not applicable.
+The renderer resolves opaque color/depth (including MSAA), then shades water with
+dielectric Fresnel, sky/scene reflections, Snell refraction, absorption/scattering,
+GGX highlights, crest translucency, procedural foam and refracted caustic maps.
+The sea alone extends to 20 km using depth clamping; opaque/gameplay camera range
+stays unchanged. Reflections and marine haze use Fifth Tide's sky/cloud function.
+
+The distant rocky silhouettes now have inferred submerged skirts for depth
+attenuation, shoaling/plunging/bore whitewater, ballistic lip sheets and impact
+spray. These are approximate coastal
+boundary conditions: Fifth Tide has no beach slope, sand or intertidal terrain
+on which Tidewater's wet/dry shallow-water swash solver could run. No beach is
+invented. No seabed, reef, swimming or underwater camera exists; underwater view
+compositing, volumetric shafts and seabed lighting are not applicable. Caustic
+focusing and optical attenuation apply to visible submerged hull surfaces.
+
+Build without touching the root JAR:
+
+```powershell
+python tools/build.py --test --output-dir build/verification/2026-11-01-tidewater-water/isolated
+java -ea -cp 'build/verification/2026-11-01-tidewater-water/isolated/build/test-classes;build/verification/2026-11-01-tidewater-water/isolated/fifth-tide.jar;lib/*' com.fifthtide.render.OceanGpuChecks
+java -ea -cp 'build/verification/2026-11-01-tidewater-water/isolated/build/test-classes;build/verification/2026-11-01-tidewater-water/isolated/fifth-tide.jar;lib/*' com.fifthtide.render.WaterRenderChecks
+```
+
+The second fixture captures five 1280×720 views and reports synchronous median/p95
+frame costs after warmup. Both run hidden, without desktop input or saves. Use
+`-Dwater.output=...`, `-Dwater.frames=...`, `-Dwater.deck=true`, and `-Dwater.samples=4`
+for isolated output, duration, normal fishing viewpoint and MSAA. Run the identical WaterRenderChecks bytecode against
+an unchanged baseline JAR for a comparable performance test. Do not run GPU
+benchmarks concurrently. `--smoke` also uses a hidden application window.
 
 ## Save compatibility
 
