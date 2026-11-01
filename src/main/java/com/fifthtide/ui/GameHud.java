@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Align;
@@ -17,13 +18,13 @@ import com.badlogic.gdx.utils.viewport.FitViewport;
 
 /** Immediate-mode presentation; never changes money, catches or campaign state. */
 public final class GameHud implements Disposable {
-    public static final Color INK = Color.valueOf("111D23");
-    public static final Color PANEL = Color.valueOf("101C24");
-    public static final Color PAPER = Color.valueOf("F1EADB");
-    public static final Color MUTED = Color.valueOf("A7B7B8");
-    public static final Color GOLD = Color.valueOf("EAB76A");
-    public static final Color TEAL = Color.valueOf("7EC9BA");
-    public static final Color RED = Color.valueOf("F48E7D");
+    public static final Color INK = Color.valueOf("10232E");
+    public static final Color PANEL = Color.valueOf("203C4A");
+    public static final Color PAPER = Color.valueOf("E8E4D6");
+    public static final Color MUTED = Color.valueOf("B6C8C7");
+    public static final Color GOLD = Color.valueOf("E6B56B");
+    public static final Color TEAL = Color.valueOf("91C7BB");
+    public static final Color RED = Color.valueOf("FF9A84");
     private final SpriteBatch batch = new SpriteBatch();
     private final OrthographicCamera camera = new OrthographicCamera();
     private final FitViewport viewport = new FitViewport(1280, 720, camera);
@@ -60,6 +61,9 @@ public final class GameHud implements Disposable {
         batch.begin();
     }
     public void end() { batch.end(); }
+    public void image(TextureRegion region,float x,float y,float width,float height,float alpha) {
+        batch.setColor(1,1,1,alpha);batch.draw(region,x,y,width,height);
+    }
     public void setInteractive(boolean interactive) { this.interactive=interactive; }
     public void rect(float x,float y,float w,float h,Color color,float alpha) {
         batch.setColor(color.r,color.g,color.b,alpha); batch.draw(pixel,x,y,w,h);
@@ -75,7 +79,34 @@ public final class GameHud implements Disposable {
         v[15]=x+w;v[16]=y;v[17]=right;v[18]=1;v[19]=1;
         batch.draw(pixel,v,0,v.length);
     }
-    public void panel(float x,float y,float w,float h,float alpha) { rect(x,y,w,h,PANEL,alpha); }
+    public void panel(float x,float y,float w,float h,float alpha) {
+        rect(x,y,w,h,INK,alpha);
+        rect(x,y+h-1,w,1,PAPER,alpha*.16f);
+    }
+    /** Shared chart-table treatment for menus; the live sea remains visible at the edges. */
+    public void sheet(float x,float y,float w,float h) {
+        rect(0,0,1280,720,INK,.64f);
+        rect(x+7,y-7,w,h,INK,.3f);
+        rect(x,y,w,h,PANEL,.98f);
+        rect(x,y+h-4,w,4,TEAL,1);
+        rect(x+24,y+22,w-48,1,PAPER,.12f);
+    }
+    public void waves(float x,float y,float width,Color color) {
+        for(int row=0;row<3;row++) for(int i=0;i<24;i++) {
+            float a=i/24f*width,b=(i+1)/24f*width;
+            line(x+a,y+row*7+MathUtils.sin(i*MathUtils.PI/6)*2,
+                 x+b,y+row*7+MathUtils.sin((i+1)*MathUtils.PI/6)*2,1.5f,color,.8f);
+        }
+    }
+    public void daylight(float x,float y,float radius,float progress) {
+        for(int i=0;i<24;i++) {
+            float a=MathUtils.PI*(1-i/24f),b=MathUtils.PI*(1-(i+1)/24f);
+            line(x+MathUtils.cos(a)*radius,y+MathUtils.sin(a)*radius,
+                 x+MathUtils.cos(b)*radius,y+MathUtils.sin(b)*radius,2,i/24f<progress?GOLD:MUTED,i/24f<progress?1:.3f);
+        }
+        float angle=MathUtils.PI*(1-MathUtils.clamp(progress,0,1));
+        circle(x+MathUtils.cos(angle)*radius,y+MathUtils.sin(angle)*radius,4,GOLD,1);
+    }
     public void line(float x1,float y1,float x2,float y2,float thickness,Color color,float alpha) {
         float dx=x2-x1, dy=y2-y1, len=(float)Math.sqrt(dx*dx+dy*dy);
         batch.setColor(color.r,color.g,color.b,alpha);
@@ -94,7 +125,7 @@ public final class GameHud implements Disposable {
         BitmapFont f=font(type,size); f.setColor(color); f.draw(batch,text,x,top);
     }
     public void centered(String type,String text,float x,float top,float size,Color color) {
-        BitmapFont f=font(type,size); layout.setText(f,text); f.setColor(color); f.draw(batch,layout,x-layout.width/2,top);
+        BitmapFont f=font(type,size); f.setColor(color); layout.setText(f,text); f.draw(batch,layout,x-layout.width/2,top);
     }
     public float wrap(String text,float x,float top,float width,float size,Color color) {
         BitmapFont f=font("body",size); layout.setText(f,text,color,width,Align.left,true); f.draw(batch,layout,x,top); return layout.height;
@@ -106,16 +137,15 @@ public final class GameHud implements Disposable {
     }
     public boolean button(String label,String sub,float x,float y,float w,float h,boolean enabled,boolean primary) {
         boolean hover=interactive&&mouse.x>=x&&mouse.x<=x+w&&mouse.y>=y&&mouse.y<=y+h;
-        Color color=primary?GOLD:PANEL;
-        rect(x,y,w,h,color,!enabled?.30f:primary?(hover?1:.92f):(hover?.96f:.83f));
-        if(!primary) {
-            rect(x,y,w,1,PAPER,hover?.55f:.2f); rect(x,y+h-1,w,1,PAPER,hover?.55f:.2f);
-            rect(x,y,1,h,PAPER,.2f);rect(x+w-1,y,1,h,PAPER,.2f);
-        }
+        Color color=primary?TEAL:INK;
+        rect(x,y,w,h,color,!enabled?.35f:primary?(hover?1:.92f):(hover?.94f:.64f));
+        rect(x,y,w,1,enabled&&hover?TEAL:PAPER,enabled&&hover?.9f:.25f);
+        if(primary||hover&&enabled)rect(x,y,3,h,primary?PAPER:TEAL,.8f);
         Color fg=enabled?(primary?INK:PAPER):MUTED;
-        text("bold",label,x+20,y+h-(sub.isEmpty()?17:12),16,fg);
-        if(!sub.isEmpty()) text(sub,x+20,y+20,11,primary?INK:MUTED);
-        if(enabled) text("bold",">",x+w-30,y+h/2+8,18,fg);
+        BitmapFont f=font("bold",16);layout.setText(f,label);
+        float size=16*Math.min(1,(w-44)/Math.max(1,layout.width));
+        text("bold",label,x+18,y+h-(sub.isEmpty()?(h-16)/2:12),size,fg);
+        if(!sub.isEmpty())text(sub,x+18,y+19,11,primary?INK:MUTED);
         if(enabled&&hover&&clicked) { clicked=false; return true; }
         return false;
     }

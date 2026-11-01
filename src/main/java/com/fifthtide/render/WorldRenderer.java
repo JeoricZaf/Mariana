@@ -61,6 +61,7 @@ public final class WorldRenderer implements Disposable {
     private static final int RAIN_LIMIT = 850, WEATHER_SEGMENTS = 3200;
 
     private final List<Model> ownedModels = new ArrayList<>();
+    private ToolIcons toolIcons;
     private final List<ModelInstance> scenery = new ArrayList<>();
     private final Map<MeshPart,WeatherSurfaces> weatherSurfaces = new java.util.IdentityHashMap<>();
     private final List<WeatherSurfaces.Placed> weatherObstacles = new ArrayList<>();
@@ -251,6 +252,11 @@ public final class WorldRenderer implements Disposable {
         droplet.set(ColorAttribute.createSpecular(.8f,.85f,.9f,1),FloatAttribute.createShininess(85));
         droplets.sphere(droplet,0,0,0,.04f,.065f,.04f,12);
         waterDroplet=instance(keep(droplets.end()));
+        toolIcons=new ToolIcons(rods[0].model,rods[1].model,rods[2].model,bucket.model,hammer.model,spear.model);
+    }
+
+    public com.badlogic.gdx.graphics.g2d.TextureRegion toolIcon(int tool,int rodLevel) {
+        return toolIcons.get(tool,rodLevel);
     }
 
     public void resize(int width, int height) {
@@ -1588,6 +1594,7 @@ public final class WorldRenderer implements Disposable {
         skyMesh.dispose();oceanMesh.dispose();horizonMesh.dispose();rainMesh.dispose();
         skyShader.dispose();oceanShader.dispose();hullWaterShader.dispose();rainShader.dispose();
         ocean.dispose();waterMaterial.dispose();wake.dispose();caustics.dispose();breakers.dispose();coast.dispose();
+        toolIcons.dispose();
         for(Model model:ownedModels)model.dispose();
         ownedModels.clear();scenery.clear();
     }

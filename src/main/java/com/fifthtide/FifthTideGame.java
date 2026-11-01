@@ -179,8 +179,8 @@ public final class FifthTideGame extends ApplicationAdapter {
         Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
         hud.begin();
         hud.setInteractive(!paused&&!help&&!credits);
-        if(title)drawTitle();
-        else if(session!=null) {
+        if(!paused&&!help&&!credits&&title)drawTitle();
+        else if(!paused&&!help&&!credits&&session!=null) {
             switch(session.phase()) {
                 case STORY -> drawStory();
                 case PLAYING -> drawPlay();
@@ -190,7 +190,7 @@ public final class FifthTideGame extends ApplicationAdapter {
                 case WON -> drawWon();
             }
         }
-        if(paused&&!title) {hud.setInteractive(!help);drawPause();}
+        if(paused&&!title&&!help) {hud.setInteractive(true);drawPause();}
         if(help) {hud.setInteractive(true);drawHelp();}
         if(credits) {hud.setInteractive(true);drawCredits();}
         if(toastTime>0) {
@@ -553,44 +553,44 @@ public final class FifthTideGame extends ApplicationAdapter {
 
     private void drawTitle() {
         if(chooseStage) {drawStagePicker();return;}
-        hud.vignette(.75f);
-        for(int i=0;i<60;i++)hud.rect(i*14,0,14,720,INK,.94f*(1-i/59f));
-        hud.label("A FISHERMAN'S STORY / EASTERN PHILIPPINES",66,648,GOLD);
-        hud.text("display","FIFTH",60,594,91,PAPER);
-        hud.text("display","TIDE",60,490,91,PAPER);
-        hud.rect(67,365,52,3,GOLD,1);
-        hud.wrap("Five days until the typhoon.\nOne boat. A family waiting at home.",68,340,440,20,PAPER);
-        hud.text("Find the shoals. Weather the sea. Bring enough home.",68,267,13,MUTED);
+        hud.vignette(.45f);
+        hud.horizontalGradient(0,0,850,720,INK,.98f,0);
+        hud.text("Eastern Philippines",68,660,15,TEAL);
+        hud.text("display","FIFTH",60,603,83,PAPER);
+        hud.text("display","TIDE",60,511,83,PAPER);
+        hud.waves(70,388,92,TEAL);
+        hud.wrap("Five days.\nA family waiting ashore.",68,356,430,24,PAPER);
+        hud.text("Fish for home. Prepare for the coming storm.",68,282,15,MUTED);
         if(confirmNew) {
             hud.wrap("Begin again? This replaces your current voyage.",68,224,410,16,GOLD);
-            if(hud.button("Start a new voyage","Replace current progress",68,137,370,65,true,true))newGame();
-            if(hud.button("Keep my current voyage","",68,79,370,44,true,false))confirmNew=false;
+            if(hud.button("Start a new voyage","Replace current progress",68,137,390,65,true,true))newGame();
+            if(hud.button("Keep my current voyage","",68,79,390,44,true,false))confirmNew=false;
         } else if(hasSave) {
-            if(hud.button("Continue your voyage","DAY "+session.dayNumber()+" / 05",68,165,370,65,true,true)) {
+            if(hud.button("Continue voyage","Day "+session.dayNumber()+" of 5",68,165,390,65,true,true)) {
                 title=false;paused=false;resetPlayer();captureCursor(isPlaying());
             }
-            if(hud.button("New game","",68,107,180,43,true,false))confirmNew=true;
-            if(hud.button("Options","",258,107,180,43,true,false))help=true;
-            if(hud.button("Credits","",68,58,370,38,true,false))credits=true;
+            if(hud.button("New voyage","",68,107,190,43,true,false))confirmNew=true;
+            if(hud.button("Options","",268,107,190,43,true,false))help=true;
+            if(hud.button("Credits","",68,57,190,38,true,false))credits=true;
         } else {
-            if(hud.button("Begin the five days","NEW GAME",68,162,370,65,true,true)||enterPressed())newGame();
-            if(hud.button("Options","",68,105,180,43,true,false))help=true;
-            if(hud.button("Credits","",258,105,180,43,true,false))credits=true;
+            if(hud.button("Begin voyage","",68,162,390,65,true,true)||enterPressed())newGame();
+            if(hud.button("Options","",68,105,190,43,true,false))help=true;
+            if(hud.button("Credits","",268,105,190,43,true,false))credits=true;
         }
-        if(!confirmNew&&hud.button("Choose stage","PLAYTEST ANY DAY",465,106,300,59,true,false))chooseStage=true;
-        hud.text("CIS 2103 / UNIVERSITY OF SAN CARLOS",68,28,10,MUTED);
-        hud.text("F11  Fullscreen     M  Sound",1018,37,10,PAPER);
+        if(!confirmNew&&hud.button("Practice a day","Separate from your voyage",954,64,258,62,true,false))chooseStage=true;
+        hud.text("University of San Carlos  /  CIS 2103",68,28,11,MUTED);
+        hud.text("F11  Fullscreen     M  Sound",984,28,11,PAPER);
     }
     private void drawStagePicker() {
-        hud.panel(0,0,1280,720,.82f);hud.panel(265,60,750,610,.97f);
-        hud.label("PLAYTEST / CHOOSE STAGE",305,630,GOLD);
-        hud.text("display","Pick a day",302,590,42,PAPER);
-        hud.wrap("Start with stock tools. Your saved voyage stays separate.",305,532,670,16,MUTED);
+        hud.sheet(250,40,780,640);
+        hud.text("Practice waters",290,645,15,TEAL);
+        hud.text("display","Choose a day",287,610,40,PAPER);
+        hud.wrap("Learn the weather with stock tools. Your saved voyage stays separate.",290,550,690,16,MUTED);
         for(int day=1;day<=5;day++) {
             DayConfig config=DayConfig.forDay(day);
-            if(hud.button("Day "+day+" / "+config.name(),day==5?"TYPHOON / FOG / FLOODING":"PLAYTEST THIS DAY",305,446-(day-1)*70,670,58,true,day==5))startPractice(day);
+            if(hud.button("Day "+day+" / "+config.name(),config.foodTarget()+" fish for home"+(day==5?"   /   Typhoon":""),290,456-(day-1)*70,700,58,true,false))startPractice(day);
         }
-        if(hud.button("Back to the harbor","",305,82,670,42,true,false))chooseStage=false;
+        if(hud.button("Back to the harbor","",290,66,700,42,true,false))chooseStage=false;
     }
     private void startPractice(int day) {
         campaignSession=session;session=new GameSession(System.nanoTime());session.startPracticeDay(day);
@@ -612,155 +612,128 @@ public final class FifthTideGame extends ApplicationAdapter {
     }
     private void resetPlayer() {equippedTool=Tool.ROD;scrollSteps=0;bailing=false;spearKick=0;workAmount=0;playerX=BoatDeck.SPAWN_X;playerZ=BoatDeck.SPAWN_Z;yaw=0;pitch=-8;walkTime=0;jumpHeight=0;jumpSpeed=0;castKick=0;reelKick=0;workAmount=0;latestFish=null;seenCatch=0;catchFlash=0;lastFishing=FishingState.NONE;targetAction=Action.NONE;}
     private void drawStory() {
-        hud.panel(0,0,1280,720,.34f);
-        hud.panel(62,73,690,566,.95f);hud.rect(62,73,4,566,GOLD,1);
-        hud.label("A NOTE FROM HOME",100,599,GOLD);
-        hud.text("display",String.format("Day %02d",session.dayNumber()),96,553,55,PAPER);
-        hud.text("bold",session.day().name(),100,477,22,PAPER);
-        hud.wrap(session.day().story(),100,426,606,18,PAPER);
-        hud.wrap(session.familyStory(),817,345,397,16,PAPER);
-        hud.rect(100,242,606,1,PAPER,.15f);
-        hud.label("THE FORECAST",100,216,TEAL);
-        hud.wrap(session.day().forecast(),100,198,600,15,MUTED);
-        if(hud.button("Step onto the deck","BEGIN DAY "+session.dayNumber(),100,98,606,60,true,true)||enterPressed())beginDay();
-        hud.panel(817,405,397,202,.88f);hud.fishIcon(855,555,18,GOLD);
-        hud.label("TONIGHT'S FAMILY RESERVE",890,568,GOLD);
-        hud.text("display",session.foodTarget()+" fish",849,525,38,PAPER);
-        hud.wrap("Send fish home first. Sell only the surplus, then prepare for tomorrow.",850,464,325,15,MUTED);
-        hud.text("ESC  Return to title",817,102,12,PAPER);
+        hud.sheet(48,48,1184,624);
+        hud.text("The fishing journal",88,634,15,TEAL);
+        hud.text("display","Day "+session.dayNumber(),84,598,46,PAPER);
+        hud.text("bold",session.day().name(),88,530,24,PAPER);
+        hud.wrap(session.day().story(),88,482,640,19,PAPER);
+        hud.rect(88,292,640,1,PAPER,.2f);
+        hud.text("bold","Today's forecast",88,270,17,TEAL);
+        hud.wrap(session.day().forecast(),88,240,640,16,MUTED);
+        if(hud.button("Step onto the deck","Begin Day "+session.dayNumber()+" at 05:00",88,88,640,62,true,true)||enterPressed())beginDay();
+        hud.rect(784,88,1,538,PAPER,.18f);
+        hud.rect(824,484,368,130,PAPER,1);
+        hud.fishIcon(858,572,16,INK);
+        hud.text("bold","For the family",892,581,20,INK);
+        hud.text("display",session.foodTarget()+" fish",850,539,40,INK);
+        hud.text("bold","Waiting ashore",824,445,18,TEAL);
+        hud.wrap(session.familyStory(),824,411,360,17,PAPER);
+        hud.text("Esc  Return to the harbor",824,110,13,MUTED);
     }
     private void beginDay() {session.startDay();resetPlayer();paused=false;captureCursor(true);}
     private void drawPlay() {
         drawWeatherEffects();
-        hud.vignette(.55f+scene.storm*.5f);
-        hud.panel(30,603,267,87,.75f);hud.label((session.practiceMode()?"PLAYTEST  /  DAY ":"FIFTH TIDE  /  DAY ")+String.format("%02d",session.dayNumber()),48,669,GOLD);
-        hud.text("bold",session.day().name(),48,643,18,PAPER);
-        hud.label(scene.storm>.75f?"TYPHOON CONDITIONS":scene.storm>.43f?"ROUGH WATER":scene.rain>.15f?"PASSING RAIN":scene.storm>.2f?"WEATHER TURNING":"OPEN WATER",49,618,MUTED);
-        int seconds=Math.max(0,(int)Math.ceil(session.timeRemaining()));
-        int clockMinutes=300+(int)(session.dayProgress()*720);int clockHour=clockMinutes/60;
-        String clock=String.format("%02d:%02d %s",clockHour%12==0?12:clockHour%12,clockMinutes%60,clockHour<12?"AM":"PM");
-        hud.panel(1065,603,185,87,.75f);hud.label("05:00 AM - 05:00 PM",1080,670,GOLD);
-        hud.text("bold",clock,1080,643,24,PAPER);
-        hud.text(String.format("%02d:%02d until sunset",seconds/60,seconds%60),1080,616,11,MUTED);
-        for(int i=0;i<5;i++) {
-            Color c=i<session.dayNumber()?GOLD:MUTED;
-            hud.rect(552+i*37,667,27,3,c,i<session.dayNumber()?1:.35f);
-            hud.centered("bold",String.valueOf(i+1),565+i*37,655,10,c);
+        hud.vignette(.24f+scene.storm*.24f);
+        hud.horizontalGradient(0,614,340,106,INK,.78f,0);
+        hud.text("bold",(session.practiceMode()?"Practice / ":"")+"Day "+session.dayNumber(),32,685,22,PAPER);
+        hud.horizontalGradient(1030,609,250,111,INK,0,.8f);
+        int clockMinutes=300+(int)(session.dayProgress()*720);
+        hud.centered("bold",String.format("%02d:%02d",clockMinutes/60,clockMinutes%60),1190,685,21,PAPER);
+        hud.daylight(1190,631,43,session.dayProgress());
+
+        hud.rect(28,28,214,79,PAPER,.97f);
+        hud.fishIcon(53,84,15,INK);
+        hud.text("For home",80,101,15,INK);
+        hud.text("bold",Math.min(session.foodUnits(),session.foodTarget())+" / "+session.foodTarget(),80,77,25,INK);
+        if(session.durability()<100||session.flood()>1) {
+            hud.panel(1042,28,210,104,.88f);
+            hud.text("Hull",1058,112,14,session.durability()<35?RED:PAPER);
+            hud.bar(1058,81,178,5,session.durability()/100,session.durability()<35?RED:TEAL);
+            hud.text("Water",1058,70,14,session.flood()>65?RED:PAPER);
+            hud.bar(1058,39,178,5,session.flood()/100,session.flood()>65?RED:TEAL);
         }
-        hud.panel(30,30,274,130,.81f);
-        hud.label("FOR THE FAMILY",48,140,GOLD);hud.fishIcon(58,105,12,TEAL);
-        hud.text("bold",Math.min(session.foodUnits(),session.foodTarget())+" / "+session.foodTarget()+" fish",81,115,23,PAPER);
-        hud.bar(49,80,235,5,session.foodUnits()/(float)session.foodTarget(),TEAL);
-        hud.text(session.catchCount()+" aboard  /  PHP "+session.coins()+" saved",49,62,12,MUTED);
-        hud.panel(1011,30,239,146,.81f);hud.label("WATER IN THE HULL",1029,155,session.flood()>65?RED:MUTED);
-        hud.text("bold",String.format("%02d",(int)session.flood())+"%",1029,131,25,session.flood()>65?RED:PAPER);
-        hud.bar(1029,93,202,5,session.flood()/100,session.flood()>65?RED:session.flood()>35?GOLD:TEAL);
-        hud.label("HULL  "+(int)session.durability()+"%",1029,73,MUTED);hud.bar(1029,48,202,5,session.durability()/100,TEAL);
-        float hy=565;
+        if(session.heat()>20) {
+            hud.panel(28,144,214,57,.88f);
+            hud.text("Heat",44,184,14,session.heat()>65?RED:GOLD);
+            hud.bar(44,157,182,5,session.heat()/100,session.heat()>65?RED:GOLD);
+        }
+
+        // Weather is visible in the world. Only threats needing a located response get a badge.
+        float hy=585;
         for(HazardView h:session.hazards()) {
-            String name=switch(h.type()){case LEAK->"HULL LEAK";case WAVE->"BALANCE THE BOAT";case CRATE->"CATCH AT RISK";case WIND->"STRONG WIND";case HEATWAVE->"HEATWAVE";case TYPHOON->"TYPHOON FLOODING";case SHARK->"SHARK AT THE RAIL";};
-            String detail=switch(h.type()){
-                case LEAK -> "3: Hammer "+bearing(h.x(),h.z())+" / click";
-                case WAVE -> "Hold E + "+(session.balanceSide()<0?"A":"D")+" against the roll";
-                case CRATE -> "3: Hammer crate "+bearing(h.x(),h.z());
-                case WIND -> session.displacedTool()==null?"Secure your footing. A tool may blow away.":"Recover "+session.displacedTool().label()+" "+bearing(h.x(),h.z());
-                case HEATWAVE -> "Rest under the canopy. Put away your line.";
-                case TYPHOON -> "2: Bucket / hold LEFT CLICK or E at a rail.";
-                case SHARK -> "4: Spear "+bearing(h.x(),h.z())+" / "+(int)Math.ceil(h.timeRemaining())+"s";
-            };
-            hud.panel(970,hy-51,280,55,.86f);hud.rect(970,hy-51,3,55,h.type()==Hazard.Type.WAVE?GOLD:RED,1);
-            hud.label(name,984,hy-9,h.type()==Hazard.Type.WAVE?GOLD:RED);hud.text(detail,984,hy-30,12,PAPER);hy-=64;
-            if(h.type()==Hazard.Type.WAVE||h.type()==Hazard.Type.SHARK)hud.bar(984,hy+14,252,3,h.progress(),TEAL);
-        }
-        if(session.balanceSide()!=0) {
-            hud.panel(400,443,480,104,.94f);hud.rect(400,443,4,104,GOLD,1);
-            hud.label("BALANCE / BOAT-RELATIVE CONTROLS",420,526,GOLD);
-            hud.text("bold",session.waveBraced()?"HOLD "+(session.balanceSide()<0?"A":"D"):"HOLD E TO GRIP BOTH RAILS",420,503,24,GOLD);
-            hud.text("A: PORT (left)   D: STARBOARD (right)",420,476,14,PAPER);
-            hud.text("Counter the downhill roll. Release E to move / use tools.",420,456,11,MUTED);
-        }
-        if(session.heat()>1||scene.heatwave) {
-            hud.panel(30,502,267,67,.8f);hud.label("HEAT STRESS  "+(int)session.heat()+"%",48,549,session.heat()>65?RED:GOLD);
-            hud.bar(48,519,230,5,session.heat()/100,session.heat()>65?RED:GOLD);
-        }
-        boolean aimed=targetAction==Action.FISH||targetAction==Action.SPEAR;
-        float alpha=aimed?1:.65f;
-        hud.circle(640,360,2.3f,aimed?GOLD:PAPER,alpha);
-        if(aimed) {
-            hud.line(630,360,634,360,1.5f,GOLD,1);hud.line(646,360,650,360,1.5f,GOLD,1);
-            hud.line(640,350,640,354,1.5f,GOLD,1);hud.line(640,366,640,370,1.5f,GOLD,1);
-        }
-        FishingView fish=session.fishing();
-        if(fish.state()!=FishingState.NONE) {
-            hud.panel(410,190,460,114,.94f);
-            String instruction=switch(fish.state()) {
-                case CHARGING -> "HOLD / RELEASE TO CAST";
-                case CASTING -> "LINE OUT";
-                case WAITING -> "WATCH THE BAIT";
-                case APPROACH -> "A FISH IS APPROACHING";
-                case BITE -> "BITE / CLICK TO SET THE HOOK";
-                case HOOKED -> fish.tension()>.85f?"EASE OFF / LINE STRAINING":fish.tension()<.15f?"REEL / LINE GOING SLACK":"HOLD TO REEL / RELEASE TO EASE";
+            String warning=switch(h.type()) {
+                case LEAK -> "Leak / "+bearing(h.x(),h.z());
+                case CRATE -> "Loose crate / "+bearing(h.x(),h.z());
+                case WIND -> session.displacedTool()==null?"":"Lost gear / "+bearing(h.x(),h.z());
+                case SHARK -> "Shark / "+bearing(h.x(),h.z());
                 default -> "";
             };
-            hud.centered("bold",instruction,640,279,16,fish.state()==FishingState.BITE?GOLD:PAPER);
-            if(fish.state()==FishingState.CHARGING) {
-                hud.bar(447,237,386,10,fish.charge(),TEAL);
-                hud.centered("body",String.format("Range %.1f m",4.5f+7f*fish.charge()),640,218,12,MUTED);
-            } else if(fish.state()==FishingState.HOOKED) {
-                hud.bar(447,238,386,10,fish.tension(),fish.tension()>.85f?RED:TEAL);
-                hud.centered("body",String.format("Tension %d%% / %.1f m to hand",(int)(fish.tension()*100),fish.distance()),640,218,12,MUTED);
-            } else hud.centered("body",fish.state()==FishingState.BITE?"A fresh click hooks the fish. Q releases the line.":"Follow the swimming fish. Q puts the line away.",640,237,12,MUTED);
-        } else if(catchFlash>0) {
-            hud.panel(450,205,380,91,.94f);
-            if(latestFish!=null) {
-                Color color=fishColor(latestFish.species());
-                hud.fishIcon(484,252,25,color);
-                hud.text("bold",latestFish.name(),522,275,18,color);
-                hud.text(latestFish.species().rarity()+" / PHP "+latestFish.saleValue()+" if surplus",522,247,13,PAPER);
-                hud.text("Cheapest fish go to your family first",472,224,11,MUTED);
+            if(warning.isEmpty())continue;
+            hud.panel(1000,hy-42,252,42,.92f);
+            hud.rect(1000,hy-42,3,42,RED,1);
+            hud.text(warning,1014,hy-12,14,PAPER);
+            if(h.type()==Hazard.Type.SHARK)hud.bar(1014,hy-37,222,3,h.progress(),TEAL);
+            hy-=50;
+        }
+        if(session.balanceSide()!=0) {
+            hud.panel(500,471,280,58,.94f);
+            hud.centered("bold",session.waveBraced()?"Hold "+(session.balanceSide()<0?"A":"D"):"Hold E to brace",640,508,22,GOLD);
+            if(session.waveBraced()) {
+                float direction=session.balanceSide()<0?-1:1;
+                hud.line(640,482,640+direction*93,482,3,GOLD,1);
+                hud.line(640+direction*93,482,640+direction*84,488,2,GOLD,1);
+                hud.line(640+direction*93,482,640+direction*84,476,2,GOLD,1);
             }
         }
-        if(!interaction.isEmpty()) {
-            hud.panel(338,79,604,71,.82f);hud.centered("bold",interaction,640,129,15,PAPER);
-            hud.centered("body",interactionDetail,640,105,11,MUTED);
-            if(interactionProgress>0)hud.bar(356,84,568,3,interactionProgress,TEAL);
-        } else if(session.tutorialActive()) {
-            hud.panel(352,79,576,66,.78f);hud.centered("bold","Look for swimming fish",640,126,15,PAPER);
-            hud.centered("body","Equip rod (1), aim at water, hold LEFT CLICK and release to cast.",640,103,12,MUTED);
+        boolean aimed=targetAction==Action.FISH||targetAction==Action.SPEAR;
+        hud.circle(640,360,2,aimed?TEAL:PAPER,aimed?1:.65f);
+        FishingView fish=session.fishing();
+        if(fish.state()==FishingState.CHARGING||fish.state()==FishingState.HOOKED) {
+            hud.panel(470,167,340,64,.9f);
+            if(fish.state()==FishingState.CHARGING) {
+                hud.centered("body","Release to cast",640,214,15,PAPER);
+                hud.bar(490,181,300,6,fish.charge(),TEAL);
+            } else {
+                Color tension=fish.tension()>.85f||fish.tension()<.15f?GOLD:TEAL;
+                hud.centered("body",fish.tension()>.85f?"Ease off":fish.tension()<.15f?"Reel in":"Tension",640,214,15,tension);
+                hud.bar(490,181,300,6,fish.tension(),tension);
+                hud.rect(490+300*.15f,178,1,12,PAPER,.8f);
+                hud.rect(490+300*.85f,178,1,12,PAPER,.8f);
+            }
+        } else if(fish.state()==FishingState.BITE) {
+            hud.panel(538,169,204,47,.94f);
+            hud.centered("bold","Click to hook",640,200,20,GOLD);
+        } else if(fish.state()==FishingState.NONE&&catchFlash>0&&latestFish!=null) {
+            hud.panel(495,177,290,42,.9f);
+            hud.fishIcon(519,197,12,fishColor(latestFish.species()));
+            hud.text("bold",latestFish.name(),545,205,17,PAPER);
+        }
+        if(fish.state()==FishingState.NONE&&session.balanceSide()==0) {
+            String prompt=switch(targetAction) {
+                case GEAR -> "E / Recover";
+                case PATCH -> "Hold click / Repair";
+                case CRATE -> "Hold click / Secure";
+                case PUMP -> "Hold click / Bail";
+                case SPEAR -> "Click / Thrust";
+                case FISH -> session.tutorialActive()?"Hold click, release to cast":"";
+                default -> "";
+            };
+            if(!prompt.isEmpty()) {
+                hud.panel(450,108,380,42,.9f);
+                hud.centered("body",prompt,640,136,16,PAPER);
+                if(interactionProgress>0)hud.bar(466,112,348,3,interactionProgress,TEAL);
+            }
         }
         drawHotbar();
-        hud.centered("body","WASD Move   SPACE Jump   Hold / release CLICK Cast / Reel   E Tools / Brace   Q Put away   F1 Help",640,18,10,MUTED);
-        if(session.tutorialActive()) {
-            hud.panel(350,567,580,46,.85f);
-            hud.centered("bold","QUICK START / FIRST MINUTE ONLY",640,598,12,GOLD);
-            hud.centered("body","Hold / release CLICK for range. Click on a bite. Reel, then ease off before the line strains.",640,580,11,PAPER);
-        }
-        hud.panel(30,181,274,211,.8f);hud.label("CATCH ABOARD",48,373,MUTED);
-        hud.text("PHP",208,373,10,MUTED);hud.text("#",277,373,10,MUTED);
-        float fy=350;
-        for(Fish.Species species:Fish.Species.values()) {
-            long count=session.catches().stream().filter(f->f.species()==species).count();
-            hud.fishIcon(48,fy-4,10,fishColor(species));
-            hud.text(species.displayName(),66,fy,11,fishColor(species));
-            hud.text(String.valueOf(species.saleValue()),208,fy,10,MUTED);
-            hud.text(String.valueOf(count),277,fy,11,PAPER);fy-=23;
-        }
-        if(!session.message().isEmpty()&&catchFlash>0&&fish.state()==FishingState.NONE)hud.centered("body",session.message(),640,308,13,PAPER);
-        else if(session.messageAge()<3.5f&&fish.state()==FishingState.NONE&&!session.message().startsWith("Day ")&&!session.message().startsWith("Sunset")) {
-            hud.panel(350,170,580,31,.75f);hud.centered("body",session.message(),640,192,11,PAPER);
-        }
     }
     private void drawHotbar() {
-        String[] labels={"Rod","Bucket","Hammer","Spear"};
         for(int i=0;i<4;i++) {
-            float x=451+i*96;boolean active=equippedTool.ordinal()==i;
-            hud.panel(x,35,90,39,.94f);hud.rect(x,35,90,2,active?GOLD:MUTED,active?1:.25f);
-            if(session.toolAvailable(Tool.values()[i])) {
-                hud.text("bold",String.valueOf(i+1),x+8,61,12,active?GOLD:MUTED);
-                hud.centered("bold",labels[i],x+53,61,13,active?GOLD:PAPER);
-            }
+            float x=486+i*78;boolean active=equippedTool.ordinal()==i;
+            hud.rect(x,28,72,68,active?PANEL:INK,active?.98f:.8f);
+            hud.rect(x,28,72,active?3:1,active?TEAL:PAPER,active?1:.3f);
+            hud.text("bold",String.valueOf(i+1),x+7,89,11,active?TEAL:MUTED);
+            if(session.toolAvailable(Tool.values()[i]))hud.image(world.toolIcon(i,scene.rodLevel),x+14,37,51,51,1);
         }
-        hud.centered("body","1 - 4 / MOUSE WHEEL",640,31,8,MUTED);
     }
     private Color fishColor(Fish.Species species) {
         return switch(species) {case SMALL->PAPER;case MEDIUM->TEAL;case LARGE->GOLD;
@@ -810,101 +783,110 @@ public final class FifthTideGame extends ApplicationAdapter {
         return angle<0?"to your left":"to your right";
     }
     private void drawDayEnd() {
-        backdrop("SUNSET", "The day's catch", "The cheapest fish go home first. Rarer surplus earns more.");
-        hud.label("ON BOARD",382,396,MUTED);hud.text("bold",session.catchCount()+" fish",382,367,28,PAPER);
-        hud.label("FAMILY RESERVE",690,396,MUTED);hud.text("bold",session.foodUnits()+" / "+session.foodTarget()+" fish",690,367,28,session.foodUnits()>=session.foodTarget()?TEAL:RED);
-        hud.wrap(session.foodUnits()>=session.foodTarget()?"There is enough for home. The remaining catch can pay for tomorrow's equipment.":"Send every fish home. Tonight's shortage will stay with the family; tomorrow brings another chance. There is no surplus to sell.",382,300,524,17,PAPER);
-        if(hud.button("Send the fish home","RESERVE FOOD, THEN SELL SURPLUS",382,149,516,66,true,true)||enterPressed()) {session.settle();saveCheckpoint();}
+        backdrop("Day "+session.dayNumber()+" / Sunset","The day's catch","Food for home comes first.");
+        int home=Math.min(session.foodUnits(),session.foodTarget());
+        hud.text("For home",322,393,17,TEAL);
+        hud.text("display",home+" / "+session.foodTarget(),318,356,42,PAPER);
+        hud.text("Surplus to sell",650,393,17,TEAL);
+        hud.text("display",Math.max(0,session.catchCount()-session.foodTarget())+" fish",646,356,42,PAPER);
+        hud.wrap(home>=session.foodTarget()?"Enough for tonight. The surplus can help prepare the boat.":"Tonight's meal is short. Every fish goes home; the voyage continues.",322,278,636,19,PAPER);
+        if(hud.button("Send the fish home","Sell surplus after reserving food",322,132,636,64,true,true)||enterPressed()) {session.settle();saveCheckpoint();}
     }
     private void drawShop() {
-        hud.panel(0,0,1280,720,.78f);
-        hud.label("DAY "+session.dayNumber()+" COMPLETE",54,671,TEAL);
-        hud.text("display","Home comes first.",51,628,42,PAPER);
+        hud.sheet(48,40,1184,640);
+        hud.text("Day "+session.dayNumber()+" / Ashore",88,644,15,TEAL);
+        hud.text("display","Prepare for tomorrow",84,609,38,PAPER);
+        hud.text("Savings",984,642,15,MUTED);
+        hud.text("bold","PHP "+session.coins(),984,613,24,PAPER);
         Settlement settled=session.settlement();
         if(settled!=null) {
-            hud.text(settled.reservedFish().size()+" fish sent home  /  "+settled.foodRequired()+" needed  /  "+settled.soldFish().size()+" surplus fish sold",56,569,16,MUTED);
-            hud.label("SURPLUS EARNINGS",931,670,MUTED);hud.text("bold","+PHP "+settled.saleIncome(),931,640,24,TEAL);
+            hud.text(settled.reservedFish().size()+" / "+settled.foodRequired()+" fish sent home",88,548,17,settled.success()?TEAL:GOLD);
+            hud.text("Surplus earned PHP "+settled.saleIncome(),590,548,17,PAPER);
         }
-        hud.text("bold","Prepare for Day "+(session.dayNumber()+1),55,518,21,PAPER);
-        hud.text(settled!=null&&!settled.success()?"Tonight's meal was short. Your family will remember, and tomorrow's story will reflect it.":"Upgrade your equipment, or save your earnings for the days ahead.",55,488,14,MUTED);
         List<UpgradeOffer> offers=session.upgrades();
         for(int i=0;i<offers.size();i++) {
-            float cardWidth=(1170-16*(offers.size()-1))/offers.size();
-            UpgradeOffer o=offers.get(i);float x=55+i*(cardWidth+16);
-            hud.panel(x,224,cardWidth,225,.93f);hud.rect(x,446,cardWidth,3,i==0?GOLD:TEAL,.8f);
-            hud.label("0"+(i+1)+"  /  "+o.id().name(),x+19,424,i==0?GOLD:TEAL);
-            hud.text("bold",o.title(),x+15,392,16,PAPER);
-            hud.wrap(o.description(),x+15,355,cardWidth-30,13,MUTED);
-            hud.text("LEVEL "+o.level()+" / "+o.maxLevel(),x+19,297,11,GOLD);
+            UpgradeOffer o=offers.get(i);float y=444-i*65;
+            hud.panel(88,y,1104,58,.55f);
+            hud.text("bold",o.title(),104,y+37,18,PAPER);
+            hud.wrap(o.description(),402,y+40,432,14,MUTED);
+            for(int level=0;level<o.maxLevel();level++)hud.rect(864+level*21,y+25,13,6,level<o.level()?TEAL:MUTED,level<o.level()?1:.3f);
             boolean max=o.level()>=o.maxLevel();
-            if(hud.button(max?"Fully upgraded":"PHP "+o.cost(),max?"":o.affordable()?"Buy upgrade":"Save more to afford this",x+10,235,cardWidth-20,48,!max&&o.affordable(),false)) {
+            if(hud.button(max?"Upgraded":"PHP "+o.cost(),"",962,y+6,216,46,!max&&o.affordable(),false)) {
                 if(session.buyUpgrade(o.id())) {audio.play("buy");saveCheckpoint();}
             }
         }
-        hud.label("YOUR SAVINGS",57,179,GOLD);hud.text("bold","PHP "+session.coins(),55,153,28,PAPER);
-        if(hud.button("Tomorrow's forecast","CONTINUE TO DAY "+(session.dayNumber()+1),852,109,371,67,true,true)||enterPressed()) {
+        hud.text("Esc  Save and return to the harbor",88,110,14,MUTED);
+        if(hud.button("Tomorrow's forecast","Day "+(session.dayNumber()+1),824,77,368,64,true,true)||enterPressed()) {
             session.beginNextDay();resetPlayer();saveCheckpoint();
         }
-        hud.text("F1  Controls     ESC  Save and return to title",56,61,12,MUTED);
     }
     private void drawFailed() {
         boolean flooded=session.flood()>=100;
-        String heading=session.heat()>=100?"The heat took over.":flooded?"The sea got in.":"The boat gave way.";
-        backdrop("DAY "+session.dayNumber()+" / TRY AGAIN",heading,session.message());
-        hud.wrap("Retry this day with the money and equipment you had at dawn. Completed days stay completed.",382,390,516,19,MUTED);
-        hud.wrap(session.heat()>=100?"Reach the canvas shade and stop fishing to cool down. The heat meter is a temporary condition, not a general health bar.":"Bail water, patch breaches, counterbalance waves, and spear sharks from their rail. Watch the hazard warnings.",382,302,516,16,PAPER);
-        if(hud.button("Retry Day "+session.dayNumber(),"RESTORE THE DAWN CHECKPOINT",382,149,516,66,true,true)||enterPressed()) {session.retryDay();resetPlayer();saveCheckpoint();}
+        String heading=session.heat()>=100?"The heat took over":flooded?"The sea got in":"The boat gave way";
+        backdrop("Day "+session.dayNumber()+" / Lost at sea",heading,session.message());
+        hud.wrap("Return to dawn with your equipment and savings. Earlier days stay completed.",322,391,636,21,PAPER);
+        hud.wrap(session.heat()>=100?"Put the line away and rest beneath the canopy.":flooded?"Bail at a rail. Patch leaking seams with the hammer.":"Watch the hull. Brace against waves and repel sharks at the rail.",322,290,636,18,MUTED);
+        if(hud.button("Retry Day "+session.dayNumber(),"Return to the dawn checkpoint",322,132,636,64,true,true)||enterPressed()) {session.retryDay();resetPlayer();saveCheckpoint();}
     }
     private void drawWon() {
         if(session.practiceMode()) {
-            backdrop("PLAYTEST COMPLETE","Day "+session.dayNumber()+" complete",session.catchCount()+" fish caught. Your campaign save is unchanged.");
-            hud.wrap("Try another day from Choose stage, or return to your saved voyage.",382,390,516,23,PAPER);
-            if(hud.button("Choose another stage","PLAYTEST",382,235,516,60,true,true)) {returnToTitle();chooseStage=true;}
-            if(hud.button("Return to the harbor","",382,149,516,60,true,false)||enterPressed())returnToTitle();
+            backdrop("Practice complete","Day "+session.dayNumber()+" complete","Your campaign save is unchanged.");
+            hud.waves(598,344,84,TEAL);
+            if(hud.button("Practice another day","",322,222,636,58,true,true)) {returnToTitle();chooseStage=true;}
+            if(hud.button("Return to the harbor","",322,132,636,58,true,false)||enterPressed())returnToTitle();
             return;
         }
         boolean fed=session.family().allDaysFed();
-        backdrop("THE FIFTH EVENING",fed?"Everyone is fed.":"You made it home.",fed?"For five days, you brought enough home.":"Five days survived. Every catch, and every shortfall, mattered.");
-        hud.wrap("The harbor is closing. Tonight, the boat can rest. Beyond the rain, a light is still on at home.",382,390,516,23,PAPER);
-        hud.label("FAMILY",382,279,TEAL);hud.text("bold",fed?"Five days provided for":session.family().shortfallDays()+" days with a shortfall",382,252,20,PAPER);
-        hud.label("SAVINGS",690,279,GOLD);hud.text("bold","PHP "+session.coins(),690,252,22,PAPER);
-        if(hud.button("Return to the harbor","TITLE SCREEN",382,149,516,66,true,true)||enterPressed())returnToTitle();
+        backdrop("The fifth evening",fed?"Everyone is fed":"You made it home",fed?"For five days, you brought enough home.":"Every catch, and every shortfall, mattered.");
+        hud.wrap("The harbor is closing. Tonight, the boat can rest. Beyond the rain, a light is still on at home.",322,391,636,23,PAPER);
+        hud.text(fed?"Five days provided for":session.family().shortfallDays()+" days with a shortfall",322,266,18,TEAL);
+        hud.text("PHP "+session.coins()+" saved",738,266,18,PAPER);
+        if(hud.button("Return to the harbor","",322,132,636,64,true,true)||enterPressed())returnToTitle();
     }
     private void backdrop(String kicker,String heading,String subheading) {
-        hud.panel(0,0,1280,720,.5f);hud.panel(340,100,600,534,.95f);hud.rect(340,100,3,534,GOLD,1);
-        hud.label(kicker,382,591,GOLD);hud.text("display",heading,378,548,38,PAPER);hud.wrap(subheading,382,476,516,17,MUTED);
-        hud.rect(382,431,516,1,PAPER,.15f);
+        hud.sheet(278,80,724,576);
+        hud.text(kicker,322,616,15,TEAL);
+        hud.text("display",heading,318,576,36,PAPER);
+        hud.wrap(subheading,322,512,636,18,MUTED);
+        hud.rect(322,438,636,1,PAPER,.18f);
     }
     private void drawPause() {
-        hud.panel(0,0,1280,720,.68f);hud.panel(405,147,470,457,.97f);
-        hud.label("THE SEA CAN WAIT A MOMENT",445,565,GOLD);hud.text("display","Paused",441,521,48,PAPER);
-        hud.wrap("Your current attempt is paused. Leaving the game resumes this day from dawn.",445,451,390,16,MUTED);
-        if(hud.button("Return to the deck","RESUME",445,329,390,61,true,true)) {paused=false;captureCursor(true);}
-        if(hud.button("Controls and comfort","",445,269,390,44,true,false))help=true;
-        if(hud.button(session.practiceMode()?"Leave playtest":"Save and return to title",session.practiceMode()?"CAMPAIGN SAVE STAYS SEPARATE":"CURRENT DAY RESUMES FROM DAWN",445,192,390,61,true,false))returnToTitle();
+        hud.sheet(390,116,500,498);
+        hud.text("display","At anchor",426,570,43,PAPER);
+        hud.waves(430,478,76,TEAL);
+        hud.text("The voyage is paused.",430,446,18,PAPER);
+        if(hud.button("Return to the deck","",430,335,420,60,true,true)) {paused=false;captureCursor(true);}
+        if(hud.button("Controls & comfort","",430,271,420,48,true,false))help=true;
+        if(hud.button(session.practiceMode()?"Leave practice":"Save and return to harbor",session.practiceMode()?"Your voyage is separate":"Resume this day from dawn",430,172,420,68,true,false))returnToTitle();
     }
     private void drawHelp() {
-        hud.panel(0,0,1280,720,.88f);hud.panel(180,57,920,609,.98f);
-        hud.label("ON DECK",219,626,GOLD);hud.text("display","A little preparation.",216,587,39,PAPER);
-        String[][] rows={{"W A S D","Walk on the central floor; movement puts the line away"},{"HOLD / RELEASE CLICK","Charge range and cast toward clear water"},{"CLICK ON BITE","Set the hook when the actual fish takes the bait"},{"HOLD / RELEASE CLICK","Reel; ease off before strain, reel before slack"},{"1 - 4 / WHEEL","Rod, bucket, hammer, spear; Q puts the line away"},{"E + A / D","Grip both rails and follow the wave cue"},{"SHADE / SPACE","Put the line away to cool / jump with headroom"},{"ESC / F1","Pause / help; release buttons before resuming"}};
-        for(int i=0;i<rows.length;i++) {
-            float y=511-i*37;hud.text("bold",rows[i][0],221,y,12,GOLD);hud.text(rows[i][1],385,y,14,PAPER);
+        hud.sheet(96,40,1088,640);
+        hud.text("display","Controls & comfort",132,635,39,PAPER);
+        String[][] left={{"W A S D","Move"},{"Space","Jump"},{"1 - 4 / Wheel","Equip tool"},{"Q","Put the line away"},{"E + A / D","Brace and counter the roll"}};
+        String[][] right={{"Hold / release click","Cast / reel"},{"Click on a bite","Set the hook"},{"Hold click / E","Bail / repair / secure"},{"Click with spear","Thrust"},{"E by lost gear","Recover"}};
+        for(int i=0;i<left.length;i++) {
+            float y=548-i*48;
+            hud.text("bold",left[i][0],136,y,15,TEAL);hud.text(left[i][1],309,y,16,PAPER);
+            hud.text("bold",right[i][0],665,y,15,TEAL);hud.text(right[i][1],863,y,16,PAPER);
         }
-        hud.rect(219,195,840,1,PAPER,.15f);
-        hud.wrap("Bucket/hammer: hold click or E near the seam, crate or rail. Spear: two spaced aimed clicks. E recovers marked gear. M sound; F11 fullscreen.",220,177,825,14,MUTED);
-        String comfort=steadyCamera?"Steady camera: ON":"Steady camera: OFF";
-        if(hud.button(comfort,"V TO TOGGLE",219,76,252,51,true,false))steadyCamera=!steadyCamera;
-        if(hud.button("Look: "+(sensitivity<.1f?"gentle":sensitivity>.15f?"fast":"standard"),"CLICK TO CYCLE",487,76,252,51,true,false))sensitivity=sensitivity<.1f?.13f:sensitivity>.15f?.08f:.19f;
-        if(hud.button("Back","",755,76,304,51,true,true)) {help=false;captureCursor(!title&&!paused&&isPlaying());}
+        hud.rect(620,322,1,242,PAPER,.15f);
+        hud.rect(136,313,1008,1,PAPER,.15f);
+        hud.text("Esc  Pause       F1  Help       F11  Fullscreen",136,283,15,MUTED);
+        String comfort=steadyCamera?"Steady camera: on":"Steady camera: off";
+        if(hud.button(comfort,"V",136,184,310,60,true,false))steadyCamera=!steadyCamera;
+        if(hud.button("Look: "+(sensitivity<.1f?"gentle":sensitivity>.15f?"fast":"standard"),"Click to change",465,184,310,60,true,false))sensitivity=sensitivity<.1f?.13f:sensitivity>.15f?.08f:.19f;
+        if(hud.button(audio.muted()?"Sound: off":"Sound: on","M",794,184,350,60,true,false))audio.toggle();
+        if(hud.button("Back","",794,80,350,58,true,true)) {help=false;captureCursor(!title&&!paused&&isPlaying());}
     }
     private void drawCredits() {
-        hud.panel(0,0,1280,720,.8f);hud.panel(260,82,760,556,.97f);
-        hud.label("CIS 2103 / OBJECT ORIENTED PROGRAMMING",306,598,GOLD);
-        hud.text("display","Fifth Tide",301,551,48,PAPER);
-        hud.wrap("Concept and project: the project owner and team\nUniversity of San Carlos\nImplementation assistance: ChatGPT",306,471,660,19,PAPER);
-        hud.wrap("Inspired by the lives of fishers in the eastern Philippines and the pressure that typhoons and a changing climate place on family livelihoods.",306,354,660,17,MUTED);
-        hud.wrap("Built with Java and LibGDX. Procedural scenery, weather and audio; project-local boat model. DejaVu typography. Dependency licenses and the original proposal are included with the source.",306,276,660,15,MUTED);
-        if(hud.button("Back to the harbor","",306,115,666,53,true,true))credits=false;
+        hud.sheet(250,65,780,590);
+        hud.text("University of San Carlos / CIS 2103",294,615,15,TEAL);
+        hud.text("display","Fifth Tide",290,572,51,PAPER);
+        hud.waves(295,478,84,TEAL);
+        hud.wrap("Inspired by the fishers of the eastern Philippines, their families, and the uncertainty of a changing sea.",294,446,692,23,PAPER);
+        hud.wrap("Concept and project: the project owner and team\nImplementation assistance: ChatGPT",294,331,692,17,MUTED);
+        hud.wrap("Java / LibGDX. Project-local boat and procedural scenery, weather and audio. DejaVu typography. Licenses and original proposal included with the source.",294,252,692,15,MUTED);
+        if(hud.button("Back","",294,105,692,56,true,true))credits=false;
     }
 
     private boolean saveCheckpoint() {
