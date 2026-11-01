@@ -3,6 +3,7 @@
 
 Run the canonical build/test first when game code has changed:
     python3 tools/build.py --test
+    python3 tools/build.py --root
     python3 tools/package_codex.py
 
 The original game-only package.py remains unchanged.

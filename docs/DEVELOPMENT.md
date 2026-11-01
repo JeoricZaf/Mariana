@@ -42,7 +42,7 @@ The developer ZIP excludes the graph, so clone the repository for the shared cop
 2. Reproduce the specific issue. Keep changes within the requested scope and add
    regression coverage for changed rules or reproducible bugs.
 3. For game changes, run `python tools/build.py --test`. It compiles main/test
-   Java with `--release 17`, copies resources, rebuilds the root JAR and runs the
+   Java with `--release 17`, copies resources, builds under `build/dev/` and runs the
    custom assertion-based suite, including CPU weather geometry checks.
 4. For hygiene/packaging, run `python -m unittest discover -s tools -p 'test_*.py'`.
    Documentation-only work need not rebuild/replace the root JAR. A disposable
@@ -50,10 +50,11 @@ The developer ZIP excludes the graph, so clone the repository for the shared cop
 5. Launch normal play only when needed and with an isolated save:
 
    ```sh
-   sh play.sh --save-dir ./build/dev-save --screenshots ./build/dev-captures
+   python tools/playtest.py
    ```
 
-   Windows: use `play.bat` with the same arguments. Do not use a personal campaign.
+   This creates a temporary build per run and uses `build/playtest-save/`. Close
+   one playtest before starting another with that save. Do not use a personal campaign.
 6. Record exact results and unperformed checks. New evidence goes under ignored
    `build/verification/<date>-<topic>/`, not a new tracked narrative report.
 
@@ -183,8 +184,8 @@ After building, these Windows PowerShell commands run existing fixtures without
 reading/writing a campaign or injecting desktop input:
 
 ```powershell
-java -ea -cp 'build/test-classes;fifth-tide.jar;lib/*' com.fifthtide.render.FishingCastRenderChecks
-java -ea -Xmx1G -cp 'build/test-classes;build/classes;lib/*' com.fifthtide.render.WeatherPreview --scripted
+java -ea -cp 'build/dev/build/test-classes;build/dev/fifth-tide.jar;lib/*' com.fifthtide.render.FishingCastRenderChecks
+java -ea -Xmx1G -cp 'build/dev/build/test-classes;build/dev/build/classes;lib/*' com.fifthtide.render.WeatherPreview --scripted
 ```
 
 The cast fixture checks 96 cast poses and 24 hauling poses across rod levels/weather. WeatherPreview's
@@ -196,6 +197,8 @@ not active build inputs or proof of current behavior.
 ## Package and troubleshoot
 
 ```sh
+python tools/build.py --test
+python tools/build.py --root
 python tools/package_codex.py --output ./build/Fifth_Tide_Developer.zip
 ```
 
@@ -205,6 +208,11 @@ resources, guides, compact historical archive, notices, upstream sources, launch
 and the root JAR. It verifies ZIP inventory/CRC and every distribution hash,
 and refreshes BUILD_MANIFEST.json. Graphify data and build/test outputs are
 excluded. `tools/package.py` is the unchanged original game-only exporter.
+The explicit `--root` build replaces the tracked root JAR; close any game using it
+first. Review the JAR and manifest changes before committing. GitHub Actions runs
+these steps in a clean checkout and uploads the ZIP after successful checks. Its
+tooling checks exclude graphical developer-mode checks, which require an OpenGL
+4.3 display; Blender integration remains opt-in.
 
 Extract into a new location to test delivery. Check the immutable packaged JAR
 before rebuilding there: a rebuild can change ZIP metadata and its hash without

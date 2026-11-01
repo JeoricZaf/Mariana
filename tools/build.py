@@ -31,13 +31,15 @@ def manifest_line(name, value):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--test", action="store_true", help="Run deterministic pure-Java game model checks")
-    parser.add_argument("--output-dir", type=Path, help="Isolate classes, tests and JAR below this directory")
+    destination = parser.add_mutually_exclusive_group()
+    destination.add_argument("--output-dir", type=Path, help="Place classes, tests and JAR below this directory")
+    destination.add_argument("--root", action="store_true", help="Explicitly rebuild the root distribution JAR")
     args = parser.parse_args()
     libraries = sorted((ROOT / "lib").glob("*.jar"))
     if not libraries:
         raise SystemExit("No dependencies found. Run: python3 tools/fetch-dependencies.py")
     cp = os.pathsep.join(str(p) for p in libraries)
-    output = args.output_dir.resolve() if args.output_dir else ROOT
+    output = ROOT if args.root else (args.output_dir or ROOT / "build/dev").resolve()
     classes = output / "build" / "classes"
     if classes.exists():
         shutil.rmtree(classes)
