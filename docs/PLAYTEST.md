@@ -89,3 +89,7 @@ Keep broken isolated save fixtures and exact action sequences for diagnosis.
 For each issue: ID/severity, expected versus observed, reproduction steps,
 day/save/seed if known, machine/display, capture path, smallest proposed fix and
 retest result. Keep defects separate from tuning opinions and unchecked items open.
+
+## Developer controls
+
+The [manual developer-mode check](DEBUGGING.md#manual-acceptance-and-limitations) complements the normal-input checklist above.

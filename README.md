@@ -53,3 +53,5 @@ The repository includes a shared Graphify code graph. To query or refresh it on 
 - [Backlog](docs/BACKLOG.md) and [verification evidence](docs/VERIFICATION.md)
 - [OOP guide](docs/OOP_GUIDE.md) and [proposal alignment](docs/PROPOSAL_ALIGNMENT.md)
 - [Third-party notices](THIRD_PARTY_NOTICES.md) and [font license](src/main/resources/assets/FONT_LICENSE.txt)
+
+Developer diagnostics: [Developer mode](docs/DEBUGGING.md) (isolated builds, scripts and evidence).
