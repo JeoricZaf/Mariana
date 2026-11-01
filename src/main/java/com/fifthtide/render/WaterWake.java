@@ -12,7 +12,7 @@ final class WaterWake implements Disposable {
     private final float[] height=new float[512*512],impulses=new float[32];
     private final FloatBuffer readback=BufferUtils.createFloatBuffer(height.length);
     private boolean fishing,fishOnLine;
-    private float castKick,spearKick,catchAmount,lastTime=Float.NaN;
+    private float castFlight,spearKick,catchAmount,lastTime=Float.NaN;
     private int impulseCount;
     final float[] splashes=new float[24];
     private int splashCount;
@@ -31,18 +31,18 @@ final class WaterWake implements Disposable {
     void update(SceneState scene,float dt,float seaHeight) {
         if(scene.time==lastTime)return;lastTime=scene.time;
         java.util.Arrays.fill(impulses,0);impulseCount=0;
-        if(scene.spots!=null)for(SceneState.SpotVisual spot:scene.spots)if(spot.id==scene.targetSpotId) {
-            if(scene.fishing&&scene.castKick==0&&(!fishing||castKick>0))impulse(spot.x,spot.z,3,.45f);
-            if(scene.fishOnLine&&!fishOnLine)impulse(spot.x,spot.z,4,.7f);
+        if(scene.fishing) {
+            if(scene.castFlight>=1&&(!fishing||castFlight<1))impulse(scene.baitX,scene.baitZ,3,.45f);
+            if(scene.fishOnLine&&!fishOnLine)impulse(scene.baitX,scene.baitZ,4,.7f);
         }
         if(scene.spearKick>spearKick+.05f&&scene.sharks!=null&&!scene.sharks.isEmpty()) {
             SceneState.SharkVisual shark=scene.sharks.get(0);impulse(shark.x,shark.z,5,.8f);
         }
-        if(scene.catchAmount>catchAmount+.05f)impulse(-4.8f,0,4,.6f);
+        if(scene.catchAmount>catchAmount+.05f)impulse(scene.baitX,scene.baitZ,4,.6f);
         for(int i=0;i<impulseCount;i++) {
             int s=(splashCount++%8)*3;splashes[s]=impulses[i*4];splashes[s+1]=impulses[i*4+1];splashes[s+2]=scene.time;
         }
-        fishing=scene.fishing;fishOnLine=scene.fishOnLine;castKick=scene.castKick;spearKick=scene.spearKick;catchAmount=scene.catchAmount;
+        fishing=scene.fishing;fishOnLine=scene.fishOnLine;castFlight=scene.castFlight;spearKick=scene.spearKick;catchAmount=scene.catchAmount;
         int old=glGetInteger(GL_CURRENT_PROGRAM);glUseProgram(program);
         glBindBufferBase(GL_SHADER_STORAGE_BUFFER,0,state);glBindBufferBase(GL_SHADER_STORAGE_BUFFER,1,tmp);
         glBindImageTexture(0,texture,0,false,0,GL_WRITE_ONLY,GL_RGBA32F);

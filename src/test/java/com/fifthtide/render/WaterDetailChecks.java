@@ -16,7 +16,7 @@ public final class WaterDetailChecks extends ApplicationAdapter {
     private final com.badlogic.gdx.math.Vector3 crest=new com.badlogic.gdx.math.Vector3(),crestDirection=new com.badlogic.gdx.math.Vector3();
     private boolean crestFound,coastCaptured;
     private int crestFrame,activeMax;
-    @Override public void create(){renderer=new WorldRenderer();renderer.resize(1280,720);camera=new PerspectiveCamera(55,1280,720);camera.near=.05f;camera.far=500;scene.dayProgress=.35f;scene.cinematic=true;scene.spots.add(new SceneState.SpotVisual(7,-7,0,1));scene.targetSpotId=7;}
+    @Override public void create(){renderer=new WorldRenderer();renderer.resize(1280,720);camera=new PerspectiveCamera(55,1280,720);camera.near=.05f;camera.far=500;scene.dayProgress=.35f;scene.cinematic=true;scene.baitX=-7;scene.baitZ=0;}
     @Override public void render() {
         int view=frame/90;scene.time=frame/60f;scene.storm=view==1?.7f:0;
         camera.up.set(0,1,0);

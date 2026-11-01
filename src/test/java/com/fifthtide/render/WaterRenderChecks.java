@@ -26,7 +26,8 @@ public final class WaterRenderChecks extends ApplicationAdapter {
         try { Files.createDirectories(output); }catch(Exception e){throw new IllegalStateException(e);}
         renderer=new WorldRenderer();renderer.resize(1280,720);
         camera=new PerspectiveCamera(67,1280,720);camera.near=.08f;camera.far=700;
-        scene.spots.add(new SceneState.SpotVisual(7,-7,0,1));scene.targetSpotId=7;scene.fishing=true;
+        scene.baitX=-7;scene.baitZ=0;scene.fishing=true;
+        scene.fish=new com.fifthtide.model.GameSession(27).fish();
         System.out.println("GPU="+GL11.glGetString(GL11.GL_RENDERER)+" GL="+GL11.glGetString(GL11.GL_VERSION));
     }
     @Override public void render() {
@@ -37,9 +38,11 @@ public final class WaterRenderChecks extends ApplicationAdapter {
         scene.boatTilt=phase==2?.4f:0;scene.balanceSide=phase==2?1:0;
         scene.cinematic=!deck&&phase!=4;scene.rodVisible=deck||phase==4;scene.fishOnLine=phase==4;scene.castKick=0;
         scene.steadyCamera=phase==4;
+        scene.flood=phase*.24f;scene.bailing=phase==3;scene.playerX=.35f;scene.playerZ=.4f;scene.lineTension=.65f;
         camera.up.set(0,1,0);
-        if(deck||phase==4){camera.position.set(-3.4f,2.65f,0);camera.lookAt(-7,0,0);}
+        if(deck||phase==4){camera.position.set(-.35f,com.fifthtide.model.BoatDeck.EYE_Y,.4f);camera.lookAt(-7,0,0);}
         else {camera.position.set(13,8,-15);camera.lookAt(-4,-.2f,5);}
+        if(deck&&phase<4){camera.position.set(0,com.fifthtide.model.BoatDeck.EYE_Y,.4f);camera.lookAt(0,.8f,1.8f);}
         camera.update();
         long start=System.nanoTime();renderer.render(camera,scene,1/60f);GL11.glFinish();
         timings[frame]=(System.nanoTime()-start)/1e6;

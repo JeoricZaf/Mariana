@@ -16,7 +16,7 @@ public final class AudioDirector implements Disposable {
         muted=disabled;
         if(disabled)return;
         try {
-            for(String name:new String[]{"sea","wind","rain","catch","buy","bite","fail","thunder","bark","creak"})
+            for(String name:new String[]{"sea","wind","rain","catch","buy","bite","fail","thunder","creak"})
                 sounds.put(name,Gdx.audio.newSound(Gdx.files.internal("assets/"+name+".wav")));
             sea=sounds.get("sea").loop(.20f);wind=sounds.get("wind").loop(0);rain=sounds.get("rain").loop(0);
             creak=sounds.get("creak").loop(0);

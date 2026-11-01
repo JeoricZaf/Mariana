@@ -24,7 +24,6 @@ public final class WindHazard extends Hazard {
             displaced = true;
             context.fisherman.displaceTool(tool);
             context.announce("The gust blew your "+tool.label()+" across the deck! Retrieve it to use it again.");
-            context.dog.warn("Your "+tool.label()+" is loose on the deck!");
         }
     }
 
