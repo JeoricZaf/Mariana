@@ -4,8 +4,11 @@ Fifth Tide is a Java/LibGDX first-person fishing game and OOP class project set 
 
 ## Start the game
 
-Install Java 17 or newer and keep `fifth-tide.jar` beside the `lib/` folder.
-On Windows, run `play.bat`; on macOS or Linux, run `sh play.sh`.
+For development on Windows, double-click `play.bat` to build and start the current source with an isolated playtest save. Install a Java 17+ JDK and Python 3.9+ first.
+
+In **Options → Water detail**, choose Low, Normal, or High. The change applies immediately and is remembered for future sessions. Low uses a coarser ocean mesh and reduces distant detail earlier; High retains detail farther away. The wave simulation itself stays at its fixed resolution.
+
+For a downloaded CI distribution, keep `fifth-tide.jar` beside `lib/` and run `play.bat` on Windows or `sh play.sh` on macOS or Linux.
 A desktop display with OpenGL 4.3 compute shader support is required for the spectral
 ocean; Java is not bundled. This backend is verified on the available Intel Arc
 Windows device. macOS OpenGL (maximum 4.1) cannot run this backend.
@@ -34,7 +37,7 @@ Use `python3` where appropriate. This builds under `build/dev/` and runs the cus
 1. Read [Development](docs/DEVELOPMENT.md) for architecture, contracts, and verification guidance. Coding agents should start with [AGENTS.md](AGENTS.md).
 2. Keep gameplay and persistence logic in the model; input, rendering, and the HUD should use the appropriate domain operations and views. Add regression coverage for changed rules or bugs.
 3. Run `python tools/build.py --test` for game changes. Use the [playtest checklist](docs/PLAYTEST.md) for behavior requiring human observation; automated smoke checks do not establish normal-input behavior or game balance.
-4. After each source change, build and launch a fresh playtest:
+4. After each source change, double-click `play.bat` on Windows. On macOS or Linux, run:
 
    ```sh
    python tools/playtest.py
@@ -54,6 +57,6 @@ The repository includes a shared Graphify code graph. To query or refresh it on 
 
 - [Backlog](docs/BACKLOG.md) and [verification evidence](docs/VERIFICATION.md)
 - [OOP guide](docs/OOP_GUIDE.md) and [proposal alignment](docs/PROPOSAL_ALIGNMENT.md)
-- [Third-party notices](THIRD_PARTY_NOTICES.md) and [font license](src/main/resources/assets/FONT_LICENSE.txt)
+- [Third-party notices](THIRD_PARTY_NOTICES.md) and [Alegreya font license](src/main/resources/assets/ALEGREYA_LICENSE.txt)
 
 Developer diagnostics: [Developer mode](docs/DEBUGGING.md) (isolated builds, scripts and evidence).

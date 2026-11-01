@@ -32,6 +32,8 @@
 5. Never read raw graph/cache JSON or the whole `GRAPH_REPORT.md` by default.
    Use a generated wiki's index for broad navigation if present; reserve the
    full report for architecture reviews or insufficient scoped results.
+6. Include Graphify refreshes in the code commit they describe; do not make
+   standalone routine `build:` commits for graph updates.
 
 ## Documentation: read only what the task needs
 

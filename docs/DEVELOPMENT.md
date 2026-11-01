@@ -53,15 +53,17 @@ The developer ZIP excludes the graph, so clone the repository for the shared cop
    python tools/playtest.py
    ```
 
-   This creates a temporary build per run and uses `build/playtest-save/`. Close
+   On Windows, double-click `play.bat` instead. This creates a temporary
+   build per run and uses `build/playtest-save/`. Close
    one playtest before starting another with that save. Do not use a personal campaign.
 6. Record exact results and unperformed checks. New evidence goes under ignored
    `build/verification/<date>-<topic>/`, not a new tracked narrative report.
 
 Installed Gradle's `verifyGame` or `check` runs the custom suite; `test` alone does
-not. Gradle writes `build/libs`, while packaging consumes **root** `fifth-tide.jar`.
-Asset generation is optional: its script requires NumPy/Pillow and configured
-Linux font paths. Normal builds consume committed fonts/audio/shaders unchanged.
+not. Gradle writes `build/libs`. The root JAR is ignored by Git and is only
+needed when creating a distribution; CI builds it in its own checkout.
+Asset generation is optional: its script requires NumPy/Pillow and uses font
+sources in tools/fonts/alegreya. Normal builds consume committed assets unchanged.
 
 ## Domain and rendering contracts
 
@@ -207,9 +209,9 @@ The legacy script name remains; its default output is
 resources, guides, compact historical archive, notices, upstream sources, launchers
 and the root JAR. It verifies ZIP inventory/CRC and every distribution hash,
 and refreshes BUILD_MANIFEST.json. Graphify data and build/test outputs are
-excluded. `tools/package.py` is the unchanged original game-only exporter.
-The explicit `--root` build replaces the tracked root JAR; close any game using it
-first. Review the JAR and manifest changes before committing. GitHub Actions runs
+excluded. `tools/package.py` is the game-only exporter.
+The explicit `--root` build replaces the ignored root JAR; close any game using it
+first. Packaging refreshes the tracked manifest; review it before committing. GitHub Actions runs
 these steps in a clean checkout and uploads the ZIP after successful checks. Its
 tooling checks exclude graphical developer-mode checks, which require an OpenGL
 4.3 display; Blender integration remains opt-in.
