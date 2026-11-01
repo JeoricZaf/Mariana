@@ -245,7 +245,7 @@ public final class GameSessionTests {
                 check(h>old&&h>=BoatDeck.FLOOR_Y&&h<1.19f,"Monotonic surface below inside rails");old=h;
             }
         }
-        check(com.fifthtide.render.FloodSurface.halfWidth(-4,.5f)==0,"Flood stops inside end bulkheads");
+        check(com.fifthtide.render.FloodSurface.halfWidth(-4.5f,.5f)==0,"Flood stops inside end bulkheads");
     }
     private static void floodFootprint() throws Exception {
         var radius=com.fifthtide.render.FloodSurface.class.getMethod("poolRadius",float.class);

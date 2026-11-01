@@ -5,7 +5,7 @@ uniform float u_time,u_storm,u_dayProgress,u_lightning,u_heat,u_fogAmount;
 uniform sampler2DArray u_derivatives;
 uniform sampler2D u_sceneColor,u_sceneDepth,u_foamPattern;
 uniform mat4 u_invProjectionView,u_projectionView;
-uniform mat4 u_hullTransform;
+uniform mat4 u_hullTransform,u_inverseHullTransform;
 uniform int u_hull;
 uniform vec2 u_resolution;
 uniform vec3 u_wave;
@@ -58,7 +58,25 @@ vec3 sky(vec3 rd) {
 vec3 worldAt(vec2 uv,float depth) { vec4 p=u_invProjectionView*vec4(uv*2.0-1.0,depth*2.0-1.0,1);return p.xyz/p.w; }
 vec2 screenAt(vec3 p) { vec4 q=u_projectionView*vec4(p,1);return q.xy/q.w*.5+.5; }
 vec3 tone(vec3 c) { c*=.6;return pow(clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.0,1.0),vec3(1.0/2.2)); }
+// Main hull mesh 0103, measured horizontal sections in asset coordinates.
+// The asset is rotated 180 degrees relative to the shared boat transform.
+// Keep the cut slightly inside the shell so surrounding water is not removed.
+bool insideMainHull(vec3 world) {
+    vec3 p=(u_inverseHullTransform*vec4(world,1.0)).xyz;
+    float z=-p.z;
+    if(p.y<.68 || z< -6.0 || z>6.0) return false;
+    const float low[13]=float[13](.077,.317,.477,.581,.641,.666,.665,.642,.595,.517,.401,.221,0.0);
+    const float mid[13]=float[13](.175,.427,.595,.708,.777,.811,.815,.793,.743,.661,.539,.366,.112);
+    const float high[13]=float[13](.235,.511,.690,.805,.870,.930,.938,.916,.863,.775,.644,.461,.190);
+    float section=z+6.0;
+    int i=min(int(floor(section)),11);
+    float t=section-float(i);
+    float a=mix(low[i],low[i+1],t), b=mix(mid[i],mid[i+1],t), c=mix(high[i],high[i+1],t);
+    float width=p.y<1.0?mix(a,b,clamp((p.y-.7)/.3,0.0,1.0)):mix(b,c,clamp((p.y-1.0)/.3,0.0,1.0));
+    return abs(p.x)<max(width-.015,0.0);
+}
 void main() {
+    if(u_hull==0 && insideMainHull(v_world)) discard;
     vec3 V=normalize(u_cameraPosition-v_world),L=u_sunDirection;
     float footprint=max(length(fwidth(v_lag)),.0001);
     vec2 wind=vec2(.9063,.4226),p=v_lag-wind*u_time*u_windSpeed*.7;

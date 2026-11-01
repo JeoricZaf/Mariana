@@ -101,7 +101,7 @@ public final class WorldRenderer implements Disposable {
     private final Vector3 rodTip = new Vector3();
     private final Vector3 lineStart = new Vector3(), lineEnd = new Vector3();
     private final Matrix4 rodTransform = new Matrix4();
-    private final Matrix4 boatTransform = new Matrix4(), localTransform = new Matrix4();
+    private final Matrix4 boatTransform = new Matrix4(), inverseBoatTransform = new Matrix4(), localTransform = new Matrix4();
     private boolean steadyView;
     private final PerspectiveCamera renderCamera = new PerspectiveCamera();
     private final ModelInstance boat;
@@ -360,7 +360,7 @@ public final class WorldRenderer implements Disposable {
                     float radius=FloodSurface.poolRadius(flooding);
                     float z=1.4f+(original[i+2]-1.4f)*radius;
                     vertices[i+2]=z;
-                    float end=(original[i+2]-.5f)/3.5f;
+                    float end=(original[i+2]-.25f)/4.25f;
                     float round=(float)Math.sqrt(Math.max(.0004f,1-end*end));
                     float section=MathUtils.lerp(round,1,MathUtils.clamp(flooding*2,0,1));
                     vertices[i]=original[i]*FloodSurface.halfWidth(z,flooding)*radius*section;
@@ -437,6 +437,7 @@ public final class WorldRenderer implements Disposable {
         oceanShader.setUniformf("u_wave",waterWarning,(float)waterSide,waterActive);
         oceanShader.setUniformi("u_hull",0);
         oceanShader.setUniformMatrix("u_hullTransform",boatTransform);
+        oceanShader.setUniformMatrix("u_inverseHullTransform",inverseBoatTransform.set(boatTransform).inv());
         Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);Gdx.gl.glDepthMask(true);Gdx.gl.glDisable(GL20.GL_BLEND);Gdx.gl.glDisable(GL20.GL_CULL_FACE);
         // Extend only the sea to its horizon, retaining the gameplay/opaque camera's far plane.
         org.lwjgl.opengl.GL32.glEnable(org.lwjgl.opengl.GL32.GL_DEPTH_CLAMP);
@@ -1498,8 +1499,8 @@ public final class WorldRenderer implements Disposable {
 
     private Model buildFlood(Material material) {
         Shapes b=new Shapes();
-        for(int iz=0;iz<56;iz++) for(int ix=0;ix<16;ix++) {
-            float z=-3+iz*.125f, x=-1+ix*.125f;
+        for(int iz=0;iz<68;iz++) for(int ix=0;ix<16;ix++) {
+            float z=FloodSurface.MIN_Z+iz*.125f, x=-1+ix*.125f;
             b.quad(material,new Vector3(x,0,z),new Vector3(x,0,z+.125f),
                 new Vector3(x+.125f,0,z+.125f),new Vector3(x+.125f,0,z));
         }

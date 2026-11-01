@@ -39,7 +39,7 @@ public final class BoatAssetChecks {
                 || !file.sibling("TEXTURE_SOURCES.md").exists()) throw new AssertionError("Missing boat texture notices");
         var hull=data.meshes.get(103);
         Ray ray=new Ray();Vector3 hit=new Vector3();
-        for(float z=-2.9f;z<3.95f;z+=.4f)for(float f:new float[]{0,.3f,.6f,1}) {
+        for(float z=FloodSurface.MIN_Z;z<=FloodSurface.MAX_Z;z+=.125f)for(float f:new float[]{0,.3f,.6f,1}) {
             float width=FloodSurface.halfWidth(z,f);
             float y=FloodSurface.height(f,2,.9f,width,z);
             // Asset has identity nodes and the renderer's yaw negates local X/Z.
