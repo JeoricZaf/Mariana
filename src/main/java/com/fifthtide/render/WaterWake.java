@@ -16,6 +16,9 @@ final class WaterWake implements Disposable {
     private int impulseCount;
     final float[] splashes=new float[24];
     private int splashCount;
+    private boolean pendingBucket;
+    private float bucketX,bucketZ;
+    void bucketImpact(float x,float z) { pendingBucket=true;bucketX=x;bucketZ=z; }
     WaterWake() {
         for(int i=2;i<splashes.length;i+=3)splashes[i]=-100;
         glBindBuffer(GL_SHADER_STORAGE_BUFFER,state);glBufferData(GL_SHADER_STORAGE_BUFFER,BufferUtils.createFloatBuffer(512*512*4),GL_DYNAMIC_COPY);
@@ -31,6 +34,7 @@ final class WaterWake implements Disposable {
     void update(SceneState scene,float dt,float seaHeight) {
         if(scene.time==lastTime)return;lastTime=scene.time;
         java.util.Arrays.fill(impulses,0);impulseCount=0;
+        if(pendingBucket) {impulse(bucketX,bucketZ,1.2f,.35f);pendingBucket=false;}
         if(scene.fishing) {
             if(scene.castFlight>=1&&(!fishing||castFlight<1))impulse(scene.baitX,scene.baitZ,3,.45f);
             if(scene.fishOnLine&&!fishOnLine)impulse(scene.baitX,scene.baitZ,4,.7f);
