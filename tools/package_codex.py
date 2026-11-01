@@ -6,7 +6,7 @@ Run the canonical build/test first when game code has changed:
     python3 tools/build.py --root
     python3 tools/package_codex.py
 
-The original game-only package.py remains unchanged.
+The game-only package.py also uses the distribution launcher.
 """
 from pathlib import Path
 import argparse
@@ -19,7 +19,7 @@ TOP_FILES = [
     "AGENTS.md", ".gitignore", ".graphifyignore",
     "README.md", "THIRD_PARTY_NOTICES.md", "DEPENDENCIES.json",
     "build.gradle", "settings.gradle",
-    "play.sh", "play.command", "play.bat", "fifth-tide.jar",
+    "play.sh", "play.command", "play.bat",
 ]
 DIRECTORIES = [
     "src", "lib", "tools", "docs", "third-party-licenses",
@@ -67,8 +67,15 @@ def main():
     args = parser.parse_args()
     archive = args.output.expanduser().resolve()
     files = collect_files()
+    jar = ROOT / "fifth-tide.jar"
+    if not jar.is_file() or jar.is_symlink():
+        raise SystemExit("Build the distribution JAR first: python tools/build.py --root")
+    files.append(jar)
+    files.sort()
     if archive in {path.resolve() for path in files}:
         raise SystemExit("Archive destination cannot overwrite a packaged input.")
+    packaged = {path.relative_to(ROOT).as_posix(): path for path in files}
+    packaged["play.bat"] = ROOT / "tools/distribution/play.bat"
     baseline = json.loads(BASELINE_MANIFEST.read_text(encoding="utf-8"))
     manifest = {
         "title": "Fifth Tide",
@@ -84,16 +91,14 @@ def main():
         "baseline_manifest": BASELINE_MANIFEST.relative_to(ROOT).as_posix(),
         "baseline_jar_sha256": baseline["jar_sha256"],
         "jar_sha256": sha256(ROOT / "fifth-tide.jar"),
-        "files": {
-            path.relative_to(ROOT).as_posix(): sha256(path) for path in files
-        },
+        "files": {name: sha256(path) for name, path in packaged.items()},
     }
     manifest_bytes = (json.dumps(manifest, indent=2) + "\n").encode("utf-8")
     (ROOT / "BUILD_MANIFEST.json").write_bytes(manifest_bytes)
     archive.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as output:
-        for path in files:
-            output.write(path, "Fifth_Tide/" + path.relative_to(ROOT).as_posix())
+        for name, path in packaged.items():
+            output.write(path, "Fifth_Tide/" + name)
         output.writestr("Fifth_Tide/BUILD_MANIFEST.json", manifest_bytes)
     with zipfile.ZipFile(archive) as result:
         bad = result.testzip()
