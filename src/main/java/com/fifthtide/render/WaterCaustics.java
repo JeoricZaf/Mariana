@@ -12,14 +12,17 @@ final class WaterCaustics implements Disposable {
     private final ShaderProgram shader=new ShaderProgram(Gdx.files.internal("shaders/caustics.vert"),Gdx.files.internal("shaders/caustics.frag"));
     private final int texture=glGenTextures(),fbo=glGenFramebuffers(),vao=glGenVertexArrays();
     private final int[] indices={glGenBuffers(),glGenBuffers()},counts=new int[2];
-    WaterCaustics() {
+    private final int[] grids;
+    WaterCaustics() { this(320,160); }
+    WaterCaustics(int fineGrid,int broadGrid) {
+        grids=new int[]{fineGrid,broadGrid};
         if(!shader.isCompiled())throw new IllegalStateException(shader.getLog());
         glBindTexture(GL_TEXTURE_2D_ARRAY,texture);glTexStorage3D(GL_TEXTURE_2D_ARRAY,10,GL_RGBA16F,512,512,2);
         glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_S,GL_REPEAT);glTexParameteri(GL_TEXTURE_2D_ARRAY,GL_TEXTURE_WRAP_T,GL_REPEAT);
         glBindVertexArray(vao);
         for(int layer=0;layer<2;layer++) {
-            int grid=layer==0?436:218;counts[layer]=grid*grid*6;
+            int grid=grids[layer];counts[layer]=grid*grid*6;
             var data=BufferUtils.createIntBuffer(counts[layer]);
             for(int z=0;z<grid;z++)for(int x=0;x<grid;x++) { int a=z*(grid+1)+x;data.put(a).put(a+1).put(a+grid+1).put(a+grid+1).put(a+1).put(a+grid+2); }
             data.flip();glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,indices[layer]);glBufferData(GL_ELEMENT_ARRAY_BUFFER,data,GL_STATIC_DRAW);
@@ -37,7 +40,7 @@ final class WaterCaustics implements Disposable {
             glFramebufferTextureLayer(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,texture,0,layer);
             if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)throw new IllegalStateException("Caustics framebuffer incomplete");
             glClearColor(0,0,0,0);glClear(GL_COLOR_BUFFER_BIT);
-            shader.setUniformi("u_grid",layer==0?436:218);shader.setUniformi("u_cascade",3-layer);
+            shader.setUniformi("u_grid",grids[layer]);shader.setUniformi("u_cascade",3-layer);
             shader.setUniformf("u_tile",OceanSpectrum.SIZES[3-layer]);shader.setUniformf("u_slopeLevel",layer==0?1:.5f);
             glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,indices[layer]);
             for(int plane=0;plane<2;plane++) {

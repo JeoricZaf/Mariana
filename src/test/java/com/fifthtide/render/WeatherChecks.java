@@ -26,6 +26,11 @@ public final class WeatherChecks {
         check(t>0 && sky.cpy().lerp(below,t).y>4,"rain stops above canopy");
         check(WeatherSurfaces.firstHit(surfaces,new Vector3(3,20,0),new Vector3(3,2,0),.04f,null)<0,"open sky remains open");
         check(normal.y>.99f,"contact normal follows approached surface");
+        surfaces.add(box(0,8,0,4,.2f,5,identity));
+        WeatherSurfaces.Index index=new WeatherSurfaces.Index(surfaces);
+        float withoutNormal=index.hit(sky,below,.04f,null);
+        float withNormal=index.hit(sky,below,.04f,normal);
+        check(Math.abs(withoutNormal-withNormal)<1e-6f && normal.y>.99f,"indexed nearest hit agrees with and without a normal");
         surfaces.clear();
         surfaces.add(box(0,3,0,.08f,2,2,new Matrix4().translate(2,0,1).rotate(Vector3.Z,35).scale(.7f,1.5f,.4f)));
         check(WeatherSurfaces.firstHit(surfaces,new Vector3(-5,3,1),new Vector3(6,3,1),.11f,normal)>=0,"thin scaled tilted surface catches whole width");
@@ -59,8 +64,8 @@ public final class WeatherChecks {
             }
             check(bends,"wind must steer rather than hide");
             check(points[n-1].x>5,"streamline emerges downstream of obstacle");
-            WeatherSurfaces.Index index=new WeatherSurfaces.Index(surfaces);
-            int curved=paths.curve(points,n,10,3.8f,index);
+            WeatherSurfaces.Index frameIndex=new WeatherSurfaces.Index(surfaces);
+            int curved=paths.curve(points,n,10,3.8f,frameIndex);
             check(curved>12,"visible stroke is smoothly subdivided");
             for(int i=1;i<curved;i++)check(WeatherSurfaces.firstHit(surfaces,paths.curve[i-1],paths.curve[i],.09f,null)<0,"rounded ribbon retains full-width surface clearance");
         }
