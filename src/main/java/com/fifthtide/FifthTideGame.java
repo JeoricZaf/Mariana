@@ -4,6 +4,7 @@ import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
+import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Graphics;
 import com.fifthtide.input.HeldInputGate;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
@@ -25,6 +26,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import org.lwjgl.glfw.GLFW;
 
 import static com.fifthtide.ui.GameHud.*;
 
@@ -42,6 +44,7 @@ public final class FifthTideGame extends ApplicationAdapter {
     private final Vector3 direction = new Vector3(), projection = new Vector3();
     private boolean title=true, paused=false, help=false, credits=false, hasSave=false, confirmNew=false;
     private final MouseLookFilter mouseLook = new MouseLookFilter();
+    private final double[] cursorX = new double[1], cursorY = new double[1];
     private final FishingButtons fishingInput = new FishingButtons();
     private final HeldInputGate toolUse = new HeldInputGate();
     private Tool equippedTool = Tool.ROD;
@@ -98,6 +101,8 @@ public final class FifthTideGame extends ApplicationAdapter {
         }
         scene.day=1;scene.storm=.08f;
         Gdx.input.setCursorCatched(false);
+        if (GLFW.glfwRawMouseMotionSupported())
+            GLFW.glfwSetInputMode(windowHandle(), GLFW.GLFW_RAW_MOUSE_MOTION, GLFW.GLFW_TRUE);
         System.out.println("FIFTH TIDE ready | "+Gdx.gl.glGetString(GL20.GL_RENDERER));
     }
 
@@ -190,6 +195,7 @@ public final class FifthTideGame extends ApplicationAdapter {
     private boolean isPlaying() {return session!=null&&session.phase()==GameSession.Phase.PLAYING;}
     private boolean enterPressed() {return !paused&&!help&&!credits&&Gdx.input.isKeyJustPressed(Input.Keys.ENTER);}
     private boolean underShade() {return Math.abs(playerX)<1.55f&&playerZ>1.3f&&playerZ<3.18f;}
+    private long windowHandle() {return ((Lwjgl3Graphics)Gdx.graphics).getWindow().getWindowHandle();}
     private void captureCursor(boolean capture) {
         if(smoke)return;
         if(cursorCaptured!=capture) {
@@ -199,10 +205,10 @@ public final class FifthTideGame extends ApplicationAdapter {
     }
     private void movePlayer(float dt) {
         if(cursorCaptured) {
-            if(mouseLook.accepts(Gdx.input.getDeltaX(),Gdx.input.getDeltaY(),Gdx.graphics.getWidth(),Gdx.graphics.getHeight())) {
-                yaw=(yaw+Gdx.input.getDeltaX()*sensitivity+3600)%360;
-                pitch=MathUtils.clamp(pitch-Gdx.input.getDeltaY()*sensitivity,-75,72);
-            }
+            GLFW.glfwGetCursorPos(windowHandle(),cursorX,cursorY);
+            MouseLookFilter.Motion motion=mouseLook.sample(cursorX[0],cursorY[0]);
+            yaw=(float)(((yaw+motion.dx()*sensitivity)%360+360)%360);
+            pitch=MathUtils.clamp((float)(pitch-motion.dy()*sensitivity),-75,72);
         }
         if(Gdx.input.isKeyJustPressed(Input.Keys.SPACE)&&session.fishing().state()==FishingState.NONE&&jumpHeight==0) {
             jumpSpeed=3.7f;session.jump(playerX,playerZ);
@@ -287,7 +293,7 @@ public final class FifthTideGame extends ApplicationAdapter {
         float bestSharkAim=.80f;
         for(HazardView hazard:session.hazards()) {
             if(equippedTool!=Tool.SPEAR||hazard.type()!=Hazard.Type.SHARK||distance(hazard.x(),hazard.z())>GameSession.SPEAR_RANGE)continue;
-            direction.set(hazard.x()-playerX,1.35f-camera.position.y,hazard.z()-playerZ).nor();
+            world.aimAtWater(camera,hazard.x(),hazard.z(),1.48f,direction);
             float aim=direction.dot(camera.direction);
             if(aim>bestSharkAim) {
                 bestSharkAim=aim;targetShark=hazard.id();interactionProgress=hazard.progress();
@@ -323,7 +329,7 @@ public final class FifthTideGame extends ApplicationAdapter {
         if(!session.gearAvailable()) {interaction="Your fishing gear is on the deck";interactionDetail="Find the marked gear bag and hold E to retrieve it.";return;}
         float closest=.968f,farDistance=0;
         for(SpotView spot:session.spots()) {
-            direction.set(spot.x()-camera.position.x,.12f-camera.position.y,spot.z()-camera.position.z).nor();
+            world.aimAtWater(camera,spot.x(),spot.z(),.32f,direction);
             float dot=direction.dot(camera.direction);
             if(dot>closest) {
                 if(session.canReachSpot(spot.id(),playerX,playerZ)) {closest=dot;targetSpot=spot.id();}
