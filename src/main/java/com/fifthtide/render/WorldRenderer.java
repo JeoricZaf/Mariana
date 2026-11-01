@@ -102,6 +102,7 @@ public final class WorldRenderer implements Disposable {
     private final Vector3 lineStart = new Vector3(), lineEnd = new Vector3();
     private final Matrix4 rodTransform = new Matrix4();
     private final Matrix4 boatTransform = new Matrix4(), localTransform = new Matrix4();
+    private boolean steadyView;
     private final PerspectiveCamera renderCamera = new PerspectiveCamera();
     private final ModelInstance boat;
     private float seaRoughness = -1, previousSeaTime, boatHeel;
@@ -519,26 +520,38 @@ public final class WorldRenderer implements Disposable {
         renderCamera.position.set(source.position);
         renderCamera.direction.set(source.direction);
         renderCamera.up.set(source.up);
+        steadyView=state.steadyCamera;
         if(!state.cinematic) {
-            // Feet follow the deck; eye height and view remain upright in world space.
-            renderCamera.position.set(source.position.x,BoatDeck.FLOOR_Y,source.position.z).mul(boatTransform);
-            renderCamera.position.y+=source.position.y-BoatDeck.FLOOR_Y;
-            renderCamera.up.set(Vector3.Y);
+            worldEye(source,renderCamera.position);
+            worldViewDirection(source,renderCamera.direction);
+            if(!steadyView)renderCamera.up.rot(boatTransform).nor();
         }
         renderCamera.update();
         porchLight.position.set(0,3.65f,2.9f).mul(boatTransform);
     }
 
+    private Vector3 worldEye(PerspectiveCamera source,Vector3 out) {
+        if(!steadyView)return out.set(source.position).mul(boatTransform);
+        out.set(source.position.x,BoatDeck.FLOOR_Y,source.position.z).mul(boatTransform);
+        return out.add(0,source.position.y-BoatDeck.FLOOR_Y,0);
+    }
+
+    /** Convert deck-local mouse look to the world-space direction actually rendered. */
+    public Vector3 worldViewDirection(PerspectiveCamera source,Vector3 out) {
+        out.set(source.direction);
+        return steadyView?out:out.rot(boatTransform).nor();
+    }
+
     private final List<WeatherSurfaces.Placed> castObstacles=new java.util.ArrayList<>();
     /** The first water intersection must be unobstructed by measured boat/prop triangles. */
     public boolean clearCastAim(PerspectiveCamera source) {
-        Vector3 eye=new Vector3(source.position.x,com.fifthtide.model.BoatDeck.FLOOR_Y,source.position.z).mul(boatTransform);
-        eye.y+=source.position.y-com.fifthtide.model.BoatDeck.FLOOR_Y;
-        if(debugEnabled){lastCastOrigin=vector(eye);lastCastDirection=vector(source.direction);}
-        if(source.direction.y>=-.035f) { if(debugEnabled){lastCastClear=false;lastCastEnd=null;} return false; }
+        Vector3 eye=worldEye(source,new Vector3());
+        Vector3 view=worldViewDirection(source,new Vector3());
+        if(debugEnabled){lastCastOrigin=vector(eye);lastCastDirection=vector(view);}
+        if(view.y>=-.035f) { if(debugEnabled){lastCastClear=false;lastCastEnd=null;} return false; }
         Vector3 end=new Vector3();
         for(float t=.2f;t<=65;t+=.2f) {
-            end.set(eye).mulAdd(source.direction,t);
+            end.set(eye).mulAdd(view,t);
             if(end.y<=seaHeight(end.x,end.z,previousSeaTime)) {
                 boolean clear=WeatherSurfaces.firstHit(castObstacles,eye,end,.012f,null)<0;
                 if(debugEnabled){lastCastClear=clear;lastCastEnd=vector(end);}
@@ -551,8 +564,7 @@ public final class WorldRenderer implements Disposable {
 
     /** Input-side projection only: use the same eye and water as the rendered aim cone. */
     public void aimAtWater(PerspectiveCamera source,float x,float z,float aboveSurface,Vector3 direction) {
-        direction.set(source.position.x,BoatDeck.FLOOR_Y,source.position.z).mul(boatTransform);
-        direction.y+=source.position.y-BoatDeck.FLOOR_Y;
+        worldEye(source,direction);
         direction.scl(-1).add(x,seaHeight(x,z,previousSeaTime)+aboveSurface,z).nor();
     }
 
