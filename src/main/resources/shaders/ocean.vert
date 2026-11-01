@@ -6,6 +6,7 @@ uniform sampler2DArray u_displacement;
 uniform vec3 u_cameraPosition;
 uniform vec3 u_wave;
 uniform float u_time;
+uniform vec2 u_waterLod;
 uniform sampler2D u_wake;
 varying vec3 v_world;
 varying vec2 v_lag;
@@ -22,7 +23,7 @@ void main() {
     float distanceV=length(a_position.xz-u_cameraPosition.xz);
     float depth=coastDepth(a_position.xz);
     for(int c=0;c<4;c++) {
-        float level=max(log2(max(a_position.y,.01)/(sizes[c]/256.0))+.7,0.0)*smoothstep(20.0,60.0,distanceV);
+        float level=max(log2(max(a_position.y,.01)/(sizes[c]/256.0))+.7,0.0)*smoothstep(u_waterLod.x,u_waterLod.y,distanceV);
         vec4 s=textureLod(u_displacement,vec3(a_position.xz/sizes[c],float(c)),level);
         d+=s.xyz*attenuate(c,depth);
         foam+=textureLod(u_displacement,vec3(a_position.xz/sizes[c],float(c)),max(level,1.5)).w*weights[c]*attenuate(c,depth);

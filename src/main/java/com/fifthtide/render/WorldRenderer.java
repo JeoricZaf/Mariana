@@ -88,7 +88,8 @@ public final class WorldRenderer implements Disposable {
     private final PointLight porchLight = new PointLight();
     private final ColorAttribute ambient = new ColorAttribute(ColorAttribute.AmbientLight, Color.WHITE);
     private final ColorAttribute fog = new ColorAttribute(ColorAttribute.Fog, Color.WHITE);
-    private final Mesh skyMesh, oceanMesh, horizonMesh, rainMesh;
+    private final Mesh skyMesh, horizonMesh, rainMesh;
+    private Mesh oceanMesh;
     private final ShaderProgram skyShader, oceanShader, hullWaterShader, rainShader;
     private final SpectralOcean ocean;
     private final OceanMaterial waterMaterial;
@@ -438,6 +439,7 @@ public final class WorldRenderer implements Disposable {
         wake.bind(oceanShader);
         caustics.bind(oceanShader);
         coast.bind(oceanShader);
+        oceanShader.setUniformf("u_waterLod",waterLod.near,waterLod.far);
         oceanShader.setUniformf("u_roughness",seaRoughness);
         oceanShader.setUniformf("u_windSpeed",OceanSpectrum.wind(seaRoughness));
         oceanShader.setUniformf("u_wave",waterWarning,(float)waterSide,waterActive);
@@ -1513,8 +1515,22 @@ public final class WorldRenderer implements Disposable {
         return keep(b.end());
     }
 
+    private WaterLod waterLod = WaterLod.NORMAL;
+
+    public void setWaterLod(WaterLod detail) {
+        if (detail == null) throw new IllegalArgumentException("Water detail is required");
+        if (waterLod == detail) return;
+        WaterLod previous = waterLod;
+        waterLod = detail;
+        Mesh replacement;
+        try { replacement = buildOceanMesh(); }
+        catch (RuntimeException e) { waterLod = previous; throw e; }
+        oceanMesh.dispose();
+        oceanMesh = replacement;
+    }
+
     private Mesh buildOceanMesh() {
-        int n=240;
+        int n=waterLod.segments;
         int side=n+1;
         float[] vertices=new float[side*side*3];
         short[] indices=new short[n*n*6];

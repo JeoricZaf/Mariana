@@ -42,6 +42,7 @@ public final class GameSessionTests {
         run("typhoon ingress counts only active rain time across a large step", GameSessionTests::rainAccounting);
         run("a reeled fish lifts continuously clear of measured floats and raised ends", GameSessionTests::retrievalClearance);
         run("ocean inverse FFT matches direct inverse DFT", com.fifthtide.render.SpectralTransformChecks::verify);
+        run("water LOD presets are validated and bounded", com.fifthtide.render.WaterLodChecks::verify);
         run("world weather follows surfaces and steers full-width curved paths", com.fifthtide.render.WeatherChecks::verify);
         run("flood contour stays within actual runtime hull triangles", () -> com.fifthtide.render.BoatAssetChecks.main(new String[0]));
         run("rarity prices increase and cheapest family fish are selected", GameSessionTests::rarityEconomy);

@@ -32,6 +32,15 @@ public final class WaterRenderChecks extends ApplicationAdapter {
     }
     @Override public void render() {
         int phase=frame/(count/5);
+        if(Boolean.getBoolean("water.testLod") && frame%(count/5)==0) {
+            WaterLod detail=WaterLod.values()[phase%WaterLod.values().length];
+            renderer.setWaterLod(detail);
+            try {
+                var field=WorldRenderer.class.getDeclaredField("oceanMesh");field.setAccessible(true);
+                var mesh=(com.badlogic.gdx.graphics.Mesh)field.get(renderer);
+                if(mesh.getNumVertices()!=(detail.segments+1)*(detail.segments+1))throw new AssertionError("Wrong mesh for "+detail);
+            } catch(ReflectiveOperationException e) {throw new IllegalStateException(e);}
+        }
         scene.time=frame/60f;scene.dayProgress=phase==3?.95f:phase==4?.05f:.45f;
         scene.storm=phase==1||phase==2?1:0;scene.rain=phase==2?1:0;scene.wind=scene.rain;
         scene.waveWarning=phase==2?.8f:0;scene.waveImpact=phase==2?.5f:0;

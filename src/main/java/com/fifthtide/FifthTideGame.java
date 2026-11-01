@@ -22,6 +22,8 @@ import com.fifthtide.input.MouseLookFilter;
 import com.fifthtide.input.FishingButtons;
 import com.fifthtide.render.SceneState;
 import com.fifthtide.render.WorldRenderer;
+import com.fifthtide.render.WaterLod;
+import com.badlogic.gdx.Preferences;
 import com.fifthtide.ui.GameHud;
 import java.io.IOException;
 import java.nio.IntBuffer;
@@ -47,6 +49,8 @@ public final class FifthTideGame extends ApplicationAdapter {
     private boolean debugPanel=true, debugCapture;
     private long debugFrame;
     private WorldRenderer world;
+    private Preferences settings;
+    private WaterLod waterLod=WaterLod.NORMAL;
     private GameHud hud;
     private AudioDirector audio;
     private PerspectiveCamera camera;
@@ -102,6 +106,13 @@ public final class FifthTideGame extends ApplicationAdapter {
         camera=new PerspectiveCamera(75,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
         camera.near=.08f; camera.far=650;
         world=new WorldRenderer();hud=new GameHud();hud.resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
+        if(!smoke&&!debug) {
+            try {
+                settings=Gdx.app.getPreferences("fifth-tide-settings");
+                WaterLod saved=WaterLod.parse(settings.getString("waterDetail", "normal"));
+                world.setWaterLod(saved);waterLod=saved;
+            } catch (RuntimeException e) { System.err.println("Could not load settings: "+e); }
+        }
         audio=new AudioDirector(startMuted);
         Gdx.input.setInputProcessor(new InputAdapter() {
             @Override public boolean scrolled(float amountX,float amountY) {
@@ -194,7 +205,7 @@ public final class FifthTideGame extends ApplicationAdapter {
         if(help) {hud.setInteractive(true);drawHelp();}
         if(credits) {hud.setInteractive(true);drawCredits();}
         if(toastTime>0) {
-            hud.panel(310,23,660,44,.94f);hud.centered("body",toast,640,51,13,PAPER);
+            hud.hudPanel(310,23,660,44,.98f);hud.centered("body",toast,640,51,13,PAPER);
         }
         if(debug)drawDebug();
         hud.end();
@@ -555,9 +566,9 @@ public final class FifthTideGame extends ApplicationAdapter {
         if(chooseStage) {drawStagePicker();return;}
         hud.vignette(.45f);
         hud.horizontalGradient(0,0,850,720,INK,.98f,0);
-        hud.text("Eastern Philippines",68,660,15,TEAL);
-        hud.text("display","FIFTH",60,603,83,PAPER);
-        hud.text("display","TIDE",60,511,83,PAPER);
+        hud.titlePlaque(48,398,350,228);
+        hud.centered("display","FIFTH",223,585,70,PAPER);
+        hud.centered("display","TIDE",223,495,70,PAPER);
         hud.waves(70,388,92,TEAL);
         hud.wrap("Five days.\nA family waiting ashore.",68,356,430,24,PAPER);
         hud.text("Fish for home. Prepare for the coming storm.",68,282,15,MUTED);
@@ -583,8 +594,7 @@ public final class FifthTideGame extends ApplicationAdapter {
     }
     private void drawStagePicker() {
         hud.sheet(250,40,780,640);
-        hud.text("Practice waters",290,645,15,TEAL);
-        hud.text("display","Choose a day",287,610,40,PAPER);
+        hud.text("display","Choose a day",290,632,40,PAPER);
         hud.wrap("Learn the weather with stock tools. Your saved voyage stays separate.",290,550,690,16,MUTED);
         for(int day=1;day<=5;day++) {
             DayConfig config=DayConfig.forDay(day);
@@ -613,19 +623,16 @@ public final class FifthTideGame extends ApplicationAdapter {
     private void resetPlayer() {equippedTool=Tool.ROD;scrollSteps=0;bailing=false;spearKick=0;workAmount=0;playerX=BoatDeck.SPAWN_X;playerZ=BoatDeck.SPAWN_Z;yaw=0;pitch=-8;walkTime=0;jumpHeight=0;jumpSpeed=0;castKick=0;reelKick=0;workAmount=0;latestFish=null;seenCatch=0;catchFlash=0;lastFishing=FishingState.NONE;targetAction=Action.NONE;}
     private void drawStory() {
         hud.sheet(48,48,1184,624);
-        hud.text("The fishing journal",88,634,15,TEAL);
-        hud.text("display","Day "+session.dayNumber(),84,598,46,PAPER);
-        hud.text("bold",session.day().name(),88,530,24,PAPER);
-        hud.wrap(session.day().story(),88,482,640,19,PAPER);
-        hud.rect(88,292,640,1,PAPER,.2f);
+        hud.text("display","Day "+session.dayNumber(),88,630,46,PAPER);
+        hud.text("bold",session.day().name(),88,565,24,PAPER);
+        hud.wrap(session.day().story(),88,522,640,20,PAPER);
         hud.text("bold","Today's forecast",88,270,17,TEAL);
         hud.wrap(session.day().forecast(),88,240,640,16,MUTED);
         if(hud.button("Step onto the deck","Begin Day "+session.dayNumber()+" at 05:00",88,88,640,62,true,true)||enterPressed())beginDay();
-        hud.rect(784,88,1,538,PAPER,.18f);
-        hud.rect(824,484,368,130,PAPER,1);
-        hud.fishIcon(858,572,16,INK);
-        hud.text("bold","For the family",892,581,20,INK);
-        hud.text("display",session.foodTarget()+" fish",850,539,40,INK);
+        hud.hudPanel(824,484,368,130,1);
+        hud.fishIcon(858,572,16,TEAL);
+        hud.text("bold","For the family",892,581,20,PAPER);
+        hud.text("display",session.foodTarget()+" fish",850,539,40,PAPER);
         hud.text("bold","Waiting ashore",824,445,18,TEAL);
         hud.wrap(session.familyStory(),824,411,360,17,PAPER);
         hud.text("Esc  Return to the harbor",824,110,13,MUTED);
@@ -634,26 +641,26 @@ public final class FifthTideGame extends ApplicationAdapter {
     private void drawPlay() {
         drawWeatherEffects();
         hud.vignette(.24f+scene.storm*.24f);
-        hud.horizontalGradient(0,614,340,106,INK,.78f,0);
+        hud.hudPanel(20,648,250,56,.96f);
         hud.text("bold",(session.practiceMode()?"Practice / ":"")+"Day "+session.dayNumber(),32,685,22,PAPER);
-        hud.horizontalGradient(1030,609,250,111,INK,0,.8f);
+        hud.hudPanel(1100,604,160,100,.96f);
         int clockMinutes=300+(int)(session.dayProgress()*720);
         hud.centered("bold",String.format("%02d:%02d",clockMinutes/60,clockMinutes%60),1190,685,21,PAPER);
         hud.daylight(1190,631,43,session.dayProgress());
 
-        hud.rect(28,28,214,79,PAPER,.97f);
-        hud.fishIcon(53,84,15,INK);
-        hud.text("For home",80,101,15,INK);
-        hud.text("bold",Math.min(session.foodUnits(),session.foodTarget())+" / "+session.foodTarget(),80,77,25,INK);
+        hud.hudPanel(28,28,214,79,.97f);
+        hud.fishIcon(53,84,15,TEAL);
+        hud.text("For home",80,101,15,PAPER);
+        hud.text("bold",Math.min(session.foodUnits(),session.foodTarget())+" / "+session.foodTarget(),80,77,25,PAPER);
         if(session.durability()<100||session.flood()>1) {
-            hud.panel(1042,28,210,104,.88f);
+            hud.hudPanel(1042,28,210,104,.96f);
             hud.text("Hull",1058,112,14,session.durability()<35?RED:PAPER);
             hud.bar(1058,81,178,5,session.durability()/100,session.durability()<35?RED:TEAL);
             hud.text("Water",1058,70,14,session.flood()>65?RED:PAPER);
             hud.bar(1058,39,178,5,session.flood()/100,session.flood()>65?RED:TEAL);
         }
         if(session.heat()>20) {
-            hud.panel(28,144,214,57,.88f);
+            hud.hudPanel(28,144,214,57,.96f);
             hud.text("Heat",44,184,14,session.heat()>65?RED:GOLD);
             hud.bar(44,157,182,5,session.heat()/100,session.heat()>65?RED:GOLD);
         }
@@ -669,14 +676,14 @@ public final class FifthTideGame extends ApplicationAdapter {
                 default -> "";
             };
             if(warning.isEmpty())continue;
-            hud.panel(1000,hy-42,252,42,.92f);
+            hud.hudPanel(1000,hy-42,252,42,.96f);
             hud.rect(1000,hy-42,3,42,RED,1);
             hud.text(warning,1014,hy-12,14,PAPER);
             if(h.type()==Hazard.Type.SHARK)hud.bar(1014,hy-37,222,3,h.progress(),TEAL);
             hy-=50;
         }
         if(session.balanceSide()!=0) {
-            hud.panel(500,471,280,58,.94f);
+            hud.hudPanel(500,471,280,58,.96f);
             hud.centered("bold",session.waveBraced()?"Hold "+(session.balanceSide()<0?"A":"D"):"Hold E to brace",640,508,22,GOLD);
             if(session.waveBraced()) {
                 float direction=session.balanceSide()<0?-1:1;
@@ -689,7 +696,7 @@ public final class FifthTideGame extends ApplicationAdapter {
         hud.circle(640,360,2,aimed?TEAL:PAPER,aimed?1:.65f);
         FishingView fish=session.fishing();
         if(fish.state()==FishingState.CHARGING||fish.state()==FishingState.HOOKED) {
-            hud.panel(470,167,340,64,.9f);
+            hud.hudPanel(470,167,340,64,.96f);
             if(fish.state()==FishingState.CHARGING) {
                 hud.centered("body","Release to cast",640,214,15,PAPER);
                 hud.bar(490,181,300,6,fish.charge(),TEAL);
@@ -701,10 +708,10 @@ public final class FifthTideGame extends ApplicationAdapter {
                 hud.rect(490+300*.85f,178,1,12,PAPER,.8f);
             }
         } else if(fish.state()==FishingState.BITE) {
-            hud.panel(538,169,204,47,.94f);
+            hud.hudPanel(538,169,204,47,.96f);
             hud.centered("bold","Click to hook",640,200,20,GOLD);
         } else if(fish.state()==FishingState.NONE&&catchFlash>0&&latestFish!=null) {
-            hud.panel(495,177,290,42,.9f);
+            hud.hudPanel(495,177,290,42,.96f);
             hud.fishIcon(519,197,12,fishColor(latestFish.species()));
             hud.text("bold",latestFish.name(),545,205,17,PAPER);
         }
@@ -719,7 +726,7 @@ public final class FifthTideGame extends ApplicationAdapter {
                 default -> "";
             };
             if(!prompt.isEmpty()) {
-                hud.panel(450,108,380,42,.9f);
+                hud.hudPanel(450,108,380,42,.96f);
                 hud.centered("body",prompt,640,136,16,PAPER);
                 if(interactionProgress>0)hud.bar(466,112,348,3,interactionProgress,TEAL);
             }
@@ -729,8 +736,8 @@ public final class FifthTideGame extends ApplicationAdapter {
     private void drawHotbar() {
         for(int i=0;i<4;i++) {
             float x=486+i*78;boolean active=equippedTool.ordinal()==i;
-            hud.rect(x,28,72,68,active?PANEL:INK,active?.98f:.8f);
-            hud.rect(x,28,72,active?3:1,active?TEAL:PAPER,active?1:.3f);
+            hud.hudPanel(x,28,72,68,active?1:.82f);
+            if(active)hud.rect(x+14,32,44,3,TEAL,1);
             hud.text("bold",String.valueOf(i+1),x+7,89,11,active?TEAL:MUTED);
             if(session.toolAvailable(Tool.values()[i]))hud.image(world.toolIcon(i,scene.rodLevel),x+14,37,51,51,1);
         }
@@ -794,8 +801,8 @@ public final class FifthTideGame extends ApplicationAdapter {
     }
     private void drawShop() {
         hud.sheet(48,40,1184,640);
-        hud.text("Day "+session.dayNumber()+" / Ashore",88,644,15,TEAL);
-        hud.text("display","Prepare for tomorrow",84,609,38,PAPER);
+        hud.text("display","Prepare for tomorrow",88,640,38,PAPER);
+        hud.text("Day "+session.dayNumber()+" / Ashore",88,580,15,MUTED);
         hud.text("Savings",984,642,15,MUTED);
         hud.text("bold","PHP "+session.coins(),984,613,24,PAPER);
         Settlement settled=session.settlement();
@@ -806,7 +813,7 @@ public final class FifthTideGame extends ApplicationAdapter {
         List<UpgradeOffer> offers=session.upgrades();
         for(int i=0;i<offers.size();i++) {
             UpgradeOffer o=offers.get(i);float y=444-i*65;
-            hud.panel(88,y,1104,58,.55f);
+            hud.hudPanel(88,y,1104,58,.75f);
             hud.text("bold",o.title(),104,y+37,18,PAPER);
             hud.wrap(o.description(),402,y+40,432,14,MUTED);
             for(int level=0;level<o.maxLevel();level++)hud.rect(864+level*21,y+25,13,6,level<o.level()?TEAL:MUTED,level<o.level()?1:.3f);
@@ -845,10 +852,9 @@ public final class FifthTideGame extends ApplicationAdapter {
     }
     private void backdrop(String kicker,String heading,String subheading) {
         hud.sheet(278,80,724,576);
-        hud.text(kicker,322,616,15,TEAL);
-        hud.text("display",heading,318,576,36,PAPER);
+        hud.text("display",heading,322,616,36,PAPER);
+        hud.text(kicker,322,112,14,MUTED);
         hud.wrap(subheading,322,512,636,18,MUTED);
-        hud.rect(322,438,636,1,PAPER,.18f);
     }
     private void drawPause() {
         hud.sheet(390,116,500,498);
@@ -869,23 +875,33 @@ public final class FifthTideGame extends ApplicationAdapter {
             hud.text("bold",left[i][0],136,y,15,TEAL);hud.text(left[i][1],309,y,16,PAPER);
             hud.text("bold",right[i][0],665,y,15,TEAL);hud.text(right[i][1],863,y,16,PAPER);
         }
-        hud.rect(620,322,1,242,PAPER,.15f);
-        hud.rect(136,313,1008,1,PAPER,.15f);
         hud.text("Esc  Pause       F1  Help       F11  Fullscreen",136,283,15,MUTED);
         String comfort=steadyCamera?"Steady camera: on":"Steady camera: off";
         if(hud.button(comfort,"V",136,184,310,60,true,false))steadyCamera=!steadyCamera;
         if(hud.button("Look: "+(sensitivity<.1f?"gentle":sensitivity>.15f?"fast":"standard"),"Click to change",465,184,310,60,true,false))sensitivity=sensitivity<.1f?.13f:sensitivity>.15f?.08f:.19f;
         if(hud.button(audio.muted()?"Sound: off":"Sound: on","M",794,184,350,60,true,false))audio.toggle();
+        hud.text("Water detail",136,164,15,MUTED);
+        WaterLod[] levels=WaterLod.values();
+        String[] labels={"Low","Normal","High"};
+        for(int i=0;i<levels.length;i++) {
+            WaterLod level=levels[i];
+            if(hud.button(labels[i],"",136+i*157,92,145,52,true,waterLod==level)) {
+                world.setWaterLod(level);waterLod=level;
+                if(settings!=null) {
+                    try {settings.putString("waterDetail",level.name());settings.flush();}
+                    catch(RuntimeException e) {notifyPlayer("Water detail changed, but could not be saved.");System.err.println("Settings save failed: "+e);}
+                }
+            }
+        }
         if(hud.button("Back","",794,80,350,58,true,true)) {help=false;captureCursor(!title&&!paused&&isPlaying());}
     }
     private void drawCredits() {
         hud.sheet(250,65,780,590);
-        hud.text("University of San Carlos / CIS 2103",294,615,15,TEAL);
-        hud.text("display","Fifth Tide",290,572,51,PAPER);
+        hud.text("display","Fifth Tide",294,615,51,PAPER);
         hud.waves(295,478,84,TEAL);
         hud.wrap("Inspired by the fishers of the eastern Philippines, their families, and the uncertainty of a changing sea.",294,446,692,23,PAPER);
         hud.wrap("Concept and project: the project owner and team\nImplementation assistance: ChatGPT",294,331,692,17,MUTED);
-        hud.wrap("Java / LibGDX. Project-local boat and procedural scenery, weather and audio. DejaVu typography. Licenses and original proposal included with the source.",294,252,692,15,MUTED);
+        hud.wrap("Java / LibGDX. Project-local boat and procedural scenery, weather and audio. Alegreya typography. Licenses and original proposal included with the source.",294,252,692,15,MUTED);
         if(hud.button("Back","",294,105,692,56,true,true))credits=false;
     }
 
