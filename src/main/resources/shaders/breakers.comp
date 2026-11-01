@@ -1,0 +1,33 @@
+#version 430
+layout(local_size_x=64) in;
+uniform float u_time;
+uniform sampler2DArray u_displacement;
+uniform int u_count;
+const float sizes[4]=float[4](733,157,33.3,7.1);
+#include coast.glsl
+layout(std430,binding=0) readonly buffer Stations {vec4 stations[];};
+layout(std430,binding=1) buffer Crests {vec4 crests[];};
+void main() {
+    uint i=gl_GlobalInvocationID.x;if(i>=uint(u_count))return;
+    vec4 st=stations[i];uint base=i*6u;crests[base+2u]=vec4(0);crests[base+5u]=vec4(0);
+    float prev=coastPhase(st.xy);
+    for(int k=1;k<64;k++) {
+        vec2 p=st.xy+st.zw*float(k)*2.0;float s=coastPhase(p);
+        if(floor(s)>floor(prev)) {
+            float m=floor(s),f=clamp((m-prev)/max(s-prev,.00001),0.0,1.0);
+            vec2 pc=p-st.zw*(1.0-f)*2.0;vec4 br;vec4 crest=coastProfile(pc,0.0,br);
+            float depth=coastDepth(pc),lam=sqrt(clamp(depth,.3,25.0)*9.81)*9.0;
+            if(br.x>-.6&&br.x<3.0&&br.y>.03&&depth>.12) {
+                vec4 sh=textureLod(u_coast,pc/1400.0+.5,0.0);vec2 dir=normalize(sh.yz+vec2(.000001));vec4 ignored;
+                vec3 back=coastProfile(pc,.4/lam,ignored).xyz-vec3(dir.x,0,dir.y)*.4;
+                vec3 fd=vec3(0);
+                for(int c=1;c<4;c++)fd+=textureLod(u_displacement,vec3(pc/sizes[c],c),max(log2(.35/(sizes[c]/256.0))+.7,0.0)).xyz*attenuate(c,depth);
+                uint slot=uint(mod(m,2.0)),b=base+slot*3u;
+                vec3 origin=vec3(pc.x,-.13,pc.y)+fd;
+                crests[b]=vec4(origin+crest.xyz,br.x);crests[b+1u]=vec4(origin+back,br.y);
+                crests[b+2u]=vec4(dir,-.13+br.z+fd.y,mod(m,1024.0)+1.0);
+            }
+        }
+        prev=s;
+    }
+}

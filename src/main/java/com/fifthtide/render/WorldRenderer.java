@@ -83,8 +83,14 @@ public final class WorldRenderer implements Disposable {
     private final PointLight porchLight = new PointLight();
     private final ColorAttribute ambient = new ColorAttribute(ColorAttribute.AmbientLight, Color.WHITE);
     private final ColorAttribute fog = new ColorAttribute(ColorAttribute.Fog, Color.WHITE);
-    private final Mesh skyMesh, oceanMesh, rainMesh;
+    private final Mesh skyMesh, oceanMesh, horizonMesh, rainMesh;
     private final ShaderProgram skyShader, oceanShader, rainShader;
+    private final SpectralOcean ocean;
+    private final OceanMaterial waterMaterial;
+    private final WaterWake wake;
+    private final WaterCaustics caustics;
+    private final WaterCoast coast;
+    private final WaterBreakers breakers;
     private final float[] rainVertices = new float[WEATHER_SEGMENTS * 6 * 7];
     private final float[] rainSeeds = new float[RAIN_LIMIT * 4];
     private final Vector3 sunDirection = new Vector3();
@@ -95,6 +101,8 @@ public final class WorldRenderer implements Disposable {
     private final PerspectiveCamera renderCamera = new PerspectiveCamera();
     private final ModelInstance boat;
     private float seaRoughness = -1, previousSeaTime, boatHeel;
+    private float waterWarning,waterActive;
+    private int waterSide;
     private final Vector3 temporary = new Vector3();
 
     private final ModelInstance[] rods = new ModelInstance[3], caughtFish = new ModelInstance[7];
@@ -102,7 +110,7 @@ public final class WorldRenderer implements Disposable {
     private float rodTension, rodBend, rodSway;
     private final ModelInstance workingHand, hammer, spear, shark, sharkTail;
     private final ModelInstance crate, spotRing, selectedRing, rippleRing, sparkle;
-    private final ModelInstance puddle, warningRing, floodPlane, floodRipple, line, bobber, wave, foam;
+    private final ModelInstance puddle, warningRing, floodPlane, floodRipple, line, bobber, foam;
     private final ModelInstance dogBody, dogHead, dogTail, dogSignal, equipmentBag, bucket, balanceMarker;
     private final BlendingAttribute floodBlend;
     private int width = 1280, height = 720;
@@ -128,6 +136,14 @@ public final class WorldRenderer implements Disposable {
     private final Material lamp = emissive("lamplight", "ffda8b", 0.65f);
 
     public WorldRenderer() {
+        if(!org.lwjgl.opengl.GL.getCapabilities().OpenGL43)
+            throw new IllegalStateException("Fifth Tide's spectral water requires OpenGL 4.3 compute shader support.");
+        coast = new WaterCoast();
+        ocean = new SpectralOcean(coast);
+        waterMaterial = new OceanMaterial();
+        wake = new WaterWake();
+        caustics = new WaterCaustics();
+        breakers = new WaterBreakers(coast);
         skyShader = shader("sky");
         oceanShader = shader("ocean");
         rainShader = shader("rain");
@@ -135,6 +151,7 @@ public final class WorldRenderer implements Disposable {
         skyMesh.setVertices(new float[]{-1,-1, 1,-1, 1,1, -1,1});
         skyMesh.setIndices(new short[]{0,1,2, 2,3,0});
         oceanMesh = buildOceanMesh();
+        horizonMesh = buildHorizonMesh();
         rainMesh = new Mesh(false, WEATHER_SEGMENTS * 6, 0,
                 new VertexAttribute(VertexAttributes.Usage.Position, 3, "a_position"),
                 new VertexAttribute(VertexAttributes.Usage.ColorUnpacked, 4, "a_color"));
@@ -189,7 +206,6 @@ public final class WorldRenderer implements Disposable {
         floatShapes.sphere(orange,0,.03f,0,.10f,.13f,.10f,8);
         floatShapes.beam(cream,0,.08f,0,0,.31f,0,.014f,5);
         bobber = instance(keep(floatShapes.end()));
-        wave = instance(buildWave());
         Shapes foamShapes = new Shapes();
         foamShapes.sphere(transparent("sea-spray", "d2e8e3", .68f),0,0,0,.15f,.29f,.15f,5);
         foam = instance(keep(foamShapes.end()));
@@ -209,6 +225,11 @@ public final class WorldRenderer implements Disposable {
         previousSeaTime = state.time;
         if(seaRoughness<0)seaRoughness=targetRoughness;
         seaRoughness = MathUtils.lerp(seaRoughness,targetRoughness,1-(float)Math.exp(-seaDt*.65f));
+        ocean.update(state.time,seaDt,seaRoughness);
+        if(state.waveWarning>0){waterWarning=state.waveWarning;waterSide=state.balanceSide;}
+        waterActive=MathUtils.lerp(waterActive,state.waveWarning>0?1:0,1-(float)Math.exp(-seaDt*8));
+        float hullAverage=(ocean.height(-4,0)+ocean.height(4,0)+ocean.height(0,6.5f)+ocean.height(0,-6.5f))*.25f;
+        wake.update(state,seaDt,ocean.height(0,0)-hullAverage);
         // Lean away from the marked counterweight side; unwind smoothly after the threat resolves.
         boatHeel=MathUtils.lerp(boatHeel,-MathUtils.clamp(state.boatTilt,-1,1)*WaveHazard.CAPSIZE_DEGREES,1-(float)Math.exp(-seaDt*7));
         updateBoatPresentation(gameplayCamera,state);
@@ -243,10 +264,12 @@ public final class WorldRenderer implements Disposable {
         porchLight.intensity=.65f+storm*2.25f+warmth*.75f;
         fog.color.set(.75f-storm*.41f,.79f-storm*.37f,.74f-storm*.28f,1);
         fog.color.lerp(new Color(.43f,.51f,.53f,1),typhoonFog);
+        if(storm<.995f)caustics.update(ocean,sunDirection);
 
         // Resize/input dimensions are logical; Retina framebuffers contain more pixels.
         HdpiUtils.glViewport(0,0,width,height);
         Gdx.gl.glClearColor(.31f,.41f,.46f,1);
+        Gdx.gl.glDepthMask(true);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT|GL20.GL_DEPTH_BUFFER_BIT);
         Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
         Gdx.gl.glDepthMask(false);
@@ -260,11 +283,6 @@ public final class WorldRenderer implements Disposable {
         Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);
         Gdx.gl.glDepthMask(true);
         Gdx.gl.glDepthFunc(GL20.GL_LEQUAL);
-        oceanShader.bind();
-        oceanShader.setUniformMatrix("u_projectionView",camera.combined);
-        common(oceanShader,camera,state,storm);
-        oceanShader.setUniformf("u_roughness",seaRoughness);
-        oceanMesh.render(oceanShader,GL20.GL_TRIANGLES);
 
         weatherObstacles.clear();
         batch.begin(camera);
@@ -296,6 +314,7 @@ public final class WorldRenderer implements Disposable {
             }
         }
         drawWave(state);
+        drawWaterSplashes(state);
 
         if (!state.cinematic && showRod) {
             float bob = state.cameraBob;
@@ -310,7 +329,7 @@ public final class WorldRenderer implements Disposable {
             rodTip.set(.10f+rodSway,.65f-rodBend,-1.97f).mul(rodTransform);
             if (state.fishing && state.spots != null) {
                 for (SceneState.SpotVisual spot : state.spots) if (spot.id == state.targetSpotId) {
-                    Vector3 end = temporary.set(spot.x,seaHeight(spot.x,spot.z,state.time)+.23f,spot.z);
+                    Vector3 end = temporary.set(spot.x,seaHeight(spot.x,spot.z,state.time)+.32f-rodTension*.06f,spot.z);
                     if(state.castKick>0)end.lerp(rodTip,state.castKick);
                     // Loose while waiting; pulled straight as the fish loads the rod.
                     lineStart.set(rodTip);
@@ -321,13 +340,35 @@ public final class WorldRenderer implements Disposable {
                         if(placeBeam(line,lineStart,lineEnd))renderSurface(line);
                         lineStart.set(lineEnd);
                     }
-                    bobber.transform.setToTranslation(end);
+                    // The line attaches to the stem; the float body straddles the sampled interface.
+                    bobber.transform.setToTranslation(end.x,end.y-.31f,end.z);
                     renderSurface(bobber);
                     break;
                 }
             }
         }
         batch.end();
+
+        // The water sees the opaque hull / islands through depth and color, before weather and held tools.
+        oceanShader.bind();
+        waterMaterial.capture(oceanShader);
+        oceanShader.setUniformMatrix("u_projectionView",camera.combined);
+        oceanShader.setUniformMatrix("u_invProjectionView",camera.invProjectionView);
+        common(oceanShader,camera,state,storm);
+        ocean.bind(oceanShader);
+        wake.bind(oceanShader);
+        caustics.bind(oceanShader);
+        coast.bind(oceanShader);
+        oceanShader.setUniformf("u_roughness",seaRoughness);
+        oceanShader.setUniformf("u_windSpeed",OceanSpectrum.wind(seaRoughness));
+        oceanShader.setUniformf("u_wave",waterWarning,(float)waterSide,waterActive);
+        Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);Gdx.gl.glDepthMask(true);Gdx.gl.glDisable(GL20.GL_BLEND);Gdx.gl.glDisable(GL20.GL_CULL_FACE);
+        // Extend only the sea to its horizon, retaining the gameplay/opaque camera's far plane.
+        org.lwjgl.opengl.GL32.glEnable(org.lwjgl.opengl.GL32.GL_DEPTH_CLAMP);
+        oceanMesh.render(oceanShader,GL20.GL_TRIANGLES);
+        horizonMesh.render(oceanShader,GL20.GL_TRIANGLES);
+        org.lwjgl.opengl.GL32.glDisable(org.lwjgl.opengl.GL32.GL_DEPTH_CLAMP);
+        breakers.draw(camera,state,sunDirection,seaRoughness,storm,ocean,waterMaterial.foamTexture());
 
         List<ModelInstance> foreground=new ArrayList<>();
         if (!state.cinematic && (showRod || showBucket || showHammer || showSpear
@@ -383,25 +424,25 @@ public final class WorldRenderer implements Disposable {
     }
 
     private float seaHeight(float x, float z, float time) {
-        return OceanSwell.height(x,z,time,seaRoughness);
+        return ocean.height(x,z)+wake.height(x,z)+WaterHazard.height(x,z,waterWarning,waterSide)*waterActive;
     }
 
     private void updateBoatPresentation(PerspectiveCamera source, SceneState state) {
-        // Broad samples and a small phase lag suggest inertia rather than following every ripple.
+        // Broad same-frame samples follow the swell without reacting to every short ripple.
         // Only this render camera moves: input, range checks, collision and saves use source.
-        float t = state.time-.45f;
+        float t = state.time;
         float left=seaHeight(-4,0,t), right=seaHeight(4,0,t);
         float stern=seaHeight(0,6.5f,t), bow=seaHeight(0,-6.5f,t);
         float heave=(left+right+stern+bow)*.25f+.13f;
         float roll=MathUtils.atan2(right-left,8)*MathUtils.radiansToDegrees;
         float pitch=-MathUtils.atan2(stern-bow,13)*MathUtils.radiansToDegrees;
-        float swellMotion=1+seaRoughness*2f+MathUtils.clamp(state.waveWarning,0,1)*.9f;
-        roll=MathUtils.clamp(roll*swellMotion,-10,10);
-        pitch=MathUtils.clamp(pitch*swellMotion,-6,6);
-        heave*=1+seaRoughness*.8f+MathUtils.clamp(state.waveWarning,0,1)*.45f;
+        roll=MathUtils.clamp(roll,-10,10);
+        pitch=MathUtils.clamp(pitch,-6,6);
         // Steady camera suppresses ambient rocking and keeps the horizon level; hazard banking remains visible.
         float motion=state.steadyCamera&&!state.cinematic?0:1;
-        boatTransform.idt().translate(0,heave*motion,0)
+        // Imported floats span y=.13..67: their .40 centre is the model's physical waterline.
+        // Shift the complete presentation (including feet/props), retaining deck-local domain coordinates.
+        boatTransform.idt().translate(0,-.53f+heave*motion,0)
                 .rotate(Vector3.Z,MathUtils.clamp(roll*motion*(1-Math.abs(state.boatTilt))+boatHeel,-WaveHazard.CAPSIZE_DEGREES,WaveHazard.CAPSIZE_DEGREES)).rotate(Vector3.X,pitch*motion);
         renderCamera.fieldOfView=source.fieldOfView;
         renderCamera.viewportWidth=source.viewportWidth;
@@ -419,6 +460,13 @@ public final class WorldRenderer implements Disposable {
         }
         renderCamera.update();
         porchLight.position.set(0,3.65f,2.9f).mul(boatTransform);
+    }
+
+    /** Input-side projection only: use the same eye and water as the rendered aim cone. */
+    public void aimAtWater(PerspectiveCamera source,float x,float z,float aboveSurface,Vector3 direction) {
+        direction.set(source.position.x,1,source.position.z).mul(boatTransform);
+        direction.y+=source.position.y-1;
+        direction.scl(-1).add(x,seaHeight(x,z,previousSeaTime)+aboveSurface,z).nor();
     }
 
     private void renderSurface(ModelInstance object) {
@@ -588,10 +636,6 @@ public final class WorldRenderer implements Disposable {
         float impact = MathUtils.clamp(s.waveImpact,0,1);
         float side=s.balanceSide<0?-1:1;
         if (warning > .01f) {
-            wave.transform.setToTranslation(side*(13f-warning*6f),-.1f,-1f);
-            if(side<0)wave.transform.rotate(Vector3.Y,180);
-            wave.transform.scale(1,.45f+warning*.85f,1);
-            batch.render(wave,environment);
             if(s.balanceSide!=0) {
                 balanceMarker.transform.setToTranslation(side*(WaveHazard.ZONE_MIN_X+WaveHazard.ZONE_MAX_X)*.5f,1.035f,0);
                 renderOnBoat(balanceMarker,false);
@@ -607,6 +651,20 @@ public final class WorldRenderer implements Disposable {
                 foam.transform.setToTranslation(x,y,z).scale(.55f+impact,.8f+impact*1.4f,.55f+impact);
                 foam.transform.rotate(Vector3.Z,-phase*80f);
                 batch.render(foam,environment);
+            }
+        }
+    }
+
+    private void drawWaterSplashes(SceneState s) {
+        for(int event=0;event<8;event++) {
+            float age=s.time-wake.splashes[event*3+2];if(age<0||age>1.1f)continue;
+            float x=wake.splashes[event*3],z=wake.splashes[event*3+1];
+            for(int p=0;p<12;p++) {
+                float angle=p*MathUtils.PI2/12,speed=.55f+(p%3)*.25f;
+                float px=x+MathUtils.cos(angle)*age*speed,pz=z+MathUtils.sin(angle)*age*speed;
+                float y=seaHeight(px,pz,s.time)+.05f+Math.max(0,age*(2.8f+(p%4)*.2f)-4.9f*age*age);
+                float size=Math.max(.02f,(1-age/1.1f)*.35f);
+                foam.transform.setToTranslation(px,y,pz).scale(size,size*1.7f,size);batch.render(foam,environment);
             }
         }
     }
@@ -628,7 +686,7 @@ public final class WorldRenderer implements Disposable {
                 float life=fract(rainSeeds[seed]+s.time*(.12f+intensity*.08f));
                 float head=life*span, length=2.6f+rainSeeds[seed+3]*1.2f;
                 int points=windPaths.build(windPoints,weatherIndex,weatherBoatBounds,start,head+length,s.time,
-                        rainSeeds[seed+3],p -> seaHeight(p.x,p.z,s.time));
+                        rainSeeds[seed+3],p -> p.y>ocean.maximumHeight+4?ocean.maximumHeight+3:seaHeight(p.x,p.z,s.time));
                 float fade=MathUtils.clamp(life*10,0,1)*MathUtils.clamp((1-life)*10,0,1);
                 int curved=windPaths.curve(windPoints,points,head,length,weatherIndex);
                 Vector3[] curve=windPaths.curve;
@@ -664,8 +722,8 @@ public final class WorldRenderer implements Disposable {
                 float visible=(35-y)/(35-y+length);
                 if (contact>=0 && contact<=visible) continue;
                 if (contact>=0) end.set(upstream).lerp(end,Math.max(visible,contact-.0001f));
-                if (start.y<seaHeight(start.x,start.z,s.time)+.08f) continue;
-                int samples=Math.max(1,(int)Math.ceil(start.dst(end)/.05f));
+                if (start.y<ocean.maximumHeight+3.5f&&start.y<seaHeight(start.x,start.z,s.time)+.08f) continue;
+                int samples=end.y>ocean.maximumHeight+3.5f?0:Math.max(1,(int)Math.ceil(start.dst(end)/.05f));
                 for (int j=1;j<=samples;j++) {
                     temporary.set(start).lerp(end,j/(float)samples);
                     if (temporary.y<seaHeight(temporary.x,temporary.z,s.time)+.08f) {
@@ -1332,25 +1390,8 @@ public final class WorldRenderer implements Disposable {
         return keep(b.end());
     }
 
-    private Model buildWave() {
-        Shapes b=new Shapes();
-        Material sea=matte("warning-swell","43767d");
-        Material white=emissive("warning-foam","b1d4d1",.10f);
-        float[][] profile={{-2.2f,0},{-1.1f,.12f},{-.35f,.65f},{.15f,1.65f},{.55f,1.46f},{1.2f,.43f},{2.7f,0}};
-        for(int k=0;k<profile.length-1;k++) {
-            float[] a=profile[k],c=profile[k+1];
-            for(int j=0;j<12;j++) {
-                float z=-12+j*2f;
-                float h=.92f+MathUtils.sin(j*1.7f)*.10f;
-                b.quad(k==3?white:sea,new Vector3(a[0],a[1]*h,z),new Vector3(c[0],c[1]*h,z),
-                        new Vector3(c[0],c[1]*h,z+2),new Vector3(a[0],a[1]*h,z+2));
-            }
-        }
-        return keep(b.end());
-    }
-
     private Mesh buildOceanMesh() {
-        int n=144;
+        int n=240;
         int side=n+1;
         float[] vertices=new float[side*side*3];
         short[] indices=new short[n*n*6];
@@ -1358,7 +1399,7 @@ public final class WorldRenderer implements Disposable {
         for(int z=0;z<=n;z++) for(int x=0;x<=n;x++) {
             float u=x/(float)n*2-1, w=z/(float)n*2-1;
             vertices[v++]=Math.signum(u)*(float)Math.pow(Math.abs(u),2.35f)*700f;
-            vertices[v++]=-.1f;
+            vertices[v++]=Math.max(.03f,700f*2.35f*(float)Math.pow(Math.max(Math.abs(u),Math.abs(w)),1.35f)*2/n);
             vertices[v++]=Math.signum(w)*(float)Math.pow(Math.abs(w),2.35f)*700f;
         }
         int t=0;
@@ -1370,6 +1411,17 @@ public final class WorldRenderer implements Disposable {
         Mesh mesh=new Mesh(true,side*side,indices.length,new VertexAttribute(VertexAttributes.Usage.Position,3,"a_position"));
         mesh.setVertices(vertices);mesh.setIndices(indices);
         return mesh;
+    }
+
+    private Mesh buildHorizonMesh() {
+        float[] vertices=new float[16*3];short[] indices=new short[24];int v=0,t=0;
+        float[][] quads={{-20000,-20000,20000,-700},{-20000,700,20000,20000},{-20000,-700,-700,700},{700,-700,20000,700}};
+        for(int i=0;i<4;i++) {
+            float[] q=quads[i];float[] p={q[0],q[1],q[2],q[1],q[2],q[3],q[0],q[3]};
+            for(int j=0;j<4;j++){vertices[v++]=p[j*2];vertices[v++]=200;vertices[v++]=p[j*2+1];}
+            short a=(short)(i*4);for(int index:new int[]{0,1,2,2,3,0})indices[t++]=(short)(a+index);
+        }
+        Mesh mesh=new Mesh(true,16,24,new VertexAttribute(VertexAttributes.Usage.Position,3,"a_position"));mesh.setVertices(vertices);mesh.setIndices(indices);return mesh;
     }
 
     private boolean placeBeam(ModelInstance object,Vector3 from,Vector3 to) {
@@ -1384,7 +1436,9 @@ public final class WorldRenderer implements Disposable {
     }
 
     private static ShaderProgram shader(String name) {
-        ShaderProgram program=new ShaderProgram(Gdx.files.internal("shaders/"+name+".vert"),Gdx.files.internal("shaders/"+name+".frag"));
+        String vertex=Gdx.files.internal("shaders/"+name+".vert").readString(),fragment=Gdx.files.internal("shaders/"+name+".frag").readString();
+        if(name.equals("ocean")){String shore=Gdx.files.internal("shaders/coast.glsl").readString();vertex=vertex.replace("#include coast.glsl",shore);fragment=fragment.replace("#include coast.glsl",shore);}
+        ShaderProgram program=new ShaderProgram(vertex,fragment);
         if(!program.isCompiled()) {
             String log=program.getLog();program.dispose();
             throw new IllegalStateException("Cannot compile the "+name+" renderer: "+log);
@@ -1413,8 +1467,9 @@ public final class WorldRenderer implements Disposable {
         if(disposed)return;
         disposed=true;
         batch.dispose();
-        skyMesh.dispose();oceanMesh.dispose();rainMesh.dispose();
+        skyMesh.dispose();oceanMesh.dispose();horizonMesh.dispose();rainMesh.dispose();
         skyShader.dispose();oceanShader.dispose();rainShader.dispose();
+        ocean.dispose();waterMaterial.dispose();wake.dispose();caustics.dispose();breakers.dispose();coast.dispose();
         for(Model model:ownedModels)model.dispose();
         ownedModels.clear();scenery.clear();
     }
