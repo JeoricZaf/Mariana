@@ -204,7 +204,7 @@ live previews before Apply. A display trial previews the complete draft, shows a
 15-second real-time Keep/Revert dialog, and restores the complete previous state
 on Escape, timeout or failure. Only Keep writes a trial to disk. A marker written
 before the trial recovers the previous window dimensions on interrupted startup.
-If recovery itself fails, the game attempts a 960×540 window.
+If recovery itself fails, the game attempts a 960Ã—540 window.
 
 Preferences use `settings.properties` beside the selected campaign file, separately
 from schema-2 campaign data. `--settings-dir <directory>` overrides this location;
@@ -225,7 +225,7 @@ under captures, disabled audio, 0x samples, no VSync, unlimited frames and a hid
 window. Debug defaults to its own run directory; scripts retain fixed stepping,
 hidden windows and uncapped frames. Use an explicit `--settings-dir` to test other
 preferences in those modes. Game input bindings never replace script commands or
-reserved F2–F10 diagnostics. `tools/playtest.py` keeps preferences under
+reserved F2â€“F10 diagnostics. `tools/playtest.py` keeps preferences under
 `build/playtest-settings/`, apart from `build/playtest-save/`.
 
 Display offers windowed and exclusive fullscreen, device monitor/resolution/rate
@@ -279,12 +279,12 @@ category. Bite prompts, catch feedback, hull/tilt warnings and hazard panels pro
 visual equivalents of essential sound cues. Reduced flashing removes lightning
 light flashes while preserving thunder and storm/warning state.
 
-Comfort offers sensitivity .04–.30 (default .13), inverted vertical look, steady
-camera, 60–100° FOV (default 75), 100/110/120% text, toggle/hold bailing/patching/crate
+Comfort offers sensitivity .04â€“.30 (default .13), inverted vertical look, steady
+camera, 60â€“100Â° FOV (default 75), 100/110/120% text, toggle/hold bailing/patching/crate
 work and wave bracing. Casting/reeling retains physical press/hold/release semantics.
 Movement, tool changes and menus cancel ongoing work toggles; wave direction still
 requires held port/starboard input. Bindings accept keyboard or five mouse buttons,
-reject duplicates, and preserve Escape/Enter/Tab/arrows plus F2–F10 for navigation
+reject duplicates, and preserve Escape/Enter/Tab/arrows plus F2â€“F10 for navigation
 and diagnostics. Escape cancels capture. The bindings page doubles as active control
 help; gameplay prompts and hotbar labels use the same bindings.
 
@@ -298,7 +298,7 @@ java -ea -cp 'build/dev/build/test-classes;build/dev/fifth-tide.jar;lib/*' com.f
 
 `SettingsGpuChecks` uses instrumented input, not physical desktop events. It checks
 apply/cancel/reset, window/fullscreen trials, timeout, shortcuts, bindings and menu
-captures at 960×540/120% text plus 4:3 resize. `WaterRenderChecks` and
+captures at 960Ã—540/120% text plus 4:3 resize. `WaterRenderChecks` and
 `HullWaterRenderChecks` accept `-Dsettings.tier=0/1/2` and `-Dsettings.fov=60/100`.
 Use `-Dwater.samples=0/2/4/8` for startup sample checks where supported. Water timings
 measure synchronous CPU render cost including GPU completion, without VSync/swap or
@@ -409,14 +409,14 @@ pressure, with wrong input 1.5 times worse than neutral. The event is bounded at
 5 hull damage, successful recovery adds 2 water. Campaign/save rules are unchanged.
 
 Runtime rail meshes 0128/0162 map to the source inside top rails. After the
-renderer’s 180-degree yaw their bounds are |x|=.586..966, y=1.186..1.380;
+rendererâ€™s 180-degree yaw their bounds are |x|=.586..966, y=1.186..1.380;
 benches top out at 1.045. Grips at (+/-.91, 1.28, 1.10) sit between canopy
 posts at z=.55 and 3.55; braced eye height is 1.9. General walking now follows
 the measured central floor via `BoatDeck`. CPU checks verify
 the grip resource bounds, but clipping and comfort require a normal-input playtest.
 
 The spectral ocean keeps running. Emergency roughness targets its strongest
-preset and a broad additive crest follows the model’s direction/strength, using
+preset and a broad additive crest follows the modelâ€™s direction/strength, using
 the same CPU and shader profile. Emergency blending and boat heel unwind after
 resolution. This presentation cannot decide recovery or failure.
 
