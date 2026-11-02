@@ -25,6 +25,7 @@ public final class SettingsGpuChecks extends ApplicationAdapter {
     @Override public void create(){
         try{java.nio.file.Files.createDirectories(root);store=new SettingsStore(root.resolve("settings.properties"));store.save(new GameSettings());game=new FifthTideGame(root.resolve("save.properties"),root,false,true,false,null,store,store.load());game.create();game.resize(1280,720);call("openSettings");
             var runtime=(SettingsRuntime)field("settingsRuntime");
+            check(runtime.monitorLabel(0).startsWith("1 of "+runtime.monitors().size()+": "),"Monitor selection shows its position");
             for(int code=1;code<256;code++)if(GameSettings.bindable(code)&&Input.Keys.toString(code)==null){
                 check(runtime.normalize(new GameSettings().bind(GameSettings.Action.FORWARD,code)).binding(GameSettings.Action.FORWARD)==Input.Keys.W,"Unsupported stored key restores usable defaults");break;
             }

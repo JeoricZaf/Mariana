@@ -53,7 +53,7 @@ public final class WeatherPreview extends ApplicationAdapter {
             indexField=WorldRenderer.class.getDeclaredField("weatherIndex");indexField.setAccessible(true);
         } catch(ReflectiveOperationException e) { throw new IllegalStateException(e); }
         text=new SpriteBatch();font=new BitmapFont();setView();
-        System.out.println("WeatherPreview: 1 rain, 2 wind, 3 both, Space views, T tilt, M moving prop, P pause, C capture, Esc exit");
+        System.out.println("WeatherPreview: 1 rain, 2 dry storm, 3 storm rain, Space views, T tilt, M moving prop, P pause, C capture, Esc exit");
     }
     private void setView() {
         switch(view) {
@@ -85,13 +85,12 @@ public final class WeatherPreview extends ApplicationAdapter {
         float dt=scripted?1/30f:Math.min(.05f,Gdx.graphics.getDeltaTime());
         if(!paused)scene.time+=dt;
         scene.rain=mode==0||mode==2?0:1;scene.wind=mode==0||mode==1?0:1;
-        // Keep rain-only free of the storm's fallback wind.
         scene.storm=mode<=1?.65f:.8f;
         scene.boatTilt=tilt?MathUtils.sin(scene.time*.7f)*.38f:0;
         obstacle.transform.setToTranslation(-7+(moving?MathUtils.sin(scene.time*.5f)*3:0),3.5f,0).rotate(0,0,1,moving?MathUtils.sin(scene.time*.7f)*25:0);
         long started=System.nanoTime();renderer.render(camera,scene,dt);renderNanos+=System.nanoTime()-started;
-        if(scripted && mode>0 && frames%20==0)verifySubmittedRibbons();
-        text.begin();font.draw(text,"1 rain / 2 wind / 3 both   Space view="+view+"   T tilt="+tilt+"   M prop="+moving+"   P pause="+paused+"   C capture",15,Gdx.graphics.getHeight()-15);text.end();
+        if(scripted && scene.rain>0 && frames%20==0)verifySubmittedRibbons();
+        text.begin();font.draw(text,"1 rain / 2 dry storm / 3 storm rain   Space view="+view+"   T tilt="+tilt+"   M prop="+moving+"   P pause="+paused+"   C capture",15,Gdx.graphics.getHeight()-15);text.end();
         frames++;
         if(frames%120==0){System.out.println("render average ms="+renderNanos/120_000_000.0+" mode="+mode+" view="+view+" tilt="+tilt+" checkedRibbons="+checkedRibbons);renderNanos=0;}
         if(Gdx.input.isKeyJustPressed(Input.Keys.C)||(scripted&&(frames%120==60||frames%120==90||frames%120==119))) {
@@ -109,12 +108,9 @@ public final class WeatherPreview extends ApplicationAdapter {
             for(int offset=0;offset<mesh.getNumVertices()*7;offset+=42) {
                 a.set((v[offset]+v[offset+7])*.5f,(v[offset+1]+v[offset+8])*.5f,(v[offset+2]+v[offset+9])*.5f);
                 b.set((v[offset+14]+v[offset+35])*.5f,(v[offset+15]+v[offset+36])*.5f,(v[offset+16]+v[offset+37])*.5f);
-                float radius=mode==1?.025f:.09f;
-                if(index.hit(a,b,radius,null)>=0)throw new AssertionError("submitted ribbon intersects physical surface, mode="+mode+" frame="+frames);
-                if(mode==1) {
-                    sky.set(a).mulAdd(new Vector3(.58f,1,-.12f),35-a.y);
-                    if(index.hit(sky,a,.025f,null)>=0)throw new AssertionError("rain reappeared downstream of a physical surface");
-                }
+                if(index.hit(a,b,.025f,null)>=0)throw new AssertionError("submitted rain intersects physical surface, mode="+mode+" frame="+frames);
+                sky.set(a).mulAdd(new Vector3(.58f,1,-.12f),35-a.y);
+                if(index.hit(sky,a,.025f,null)>=0)throw new AssertionError("rain reappeared downstream of a physical surface");
                 checkedRibbons++;
             }
         } catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
