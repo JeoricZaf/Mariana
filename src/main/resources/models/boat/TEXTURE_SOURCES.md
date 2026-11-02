@@ -93,7 +93,7 @@ the author's Python; it downloads nothing and is not a build/runtime dependency.
 
 1. Export the unchanged supplied full-rig `boat.blend` with the existing asset
    pipeline. Keep its original UVs. Do not replace the editable source with a
-   material-study variant. Source model provenance remains unverified below.
+   material-study variant. Source model authorship is recorded in `PROVENANCE.md`.
 2. From the repository root, run:
 
    ```sh
@@ -102,7 +102,10 @@ the author's Python; it downloads nothing and is not a build/runtime dependency.
 
    `tools/boat-material-objects.json` records the existing export's sorted object
    names. The script rejects changed geometry and already-baked inputs. It emits
-   the model, PNG and `materials.json`; it does not remove any existing files.
+   compact JSON for the runtime model (avoiding one line per numeric value), plus
+   the PNG and `materials.json`; it does not remove any existing files. Compact
+   model diffs are not human-readable; review changes using the source model,
+   material metadata and automated geometry checks.
 3. Review the staging output, copy those three files into this runtime directory,
    and remove only the seven superseded runtime texture files. Keep this notice,
    `PROVENANCE.md`, the source donor and licences.
@@ -126,8 +129,8 @@ unchanged, so run the isolated JAR to playtest this finish. Developer packaging
 should be performed in an isolated staging root containing that new JAR, using
 `tools/package_codex.py`; do not package the stale root JAR as the new build.
 
-## Existing model provenance is NOT cleared by the texture licence
+## Model authorship and texture licence
 
-See `PROVENANCE.md`. The supplied reconstruction's reference attribution and
-unverified redistribution-rights warning remain in force for the model and
-previous source assets. CC0 here covers only the newly downloaded wood texture.
+See `PROVENANCE.md` for the project owner's confirmation that the boat is their
+original, locally created asset. CC0 here covers the downloaded wood texture;
+it does not grant a public licence to the boat model.

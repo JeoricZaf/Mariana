@@ -12,6 +12,6 @@ Open `Philippine_Fishing_Boat.blend` in Blender. The active scene contains the c
 
 Approximate size: 13 m long, 7.74 m across the outriggers. Blender uses metres, +X points toward the bow, and +Z points up.
 
-This is an independent reconstruction from the visible [Philippine Fishing Boat reference by AnshiNoWara](https://sketchfab.com/3d-models/philippine-fishing-boat-e940864d97f7466b9c1a61faae86c94e). It does not contain the seller's original mesh or textures. Proportions and unseen details are approximate. Engine and rudder are omitted, matching the reference's description. No animation or engineering validation is included.
+The project owner confirmed on November 2, 2026 that this is their original boat asset, created directly on their laptop, with verified authorship. The [Philippine Fishing Boat by AnshiNoWara](https://sketchfab.com/3d-models/philippine-fishing-boat-e940864d97f7466b9c1a61faae86c94e) is retained as a visual-reference credit, not the source of the mesh or textures. Proportions and unseen details are approximate. Engine and rudder are omitted. No animation or engineering validation is included.
 
 `build_boat.py` rebuilds the model in a new scene. Run with Blender's Python interpreter, for example `blender --background --factory-startup --python build_boat.py`. It writes the output files beside the script. `validate_boat.py` checks the saved asset and imports the glTF into a temporary scene without saving that scene; results are in `validation.json`.
