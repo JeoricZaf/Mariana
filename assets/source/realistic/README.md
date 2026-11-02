@@ -15,10 +15,8 @@ geometry, UVs and packed image maps. The runtime files are under
 & 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' --background --factory-startup --disable-autoexec --threads 4 --python-exit-code 1 --python tools/asset_pipeline/generate_realistic_assets.py
 ```
 
-Run `tools/asset_pipeline/review_realistic_assets.py` with the same Blender flags
-for mesh gates and material views. It uses the installed Scenario Blender expert review helpers under
-`.agents/skills/`; generation itself uses stock Blender and its bundled NumPy.
-Reviews and audit results go under ignored `build/verification/`.
+Generation uses stock Blender and its bundled NumPy. Keep any temporary reviews
+and audit results under ignored `build/verification/`.
 
 The authoring script uses the game's metre coordinates: X lateral, Y up, negative
 Z forward. Blender stores these as `(X, -Z, Y)`. Export reverses that rotation,

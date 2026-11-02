@@ -429,7 +429,7 @@ No new third-party images/fonts/HDRIs/packages were downloaded. New shaders
 and study geometry are authored here. Original seven finish images are packed.
 
 Excluded character/dog assets and all runtime Java remain untouched.
-See build_studies.py, verify_studies.py and README.md beside this blend.
+See build_studies.py and README.md beside this blend.
 ''')
 script=bpy.data.texts.new('build_studies.py (reference only)'); script.write(Path(__file__).read_text())
 bpy.context.window.scene=board
