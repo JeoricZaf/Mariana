@@ -37,7 +37,7 @@ public final class G3djProbe {
             check(meshes.put(mesh.id, mesh) == null, "Duplicate mesh");
             int stride = 0;
             for (VertexAttribute attribute : mesh.attributes) stride += attribute.numComponents;
-            check(stride == 8, "Wrong vertex layout");
+            check(stride == 8 || stride == 16, "Wrong vertex layout");
             int count = mesh.vertices.length / stride;
             check(count > 0 && count <= 65535, "16-bit mesh overflow");
             vertices += count;
@@ -60,17 +60,26 @@ public final class G3djProbe {
                 textures.add(image.toString());
             }
         }
-        for (ModelNode node : data.nodes) {
-            check(meshes.containsKey(node.meshId), "Unknown parsed node mesh");
-            check(node.children == null || node.children.length == 0, "Unexpected hierarchy");
-            check(node.parts != null && node.parts.length > 0, "No parsed node parts");
-            for (ModelNodePart part : node.parts) {
-                check(node.meshId.equals(parts.get(part.meshPartId)), "Unknown parsed mesh part");
-                check(materials.contains(part.materialId), "Unknown parsed material");
-            }
-        }
+        Set<String> nodes=new HashSet<>();
+        for(ModelNode node:data.nodes)validateNode(node,meshes,parts,materials,nodes);
+        for(ModelNode node:data.nodes)validateBones(node,nodes);
         System.out.printf("{\"meshes\":%d,\"nodes\":%d,\"materials\":%d,\"vertices\":%d,\"triangles\":%d,\"textures\":%d,"
             + "\"scope\":\"ModelData and PNG decode only; no OpenGL or game integration\"}%n",
             data.meshes.size, data.nodes.size, data.materials.size, vertices, triangles, textures.size());
+    }
+
+    private static void validateNode(ModelNode node,Map<String,ModelMesh> meshes,Map<String,String> parts,Set<String> materials,Set<String> nodes) {
+        check(nodes.add(node.id),"Duplicate node");
+        if(node.meshId!=null)check(meshes.containsKey(node.meshId),"Unknown parsed node mesh");
+        if(node.parts!=null)for(ModelNodePart part:node.parts) {
+            check(node.meshId!=null&&node.meshId.equals(parts.get(part.meshPartId)),"Unknown parsed mesh part");
+            check(materials.contains(part.materialId),"Unknown parsed material");
+        }
+        if(node.children!=null)for(ModelNode child:node.children)validateNode(child,meshes,parts,materials,nodes);
+    }
+    private static void validateBones(ModelNode node,Set<String> nodes) {
+        if(node.parts!=null)for(ModelNodePart part:node.parts)if(part.bones!=null)
+            for(String bone:part.bones.keys())check(nodes.contains(bone),"Unknown bone");
+        if(node.children!=null)for(ModelNode child:node.children)validateBones(child,nodes);
     }
 }

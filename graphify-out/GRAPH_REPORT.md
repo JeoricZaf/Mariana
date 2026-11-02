@@ -1,38 +1,38 @@
 # Graph Report - fishing-game  (2026-11-02)
 
 ## Corpus Check
-- 264 files · ~588,285 words
+- 276 files · ~592,682 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 49 file(s) not represented in the graph (top: .log 11, .vert 6, .frag 5)
+- Unclassified: 76 file(s) not represented in the graph (top: .g3dj 21, .log 11, .vert 7)
 
 ## Summary
-- 4406 nodes · 9831 edges · 206 communities (168 shown, 38 thin omitted)
-- Extraction: 82% EXTRACTED · 18% INFERRED · 0% AMBIGUOUS · INFERRED: 1751 edges (avg confidence: 0.88)
+- 4491 nodes · 10035 edges · 202 communities (165 shown, 37 thin omitted)
+- Extraction: 83% EXTRACTED · 17% INFERRED · 0% AMBIGUOUS · INFERRED: 1733 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ef35cd73`
+- Built from commit: `9706d393`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- verify_assets.py
-- GameSessionTests
-- FifthTideGame
-- .windBehavior
+- input-smoke-x11.py
+- .scenarioResetDoesNotRetainSessionState
+- .renderFrame
+- Fish
 - com.badlogic.gdx.math.Vector3
 - numpy
 - Boat
-- .renderFrame
-- .stepCountHasExactTickCount
+- Scenario Game Assets
+- DebugController
 - pipeline.py
 - New Boat Integration: Regression Scope and Investigation Plan
-- DebugTelemetry
+- FifthTideGame
 - bx_retopo.py
-- bx_kits.py
-- .waveBehavior
+- .validateNode
+- bx_hardsurface.py
 - Action
-- bx_export.py
+- round_trip
 - .render
 - UpgradeId
 - SpectralOcean
@@ -40,62 +40,62 @@
 - SpectralTransform
 - 2. Build the debug mode in vertical TDD slices
 - ModelValidationTests
-- Expert notes: retopology
-- FifthTideGame.java
+- BoatDeck
+- WorldRenderer.java
 - bx_light.py
-- face_sets
+- tempfile
 - Fifth Tide Boat and Fishing Integration — Implementer Handoff
 - steps
 - bx_rig.py
-- 3. Sculpting
+- Grease Pencil (v3, Blender 5.2)
 - build_studies.py
-- G3djProbe.java
-- .parse
+- bx_kits.py
+- DebugTelemetry
 - Retopology procedures (tested bpy, Blender 5.2.1)
 - Workflow
 - .phase
-- .scenarioResetDoesNotRetainSessionState
-- os
+- bx_export.py
+- math
 - Raw bpy snippets
 - bx_sculpt.py
 - Boat editable-source handoff
 - fcurves
-- Scenario Game Assets
+- generate_realistic_assets.py
 - Fifth Tide — moderate marine material studies
 - play.sh
 - PROVENANCE.md
 - Fish
 - GameSession
 - generate_presentation_assets.py
-- BoatMaterialsGpuChecks
+- bx_uvbake.py
 - originals/README.md
-- WeatherPreview
-- Species
+- ToolIcons
+- Retopology procedures (tested bpy, Blender 5.2.1)
 - json
-- bpy reliability for agents (Blender 5.2)
+- bx_audit.py
 - Dog
 - WorldRenderer
-- bx_audit.py
+- .waveBehavior
 - bx_gn.py
 - motivated_interior
 - Sculpting (heads and characters, Blender 5.2)
 - bx_materials.py
-- WaterDetailChecks
+- .debugSnapshot
 - _new
 - Working bangka material sources and reproduction
 - Phase
 - com.badlogic.gdx.math.Matrix4
 - bx_previs.py
-- carve_rings
-- Ocean
-- FishingRod
-- DebugEvidence
+- fit_metarig
+- StrictJson
+- curvature_attribute
+- Expert notes: retopology
 - DebugModeIntegration
 - weight_report
 - Workflow
 - Workflow
 - bx_anim.py
-- AudioDirector
+- cards_group
 - Builder
 - Prim
 - Procedures (tested on Blender 5.2.1 LTS)
@@ -105,7 +105,7 @@
 - bx_hair.py
 - shading_audit
 - _scene
-- bx_hardsurface.py
+- Engine facts for Blender exports
 - remesh_stage
 - Tested procedures (Blender 5.2.1 LTS, headless)
 - Expert notes: sculpting (principles and judgment, by expert)
@@ -114,16 +114,16 @@
 - Tested procedures: scenario-blender-rigging
 - Expert notes: scenario-blender-rigging
 - preview
-- cut_to_disks
-- bx_blockout.py
+- build_boat.py
+- _shots
 - Quality gates
 - Lighting, rendering and compositing
 - Critique rubric: how these animators judge a shot
 - Geometry Nodes procedures (tested on Blender 5.2.1 LTS)
 - Tested procedures (Blender 5.2.1 LTS, headless)
 - activate
-- WaterLod
-- fetch-dependencies.py
+- Critique rubric: judging a groom like the experts
+- sliver_report
 - Tested sculpting procedures (Blender 5.2.1 LTS)
 - Blender rigging
 - _frames
@@ -133,15 +133,15 @@
 - Critique rubric: judging a previs like the experts
 - world_coords
 - Tested procedures (Blender 5.2.1)
-- BlenderEndToEndTests
+- Critique rubric: judge a sculpt the way the experts do
 - Expert notes: animation (by expert, with sources)
 - world_bbox
 - lightgroup_mix
 - Clay
-- MouseLookFilter
-- Grease Pencil (v3, Blender 5.2)
-- Critique rubric: judging Grease Pencil output like a 2D lead
-- Expert notes: Grease Pencil (principles and judgment, by expert)
+- role
+- Procedures: Grease Pencil v3 in Blender 5.2 (tested)
+- batch
+- count
 - Expert notes: hair and fur
 - Tested procedures (Blender 5.2.1 LTS)
 - Hair and fur grooming (hair curves, Blender 5.2)
@@ -152,112 +152,109 @@
 - Critique rubric: judging a Geometry Nodes tree, asset or simulation
 - Previs, layout and storyboarding
 - mirror_drivers
-- generate
-- FishingLine
-- fit_metarig
-- Procedures: Grease Pencil v3 in Blender 5.2 (tested)
-- inbetween
-- cards_group
-- sliver_report
-- role
+- FishingState
+- Species
+- extra_maps
+- clamp_probe
+- make_cutter
+- main
+- review
+- Blender hard surface
 - landmarks
 - render_stills
 - _own
 - Expert notes: previs, layout, storyboarding, camera language
 - sock
-- Critique rubric: judging a groom like the experts
-- fix_rotation_flips
-- FishingState
-- curvature_attribute
-- gui_frame
+- UV unwrapping and baking
+- MouseLookFilter
+- WaterLod
+- Retopology critique rubric
+- OceanSpectrum
 - controls
-- Critique rubric: judge a sculpt the way the experts do
+- .dispose
 - Expert notes: texturing and shading
-- _count_path
+- Critique rubric: scenario-blender-rigging
 - Scenario 3D Asset Workflows
 - Hand-off sheet and the render-to-real pass
-- count
-- clamp_probe
-- make_cutter
+- AudioDirector
+- fix_rotation_flips
+- .parse
 - coll
-- .dispose
-- 9. Materials and shading
-- ok
+- DebugEvidence
+- Critique rubric: judging Grease Pencil output like a 2D lead
+- inspect_scene
 - Blender blockout for a render-to-real video pass
-- key
-- Blender hard surface
+- Activity
+- HeldInputGate
 - scenario-blender-texturing-shading/SKILL.md
-- FishingButtons
+- SOURCES.md
 - breakdown
+- scenario-blender-blockout/SKILL.md
 - Cast styles: what stands in for a character
 - audit_handheld
 - Expert notes: how the Geometry Nodes experts think
-- bx_gp recipes
-- onion
-- review
-- HeldInputGate
-- .day
+- _signed_margin
+- audit_frames
+- bind_cuts
+- guard
+- lens_for_coverage
 - Texturing and shading (Blender 5.2)
 - check
 - Blockout audits
 - _Selected
-- srgb
+- verdict
 - closeup
 - Example library
-- Levels: density, fidelity, color
 - paint
 - Blender expert (router and agent protocol)
 - light_groups
-- ToolIcons
-- _signed_margin
+- list
 - Blender animation (character and object)
-- islands
-- Activity
 - collection
 - frame_range_for
 - .items
-- solid_view
 - _sample_points
-- verdict
+- cross_section
+- WaterHazard
 
 ## God Nodes (most connected - your core abstractions)
 1. `GameSession` - 119 edges
-2. `WorldRenderer` - 116 edges
+2. `WorldRenderer` - 106 edges
 3. `FifthTideGame` - 86 edges
 4. `GameSessionTests` - 85 edges
 5. `GameHud` - 42 edges
 6. `Sculptor` - 39 edges
-7. `Boat` - 33 edges
-8. `SceneState` - 32 edges
+7. `SceneState` - 35 edges
+8. `Boat` - 33 edges
 9. `carve_rings()` - 29 edges
 10. `SpectralOcean` - 26 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Evidence bundle, identity, overlays` --references--> `MouseLookFilter`  [INFERRED]
   .hermes/plans/2026-11-01_191302-fifth-tide-developer-mode.md → src/main/java/com/fifthtide/input/MouseLookFilter.java
+- `Task 2.9 — Bounded input and frame-time observation` --references--> `MouseLookFilter`  [INFERRED]
+  .hermes/plans/2026-11-01_191302-fifth-tide-developer-mode.md → src/main/java/com/fifthtide/input/MouseLookFilter.java
 - `Automation protocol: file-based, bounded, explicit` --references--> `count()`  [INFERRED]
   .hermes/plans/2026-11-01_191302-fifth-tide-developer-mode.md → .agents/skills/scenario-blender-hair/scripts/bx_hair.py
-- `Refining meshes` --references--> `mesh()`  [INFERRED]
-  .agents/skills/scenario-3d/SKILL.md → assets/source/boat/originals/build_boat.py
-- `LODs and collision` --references--> `mesh()`  [INFERRED]
-  .agents/skills/scenario-blender-export/SKILL.md → assets/source/boat/originals/build_boat.py
 - `Task 1.2 — Register a focused test runner with the existing build` --references--> `DebugOptions`  [INFERRED]
   .hermes/plans/2026-11-01_191302-fifth-tide-developer-mode.md → src/main/java/com/fifthtide/debug/DebugOptions.java
+- `4. Design flooding after the baseline` --references--> `Boat`  [INFERRED]
+  .hermes/plans/2026-11-01_133855-boat-integration-regression-scope.md → src/main/java/com/fifthtide/model/Boat.java
 
 ## Import Cycles
 - None detected.
 
-## Communities (206 total, 38 thin omitted)
+## Communities (202 total, 37 thin omitted)
 
-### Community 0 - "verify_assets.py"
+### Community 0 - "input-smoke-x11.py"
 Cohesion: 0.08
-Nodes (19): inventory(), main(), sha(), checked(), inventory(), load(), main(), sha() (+11 more)
+Nodes (21): inventory(), main(), sha(), checked(), inventory(), load(), main(), sha() (+13 more)
 
-### Community 1 - "GameSessionTests"
-Cohesion: 0.10
-Nodes (4): BoatDeck, Position, CheckedRunnable, GameSessionTests
+### Community 1 - ".scenarioResetDoesNotRetainSessionState"
+Cohesion: 0.13
+Nodes (4): DebugClock, DebugScriptRunner, DebugModeChecks, DebugScriptIntegrationChecks
 
-### Community 3 - ".windBehavior"
+### Community 3 - "Fish"
 Cohesion: 0.06
 Nodes (9): Fisherman, HeatStatus, StatusEffect, Tool, BUCKET, HAMMER, ROD, SPEAR (+1 more)
 
@@ -266,80 +263,80 @@ Cohesion: 0.13
 Nodes (7): Index, Placed, Triangle, TriangleOps, WeatherSurfaces, WindPaths, WeatherChecks
 
 ### Community 5 - "numpy"
-Cohesion: 0.06
-Nodes (46): _Arrays, build_cage(), _corner_angles(), curvature_from_normal(), distortion_review(), _edge_cost(), _edge_pairs(), _edit_mode() (+38 more)
+Cohesion: 0.05
+Nodes (58): drawing_stats(), A. Seams, _Arrays, bake_id(), bake_review(), aim(), checker_review(), _copy_with_material() (+50 more)
 
 ### Community 6 - "Boat"
-Cohesion: 0.08
-Nodes (5): BilgePump, Boat, BoatRoof, CatchCrate, Hull
+Cohesion: 0.07
+Nodes (6): BilgePump, Boat, BoatRoof, CatchCrate, Hull, SharkHazard
 
-### Community 8 - ".stepCountHasExactTickCount"
-Cohesion: 0.13
-Nodes (4): DebugClock, DebugScriptRunner, DebugModeChecks, DebugScriptIntegrationChecks
+### Community 7 - "Scenario Game Assets"
+Cohesion: 0.06
+Nodes (30): Isometric templates, Maintaining the template references, Publication, Scenarians only, Common mistakes, Isometric tiles and masked fills, Overview, Parallax backgrounds, Preparing a variation-batch reference (+22 more)
+
+### Community 8 - "DebugController"
+Cohesion: 0.16
+Nodes (9): DebugController, Overlay, FISHING, SPATIAL, WATER, DebugScenario, CALM, FISHING (+1 more)
 
 ### Community 9 - "pipeline.py"
-Cohesion: 0.16
-Nodes (29): export(), export_material(), image_bytes(), rounded(), static_object(), AssetError, bounds(), canonical_uv() (+21 more)
+Cohesion: 0.15
+Nodes (30): export(), export_material(), image_bytes(), rounded(), static_object(), AssetError, bounds(), canonical_uv() (+22 more)
 
 ### Community 10 - "New Boat Integration: Regression Scope and Investigation Plan"
 Cohesion: 0.15
 Nodes (12): 1. Establish a reproducible baseline, 2. Agree on gameplay and visual behavior, 3. Design a coherent spatial contract, 4. Design flooding after the baseline, 5. Implementation and verification, only after scope approval, Acceptance criteria to finalize with owner, Expanded boat-asset impact audit, Investigation and decision gates (+4 more)
 
+### Community 11 - "FifthTideGame"
+Cohesion: 0.10
+Nodes (5): Read first, FifthTideGame, InputAdapter, CastFrame, FishingButtons
+
 ### Community 12 - "bx_retopo.py"
-Cohesion: 0.04
-Nodes (46): 2. Flow (wire sheet), 6. Game-specific, P9. Volume: fit the subdivided surface (Duha), or Kaspar's Multires Apply Base, _adjacency(), _all_loops(), clear_cache(), cross_section(), _ctx() (+38 more)
+Cohesion: 0.03
+Nodes (61): add_ring(), _adjacency(), _align_cyclic(), _angle_corner(), boundary_loops(), bridge(), bridge_reduce(), carve_band() (+53 more)
 
-### Community 13 - "bx_kits.py"
-Cohesion: 0.04
-Nodes (37): The dial, _animated(), audit_budget(), building(), _capsule(), cast(), _crosses(), crowd() (+29 more)
-
-### Community 14 - ".waveBehavior"
-Cohesion: 0.04
-Nodes (17): CrateHazard, Hazard, Type, CRATE, HEATWAVE, LEAK, SHARK, TYPHOON (+9 more)
+### Community 14 - "bx_hardsurface.py"
+Cohesion: 0.11
+Nodes (15): apply_scale(), as_cutter(), _bbox_world(), _collection(), cutters_of(), _face_samples(), hide_cutters(), _link_only() (+7 more)
 
 ### Community 15 - "Action"
 Cohesion: 0.22
 Nodes (9): Action, CRATE, FISH, GEAR, NONE, PATCH, PUMP, SHELTER (+1 more)
 
-### Community 16 - "bx_export.py"
-Cohesion: 0.05
-Nodes (39): Apple AR Quick Look, Blender 5.2 exporters, Engine facts for Blender exports, Godot 4, Headless check, Roblox, three.js and the web, Unity 6 (+31 more)
+### Community 16 - "round_trip"
+Cohesion: 0.14
+Nodes (13): compare(), round_trip(), Batch conversion, Blender export (engine-ready files), Characters, Common mistakes, LODs and collision, Procedure (+5 more)
 
 ### Community 17 - ".render"
-Cohesion: 0.06
-Nodes (7): BucketCycle, HullWaterMotion, LeakVisual, SceneState, SharkVisual, WaterWake, WaterRenderChecks
+Cohesion: 0.05
+Nodes (11): FishView, BucketCycle, HullWaterMotion, LeakVisual, SceneState, SharkVisual, Viewmodel, Diagnostics (+3 more)
 
 ### Community 18 - "UpgradeId"
 Cohesion: 0.11
 Nodes (8): UpgradeId, CRATE, HULL, PUMP, ROD, ROOF, UpgradeOffer, Wallet
 
 ### Community 19 - "SpectralOcean"
-Cohesion: 0.05
-Nodes (7): OceanMaterial, OceanSpectrum, SpectralOcean, WaterBreakers, WaterCaustics, WaterCoast, OceanGpuChecks
+Cohesion: 0.06
+Nodes (7): OceanMaterial, SpectralOcean, WaterBreakers, WaterCaustics, WaterCoast, WaterWake, OceanGpuChecks
 
 ### Community 22 - "2. Build the debug mode in vertical TDD slices"
-Cohesion: 0.09
-Nodes (21): 0. Context, working-tree safety, and scope, 1. Baseline and test harness, 2. Build the debug mode in vertical TDD slices, 4. Documentation and final review, Confirmed historical use cases, Do not erase the owner's work, Fifth Tide Developer Mode Implementation Plan, Required first-sitting acceptance (+13 more)
+Cohesion: 0.06
+Nodes (35): Quality gates, ok(), 0. Context, working-tree safety, and scope, 1. Baseline and test harness, 2. Build the debug mode in vertical TDD slices, 3. Integration tests and exact executable examples, 4. Documentation and final review, Automation protocol: file-based, bounded, explicit (+27 more)
 
-### Community 24 - "Expert notes: retopology"
-Cohesion: 0.11
-Nodes (19): 10. GUI-only techniques and the headless substitute, 1.2 Setup and maintenance (Snow), 1.3 Face (Snow #1, #2), 1.4 Hair shells, eyes, reuse (Snow #3), 1.5 Limbs, hands, body (Snow #4, #5), 1.6 Volume (Snow #5, #6), 1.7 Clothing (Snow #6, #7, Finale), 1.8 Handoff and effort (Finale, #6) (+11 more)
-
-### Community 25 - "FifthTideGame.java"
+### Community 25 - "WorldRenderer.java"
 Cohesion: 0.05
-Nodes (3): DebugOptions, FishView, FishingCastRenderChecks
+Nodes (5): DebugOptions, RealisticAssets, BoatMaterialsGpuChecks, ViewmodelRenderChecks, WeatherPreview
 
 ### Community 26 - "bx_light.py"
 Cohesion: 0.06
 Nodes (29): 2. Value structure, desaturated (blocker), 9. Sequences (major), analyse(), back_to_beauty(), _box_mean(), _box_sum(), clay(), contact_sheet() (+21 more)
 
-### Community 27 - "face_sets"
-Cohesion: 0.17
-Nodes (6): _face_components(), face_set_border(), face_set_components(), face_set_map(), face_set_review(), face_sets()
+### Community 27 - "tempfile"
+Cohesion: 0.19
+Nodes (3): stage_backup(), main(), BuildWorkflowTests
 
 ### Community 28 - "Fifth Tide Boat and Fishing Integration — Implementer Handoff"
-Cohesion: 0.09
-Nodes (18): 0. Mandate, context and non-negotiable safety, 1. Current source map — verify before relying on it, 2. Approved experience and explicit engineering defaults, 3. Investigation and baseline tasks — do these before choosing coordinates, 4. TDD discipline and exact isolated commands, 5. Implementation slices — one test/red/green cycle per checkbox, 6. Risks and decision gates, A. Spatial contract (+10 more)
+Cohesion: 0.10
+Nodes (17): 0. Mandate, context and non-negotiable safety, 1. Current source map — verify before relying on it, 2. Approved experience and explicit engineering defaults, 3. Investigation and baseline tasks — do these before choosing coordinates, 4. TDD discipline and exact isolated commands, 5. Implementation slices — one test/red/green cycle per checkbox, 6. Risks and decision gates, A. Spatial contract (+9 more)
 
 ### Community 29 - "steps"
 Cohesion: 0.09
@@ -347,39 +344,43 @@ Nodes (22): runs-on, steps, ASSET_PIPELINE_TEST_TMP, jobs, build, name, permissi
 
 ### Community 30 - "bx_rig.py"
 Cohesion: 0.07
-Nodes (29): D. Deformation (numbers guide, renders decide), aim(), apply_pose(), bones_mesh(), closeup(), deformation_report(), _dist_to_chain(), hinge() (+21 more)
+Nodes (28): aim(), apply_pose(), bones_mesh(), closeup(), deformation_report(), _dist_to_chain(), hinge(), _joint_frame() (+20 more)
 
-### Community 31 - "3. Sculpting"
-Cohesion: 0.15
-Nodes (14): X(), 19. UI and keymap changes an old tutorial describes differently, 3.1 Brush selection and the brush asset system (4.3), 3.2 Brush names and merges (tutorial name -> 5.2 asset name -> `sculpt_brush_type`), 3.3 Brush settings and API renames, 3.4 Dyntopo, remesh, multires, 3.5 Face sets, masks, hiding, trimming, 3.6 Sculpt-mode painting and color attributes (+6 more)
+### Community 31 - "Grease Pencil (v3, Blender 5.2)"
+Cohesion: 0.14
+Nodes (9): Sources: Grease Pencil, Blender 5.2 notes, Common mistakes, Establish first, Grease Pencil (v3, Blender 5.2), Numbers, Quality gates, References (+1 more)
 
 ### Community 32 - "build_studies.py"
-Cohesion: 0.08
-Nodes (23): Refining meshes, LODs and collision, P13. Checks: audit, value report, previews, bevel(), box(), lashing(), material(), mesh() (+15 more)
+Cohesion: 0.14
+Nodes (13): P13. Checks: audit, value report, previews, apply(), bamboo_piece(), box(), curve(), cylinder(), light(), material() (+5 more)
 
-### Community 34 - ".parse"
-Cohesion: 0.13
-Nodes (10): Action, CAPTURE, OVERLAY, QUIT, SCENARIO, STEP, Command, DebugScript (+2 more)
+### Community 33 - "bx_kits.py"
+Cohesion: 0.04
+Nodes (33): _animated(), audit_budget(), building(), _capsule(), cast(), _crosses(), crowd(), elements() (+25 more)
+
+### Community 34 - "DebugTelemetry"
+Cohesion: 0.14
+Nodes (9): Action, CAPTURE, OVERLAY, QUIT, SCENARIO, STEP, Command, DebugScript (+1 more)
 
 ### Community 35 - "Retopology procedures (tested bpy, Blender 5.2.1)"
-Cohesion: 0.05
-Nodes (36): 0. Setup for the review, 1. Fit for purpose (budget and brief), 3. Poles, 4. Shape (subdivided matcap sheet vs sculpt), 5. Hygiene, 7. Honesty of the report, Retopology critique rubric, P0. Import (every session) (+28 more)
+Cohesion: 0.09
+Nodes (16): Film and animation retopology, Game low poly, Ground truth files (CC-BY, Blender Studio), Setup, tools and beginner-level confirmations, Sources (24 videos, 2 Blender Studio files), nearest_vertex(), inside(), Blender 5.2 notes (+8 more)
 
 ### Community 36 - "Workflow"
-Cohesion: 0.06
-Nodes (40): A. Seams, B. Unwrap and stretch, C. Texel density, Critique rubric: judging UVs and bakes like the experts, D. Packing, E. Bake setup (before pressing bake), F. Baked maps, G. The visual pass (always, before saying done) (+32 more)
+Cohesion: 0.09
+Nodes (20): B. Unwrap and stretch, C. Texel density, Critique rubric: judging UVs and bakes like the experts, D. Packing, E. Bake setup (before pressing bake), F. Baked maps, G. The visual pass (always, before saying done), My measurements in 5.2.1 [added, verified] (+12 more)
 
 ### Community 37 - ".phase"
-Cohesion: 0.14
-Nodes (3): FamilyDay, FamilyState, Dawn
+Cohesion: 0.09
+Nodes (7): DayConfig, FamilyDay, FamilyState, Dawn, Settlement, CheckedRunnable, GameSessionTests
 
-### Community 38 - ".scenarioResetDoesNotRetainSessionState"
-Cohesion: 0.14
-Nodes (9): DebugController, Overlay, FISHING, SPATIAL, WATER, DebugScenario, CALM, FISHING (+1 more)
+### Community 38 - "bx_export.py"
+Cohesion: 0.21
+Nodes (7): _fed_by_image(), glb_summary(), _image_nodes(), lods(), _maps(), _pack_unsaved_images(), _principled()
 
-### Community 39 - "os"
-Cohesion: 0.07
-Nodes (10): stage_backup(), island(), finish(), pose(), start(), sun(), FullRigBoatTests, BundleSafetyTests (+2 more)
+### Community 39 - "math"
+Cohesion: 0.09
+Nodes (10): drive(), instance(), lane_x(), island(), finish(), pose(), start(), sun() (+2 more)
 
 ### Community 40 - "Raw bpy snippets"
 Cohesion: 0.05
@@ -397,41 +398,45 @@ Nodes (8): Actual Blender verification, Boat editable-source handoff, Bounded sc
 Cohesion: 0.08
 Nodes (18): P4 Blocking to spline (verbatim, test_rigify_jump.py), add_cycles(), auto_holds(), blocking_to_spline(), capture_pose(), channelbag(), fcurves(), fill_key_columns() (+10 more)
 
-### Community 44 - "Scenario Game Assets"
-Cohesion: 0.05
-Nodes (31): Isometric templates, Maintaining the template references, Publication, Scenarians only, Common mistakes, Isometric tiles and masked fills, Overview, Parallax backgrounds, Preparing a variation-batch reference (+23 more)
+### Community 44 - "generate_realistic_assets.py"
+Cohesion: 0.08
+Nodes (39): Worked example, export_tool(), hammer_material(), main(), material_data(), materials(), static_tools(), trs() (+31 more)
 
 ### Community 45 - "Fifth Tide — moderate marine material studies"
 Cohesion: 0.25
 Nodes (7): Actual renders, Exact reproduction commands, Fifth Tide — moderate marine material studies, File inventory, Open the deliverable, Provenance and limitations, Verification and scope
 
 ### Community 50 - "Fish"
-Cohesion: 0.19
-Nodes (4): Fish, Settlement, Selection, SettlementPlanner
+Cohesion: 0.20
+Nodes (3): Fish, Selection, SettlementPlanner
 
 ### Community 52 - "generate_presentation_assets.py"
 Cohesion: 0.28
 Nodes (3): generate_creak(), noise_loop(), save_sound()
 
-### Community 56 - "Species"
-Cohesion: 0.14
-Nodes (8): Species, ANCHOVY, LARGE, MACKEREL, MEDIUM, SARDINE, SMALL, SNAPPER
+### Community 53 - "bx_uvbake.py"
+Cohesion: 0.12
+Nodes (10): cut_to_disks(), _dijkstra(), _edge_cost(), island_topology(), _kind(), seam_path(), _topology(), interior() (+2 more)
+
+### Community 56 - "Retopology procedures (tested bpy, Blender 5.2.1)"
+Cohesion: 0.05
+Nodes (32): P0. Import (every session), P10. Checks and review renders, P11. Game low poly finishing (SpeedChar, Lampel), P12. Expression / deformation smoke test (Surface Deform follows shape keys), P13. Handoff hygiene (Kaspar Finale [01:56:19], [01:58:41]), P14. Finishing an AI-generated or scanned mesh (composition), P1b. Read the sculptor's face sets: a ready-made landmark map, P2. The retopo stack (Kaspar Snow Live #1 [00:11:32], BCON22 frames 00:22:53 to 00:26:38) (+24 more)
 
 ### Community 57 - "json"
-Cohesion: 0.07
-Nodes (23): glb_summary(), build(), geometry(), mask(), write_bundle(), main(), bounds(), custom_properties() (+15 more)
+Cohesion: 0.05
+Nodes (27): build(), geometry(), mask(), write_bundle(), main(), bounds(), custom_properties(), digest_mesh() (+19 more)
 
-### Community 58 - "bpy reliability for agents (Blender 5.2)"
-Cohesion: 0.17
-Nodes (8): bpy reliability checklist (compact), bpy reliability for agents (Blender 5.2), GUI habits and their agent substitutes, Measurable in code, Needs a render and visual judgment, Procedures (all ran in 5.2.1 unless marked), Quality gates for generated scripts, Why each rule exists (ranked, with sources)
-
-### Community 60 - "WorldRenderer"
-Cohesion: 0.20
-Nodes (3): RodFlex, Shapes, WorldRenderer
-
-### Community 61 - "bx_audit.py"
+### Community 58 - "bx_audit.py"
 Cohesion: 0.09
 Nodes (19): _attached(), audit(), _bm_from(), _boundary_loops(), _cli(), deliverable(), fidelity(), _flipped() (+11 more)
+
+### Community 60 - "WorldRenderer"
+Cohesion: 0.19
+Nodes (3): RodFlex, Shapes, WorldRenderer
+
+### Community 61 - ".waveBehavior"
+Cohesion: 0.04
+Nodes (16): CrateHazard, Hazard, Type, CRATE, HEATWAVE, LEAK, SHARK, TYPHOON (+8 more)
 
 ### Community 62 - "bx_gn.py"
 Cohesion: 0.07
@@ -449,10 +454,6 @@ Nodes (10): surface_area(), voxel_for_faces(), write_shape_key(), Blender 5.2 no
 Cohesion: 0.06
 Nodes (19): classify_texture(), _dab_weights(), dilate(), find_texture_set(), gaussian_blur(), high_pass(), _light(), _load_exr() (+11 more)
 
-### Community 66 - "WaterDetailChecks"
-Cohesion: 0.11
-Nodes (3): BoatRenderCheck, HullWaterRenderChecks, WaterDetailChecks
-
 ### Community 67 - "_new"
 Cohesion: 0.14
 Nodes (22): add_decal(), add_wear(), _attr_fac(), edge_wear_group(), _feed(), get_material(), _group_node(), grunge_group() (+14 more)
@@ -466,20 +467,32 @@ Cohesion: 0.29
 Nodes (7): Phase, DAY_END, FAILED, PLAYING, SHOP, STORY, WON
 
 ### Community 70 - "com.badlogic.gdx.math.Matrix4"
-Cohesion: 0.13
-Nodes (6): DebugWorldOverlay, Segment, Diagnostics, WaterSample, DebugRenderChecks, OceanHullMaskGpuChecks
+Cohesion: 0.23
+Nodes (3): DebugWorldOverlay, Segment, OceanHullMaskGpuChecks
 
 ### Community 71 - "bx_previs.py"
 Cohesion: 0.08
 Nodes (20): audit(), _belongs(), _cam_view(), coverage(), eye_z(), fcurves(), handheld(), _height() (+12 more)
 
-### Community 72 - "carve_rings"
-Cohesion: 0.05
-Nodes (36): P7. Loops on the face: map lines first, then eye and mouth islands, P8. Replace a limb the auto-remesh got wrong with a geodesic socket tube, add_ring(), _align_cyclic(), _angle_corner(), boundary_loops(), bridge(), bridge_reduce() (+28 more)
+### Community 72 - "fit_metarig"
+Cohesion: 0.15
+Nodes (9): 8. Baking, _descendants(), fit_metarig(), _frame(), move_points(), target(), _set_limb_roll(), transform_bones() (+1 more)
+
+### Community 73 - "StrictJson"
+Cohesion: 0.19
+Nodes (9): bpy reliability checklist (compact), bpy reliability for agents (Blender 5.2), GUI habits and their agent substitutes, Measurable in code, Needs a render and visual judgment, Procedures (all ran in 5.2.1 unless marked), Quality gates for generated scripts, Why each rule exists (ranked, with sources) (+1 more)
+
+### Community 74 - "curvature_attribute"
+Cohesion: 0.23
+Nodes (8): curvature_attribute(), mask_from_points(), _mesh_arrays(), _neighbor_mean(), read_vertex_values(), smooth_attribute(), _vertex_normals(), write_vertex_values()
+
+### Community 75 - "Expert notes: retopology"
+Cohesion: 0.11
+Nodes (19): 10. GUI-only techniques and the headless substitute, 1.2 Setup and maintenance (Snow), 1.3 Face (Snow #1, #2), 1.4 Hair shells, eyes, reuse (Snow #3), 1.5 Limbs, hands, body (Snow #4, #5), 1.6 Volume (Snow #5, #6), 1.7 Clothing (Snow #6, #7, Finale), 1.8 Handoff and effort (Finale, #6) (+11 more)
 
 ### Community 77 - "weight_report"
 Cohesion: 0.10
-Nodes (21): P4. Bind with verification and fallback, armature_first(), assign_rigid(), bind(), clean_weights(), deform_names(), nearest_deform_bone(), organize() (+13 more)
+Nodes (20): P4. Bind with verification and fallback, armature_first(), assign_rigid(), bind(), clean_weights(), deform_names(), islands(), nearest_deform_bone() (+12 more)
 
 ### Community 78 - "Workflow"
 Cohesion: 0.12
@@ -492,6 +505,10 @@ Nodes (21): 2. Timing and spacing, 3. Arcs and paths, 4. Weight, contacts, physi
 ### Community 80 - "bx_anim.py"
 Cohesion: 0.13
 Nodes (16): _auto_camera(), _dot(), format_staging(), _frame_set(), graph_image(), _hull2d(), _line(), _load_rgba() (+8 more)
+
+### Community 81 - "cards_group"
+Cohesion: 0.15
+Nodes (7): resample(), P10. Hair cards and tubes for games (Bystedt, Matsumoto), add_cards(), card_material(), cards_group(), hair_material(), _s()
 
 ### Community 82 - "Builder"
 Cohesion: 0.17
@@ -506,8 +523,8 @@ Cohesion: 0.07
 Nodes (28): Andrew Price (Blender Guru) on fundamentals, ENnEYoUpFfU, Andrew Price on composition, O8i7OKbWmRM, Andrew Price on EEVEE, -gW6vk_OuNQ, Andy Goralczyk (Blender Studio art director) on film lighting, APgQKQgAdyU, Expert notes: lighting, color, rendering, compositing, composition, Gleb Alexandrov (Creative Shrimp) on EEVEE portraits, 6hPZ0ckL5I0, Jacob Holiday (VFX) and Nathan Vegdahl (color science), qt1GidFwVt0, SqJ_rtaPqg4, Lino Thomas (Egosoft art director) on color, Xqne7oRxSjM (+20 more)
 
 ### Community 85 - "bx_gp.py"
-Cohesion: 0.08
-Nodes (14): add_shape(), circle(), drawing_stats(), edit_op(), ellipse(), layer(), lineart(), material() (+6 more)
+Cohesion: 0.03
+Nodes (62): 4. Staging and depth, 6. 2.5D and hybrid, Elijah Sheffield (3D motion designer): GP quick start, hybrid motion graphics (2025, GP v3), Expert notes: Grease Pencil (principles and judgment, by expert), Falk David (led the GP3 rewrite), Falk David, Rik Schutte, Pablo Fournier (Blender developers and Studio animators): GP3 updates and showcase (BCON24, 4.3), Grant Abbitt (educator, gamedev.tv): GP drawing for absolute beginners (4.4, GP v3), Michael Weigl (TD, Filmakademie Baden-Wuerttemberg): bridging GP and Geometry Nodes for 2.5D (BCON25) (+54 more)
 
 ### Community 86 - "Tested procedures (Blender 5.2.1)"
 Cohesion: 0.09
@@ -529,9 +546,9 @@ Nodes (16): _bm(), boolean_report(), _curved_faces_pre(), cuts_on_curvature(), c
 Cohesion: 0.09
 Nodes (15): aim_camera_at_frame_point(), bake_probes(), _collection(), color_setup(), cycles_gpu(), freestyle(), mask_workbench(), matte() (+7 more)
 
-### Community 91 - "bx_hardsurface.py"
-Cohesion: 0.11
-Nodes (15): apply_scale(), as_cutter(), _bbox_world(), _collection(), cutters_of(), _face_samples(), hide_cutters(), _link_only() (+7 more)
+### Community 91 - "Engine facts for Blender exports"
+Cohesion: 0.18
+Nodes (9): Apple AR Quick Look, Blender 5.2 exporters, Engine facts for Blender exports, Godot 4, Headless check, Roblox, three.js and the web, Unreal Engine 5 (+1 more)
 
 ### Community 92 - "remesh_stage"
 Cohesion: 0.10
@@ -547,7 +564,7 @@ Nodes (19): Damiaan Thelen (lead character artist, Egosoft), Expert notes: sculp
 
 ### Community 95 - "bx_gui.py"
 Cohesion: 0.14
-Nodes (10): activate_brush(), brush(), redraw(), run(), screenshot(), set_view(), stroke(), view3d() (+2 more)
+Nodes (11): activate_brush(), brush(), redraw(), run(), screenshot(), set_paint_color(), set_view(), stroke() (+3 more)
 
 ### Community 96 - "bx_review.py"
 Cohesion: 0.16
@@ -565,17 +582,17 @@ Nodes (18): 1. Placement, roll, hierarchy, 2. Rigify (CGDive, Demeter, Ivan Capp
 Cohesion: 0.16
 Nodes (13): cornea_material(), _drop_scene(), _frame(), _materials(), output_node(), preview(), _preview_shapes(), principled() (+5 more)
 
-### Community 100 - "cut_to_disks"
-Cohesion: 0.14
-Nodes (8): My measurements in 5.2.1 [added, verified], cut_to_disks(), _dijkstra(), island_topology(), _kind(), _topology(), interior(), _tree_cotree()
+### Community 100 - "build_boat.py"
+Cohesion: 0.21
+Nodes (8): bevel(), box(), lashing(), material(), mesh(), rope(), tube(), tubes()
 
-### Community 101 - "bx_blockout.py"
-Cohesion: 0.11
-Nodes (10): audit_cuts(), audit_frames(), bind_cuts(), _bound_markers(), cut_list(), guard(), lens_for_coverage(), _shots() (+2 more)
+### Community 101 - "_shots"
+Cohesion: 0.25
+Nodes (5): audit_cuts(), _bound_markers(), cut_list(), _shots(), shots_from_markers()
 
 ### Community 102 - "Quality gates"
-Cohesion: 0.11
-Nodes (17): B. Rig structure and usability, Critique rubric: scenario-blender-rigging, E. Correctives and faces, F. Report honesty, P7. Rig test suite (manual rigs), cycle_check(), evaluate(), flag_report() (+9 more)
+Cohesion: 0.10
+Nodes (20): B. Rig structure and usability, P7. Rig test suite (manual rigs), cycle_check(), evaluate(), generate(), root_test(), mats(), solve_pole_angle() (+12 more)
 
 ### Community 103 - "Lighting, rendering and compositing"
 Cohesion: 0.11
@@ -597,13 +614,13 @@ Nodes (17): Not run here, P0. Import and conventions, P10. School B: barrel as a
 Cohesion: 0.15
 Nodes (13): 6. Readability, Hjalti Hjalmarsson, Blender Studio director (Charge, Sprite Fright), P15. Depth fog planes (Hjalti, Charge), activate(), _bm_mesh(), floor_plan(), add(), label() (+5 more)
 
-### Community 108 - "WaterLod"
-Cohesion: 0.29
-Nodes (4): WaterLod, HIGH, LOW, NORMAL
+### Community 108 - "Critique rubric: judging a groom like the experts"
+Cohesion: 0.17
+Nodes (11): A. Attachment and setup (code), B. Guides (render the guides alone with a thick Profile, or Workbench), C. Density and coverage (full-density render, rest pose), Critique rubric: judging a groom like the experts, D. Variation: Thommes' first-render critique plus Schmidbauer's "never straight", Delivery report (what to hand back), E. Subject-specific, F. Shading and light (Cycles or EEVEE render) (+3 more)
 
-### Community 109 - "fetch-dependencies.py"
-Cohesion: 0.13
-Nodes (7): coordinates(), download(), main(), collect_files(), main(), sha256(), RepositoryHygieneTests
+### Community 109 - "sliver_report"
+Cohesion: 0.19
+Nodes (8): Rubric, Louis du Mont (CG Boost, Frogbot course, 2026, Blender 5.x), collapse(), _eval_copy(), game_version(), sliver_report(), _toggle_eval(), tri_count()
 
 ### Community 110 - "Tested sculpting procedures (Blender 5.2.1 LTS)"
 Cohesion: 0.12
@@ -618,8 +635,8 @@ Cohesion: 0.18
 Nodes (10): 1. Watchmaker: still, one character, interior, audit_distance(), audit_framing(), audit_ground(), audit_intersections(), audit_occlusion(), _camera(), _frames() (+2 more)
 
 ### Community 113 - "Blender version deltas: what makes 2.8x to 4.x tutorials misleading in 5.2.1 LTS"
-Cohesion: 0.12
-Nodes (17): 10. EEVEE (legacy 2.8 to 4.1) vs EEVEE Next (4.2+), 11. Cycles, 12. Color management, 13. Compositor, 14. Geometry nodes, 15. Animation, 16. Rigging, 17. Grease Pencil v3 (rewrite in 4.3) (+9 more)
+Cohesion: 0.06
+Nodes (34): X(), 10. EEVEE (legacy 2.8 to 4.1) vs EEVEE Next (4.2+), 11. Cycles, 12. Color management, 13. Compositor, 14. Geometry nodes, 15. Animation, 16. Rigging (+26 more)
 
 ### Community 114 - "Expert notes: hard surface"
 Cohesion: 0.12
@@ -634,12 +651,16 @@ Cohesion: 0.18
 Nodes (10): 1. Beats and structure (Hjalti), 3. Each shot, 4. Camera language and mood (Dillon, Hjalti), 5. Continuity, 8. Hybrid boards (Spitfire, Renato, BouncyBrain), 9. Honesty of the delivery, Critique rubric: judging a previs like the experts, What the numbers cannot judge (+2 more)
 
 ### Community 117 - "world_coords"
-Cohesion: 0.12
-Nodes (8): C. Weights (numbers), corrective_from_targets(), mannequin(), model_check(), preserve_volume_mask(), rigid_check(), skin_jacobian(), world_coords()
+Cohesion: 0.11
+Nodes (10): corrective_from_targets(), _is_array(), mannequin(), mirror_drivers(), model_check(), organize(), preserve_volume_mask(), skin_jacobian() (+2 more)
 
 ### Community 118 - "Tested procedures (Blender 5.2.1)"
 Cohesion: 0.12
 Nodes (16): P11. Headless painting through UV space, P12. Photo texture pattern extraction (Kaspar, Snow #4), P14. Camera-ray world for lookdev (Kaspar, Snow #7), P15. Global clay switch driven by one property (Kaspar, Snow finale), P17. Hand-painted stylized light, procedurally (Grant Abbitt, 5.1 guide), P18. Environment grime from a numpy color-attribute mask plus Color Burn (Price), P19. Physical UV scale for tiling sets (Price), P20. Baking procedural channels (pointer to scenario-blender-uv-baking) (+8 more)
+
+### Community 119 - "Critique rubric: judge a sculpt the way the experts do"
+Cohesion: 0.18
+Nodes (10): Character-level questions (after every stage, answer in one line each), Critique rubric: judge a sculpt the way the experts do, Lessons from the evaluation runs (2026-09-24) [eval], Order of looking (never skip ahead), Reporting, Stage 1: blockout (voxel about H/40), Stage 2: primary forms and landmarks (H/65 to H/100), Stage 3: secondary forms and lines (H/130 to H/235) (+2 more)
 
 ### Community 120 - "Expert notes: animation (by expert, with sources)"
 Cohesion: 0.12
@@ -653,21 +674,21 @@ Nodes (10): _attr_summary(), attribute(), _components(), evaluated(), instance_t
 Cohesion: 0.12
 Nodes (10): 4. Motivation and plausibility (major), Wyatt Hall and the Singularity team on stylized looks, M4v_hfGF4EM, NJGyiWqNJoE, P14. S7 end to end (stylized character, workshop at dusk), comp_finish(), comp_tree(), _gain3(), lightgroup_mix(), load_comp_asset() (+2 more)
 
-### Community 124 - "MouseLookFilter"
-Cohesion: 0.42
-Nodes (3): Task 2.9 — Bounded input and frame-time observation, Motion, MouseLookFilter
+### Community 124 - "role"
+Cohesion: 0.19
+Nodes (8): P5. Shading audit and triage loop, hard_surface_stack(), _micro(), mirror_seam_fix(), order_stack(), role(), _state_before(), Common mistakes
 
-### Community 125 - "Grease Pencil (v3, Blender 5.2)"
-Cohesion: 0.13
-Nodes (10): Sources: Grease Pencil, Blender 5.2 notes, Common mistakes, Establish first, Grease Pencil (v3, Blender 5.2), Numbers, Quality gates, References (+2 more)
+### Community 125 - "Procedures: Grease Pencil v3 in Blender 5.2 (tested)"
+Cohesion: 0.12
+Nodes (16): bx_gp recipes, P2. Stage, lighting and render settings, P3. Timing: blank, additive, instanced and empty keys, native interpolation, P4. Masked Multiply shadow layer (Grant Abbitt) and layer groups, P5. Modifiers are regular object modifiers, P6. Line Art object from the add operator, baked to strokes, P7. Procedural strokes with a fill from Geometry Nodes, baked to editable layers (Weigl's bridge), P8. Layer parented to an object, layer transforms (+8 more)
 
-### Community 126 - "Critique rubric: judging Grease Pencil output like a 2D lead"
-Cohesion: 0.14
-Nodes (12): 1. Structure and editability, 2. Line quality, 3. Fills and color, 4. Staging and depth, 5. Timing, spacing and in-betweens, 6. 2.5D and hybrid, 7. Delivery evidence, Critique rubric: judging Grease Pencil output like a 2D lead (+4 more)
+### Community 126 - "batch"
+Cohesion: 0.29
+Nodes (6): batch(), _cli(), export(), inspect_file(), _name_packed_images(), _op()
 
-### Community 127 - "Expert notes: Grease Pencil (principles and judgment, by expert)"
-Cohesion: 0.14
-Nodes (12): Expert notes: Grease Pencil (principles and judgment, by expert), Falk David (led the GP3 rewrite), Falk David, Rik Schutte, Pablo Fournier (Blender developers and Studio animators): GP3 updates and showcase (BCON24, 4.3), Grant Abbitt (educator, gamedev.tv): GP drawing for absolute beginners (4.4, GP v3), Outdated content vs 5.2 (do not follow), Pablo Fournier (Studio animator, NPR cowboy), Rik Schutte (Studio animator), Tom Viguier (technical director, Andarta Pictures): Ewilan's Quest, a 2D series in GP (BCON24, legacy GP on 3.6) (+4 more)
+### Community 127 - "count"
+Cohesion: 0.24
+Nodes (7): count(), _curve_arrays(), get_inputs(), groom_report(), _input_items(), _resolve(), Quality gates
 
 ### Community 128 - "Expert notes: hair and fur"
 Cohesion: 0.13
@@ -706,36 +727,36 @@ Cohesion: 0.08
 Nodes (22): cross(), layout(), _node_height(), 2. Treatment and length (Hjalti), Additions in this skill [added], P17. Layout bone subset on a real rig (Selection Sets substitute), P19. Rigify proxies: enable Rigify first, ensure_rigify() (+14 more)
 
 ### Community 137 - "mirror_drivers"
-Cohesion: 0.15
-Nodes (10): Apple ARKit: 52 blend shapes, Export, Face shape sets, Meta Lipsync: 15 visemes, Roblox dynamic heads: 50 FACS poses, _flip(), _is_array(), mirror_drivers() (+2 more)
+Cohesion: 0.20
+Nodes (8): Apple ARKit: 52 blend shapes, Export, Face shape sets, Meta Lipsync: 15 visemes, Roblox dynamic heads: 50 FACS poses, _flip(), mirror_shape_key(), shape_report()
 
-### Community 138 - "generate"
-Cohesion: 0.13
-Nodes (13): A. Model and placement (before generating or binding), P3. Rigify metarig: add, fit, check, face, generate, bend_angle(), _bvh(), check_metarig(), generate(), inside(), Common mistakes (+5 more)
+### Community 138 - "FishingState"
+Cohesion: 0.22
+Nodes (8): FishingState, APPROACH, BITE, CASTING, CHARGING, HOOKED, NONE, WAITING
 
-### Community 140 - "fit_metarig"
-Cohesion: 0.14
-Nodes (11): 8. Baking, _descendants(), fit_metarig(), f(), fz(), _frame(), move_points(), target() (+3 more)
+### Community 139 - "Species"
+Cohesion: 0.08
+Nodes (14): Task 2.7 — Record the actual render and interaction state, Species, ANCHOVY, LARGE, MACKEREL, MEDIUM, SARDINE, SMALL (+6 more)
 
-### Community 141 - "Procedures: Grease Pencil v3 in Blender 5.2 (tested)"
-Cohesion: 0.15
-Nodes (11): P1. Data model from scratch: object, layers, materials, strokes, fill with a hole, P2. Stage, lighting and render settings, P3. Timing: blank, additive, instanced and empty keys, native interpolation, P4. Masked Multiply shadow layer (Grant Abbitt) and layer groups, P5. Modifiers are regular object modifiers, P6. Line Art object from the add operator, baked to strokes, P7. Procedural strokes with a fill from Geometry Nodes, baked to editable layers (Weigl's bridge), P8. Layer parented to an object, layer transforms (+3 more)
+### Community 140 - "extra_maps"
+Cohesion: 0.22
+Nodes (5): Unity 6, extra_maps(), _plane(), _source(), _write_png()
 
-### Community 142 - "inbetween"
-Cohesion: 0.19
-Nodes (8): _arrays(), cycle(), _ease(), exposures(), inbetween(), interpolate(), _layer(), match()
+### Community 141 - "clamp_probe"
+Cohesion: 0.22
+Nodes (8): Critique rubric: judge a hard-surface part like the experts do, Delivery statement, Design critique (no metric, still required), Triage: symptom to cause, P4. Gate after every cut, clamp_culprits(), clamp_probe(), _coords()
 
-### Community 143 - "cards_group"
-Cohesion: 0.15
-Nodes (7): resample(), P10. Hair cards and tubes for games (Bystedt, Matsumoto), add_cards(), card_material(), cards_group(), hair_material(), _s()
+### Community 142 - "make_cutter"
+Cohesion: 0.22
+Nodes (6): P2. Cutter recipes, add_boolean(), make_cutter(), _prism(), slice_boolean(), Workflow
 
-### Community 144 - "sliver_report"
-Cohesion: 0.19
-Nodes (8): Rubric, Louis du Mont (CG Boost, Frogbot course, 2026, Blender 5.x), collapse(), _eval_copy(), game_version(), sliver_report(), _toggle_eval(), tri_count()
+### Community 144 - "review"
+Cohesion: 0.25
+Nodes (4): eval_bbox(), review(), _review_mod(), setup_render()
 
-### Community 145 - "role"
-Cohesion: 0.19
-Nodes (8): P5. Shading audit and triage loop, hard_surface_stack(), _micro(), mirror_seam_fix(), order_stack(), role(), _state_before(), Common mistakes
+### Community 145 - "Blender hard surface"
+Cohesion: 0.22
+Nodes (8): stack_problems(), Blender 5.2 notes, Blender hard surface, Establish first, Numbers, Quality gates, References, Stance (the expert delta)
 
 ### Community 146 - "landmarks"
 Cohesion: 0.18
@@ -746,8 +767,8 @@ Cohesion: 0.19
 Nodes (9): P10. The animatic edit, P7. Stills, contact sheet, single frames, ab_lens(), animatic(), contact_sheet(), render_stills(), _stamp(), _tile() (+1 more)
 
 ### Community 148 - "_own"
-Cohesion: 0.20
-Nodes (7): box(), _constraint(), _empty(), make_scene(), _own(), proxy_figure(), rail_camera()
+Cohesion: 0.15
+Nodes (9): box(), _constraint(), _empty(), make_scene(), _own(), proxy_figure(), rail_camera(), solid_view() (+1 more)
 
 ### Community 149 - "Expert notes: previs, layout, storyboarding, camera language"
 Cohesion: 0.17
@@ -757,89 +778,69 @@ Nodes (7): BouncyBrain, story artist (billed as DreamWorks), Dillon Gu, animatio
 Cohesion: 0.17
 Nodes (9): sock(), _socks(), Blender 5.2 notes, Blender Geometry Nodes (procedural systems and simulations), Common mistakes, Establish first, Numbers, References (+1 more)
 
-### Community 151 - "Critique rubric: judging a groom like the experts"
-Cohesion: 0.17
-Nodes (11): A. Attachment and setup (code), B. Guides (render the guides alone with a thick Profile, or Workbench), C. Density and coverage (full-density render, rest pose), Critique rubric: judging a groom like the experts, D. Variation: Thommes' first-render critique plus Schmidbauer's "never straight", Delivery report (what to hand back), E. Subject-specific, F. Shading and light (Cycles or EEVEE render) (+3 more)
-
-### Community 152 - "fix_rotation_flips"
-Cohesion: 0.33
-Nodes (4): 8. Technical hygiene, P17 Knee pop, rotation flips, balance (verbatim, test_rigify_jump.py), fix_rotation_flips(), rotation_flips()
-
-### Community 153 - "FishingState"
-Cohesion: 0.17
-Nodes (10): Task 2.7 — Record the actual render and interaction state, FishingState, APPROACH, BITE, CASTING, CHARGING, HOOKED, NONE (+2 more)
-
-### Community 154 - "curvature_attribute"
-Cohesion: 0.23
-Nodes (8): curvature_attribute(), mask_from_points(), _mesh_arrays(), _neighbor_mean(), read_vertex_values(), smooth_attribute(), _vertex_normals(), write_vertex_values()
-
-### Community 155 - "gui_frame"
+### Community 151 - "UV unwrapping and baking"
 Cohesion: 0.25
-Nodes (7): _enter(), _gui(), gui_erase_box(), gui_frame(), gui_reproject(), gui_trim(), _to_region()
+Nodes (7): texture_size_for(), Blender 5.2 notes, Establish first, Numbers, References, Stance (the expert delta), UV unwrapping and baking
+
+### Community 153 - "WaterLod"
+Cohesion: 0.29
+Nodes (4): WaterLod, HIGH, LOW, NORMAL
+
+### Community 154 - "Retopology critique rubric"
+Cohesion: 0.11
+Nodes (14): 0. Setup for the review, 1. Fit for purpose (budget and brief), 2. Flow (wire sheet), 3. Poles, 4. Shape (subdivided matcap sheet vs sculpt), 5. Hygiene, 6. Game-specific, 7. Honesty of the report (+6 more)
 
 ### Community 156 - "controls"
 Cohesion: 0.18
 Nodes (6): controls(), hand_point(), mannequin(), part(), movables(), pose()
 
-### Community 157 - "Critique rubric: judge a sculpt the way the experts do"
-Cohesion: 0.18
-Nodes (10): Character-level questions (after every stage, answer in one line each), Critique rubric: judge a sculpt the way the experts do, Lessons from the evaluation runs (2026-09-24) [eval], Order of looking (never skip ahead), Reporting, Stage 1: blockout (voxel about H/40), Stage 2: primary forms and landmarks (H/65 to H/100), Stage 3: secondary forms and lines (H/130 to H/235) (+2 more)
+### Community 157 - ".dispose"
+Cohesion: 0.05
+Nodes (7): Locally authored fishing assets, First-person tools, BoatRenderCheck, HullWaterRenderChecks, RealisticAssetRenderChecks, WaterDetailChecks, WaterRenderChecks
 
 ### Community 158 - "Expert notes: texturing and shading"
 Cohesion: 0.11
 Nodes (19): Andrew Price (Blender Guru, founder of Poliigon): "How to Texture in Blender", 2024, Baking, presentation, housekeeping, Cloth, seams, painted height, Disagreements and deciding conditions (whole skill), Expert notes: texturing and shading, Eyes (Snow #5), Grant Abbitt (Gabbitt): texture painting 2021, 4.0, 4.3, 5.1, Hair shading (+11 more)
 
-### Community 159 - "_count_path"
-Cohesion: 0.33
-Nodes (3): _count_path(), _strip_ok(), _unit_edges()
+### Community 159 - "Critique rubric: scenario-blender-rigging"
+Cohesion: 0.12
+Nodes (13): A. Model and placement (before generating or binding), C. Weights (numbers), Critique rubric: scenario-blender-rigging, D. Deformation (numbers guide, renders decide), E. Correctives and faces, F. Report honesty, P3. Rigify metarig: add, fit, check, face, generate, bend_angle() (+5 more)
 
 ### Community 160 - "Scenario 3D Asset Workflows"
-Cohesion: 0.20
-Nodes (9): A staged chain toward game-ready, Common mistakes, Inspecting results, Overview, Quick reference, Rigging and animation, Scenario 3D Asset Workflows, Texture and lighting controls (+1 more)
+Cohesion: 0.18
+Nodes (10): A staged chain toward game-ready, Common mistakes, Inspecting results, Overview, Quick reference, Refining meshes, Rigging and animation, Scenario 3D Asset Workflows (+2 more)
 
 ### Community 161 - "Hand-off sheet and the render-to-real pass"
-Cohesion: 0.18
-Nodes (11): Hand-off sheet and the render-to-real pass, Judge the pass, Prompt grammar: motion first, Route 1: the plugin's Render Video lane, Sheet template, Style board, Tested limits (observed at authoring time), Plugin channel: tools and limits (+3 more)
+Cohesion: 0.15
+Nodes (14): Hand-off sheet and the render-to-real pass, Judge the pass, Prompt grammar: motion first, Route 1: the plugin's Render Video lane, Sheet template, Style board, Tested limits (observed at authoring time), Plugin channel: tools and limits (+6 more)
 
-### Community 162 - "count"
-Cohesion: 0.24
-Nodes (7): count(), _curve_arrays(), get_inputs(), groom_report(), _input_items(), _resolve(), Quality gates
-
-### Community 163 - "clamp_probe"
-Cohesion: 0.22
-Nodes (8): Critique rubric: judge a hard-surface part like the experts do, Delivery statement, Design critique (no metric, still required), Triage: symptom to cause, P4. Gate after every cut, clamp_culprits(), clamp_probe(), _coords()
-
-### Community 164 - "make_cutter"
-Cohesion: 0.22
-Nodes (6): P2. Cutter recipes, add_boolean(), make_cutter(), _prism(), slice_boolean(), Workflow
+### Community 163 - "fix_rotation_flips"
+Cohesion: 0.33
+Nodes (4): 8. Technical hygiene, P17 Knee pop, rotation flips, balance (verbatim, test_rigify_jump.py), fix_rotation_flips(), rotation_flips()
 
 ### Community 165 - "coll"
 Cohesion: 0.20
 Nodes (6): P2. Scene with the format locked first (Charge), coll(), glass_rig(), gp_carrier(), prop(), setup_scene()
 
-### Community 166 - ".dispose"
-Cohesion: 0.09
-Nodes (4): Risks, tradeoffs, and decisions, InputAdapter, WaterLodChecks, WaterSettingsGpuChecks
+### Community 166 - "DebugEvidence"
+Cohesion: 0.15
+Nodes (3): DebugEvidence, DebugEvidenceChecks, WaterSettingsGpuChecks
 
-### Community 167 - "9. Materials and shading"
-Cohesion: 0.67
-Nodes (3): 9.1 Principled BSDF v2 (4.0), 9.2 Node and material API, 9. Materials and shading
+### Community 167 - "Critique rubric: judging Grease Pencil output like a 2D lead"
+Cohesion: 0.33
+Nodes (6): 1. Structure and editability, 2. Line quality, 3. Fills and color, 5. Timing, spacing and in-betweens, 7. Delivery evidence, Critique rubric: judging Grease Pencil output like a 2D lead
 
-### Community 168 - "ok"
-Cohesion: 0.17
-Nodes (12): Quality gates, ok(), 3. Integration tests and exact executable examples, Automation protocol: file-based, bounded, explicit, CLI and safety, Contract the implementation must satisfy, Evidence bundle, identity, overlays, Fixed time and execution (+4 more)
+### Community 168 - "inspect_scene"
+Cohesion: 0.40
+Nodes (3): ground(), inspect_scene(), _objects()
 
 ### Community 169 - "Blender blockout for a render-to-real video pass"
 Cohesion: 0.22
 Nodes (9): 1. Restate the brief as a build plan, 2. Output contract, 3. Channel: the plugin or headless, 4. Build order, 5. Audits: numbers judge, then look, 6. Playblast, hand-off sheet, video pass, Blender blockout for a render-to-real video pass, Common mistakes and downstream misreads (+1 more)
 
-### Community 170 - "key"
-Cohesion: 0.22
-Nodes (5): Elijah Sheffield (3D motion designer): GP quick start, hybrid motion graphics (2025, GP v3), end_exposure(), key(), px_size(), report()
-
-### Community 171 - "Blender hard surface"
-Cohesion: 0.22
-Nodes (8): stack_problems(), Blender 5.2 notes, Blender hard surface, Establish first, Numbers, Quality gates, References, Stance (the expert delta)
+### Community 170 - "Activity"
+Cohesion: 0.40
+Nodes (5): Activity, APPROACHING, BITING, HOOKED, SWIMMING
 
 ### Community 172 - "scenario-blender-texturing-shading/SKILL.md"
 Cohesion: 0.12
@@ -849,9 +850,13 @@ Nodes (12): 1. Values (before anything else), 2. Roughness (the map that sells t
 Cohesion: 0.25
 Nodes (5): _bd_insert(), bone_of(), breakdown(), ease_inbetweens(), _quat_paths()
 
+### Community 175 - "scenario-blender-blockout/SKILL.md"
+Cohesion: 0.24
+Nodes (6): Color: what each mass reads as, Density: how much scene, Fidelity: how far each proxy is shaped, Levels: density, fidelity, color, The prompt per level, The test behind these numbers
+
 ### Community 176 - "Cast styles: what stands in for a character"
-Cohesion: 0.29
-Nodes (7): Cast styles: what stands in for a character, Judge the cast, Motion, Prompt clauses, Results (Sky Islands, October 2026), Test before the long pass, Which style, by model
+Cohesion: 0.25
+Nodes (8): Cast styles: what stands in for a character, Judge the cast, Motion, Prompt clauses, Results (Sky Islands, October 2026), Test before the long pass, The dial, Which style, by model
 
 ### Community 177 - "audit_handheld"
 Cohesion: 0.29
@@ -860,18 +865,6 @@ Nodes (4): audit_handheld(), fcurves(), key_rail(), smooth_keys()
 ### Community 178 - "Expert notes: how the Geometry Nodes experts think"
 Cohesion: 0.22
 Nodes (9): 1. The mental model (Thommes), 2. Simulation (Thommes BCON23, BCON26), 3. The 5.2 physics framework (Thommes BCON26), 4. Loops, assets and gizmos (Thommes BCON24 and the 4.3 video), 5. Matrices (Blender Studio "New Matrix Socket" video, narrator likely Thommes [?]), 6. Selections (Erindale), 7. Closures and bundles (Johnny Matthews), Expert notes: how the Geometry Nodes experts think (+1 more)
-
-### Community 179 - "bx_gp recipes"
-Cohesion: 0.25
-Nodes (8): bx_gp recipes, R1. Part-based cutout character (Tom Viguier's architecture), R2. Frame-by-frame with holds, instances, cycles and a blink, R3. In-betweens with Tom's rule and the animator's spacing, R4. Headless sculpt and eraser substitutes, R5. Live session only: trim, box erase, reproject, R6. 2.5D: Line Art in pixels, strokes on a mesh, relight, depth, R7. Review renders
-
-### Community 180 - "onion"
-Cohesion: 0.32
-Nodes (5): _load(), onion(), render_frame(), render_strip(), _save()
-
-### Community 181 - "review"
-Cohesion: 0.25
-Nodes (4): eval_bbox(), review(), _review_mod(), setup_render()
 
 ### Community 184 - "Texturing and shading (Blender 5.2)"
 Cohesion: 0.15
@@ -885,10 +878,6 @@ Nodes (6): Blockout audits, By eye, every time, Cost of a call, Does the hero re
 Cohesion: 0.29
 Nodes (3): bake(), free_bake(), _Selected
 
-### Community 188 - "srgb"
-Cohesion: 0.29
-Nodes (4): Michael Weigl (TD, Filmakademie Baden-Wuerttemberg): bridging GP and Geometry Nodes for 2.5D (BCON25), relight(), scene_2d(), srgb()
-
 ### Community 189 - "closeup"
 Cohesion: 0.33
 Nodes (4): closeup(), _collapsed_copies(), _remove_copies(), review()
@@ -897,17 +886,13 @@ Nodes (4): closeup(), _collapsed_copies(), _remove_copies(), review()
 Cohesion: 0.33
 Nodes (6): 2. Salt flat: fast, two vehicles, wide, 3. Salvage bridge: medium pace, three characters, interior sci-fi, 4. Sky islands: fast, five characters, wide stylized, Example library, Render pass results, deck_z()
 
-### Community 191 - "Levels: density, fidelity, color"
-Cohesion: 0.33
-Nodes (6): Color: what each mass reads as, Density: how much scene, Fidelity: how far each proxy is shaped, Levels: density, fidelity, color, The prompt per level, The test behind these numbers
-
 ### Community 192 - "paint"
 Cohesion: 0.33
 Nodes (3): identity_material(), material_name_for(), paint()
 
 ### Community 193 - "Blender expert (router and agent protocol)"
-Cohesion: 0.29
-Nodes (7): set_paint_color(), 2. The expert loop (every domain), 3. Persona pipelines, 4. Shared toolkit (`scripts/`, all tested on 5.2.1), 5. Version traps that break most remembered code, Blender expert (router and agent protocol), References
+Cohesion: 0.25
+Nodes (5): 2. The expert loop (every domain), 3. Persona pipelines, 5. Version traps that break most remembered code, Blender expert (router and agent protocol), References
 
 ### Community 194 - "light_groups"
 Cohesion: 0.33
@@ -917,29 +902,29 @@ Nodes (3): _emits(), light_groups(), light_object()
 Cohesion: 0.09
 Nodes (14): bx_anim API (one line each; docstrings have the details), Sources (14 videos), ensure_action(), gravity(), push_layer(), Blender 5.2 notes, Blender animation (character and object), Establish first (+6 more)
 
-### Community 199 - "Activity"
-Cohesion: 0.40
-Nodes (5): Activity, APPROACHING, BITING, HOOKED, SWIMMING
+### Community 208 - "cross_section"
+Cohesion: 0.25
+Nodes (4): cross_section(), _field_contours(), _mesh_arrays(), ring()
 
 ## Knowledge Gaps
 - **62 isolated node(s):** `NONE`, `FISH`, `PATCH`, `PUMP`, `CRATE` (+57 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1745 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **38 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1752 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **37 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `FifthTideGame` connect `FifthTideGame` to `GameSessionTests`, `.windBehavior`, `com.badlogic.gdx.math.Vector3`, `.renderFrame`, `.stepCountHasExactTickCount`, `DebugTelemetry`, `.waveBehavior`, `Action`, `.render`, `FifthTideGame.java`, `FishingState`, `.parse`, `.phase`, `.scenarioResetDoesNotRetainSessionState`, `.dispose`, `FishingButtons`, `Fish`, `GameSession`, `HeldInputGate`, `Species`, `WorldRenderer`, `Phase`, `DebugEvidence`, `AudioDirector`, `WaterLod`, `MouseLookFilter`?**
+- **Why does `FifthTideGame` connect `FifthTideGame` to `.scenarioResetDoesNotRetainSessionState`, `.renderFrame`, `Fish`, `com.badlogic.gdx.math.Vector3`, `DebugController`, `FishingState`, `Species`, `Action`, `.render`, `MouseLookFilter`, `BoatDeck`, `WorldRenderer.java`, `WaterLod`, `AudioDirector`, `DebugTelemetry`, `DebugEvidence`, `HeldInputGate`, `Fish`, `GameSession`, `WorldRenderer`, `.waveBehavior`, `.debugSnapshot`, `Phase`?**
   _High betweenness centrality (0.119) - this node is a cross-community bridge._
 - **What connects `NONE`, `FISH`, `PATCH` to the rest of the system?**
   _62 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `verify_assets.py` be split into smaller, more focused modules?**
-  _Cohesion score 0.08139534883720931 - nodes in this community are weakly interconnected._
-- **Why does `GameSession` connect `GameSession` to `GameSessionTests`, `FifthTideGame`, `.windBehavior`, `.phase`, `.scenarioResetDoesNotRetainSessionState`, `Boat`, `.stepCountHasExactTickCount`, `.renderFrame`, `FishingRod`, `FishingLine`, `Phase`, `Ocean`, `.waveBehavior`, `Fish`, `UpgradeId`, `.day`, `FifthTideGame.java`?**
-  _High betweenness centrality (0.072) - this node is a cross-community bridge._
-- **Should `GameSessionTests` be split into smaller, more focused modules?**
-  _Cohesion score 0.09649122807017543 - nodes in this community are weakly interconnected._
-- **Why does `WorldRenderer` connect `WorldRenderer` to `FifthTideGame`, `ToolIcons`, `com.badlogic.gdx.math.Vector3`, `WaterDetailChecks`, `.dispose`, `com.badlogic.gdx.math.Matrix4`, `.renderFrame`, `WaterLod`, `.render`, `SpectralOcean`, `BoatMaterialsGpuChecks`, `WeatherPreview`, `FifthTideGame.java`?**
-  _High betweenness centrality (0.061) - this node is a cross-community bridge._
-- **Should `.windBehavior` be split into smaller, more focused modules?**
-  _Cohesion score 0.06090808416389812 - nodes in this community are weakly interconnected._
+- **Should `input-smoke-x11.py` be split into smaller, more focused modules?**
+  _Cohesion score 0.08282828282828283 - nodes in this community are weakly interconnected._
+- **Why does `GameSession` connect `GameSession` to `.scenarioResetDoesNotRetainSessionState`, `list`, `Fish`, `.phase`, `Boat`, `Phase`, `DebugController`, `FifthTideGame`, `Species`, `Fish`, `UpgradeId`, `.waveBehavior`?**
+  _High betweenness centrality (0.069) - this node is a cross-community bridge._
+- **Should `.scenarioResetDoesNotRetainSessionState` be split into smaller, more focused modules?**
+  _Cohesion score 0.13012477718360071 - nodes in this community are weakly interconnected._
+- **Why does `WorldRenderer` connect `WorldRenderer` to `WaterLod`, `com.badlogic.gdx.math.Vector3`, `com.badlogic.gdx.math.Matrix4`, `FifthTideGame`, `.render`, `SpectralOcean`, `ToolIcons`, `WorldRenderer.java`, `.dispose`?**
+  _High betweenness centrality (0.048) - this node is a cross-community bridge._
+- **Should `.renderFrame` be split into smaller, more focused modules?**
+  _Cohesion score 0.1341350601295097 - nodes in this community are weakly interconnected._

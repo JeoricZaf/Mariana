@@ -32,11 +32,25 @@ final class WeatherSurfaces {
         right=new WeatherSurfaces(new ArrayList<>(triangles.subList(middle,triangles.size())));
     }
     static WeatherSurfaces from(MeshPart part) {
+        return from(part,null);
+    }
+    static WeatherSurfaces from(MeshPart part,Matrix4[] bones) {
         Mesh mesh=part.mesh;
         float[] vertices=new float[mesh.getNumVertices()*mesh.getVertexSize()/4];
         short[] indices=new short[mesh.getNumIndices()];
         mesh.getVertices(vertices); if(indices.length>0)mesh.getIndices(indices);
         int stride=mesh.getVertexSize()/4,position=mesh.getVertexAttribute(VertexAttributes.Usage.Position).offset/4;
+        if(bones!=null) {
+            Vector3 rest=new Vector3(),deformed=new Vector3(),sample=new Vector3();
+            for(int i=0;i<vertices.length;i+=stride) {
+                rest.set(vertices[i+position],vertices[i+position+1],vertices[i+position+2]);deformed.setZero();
+                for(var attribute:mesh.getVertexAttributes())if(attribute.usage==VertexAttributes.Usage.BoneWeight) {
+                    int offset=i+attribute.offset/4,index=(int)vertices[offset];
+                    sample.set(rest).mul(bones[index]);deformed.mulAdd(sample,vertices[offset+1]);
+                }
+                vertices[i+position]=deformed.x;vertices[i+position+1]=deformed.y;vertices[i+position+2]=deformed.z;
+            }
+        }
         List<Triangle> triangles=new ArrayList<>();
         for(int i=part.offset;i<part.offset+part.size;i+=3) {
             Vector3[] p=new Vector3[3];

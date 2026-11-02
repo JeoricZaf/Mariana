@@ -15,6 +15,8 @@ public final class SceneState {
     public int day = 1;
     public boolean fishing;
     public boolean fishOnLine;
+    public boolean charging, reeling, toolTarget;
+    public float castCharge, toolTargetX, toolTargetY, toolTargetZ;
     public List<LeakVisual> leaks = new ArrayList<>();
     public List<SharkVisual> sharks = new ArrayList<>();
     /** Selected hotbar tool: ROD, BUCKET, HAMMER or SPEAR. */
