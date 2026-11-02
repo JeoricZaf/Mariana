@@ -162,6 +162,12 @@ for isolated output, duration, normal fishing viewpoint and MSAA. Run the identi
 an unchanged baseline JAR for a comparable performance test. Do not run GPU
 benchmarks concurrently. `--smoke` also uses a hidden application window.
 
+`com.fifthtide.render.WakeHeightGpuChecks` uses the same isolated test/JAR
+classpath. It checks current-frame CPU water queries against the rendered wake
+texture across multiple substeps, zero delta, repeated timestamps, fishing and
+bucket impulses, and grid boundaries. It requires a hidden OpenGL 4.3 window;
+it does not measure performance or establish Vulkan support.
+
 ## Hull and bucket water
 
 Interior impacts drive a metre-based, fixed-step height/velocity grid with closed
