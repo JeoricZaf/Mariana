@@ -39,6 +39,7 @@ public final class GameSessionTests {
         run("shallow hull water forms a localized pool that expands with flooding", GameSessionTests::floodFootprint);
         run("hull water slosh follows tilt with delay and settles", GameSessionTests::floodSlosh);
         run("bucket cycles progress through scoop lift throw and reset", GameSessionTests::bucketCycle);
+        run("water jets conserve discharge and follow gravity to impact", com.fifthtide.render.WaterFlowChecks::verify);
         run("typhoon ingress counts only active rain time across a large step", GameSessionTests::rainAccounting);
         run("a reeled fish lifts continuously clear of measured floats and raised ends", GameSessionTests::retrievalClearance);
         run("ocean inverse FFT matches direct inverse DFT", com.fifthtide.render.SpectralTransformChecks::verify);
