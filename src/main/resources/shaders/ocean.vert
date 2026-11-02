@@ -11,6 +11,7 @@ uniform sampler2D u_wake;
 varying vec3 v_world;
 varying vec2 v_lag;
 varying float v_foam;
+varying vec3 v_surfaceNormal;
 const float sizes[4]=float[4](733.0,157.0,33.3,7.1);
 #include coast.glsl
 float hazard(vec2 p) {
@@ -18,6 +19,7 @@ float hazard(vec2 p) {
     return (exp(-pow((q-.15)/1.8,2.0))*2.3+exp(-pow((q+1.0)/3.4,2.0))*.45)*(.45+u_wave.x*.85)*(1.0-smoothstep(9.0,13.0,abs(p.y+1.0)))*smoothstep(0.0,.12,u_wave.x)*u_wave.z;
 }
 void main() {
+    v_surfaceNormal=vec3(0,1,0);
     vec3 d=vec3(0);float foam=0.0;
     float weights[4]=float[4](.35,.45,.5,.25);
     float distanceV=length(a_position.xz-u_cameraPosition.xz);

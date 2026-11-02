@@ -20,7 +20,7 @@ public final class FloodSurface {
     }
     public static float height(float flood,float time,float tilt,float x,float z) {
         float f=clamp(flood);
-        return .700f+.46f*f+f*(.012f*(float)Math.sin(time*2+x*3+z)-Math.max(-.012f,Math.min(.012f,tilt*x*.015f)));
+        return .700f+.46f*f-f*Math.max(-.012f,Math.min(.012f,tilt*x*.015f));
     }
     private static float clamp(float v) {return Float.isFinite(v)?Math.max(0,Math.min(1,v)):0;}
 }

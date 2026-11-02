@@ -9,12 +9,15 @@ uniform mat4 u_hullTransform,u_inverseHullTransform;
 uniform int u_hull;
 uniform vec2 u_resolution;
 uniform vec3 u_wave;
+uniform int u_flowCount;
+uniform vec4 u_flowImpacts[8];
 uniform float u_windSpeed;
 uniform sampler2D u_wake;
 uniform sampler2DArray u_caustics;
 varying vec3 v_world;
 varying vec2 v_lag;
 varying float v_foam;
+varying vec3 v_surfaceNormal;
 const float PI=3.14159265359;
 const float sizes[4]=float[4](733.0,157.0,33.3,7.1);
 #include coast.glsl
@@ -100,7 +103,7 @@ void main() {
     vec3 N=normalize(vec3(-slopes.x,1,-slopes.y));
     if(u_hull==1) {
         vec3 up=normalize(mat3(u_hullTransform)*vec3(0,1,0));
-        vec3 geometric=normalize(cross(dFdx(v_world),dFdy(v_world)));
+        vec3 geometric=normalize(v_surfaceNormal);
         if(dot(geometric,up)<0.0)geometric=-geometric;
         N=normalize(geometric+mat3(u_hullTransform)*vec3(-slopes.x,0,-slopes.y));
     }
@@ -109,11 +112,17 @@ void main() {
     float foamBias=.5+.16*(.2+u_roughness*.8)+.01*clamp(u_windSpeed-7.0,-5.0,12.0);
     float coverage=sat((v_foam+sat((foamBias-.15-jac)*2.0))*mix(.5,1.5,gust)+streak*.5);
     coverage=max(coverage,smoothstep(1.0,1.7,hazardH)*(.65+noise(v_world.xz*3.0)*.35));
-    coverage=u_hull==1?0.0:sat(coverage+wake.w);
+    float flowFoam=0.0;
+    for(int i=0;i<u_flowCount;i++) {
+        float distance=length((u_hull==1?v_lag:v_world.xz)-u_flowImpacts[i].xy);
+        flowFoam+=u_flowImpacts[i].z*exp(-distance*distance/ .014)
+            *(.65+.35*noise((u_hull==1?v_lag:v_world.xz)*55.0-u_time*1.8));
+    }
+    coverage=u_hull==1?sat(flowFoam):sat(coverage+wake.w+flowFoam);
     vec2 fuv=v_lag*.09;vec4 pat=texture(u_foamPattern,fuv),pat2=texture(u_foamPattern,mat2(.8,.6,-.6,.8)*fuv*2.37+vec2(.31,.77));
     float pattern=pat.x*.62+pat2.x*.38,thresh=1.05-coverage*1.1,soft=.06+footprint*.1;
     float foam=mix(smoothstep(thresh-soft,thresh+soft,pattern)*(pat.y*.25+.8),coverage*.85,smoothstep(.15,1.2,footprint));
-    if(u_hull==1)foam=0.0;
+    if(u_hull==1)foam=coverage*smoothstep(.25,.70,noise(v_lag*90.0-u_time*2.0));
     float NdV=max(dot(N,V),.0001),F=fresnel(NdV,1.333);
     float mss=.003+u_windSpeed*.00512,unresolved=sat(log2(110.0/(PI/footprint))/9.0);
     float alpha2=.035*.035+mss*2.0*unresolved*rough*rough+foam*.2;

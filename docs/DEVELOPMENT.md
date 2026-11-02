@@ -163,6 +163,36 @@ for isolated output, duration, normal fishing viewpoint and MSAA. Run the identi
 an unchanged baseline JAR for a comparable performance test. Do not run GPU
 benchmarks concurrently. `--smoke` also uses a hidden application window.
 
+## Hull and bucket water
+
+Interior impacts drive a metre-based, fixed-step height/velocity grid with closed
+wet hull boundaries and zero-mean displacement, adapted from Evan Wallace's WebGL
+Water. HullWaterMotion retains the boat-tilt response; the model still owns flood
+accounting. Bucket water uses a horizontal plane through the measured tapered
+container, integrated volume and gravity-driven overflow at its lowest rim.
+
+Leaks and bucket discharge render through a Babylon.js-derived screen-space
+fluid pipeline: overlapping sphere depth, additive thickness, bilateral depth
+smoothing, reconstructed normals, scene refraction, absorption and Fresnel.
+Ballistic parcels retain swept boat-triangle contacts and receiver impacts.
+Bailing bucket geometry participates in world depth before the liquid pass;
+other held tools retain their foreground layer. Both depth accumulation and the
+final liquid composite reject opaque hull/tool occlusion. This is a bounded
+surface/ballistic approximation, not a full 3D SPH/PBF fluid solver. Elevated leak
+seams still use authored pressure because the gameplay view has no breach depth.
+Licenses and unmodified upstream shaders are retained with the source and JAR.
+
+HullWaterRenderChecks runs without saves or desktop input. Use the isolated
+test/JAR classpath described above with -Dhull.output=build/verification/<run>,
+-Dhull.close=true, -Dhull.side=true or -Dhull.pour=true for camera views.
+-Dhull.sequence=true captures every third frame; -Dhull.frames=240 covers
+multiple cycles, pause/history retention, ocean impact and cleanup. Diagnostic
+-Dhull.fluidDebug=1 displays reconstructed normals; =2 displays thickness.
+Frame timings exclude PNG writes and include synchronous GPU completion. Run
+comparisons sequentially with the same fixture bytecode against baseline and
+revised JARs. These captures establish rendering behavior, not human visual
+acceptance or native held-input playability.
+
 ## Save compatibility
 
 Schema is **2**; default is `~/.fifth-tide/save.properties`.
