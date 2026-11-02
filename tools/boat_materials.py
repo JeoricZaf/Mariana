@@ -233,8 +233,8 @@ def bake(input_file, output, donor_file, names_file):
         m['shininess'] = 12 if m['id'] == 'material_002' else 1
         m['textures'] = [dict(id=m['id']+'_diffuse', type='DIFFUSE', filename='textures/working-bangka-albedo.png')]
     assert geometry_digest(model) == GEOMETRY
-    # Match the export's readable JSON layout for focused numeric diffs.
-    (output/'boat.g3dj').write_text(json.dumps(model, sort_keys=True, indent=2)+'\n', encoding='utf-8')
+    # Keep large numeric arrays compact to avoid multi-million-line exports.
+    (output/'boat.g3dj').write_text(json.dumps(model, sort_keys=True, separators=(',', ':'))+'\n', encoding='utf-8')
     metadata = dict(geometry_sha256=GEOMETRY, atlas_sha256=hashlib.sha256(atlas.read_bytes()).hexdigest(),
                     atlas_size=list(ATLAS), pixels_per_metre=density, padding_px=PAD, objects=names,
                     donor_sha256=hashlib.sha256(donor_file.read_bytes()).hexdigest(), charts=records)
