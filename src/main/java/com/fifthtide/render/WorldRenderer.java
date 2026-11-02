@@ -50,7 +50,7 @@ import java.util.Random;
 import java.util.function.Consumer;
 
 /**
- * Original, entirely procedural 3D presentation for Fifth Tide.
+ * Offline-authored assets and procedural environmental presentation for Fifth Tide.
  *
  * Models and meshes are built once. Simulation enters only through SceneState;
  * no gameplay decisions, random outcomes, or resource ownership live here.
@@ -61,6 +61,8 @@ public final class WorldRenderer implements Disposable {
     private static final int RAIN_LIMIT = 850, WEATHER_SEGMENTS = 3200;
 
     private final List<Model> ownedModels = new ArrayList<>();
+    private final RealisticAssets assets = new RealisticAssets();
+    private final Viewmodel viewmodel;
     private ToolIcons toolIcons;
     private final List<ModelInstance> scenery = new ArrayList<>();
     private final Map<MeshPart,WeatherSurfaces> weatherSurfaces = new java.util.IdentityHashMap<>();
@@ -70,9 +72,11 @@ public final class WorldRenderer implements Disposable {
     private final BoundingBox weatherBoatBounds = new BoundingBox();
     private WeatherSurfaces.Index weatherIndex;
     private float typhoonFog;
+    private boolean skinnedWeather;
     private final ModelBatch batch = new ModelBatch(new DefaultShaderProvider() {
         @Override protected Shader createShader(Renderable renderable) {
-            return new DefaultShader(renderable,config) {
+            var settings=renderable.material.id.startsWith("real-")?RealisticAssets.shaderConfig():config;
+            return new DefaultShader(renderable,settings) {
                 @Override public void begin(Camera camera, RenderContext context) {
                     super.begin(camera,context);
                     // DefaultShader encodes fog range in this component. Override its
@@ -116,10 +120,10 @@ public final class WorldRenderer implements Disposable {
     private final float[] fishNoseOffsets=new float[caughtFish.length];
     private final RodFlex[] rodFlex = new RodFlex[3];
     private float rodTension, rodBend, rodSway;
-    private final ModelInstance workingHand, hammer, spear, shark, sharkTail;
+    private final ModelInstance hammer, spear, shark, sharkTail;
     private final ModelInstance crate;
     private final ModelInstance warningRing, floodPlane, line, bobber, foam, bait;
-    private final ModelInstance alertSignal, equipmentBag, bucket, braceArms;
+    private final ModelInstance alertSignal, equipmentBag, bucket;
 
     private final Map<Mesh,float[]> floodVertices=new java.util.IdentityHashMap<>();
     private final Map<Mesh,float[]> floodOriginalVertices=new java.util.IdentityHashMap<>();
@@ -207,25 +211,24 @@ public final class WorldRenderer implements Disposable {
         environment.add(porchLight);
 
         boat = instance(keep(BoatAsset.load()));
-        scenery.add(instance(buildIslands()));
-        crate = instance(buildCrate());
+        scenery.add(instance(keep(assets.load("islands"))));
+        crate = instance(keep(assets.load("crate")));
         for(int level=0;level<3;level++) {
-            rods[level]=instance(buildRod(level));
+            rods[level]=instance(keep(assets.load("rod-"+level)));
             rodFlex[level]=new RodFlex(rods[level].model);
         }
         for(int species=0;species<caughtFish.length;species++) {
-            caughtFish[species]=instance(buildCaughtFish(species));
+            caughtFish[species]=instance(keep(assets.load("fish-"+species)));
             fishNoseOffsets[species]=-caughtFish[species].calculateBoundingBox(new BoundingBox()).min.z*SWIMMING_FISH_SCALE;
         }
-        workingHand=instance(buildWorkingHand());
-        hammer=instance(buildHammer());
-        spear=instance(buildSpear());
-        shark=instance(buildShark());
-        sharkTail=instance(buildSharkTail());
+        viewmodel=new Viewmodel(instance(keep(assets.load("tool-motion"))));
+        hammer=instance(keep(assets.load("hammer")));
+        spear=instance(keep(assets.load("spear")));
+        shark=instance(keep(assets.load("shark")));
+        sharkTail=instance(keep(assets.load("shark-tail")));
         alertSignal = instance(buildAlertSignal());
-        equipmentBag = instance(buildEquipmentBag());
-        bucket = instance(buildBucket());
-        braceArms = instance(buildBraceArms());
+        equipmentBag = instance(keep(assets.load("equipment-bag")));
+        bucket = instance(keep(assets.load("bucket")));
         warningRing = instance(buildRing(emissive("warning", "f6bc69", .60f), .80f, .91f));
         Material floodMaterial = transparent("deck-water", "598a96", .2f);
         floodMaterial.set(ColorAttribute.createSpecular(.45f,.60f,.65f,1),FloatAttribute.createShininess(28),
@@ -269,6 +272,7 @@ public final class WorldRenderer implements Disposable {
         if (disposed) return;
         typhoonFog=MathUtils.clamp(state.fogAmount,0,1);
         float storm = MathUtils.clamp(Math.max(state.storm,state.rain*.65f),0,1);
+        skinnedWeather=state.rain>.03f||state.wind>.03f||state.storm>.7f;
         float targetRoughness = MathUtils.clamp(Math.max(storm,Math.max(state.balanceSide!=0?1f:0f,state.waveImpact)),0,1);
         float seaDt = MathUtils.clamp(state.time-previousSeaTime,0,.1f);
         previousSeaTime = state.time;
@@ -296,16 +300,20 @@ public final class WorldRenderer implements Disposable {
         rodTension=MathUtils.lerp(rodTension,Math.max(pull,landing*.85f),1-(float)Math.exp(-seaDt*12f));
         rodBend=rodTension*.70f;
         rodSway=rodTension*MathUtils.sin(state.time*8.6f)*.045f;
-        rodFlex[MathUtils.clamp(state.rodLevel,0,2)].apply(rodBend,rodSway);
-        // The held rod mesh deforms; static scene meshes retain their cached BVHs.
-        for (Node node:rods[MathUtils.clamp(state.rodLevel,0,2)].nodes) invalidateSurfaces(node);
+        RodFlex flex=rodFlex[MathUtils.clamp(state.rodLevel,0,2)];
+        // Static parts and reel retain their BVHs; only the flexible blank/guide meshes move.
+        if(flex.apply(rodBend,rodSway))weatherSurfaces.keySet().removeIf(part -> flex.meshes.contains(part.mesh));
         PerspectiveCamera camera = renderCamera;
+        viewmodel.update(camera,state,seaDt,bucketCycle.phase(),boatTransform);
+        viewmodel.obstruction(WeatherSurfaces.firstHit(castObstacles,camera.position,
+                new Vector3(camera.position).mulAdd(camera.direction,.85f),.07f,null));
         ModelInstance rod=rods[MathUtils.clamp(state.rodLevel,0,2)];
         boolean freeHands=state.braceAmount<.5f;
-        boolean showBucket=freeHands&&state.selectedToolAvailable&&(state.bailing||"BUCKET".equals(state.equippedTool));
-        boolean showSpear=freeHands&&state.selectedToolAvailable&&(state.spearEquipped||"SPEAR".equals(state.equippedTool));
-        boolean showHammer=freeHands&&state.selectedToolAvailable&&"HAMMER".equals(state.equippedTool);
-        boolean showRod=freeHands&&state.rodVisible&&state.selectedToolAvailable&&"ROD".equals(state.equippedTool);
+        boolean showBucket=freeHands&&state.selectedToolAvailable&&"BUCKET".equals(viewmodel.tool());
+        boolean showSpear=freeHands&&state.selectedToolAvailable&&"SPEAR".equals(viewmodel.tool());
+        boolean showHammer=freeHands&&state.selectedToolAvailable&&"HAMMER".equals(viewmodel.tool());
+        boolean showRod=freeHands&&state.rodVisible&&state.selectedToolAvailable&&"ROD".equals(viewmodel.tool());
+        if(showBucket)viewmodel.place(bucket);
         float progress = MathUtils.clamp(state.dayProgress,0,1);
         float flash = MathUtils.clamp(state.lightning,0,1);
         float heat = presentationHeat(state)*(1-storm*.70f);
@@ -390,15 +398,8 @@ public final class WorldRenderer implements Disposable {
         drawWaterSplashes(state);
 
         if (!state.cinematic && showRod) {
-            float bob = state.cameraBob;
-            rodTransform.set(camera.view).inv();
-            rodTransform.translate(.34f,-.43f+MathUtils.sin(state.time*5f)*bob*.018f-state.workAmount*.45f,-.64f);
-            rodTransform.rotate(Vector3.X,MathUtils.sin(state.castKick*MathUtils.PI)*-32f+MathUtils.sin(state.reelKick*MathUtils.PI)*26f);
-            rodTransform.rotate(Vector3.X,-state.braceAmount*28f + (state.fishing ? -4f+MathUtils.sin(state.time*3f)*1.3f : 0));
-            rodTransform.rotate(Vector3.X,rodTension*12f);
-            rodTransform.rotate(Vector3.Z,MathUtils.sin(state.time*.8f)*.5f-state.braceAmount*15f);
-            rodTransform.rotate(Vector3.Z,rodTension*MathUtils.sin(state.time*5.3f)*1.8f);
-            rod.transform.set(rodTransform);
+            viewmodel.place(rod);
+            rodTransform.set(rod.transform);
             rodTip.set(.10f+rodSway,.65f-rodBend,-1.97f).mul(rodTransform);
             if (state.fishing) {
                     float flight=MathUtils.clamp(state.castFlight,0,1);
@@ -477,29 +478,14 @@ public final class WorldRenderer implements Disposable {
                 || state.workAmount>0 || state.catchAmount>0)) {
 
             if(showBucket) {
-                float phase=bucketCycle.phase();
-                float scoop=state.bailing?MathUtils.sin(MathUtils.clamp(phase/.52f,0,1)*MathUtils.PI):0;
-                float pour=state.bailing?MathUtils.sin(MathUtils.clamp((phase-.50f)/.35f,0,1)*MathUtils.PI):0;
-                bucket.transform.set(camera.view).inv().translate(.39f,-.64f-scoop*.17f+pour*.16f,-.83f-pour*.14f);
-                bucket.transform.rotate(Vector3.X,-9f-scoop*16f-pour*65f);
-                bucket.transform.rotate(Vector3.Z,9f);
                 foreground.add(bucket);
             } else if (showHammer) {
-                float swing=state.workAmount*MathUtils.sin(state.time*11f);
-                hammer.transform.set(camera.view).inv().translate(.37f,-.45f,-.70f);
-                hammer.transform.rotate(Vector3.X,-12f-swing*35f).rotate(Vector3.Z,12f);
+                viewmodel.place(hammer);
                 foreground.add(hammer);
             } else if (showSpear) {
-                float thrust=MathUtils.sin(MathUtils.clamp(state.spearKick,0,1)*MathUtils.PI);
-                spear.transform.set(camera.view).inv().translate(.34f-thrust*.13f,-.39f+thrust*.12f,-.48f-thrust*.72f);
-                spear.transform.rotate(Vector3.X,-thrust*6f);
+                viewmodel.place(spear);
                 foreground.add(spear);
             } else if(showRod)foreground.add(rod);
-            if(state.workAmount>0) {
-                workingHand.transform.set(camera.view).inv().translate(-.19f,-.40f-MathUtils.sin(state.time*8f)*.06f,-.72f);
-                workingHand.transform.rotate(Vector3.X,MathUtils.sin(state.time*8f)*9f);
-                foreground.add(workingHand);
-            }
             if(state.catchAmount>0&&!state.fishing) {
                 ModelInstance fish=caughtFish[MathUtils.clamp(state.catchSpecies,0,caughtFish.length-1)];
                 float lift=MathUtils.sin(MathUtils.clamp((1-state.catchAmount)*3f,0,1)*MathUtils.PI)*.22f;
@@ -631,8 +617,10 @@ public final class WorldRenderer implements Disposable {
 
     private void collectSurface(Node node, Matrix4 transform) {
         for (NodePart part:node.parts) if(part.enabled) {
-            weatherObstacles.add(new WeatherSurfaces.Placed(weatherSurfaces.computeIfAbsent(
-                    part.meshPart,WeatherSurfaces::from),new Matrix4(transform).mul(node.globalTransform)));
+            if(part.bones!=null&&!skinnedWeather)continue;
+            WeatherSurfaces surface=part.bones==null?weatherSurfaces.computeIfAbsent(part.meshPart,WeatherSurfaces::from)
+                    :WeatherSurfaces.from(part.meshPart,part.bones);
+            weatherObstacles.add(new WeatherSurfaces.Placed(surface,new Matrix4(transform).mul(node.globalTransform)));
         }
         for (Node child:node.getChildren()) collectSurface(child,transform);
     }
@@ -758,10 +746,6 @@ public final class WorldRenderer implements Disposable {
         float warning = MathUtils.clamp(s.waveWarning,0,1);
         float impact = MathUtils.clamp(s.waveImpact,0,1);
         float side=s.balanceSide<0?-1:1;
-        if(s.braceAmount>.5f&&!s.cinematic) {
-            braceArms.transform.idt();
-            renderOnBoat(braceArms,false);
-        }
         if (impact > .01f) {
             for (int k=0;k<48;k++) {
                 float seed = rainSeeds[k*4];
@@ -781,7 +765,7 @@ public final class WorldRenderer implements Disposable {
             float phase=bucketCycle.phase(),f=(phase-.52f-k*.0025f)/.30f;
             if(f<0||f>1)continue;
             float side=s.playerX<0?-1:1;
-            Vector3 start=new Vector3(s.playerX,1.55f,s.playerZ).mul(boatTransform);
+            Vector3 start=new Vector3(0,.046f,-.21f).mul(bucket.getNode("body").globalTransform).mul(bucket.transform);
             Vector3 end=new Vector3(s.playerX+side*2.6f,0,s.playerZ+(fract(k*.618f)-.5f)*.3f).mul(boatTransform);
             end.y=seaHeight(end.x,end.z,s.time);
             start.lerp(end,f);start.y+=MathUtils.sin(f*MathUtils.PI)*.35f;
@@ -1166,126 +1150,6 @@ public final class WorldRenderer implements Disposable {
         return keep(b.end());
     }
 
-    private Model buildEquipmentBag() {
-        Shapes b=new Shapes();
-        Material canvas=matte("gear-canvas","596f67");
-        Material seam=matte("gear-seam","344d4e");
-        b.box(seam,.61f,.15f,.44f,0,.10f,0);
-        b.sphere(canvas,0,.24f,0,.70f,.39f,.48f,8);
-        for(int side:new int[]{-1,1}) {
-            b.box(orange,.050f,.025f,.44f,side*.21f,.39f,0);
-            b.box(orange,.050f,.28f,.022f,side*.21f,.25f,-.235f);
-            b.box(orange,.050f,.28f,.022f,side*.21f,.25f,.235f);
-        }
-        b.beam(rope,-.14f,.39f,0,-.12f,.55f,0,.024f,6);
-        b.beam(rope,-.12f,.55f,0,.12f,.55f,0,.024f,6);
-        b.beam(rope,.12f,.55f,0,.14f,.39f,0,.024f,6);
-        b.box(brass,.045f,.035f,.065f,0,.427f,-.04f);
-        b.beam(woodDark,-.49f,.16f,-.32f,.17f,.40f,.20f,.025f,7);
-        b.beam(brass,.17f,.40f,.20f,.57f,.54f,.49f,.011f,6);
-        b.sphere(darkMetal,-.20f,.28f,-.10f,.13f,.15f,.10f,7);
-        return keep(b.end());
-    }
-
-    private Model buildBucket() {
-        Shapes b=new Shapes();
-        Material steel=metal("bucket-steel","a2b4b1",25f);
-        Material inside=matte("bucket-inside","4b6268");
-        Material water=metal("bucket-water","679fa5",48f);
-        Material sleeve=matte("bucket-jacket","2f535f");
-        Material glove=matte("bucket-glove","bd956b");
-        for(int j=0;j<14;j++) {
-            float a=j*MathUtils.PI2/14,c=(j+1)*MathUtils.PI2/14;
-            Vector3 at=new Vector3(MathUtils.cos(a)*.215f,.35f,MathUtils.sin(a)*.215f);
-            Vector3 ct=new Vector3(MathUtils.cos(c)*.215f,.35f,MathUtils.sin(c)*.215f);
-            Vector3 ab=new Vector3(MathUtils.cos(a)*.165f,0,MathUtils.sin(a)*.165f);
-            Vector3 cb=new Vector3(MathUtils.cos(c)*.165f,0,MathUtils.sin(c)*.165f);
-            b.quad(steel,ab,cb,ct,at);
-            b.beam(creamShade,at.x,at.y,at.z,ct.x,ct.y,ct.z,.013f,5);
-            b.triangle(inside,new Vector3(0,.01f,0),ab,cb);
-            b.triangle(water,new Vector3(0,.25f,0),new Vector3(MathUtils.cos(a)*.195f,.25f,MathUtils.sin(a)*.195f),
-                    new Vector3(MathUtils.cos(c)*.195f,.25f,MathUtils.sin(c)*.195f));
-        }
-        b.beam(darkMetal,-.213f,.29f,0,-.16f,.58f,0,.012f,6);
-        b.beam(darkMetal,-.16f,.58f,0,.16f,.58f,0,.012f,6);
-        b.beam(darkMetal,.16f,.58f,0,.213f,.29f,0,.012f,6);
-        b.beam(woodDark,-.05f,.58f,0,.08f,.58f,0,.025f,7);
-        b.sphere(glove,.06f,.575f,.015f,.15f,.13f,.18f,7);
-        b.beam(sleeve,.09f,.56f,.10f,.60f,-.24f,1.20f,.084f,7);
-        return keep(b.end());
-    }
-
-    private Model buildBraceArms() {
-        Shapes b=new Shapes();
-        Material sleeve=matte("brace-sleeve","2f535f"),skin=matte("brace-hand","bd956b");
-        // Runtime rails 0128/0162, after boat yaw: |x|=.586..966, y=1.186..1.380.
-        // Grip above the benches, between canopy posts at z=.55 and z=3.55.
-        for(int side:new int[]{-1,1}) {
-            b.beam(sleeve,side*.23f,1.65f,1.50f,side*.48f,1.38f,1.30f,.12f,8);
-            b.beam(sleeve,side*.48f,1.38f,1.30f,side*.89f,1.28f,1.10f,.10f,8);
-            b.box(skin,.13f,.10f,.19f,side*.91f,1.28f,1.10f);
-        }
-        return keep(b.end());
-    }
-
-    private Model buildCrate() {
-        Shapes b=new Shapes();
-        b.box(woodDark,1.10f,.10f,1.20f,0,.05f,0);
-        for(int k=0;k<3;k++) {
-            float y=.17f+k*.21f;
-            b.box(wood,1.10f,.17f,.08f,0,y,-.57f);
-            b.box(woodLight,1.10f,.17f,.08f,0,y,.57f);
-            b.box(woodLight,.08f,.17f,1.12f,-.51f,y,0);
-            b.box(wood,.08f,.17f,1.12f,.51f,y,0);
-        }
-        for(int x : new int[]{-1,1}) for(int z : new int[]{-1,1}) b.box(woodDark,.09f,.73f,.09f,x*.50f,.36f,z*.54f);
-        b.box(creamShade,.86f,.06f,.95f,0,.30f,0);
-        Material fishSilver=metal("catch-silver","b1c5bd",35f);
-        Material fishBack=matte("catch-back","446c70");
-        for(int k=0;k<5;k++) {
-            float x=-.31f+(k%3)*.29f, z=-.27f+(k/3)*.48f;
-            b.sphere(fishSilver,x,.39f,z,.18f,.12f,.46f,7);
-            b.sphere(fishBack,x,.43f,z-.025f,.12f,.07f,.31f,6);
-            b.triangle(fishBack,new Vector3(x,.39f,z+.16f),new Vector3(x-.12f,.39f,z+.30f),new Vector3(x+.12f,.39f,z+.30f));
-        }
-        b.beam(rope,-.47f,.72f,-.54f,.47f,.72f,.54f,.021f,5);
-        b.beam(rope,.47f,.72f,-.54f,-.47f,.72f,.54f,.021f,5);
-        return keep(b.end());
-    }
-
-    private Model buildRod(int level) {
-        Shapes b=new Shapes();
-        Material sleeve=matte("fisherman-jacket","2f535f");
-        Material glove=matte("weathered-glove","bd956b");
-        b.beam(sleeve,.13f,-.17f,.49f,.015f,-.01f,.04f,.087f,7);
-        b.sphere(glove,.01f,.015f,-.035f,.17f,.15f,.24f,7);
-        Material shaft=level==0?woodDark:level==1?hullBlue:darkMetal;
-        Material trim=level==2?brass:level==1?metal:woodLight;
-        b.beam(shaft,0,-.06f,.12f,.025f,.06f,-.30f,level==2?.045f:.033f,9);
-        if(level>0) {
-            for(int ring=0;ring<5+level*2;ring++)
-                b.beam(trim,0,-.045f+ring*.012f,.08f-ring*.045f,.008f,-.03f+ring*.012f,.055f-ring*.045f,.041f,8);
-            b.sphere(trim,-.10f,-.045f,-.18f,.22f,.20f,.15f,10);
-            b.box(level==2?orange:cream,.075f,.08f,.16f,.025f,.08f,-.34f);
-        }
-        // Enough sections for a continuous flexing arc, retaining the existing materials/taper.
-        for(int section=0;section<12;section++) {
-            float a=section/12f,c=(section+1)/12f;
-            Material finish=a<.35f?(level==0?brass:shaft):a<.75f?(level==2?brass:hullShadow):orange;
-            b.beam(finish,.025f+a*.075f,.06f+a*.59f,-.30f-a*1.67f,
-                    .025f+c*.075f,.06f+c*.59f,-.30f-c*1.67f,MathUtils.lerp(.020f+level*.003f,.006f,a),7);
-        }
-        b.beam(brass,-.075f,-.045f,-.18f,.075f,-.045f,-.18f,.078f,10);
-        b.beam(darkMetal,-.09f,-.045f,-.18f,-.13f,-.12f,-.18f,.016f,6);
-        b.beam(woodDark,-.13f,-.12f,-.18f,-.20f,-.12f,-.18f,.025f,7);
-        for(int k=0;k<4;k++) {
-            float t=(k+1)/4f;
-            b.beam(brass,.026f+t*.075f,.06f+t*.59f,-.3f-t*1.67f,.063f+t*.075f,.07f+t*.59f,-.3f-t*1.67f,.010f,5);
-        }
-        return keep(b.end());
-    }
-
-    /** Bend the existing shaft and guides together; grip/hand stay rigid. No models are rebuilt per frame. */
     private static final class RodFlex {
         private final List<Mesh> meshes = new ArrayList<>();
         private final List<float[]> rest = new ArrayList<>(), deformed = new ArrayList<>();
@@ -1294,11 +1158,16 @@ public final class WorldRenderer implements Disposable {
             for(Mesh mesh:model.meshes) {
                 float[] vertices=new float[mesh.getNumVertices()*mesh.getVertexSize()/4];
                 mesh.getVertices(vertices);
+                int stride=mesh.getVertexSize()/4;
+                int position=mesh.getVertexAttribute(VertexAttributes.Usage.Position).offset/4;
+                boolean flexible=false;
+                for(int i=position+2;i<vertices.length;i+=stride)if(vertices[i]<-.30f){flexible=true;break;}
+                if(!flexible)continue;
                 meshes.add(mesh);rest.add(vertices);deformed.add(vertices.clone());
             }
         }
-        void apply(float bend,float sway) {
-            if(bend==lastBend&&sway==lastSway)return;
+        boolean apply(float bend,float sway) {
+            if(bend==lastBend&&sway==lastSway)return false;
             lastBend=bend;lastSway=sway;
             for(int m=0;m<meshes.size();m++) {
                 Mesh mesh=meshes.get(m);
@@ -1317,159 +1186,8 @@ public final class WorldRenderer implements Disposable {
                 }
                 mesh.setVertices(target);
             }
+            return true;
         }
-    }
-
-    private Model buildWorkingHand() {
-        Shapes b=new Shapes();
-        Material sleeve=matte("working-sleeve","2f535f"),skin=matte("working-hand","bd956b");
-        b.beam(sleeve,-.30f,-.30f,.65f,0,0,.05f,.085f,7);
-        b.sphere(skin,0,.02f,-.035f,.16f,.10f,.24f,8);
-        for(int i=0;i<4;i++)b.beam(skin,-.055f+i*.035f,.02f,-.10f,-.055f+i*.035f,.01f,-.23f,.018f,6);
-        return keep(b.end());
-    }
-
-    private Model buildHammer() {
-        Shapes b=new Shapes();
-        Material sleeve=matte("hammer-sleeve","2f535f"),skin=matte("hammer-hand","bd956b");
-        b.beam(woodDark,0,-.16f,.15f,0,.40f,-.11f,.038f,8);
-        b.beam(woodLight,.008f,-.10f,.12f,.008f,.38f,-.10f,.023f,7);
-        b.box(metal,.35f,.17f,.18f,0,.43f,-.13f);
-        b.box(darkMetal,.055f,.19f,.20f,-.18f,.43f,-.13f);
-        b.beam(metal,.15f,.43f,-.13f,.24f,.35f,-.13f,.033f,6);
-        b.beam(sleeve,.24f,-.25f,.60f,.02f,-.07f,.10f,.085f,7);
-        b.sphere(skin,.012f,-.065f,.085f,.17f,.15f,.22f,8);
-        return keep(b.end());
-    }
-
-    private Model buildSpear() {
-        Shapes b=new Shapes();
-        Material sleeve=matte("spear-sleeve","2f535f"), skin=matte("spear-hand","bd956b");
-        b.beam(woodDark,0,-.02f,.65f,0,.16f,-1.66f,.031f,8);
-        b.beam(woodLight,0,.04f,-.18f,0,.13f,-1.35f,.026f,8);
-        for(int ring=0;ring<6;ring++) b.beam(rope,0,.025f+ring*.002f,.05f-ring*.035f,0,.027f+ring*.002f,.035f-ring*.035f,.036f,7);
-        b.beam(metal,0,.15f,-1.53f,0,.17f,-1.78f,.036f,8);
-        Vector3 point=new Vector3(0,.21f,-2.12f);
-        Vector3 left=new Vector3(-.075f,.18f,-1.76f), right=new Vector3(.075f,.18f,-1.76f);
-        Vector3 top=new Vector3(0,.23f,-1.76f), bottom=new Vector3(0,.13f,-1.76f);
-        b.triangle(metal,left,top,point);b.triangle(creamShade,top,right,point);
-        b.triangle(metal,right,bottom,point);b.triangle(darkMetal,bottom,left,point);
-        b.beam(sleeve,.24f,-.18f,.64f,.035f,0,.09f,.086f,7);
-        b.sphere(skin,.015f,.015f,.015f,.17f,.15f,.24f,8);
-        return keep(b.end());
-    }
-
-    private Model buildShark() {
-        Shapes b=new Shapes();
-        Material back=matte("shark-back","647f88"), belly=matte("shark-belly","b9c9c4");
-        Material fin=matte("shark-fin","48636d"), eye=matte("shark-eye","182b30");
-        b.sphere(back,0,0,0,.68f,.48f,1.96f,10);
-        b.sphere(belly,0,-.105f,-.22f,.58f,.24f,1.65f,9);
-        b.sphere(back,0,.015f,-.80f,.52f,.32f,.69f,9);
-        b.sphere(belly,0,-.10f,-.85f,.43f,.15f,.57f,8);
-        Vector3 dorsalTip=new Vector3(0,.89f,.18f);
-        Vector3 dorsalFront=new Vector3(0,.17f,-.38f), dorsalRear=new Vector3(0,.17f,.55f);
-        Vector3 dorsalLeft=new Vector3(-.075f,.17f,.04f), dorsalRight=new Vector3(.075f,.17f,.04f);
-        b.triangle(fin,dorsalFront,dorsalLeft,dorsalTip);b.triangle(fin,dorsalLeft,dorsalRear,dorsalTip);
-        b.triangle(back,dorsalRear,dorsalRight,dorsalTip);b.triangle(back,dorsalRight,dorsalFront,dorsalTip);
-        for(int side:new int[]{-1,1}) {
-            b.triangle(fin,new Vector3(side*.23f,-.02f,-.38f),new Vector3(side*.99f,-.035f,.30f),new Vector3(side*.24f,-.04f,.37f));
-            b.triangle(back,new Vector3(side*.17f,-.02f,.48f),new Vector3(side*.48f,-.06f,.79f),new Vector3(side*.13f,-.035f,.79f));
-            b.sphere(eye,side*.218f,.10f,-.82f,.045f,.045f,.045f,6);
-            b.sphere(cream,side*.224f,.113f,-.832f,.012f,.012f,.012f,5);
-            for(int gill=0;gill<3;gill++)
-                b.beam(fin,side*.30f,.075f,-.50f+gill*.075f,side*.31f,-.045f,-.46f+gill*.075f,.008f,4);
-        }
-        b.beam(eye,-.17f,-.055f,-1.035f,.17f,-.055f,-1.035f,.011f,5);
-        return keep(b.end());
-    }
-
-    private Model buildSharkTail() {
-        Shapes b=new Shapes();
-        Material tail=matte("shark-tail","48636d");
-        b.sphere(tail,0,0,.10f,.25f,.23f,.59f,8);
-        b.triangle(tail,new Vector3(0,0,.27f),new Vector3(0,.66f,.82f),new Vector3(0,.15f,.66f));
-        b.triangle(tail,new Vector3(0,0,.27f),new Vector3(0,.15f,.66f),new Vector3(0,-.43f,.73f));
-        return keep(b.end());
-    }
-
-    private Model buildCaughtFish(int species) {
-        Shapes b=new Shapes();
-        // Stable species order matches SceneState.catchSpecies; size is a silhouette choice,
-        // not a function of enum ordinal or rarity. All seven assets are built once.
-        String[] bodyColors={"cbd5d0","70bfb3","d9b457","84b8d9","c0d4bf","6dabc4","d98575"};
-        String[] finColors={"657d8a","356c75","96713a","35658d","567967","355b6b","984b50"};
-        float[] profile=switch(species) {
-            case 1 -> new float[]{.54f,.145f,.20f}; // deep reef bream
-            case 2 -> new float[]{.66f,.18f,.225f}; // golden trevally
-            case 3 -> new float[]{.47f,.10f,.12f};  // blue sardine
-            case 4 -> new float[]{.45f,.075f,.085f};// slender anchovy
-            case 5 -> new float[]{.65f,.125f,.16f}; // long mackerel
-            case 6 -> new float[]{.56f,.16f,.24f};  // tall red snapper
-            default -> new float[]{.42f,.11f,.1375f};
-        };
-        float length=profile[0],width=profile[1],height=profile[2];
-        Material body=metal("fish-body-"+species,bodyColors[species],35f);
-        Material fin=matte("fish-fin-"+species,finColors[species]);
-        Material belly=matte("fish-belly-"+species,species==6?"efc2a1":species==2?"efdab1":"dce1d3");
-        b.sphere(body,0,0,0,width,height,length,10);
-        b.sphere(belly,0,-height*.13f,-length*.02f,width*.89f,height*.65f,length*.88f,9);
-        // Vertical forked tails and dorsal fins remain readable in the side-on catch pose.
-        fishFin(b,fin,new Vector3(0,0,length*.39f),new Vector3(0,height*.72f,length*.76f),new Vector3(0,0,length*.60f));
-        fishFin(b,fin,new Vector3(0,0,length*.39f),new Vector3(0,0,length*.60f),new Vector3(0,-height*.64f,length*.76f));
-        fishFin(b,fin,new Vector3(0,height*.43f,-length*.19f),new Vector3(0,height*.86f,-length*.02f),new Vector3(0,height*.41f,length*.24f));
-        for(int side:new int[]{-1,1}) {
-            b.sphere(darkMetal,side*width*.36f,height*.19f,-length*.32f,.025f,.025f,.025f,6);
-            b.sphere(cream,side*width*.40f,height*.22f,-length*.325f,.008f,.008f,.008f,5);
-            fishFin(b,fin,new Vector3(side*width*.40f,0,-length*.18f),new Vector3(side*width*.72f,-height*.30f,length*.07f),new Vector3(side*width*.35f,-height*.20f,0));
-            if(species==3) { // Sardine's dark flank dots distinguish it from silver sprat.
-                for(int dot=0;dot<4;dot++) b.sphere(fin,side*width*.46f,height*.12f,-length*.12f+dot*length*.09f,.012f,.012f,.015f,5);
-            } else if(species==4) {
-                Material stripe=matte("anchovy-stripe-"+side,"d5bc68");
-                b.beam(stripe,side*width*.40f,0,-length*.29f,side*width*.40f,0,length*.29f,.007f,5);
-            } else if(species==5) {
-                for(int stripe=0;stripe<5;stripe++) {
-                    float z=-length*.21f+stripe*length*.10f;
-                    b.beam(fin,side*width*.37f,height*.30f,z,side*width*.48f,0,z+length*.065f,.009f,5);
-                }
-            }
-        }
-        if(species==6) { // Snapper's spiny dorsal outline is visible even in dim weather.
-            for(int spike=0;spike<5;spike++) {
-                float z=-length*.25f+spike*length*.09f;
-                fishFin(b,fin,new Vector3(0,height*.43f,z),new Vector3(0,height*.77f,z+length*.035f),new Vector3(0,height*.43f,z+length*.09f));
-            }
-        }
-        return keep(b.end());
-    }
-
-    private static void fishFin(Shapes b,Material material,Vector3 a,Vector3 c,Vector3 d) {
-        b.triangle(material,a,c,d);
-        b.triangle(material,d,c,a);
-    }
-
-    private Model buildIslands() {
-        Shapes b=new Shapes();
-        Material[] colors={matte("coast-near","45656a"),matte("coast-mid","637c7c"),matte("coast-far","7d9190")};
-        Random random=new Random(2705);
-        float[][] islands={{-122,-184,70,24},{146,-237,94,32},{-255,43,88,29},{229,132,62,22},{-44,330,132,38}};
-        for(int index=0;index<islands.length;index++) {
-            float[] island=islands[index];
-            int n=12;
-            Vector3[] perimeter=new Vector3[n];
-            for(int k=0;k<n;k++) {
-                float a=k*MathUtils.PI2/n;
-                float r=island[2]*(.68f+random.nextFloat()*.32f);
-                perimeter[k]=new Vector3(island[0]+MathUtils.cos(a)*r,-.45f,island[1]+MathUtils.sin(a)*r*.42f);
-            }
-            Vector3 peak=new Vector3(island[0]-island[2]*.13f,island[3],island[1]);
-            for(int k=0;k<n;k++) b.triangle(colors[(index+k)%3],perimeter[k],perimeter[(k+1)%n],peak);
-            for(int k=0;k<4;k++) {
-                float x=island[0]+(random.nextFloat()-.5f)*island[2];
-                b.cone(colors[(index+1)%3],x,island[3]*.35f,island[1]-island[2]*.12f,18f,18f+random.nextFloat()*15f,15f,5);
-            }
-        }
-        return keep(b.end());
     }
 
     private Model buildRing(Material material,float inner,float outer) {
@@ -1612,6 +1330,7 @@ public final class WorldRenderer implements Disposable {
         ocean.dispose();waterMaterial.dispose();wake.dispose();caustics.dispose();breakers.dispose();coast.dispose();
         toolIcons.dispose();
         for(Model model:ownedModels)model.dispose();
+        assets.dispose();
         ownedModels.clear();scenery.clear();
     }
 

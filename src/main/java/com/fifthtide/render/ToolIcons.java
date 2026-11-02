@@ -14,6 +14,7 @@ import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
 import com.badlogic.gdx.graphics.g3d.environment.DirectionalLight;
 import com.badlogic.gdx.graphics.g3d.model.Node;
 import com.badlogic.gdx.graphics.g3d.model.NodePart;
+import com.badlogic.gdx.graphics.g3d.utils.DefaultShaderProvider;
 import com.badlogic.gdx.graphics.glutils.FrameBuffer;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
@@ -34,7 +35,7 @@ final class ToolIcons implements Disposable {
         Environment light=new Environment();
         light.set(ColorAttribute.createAmbientLight(.8f,.8f,.8f,1));
         light.add(new DirectionalLight().set(.9f,.85f,.75f,-1,-1,-2));
-        ModelBatch batch=new ModelBatch();
+        ModelBatch batch=new ModelBatch(new DefaultShaderProvider(RealisticAssets.shaderConfig()));
         atlas.begin();
         try {
             Gdx.gl.glClearColor(0,0,0,0);

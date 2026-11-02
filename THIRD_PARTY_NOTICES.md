@@ -75,6 +75,15 @@ This licence covers the new wood donor, **not** the supplied boat model. Existin
 unverified-provenance warnings in `models/boat/PROVENANCE.md` remain unchanged.
 Reference photographs are guidance only, not copied into textures or packages.
 
+## First-person viewmodels
+
+The hammer derives from **Wooden Hammer 01** by **James Ray Cock / Poly Haven**,
+released under CC0 1.0: https://polyhaven.com/a/wooden_hammer_01 . It allows modification and redistribution;
+credits are retained voluntarily. Exact source URLs, checksums and modifications
+are in `assets/source/viewmodels/PROVENANCE.json`. The CC0 legal text is retained
+at `third-party-licenses/boat-wood-CC0.txt` and bundled in the JAR under
+`META-INF/licenses/boat-wood-CC0.txt`.
+
 ## Official technical references
 
 - LibGDX 3D API: https://libgdx.com/wiki/graphics/3d/3d-graphics

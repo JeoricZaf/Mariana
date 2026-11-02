@@ -171,6 +171,14 @@ public final class FifthTideGame extends ApplicationAdapter {
         boolean inWorld=!title&&session!=null&&session.phase()==GameSession.Phase.PLAYING;
         updateCamera(!inWorld);
         if(inWorld)findInteraction();
+        scene.toolTarget=false;
+        if(inWorld&&targetAction==Action.CRATE) {
+            scene.toolTarget=true;scene.toolTargetX=BoatDeck.CRATE_X;scene.toolTargetY=BoatDeck.FLOOR_Y+.55f;scene.toolTargetZ=BoatDeck.CRATE_Z;
+        } else if(inWorld&&targetAction==Action.PATCH) {
+            for(HazardView hazard:session.hazards())if(hazard.id()==targetLeak) {
+                scene.toolTarget=true;scene.toolTargetX=hazard.x();scene.toolTargetY=BoatDeck.FLOOR_Y+.12f;scene.toolTargetZ=hazard.z();break;
+            }
+        }
         scene.time=visualTime;scene.cinematic=!inWorld;scene.rodVisible=inWorld&&session.gearAvailable();
         scene.equippedTool=equippedTool.name();
         scene.selectedToolAvailable=!inWorld||session.toolAvailable(equippedTool);
@@ -548,6 +556,9 @@ public final class FifthTideGame extends ApplicationAdapter {
             if(hazard.type()==Hazard.Type.WIND)scene.wind=Math.max(scene.wind,.35f+hazard.severity()*.65f);
         }
         scene.fishOnLine=session.fishing().state()==FishingState.HOOKED;
+        scene.charging=session.fishing().state()==FishingState.CHARGING;
+        scene.castCharge=session.fishing().charge();
+        scene.reeling=scene.fishOnLine&&fishingButtons!=null&&fishingButtons.held();
         scene.repairProgress=interactionProgress;
         scene.baitX=session.fishing().baitX();scene.baitZ=session.fishing().baitZ();scene.castFlight=session.fishing().castProgress();
         scene.fishing=session.fishing().state()!=FishingState.NONE&&session.fishing().state()!=FishingState.CHARGING;

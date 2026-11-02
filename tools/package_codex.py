@@ -24,6 +24,7 @@ TOP_FILES = [
 DIRECTORIES = [
     "src", "lib", "tools", "docs", "third-party-licenses",
     "third-party-sources", "previews",
+    "assets/source/realistic", "assets/source/viewmodels",
 ]
 EXCLUDED_DIRS = {"__pycache__", ".git", "node_modules", ".gradle"}
 EXCLUDED_SUFFIXES = {".pyc", ".class", ".tmp"}

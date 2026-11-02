@@ -45,6 +45,7 @@ public final class GameSessionTests {
         run("water LOD presets are validated and bounded", com.fifthtide.render.WaterLodChecks::verify);
         run("world weather follows surfaces and steers full-width curved paths", com.fifthtide.render.WeatherChecks::verify);
         run("flood contour stays within actual runtime hull triangles", () -> com.fifthtide.render.BoatAssetChecks.main(new String[0]));
+        run("realistic assets retain complete maps, valid geometry and rod coordinates", com.fifthtide.render.RealisticAssetChecks::verify);
         run("rarity prices increase and cheapest family fish are selected", GameSessionTests::rarityEconomy);
         run("legacy schema-2 settlement earnings are not repriced", GameSessionTests::legacyEconomy);
         run("five-fish meals and halved upgrade prices work together", GameSessionTests::easierEconomy);

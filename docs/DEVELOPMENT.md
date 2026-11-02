@@ -24,8 +24,17 @@ is needed for setup, not for querying the shared graph or AST-only updates.
 Graphify is optional for building and playing the game. On unsupported Python or
 platform combinations, report the failure and use targeted source search.
 
-After code changes or file moves/deletions, run
-`python tools/graphify.py update .` and review the graph output alongside the
+On Windows, once the local environment is present, agents should use
+`.\tools\graphify.cmd query "your question" --budget 1500` and
+`.\tools\graphify.cmd update .`. This avoids reliance on the WindowsApps Python
+alias and Python launcher discovery. The script prefers `.graphify-runtime`, a
+checkout-local Windows runtime, then falls back to `.graphify-venv`. Both are
+ignored local environments. If neither works, report the exact error; do not
+disable the sandbox or install packages without permission. The local runtime
+is not part of the repository and must be recreated on another checkout.
+
+After code changes or file moves/deletions, run the platform update command above
+and review the graph output alongside the
 code change. Pull the latest graph before updating; resolve graph conflicts by
 regenerating from the merged source, not by guessing at JSON. Avoid `--force`
 unless an intentional graph shrink is understood. Local caches and manifests
@@ -64,6 +73,15 @@ not. Gradle writes `build/libs`. The root JAR is ignored by Git and is only
 needed when creating a distribution; CI builds it in its own checkout.
 Asset generation is optional: its script requires NumPy/Pillow and uses font
 sources in tools/fonts/alegreya. Normal builds consume committed assets unchanged.
+
+The realistic held tools, fish, shark and props are authored offline in
+Blender. Their packed source, regeneration command and material format are in
+[the asset source guide](../assets/source/realistic/README.md). Runtime meshes and
+shared color/surface/normal maps live in `src/main/resources/models/realistic/`.
+The tool motion, CC0 donors and action clips are documented in
+[the viewmodel source guide](../assets/source/viewmodels/README.md).
+`RealisticAssetRenderChecks` captures all held poses and species in a hidden window;
+it needs the same isolated test-class/JAR classpath as the water fixtures below.
 
 ## Domain and rendering contracts
 
