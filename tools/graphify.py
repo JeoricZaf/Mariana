@@ -23,6 +23,9 @@ def main():
         subprocess.run([str(python), "-m", "pip", "install", "graphifyy==" + VERSION], check=True)
         subprocess.run([str(cli), "--version"], check=True)
         return
+    isolated_python = ROOT / ".graphify-runtime" / "venv" / ("Scripts/python.exe" if windows else "bin/python")
+    if isolated_python.exists():
+        raise SystemExit(subprocess.run([str(isolated_python), "-m", "graphify", *(args or ["--help"])], cwd=ROOT).returncode)
     if not cli.exists():
         sys.exit("Graphify is not set up in this checkout. Run: python tools/graphify.py setup")
     if not args:
