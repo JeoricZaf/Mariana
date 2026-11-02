@@ -69,8 +69,9 @@ The developer ZIP excludes the graph, so clone the repository for the shared cop
    `build/verification/<date>-<topic>/`, not a new tracked narrative report.
 
 Installed Gradle's `verifyGame` or `check` runs the custom suite; `test` alone does
-not. Gradle writes `build/libs`. The root JAR is ignored by Git and is only
-needed when creating a distribution; CI builds it in its own checkout.
+not. Gradle writes `build/libs`. Ordinary builds leave the root distribution JAR untouched. This checkout still
+tracks that binary: update it together with the generated distribution manifest
+when packaging a code change. CI builds the distribution in its own checkout.
 Asset generation is optional: its script requires NumPy/Pillow and uses font
 sources in tools/fonts/alegreya. Normal builds consume committed assets unchanged.
 
@@ -192,6 +193,118 @@ Frame timings exclude PNG writes and include synchronous GPU completion. Run
 comparisons sequentially with the same fixture bytecode against baseline and
 revised JARs. These captures establish rendering behavior, not human visual
 acceptance or native held-input playability.
+
+## Settings
+
+Title **Options**, pause **Settings**, or the current Help binding (default F1) opens
+one menu. Tab/Up/Down moves the gold focus; Enter/Space activates buttons, and
+Left/Right changes a focused value. Escape discards pending changes. Apply keeps
+non-display settings immediately; Reset stages defaults until Apply. There are no
+live previews before Apply. A display trial previews the complete draft, shows a
+15-second real-time Keep/Revert dialog, and restores the complete previous state
+on Escape, timeout or failure. Only Keep writes a trial to disk. A marker written
+before the trial recovers the previous window dimensions on interrupted startup.
+If recovery itself fails, the game attempts a 960×540 window.
+
+Preferences use `settings.properties` beside the selected campaign file, separately
+from schema-2 campaign data. `--settings-dir <directory>` overrides this location;
+`--save-dir` alone already gives ordinary playtests independent preferences. Normal
+player storage is `~/.fifth-tide/settings.properties`. The former LibGDX
+`fifth-tide-settings` waterDetail preference is imported only for the normal player
+profile when the new file is absent; its old file is preserved. Missing, invalid or
+partial values use validated defaults. Binding conflicts in a hand-edited file
+restore the default binding set. Save failures remain visible in the menu/toast;
+current usable values remain in memory and Cancel can restore uncommitted changes.
+Writes replace the preference file atomically where supported. No campaign
+settlement, purchased upgrade or family record is edited by settings.
+
+Startup precedence is defaults, stored settings, then CLI overrides. `--size` only
+overrides the current launch dimensions, and `--mute` locks audio off for that run;
+neither rewrites its preference merely by launching. Smoke uses an isolated file
+under captures, disabled audio, 0x samples, no VSync, unlimited frames and a hidden
+window. Debug defaults to its own run directory; scripts retain fixed stepping,
+hidden windows and uncapped frames. Use an explicit `--settings-dir` to test other
+preferences in those modes. Game input bindings never replace script commands or
+reserved F2–F10 diagnostics. `tools/playtest.py` keeps preferences under
+`build/playtest-settings/`, apart from `build/playtest-save/`.
+
+Display offers windowed and exclusive fullscreen, device monitor/resolution/rate
+choices, VSync, and independent limits of 30/60/90/120/144/240 FPS or unlimited.
+Single-choice monitor/rate rows show the applicable value and are disabled.
+Borderless mode is not exposed. Windowed dimensions are remembered independently
+of fullscreen. Unsupported startup sizes are bounded to the display. F11 uses the
+same confirmation path; exiting fullscreen restores the remembered window size.
+Logical input/HUD coordinates remain independent of native backbuffer pixels.
+
+The presets below control only presentation. Changing any preset-controlled value
+that no longer matches a preset displays Custom. Default/reset is High.
+
+| Graphics control | Low | Medium | High (existing appearance) |
+| --- | --- | --- | --- |
+| Anti-aliasing * | Off | 4x | 4x |
+| World render scale | 67% | 100% | 100% |
+| Anisotropy | 1x | 4x | 4x |
+| Texture quality * | Half | Full | Full |
+| Ocean mesh | Low | Normal | Normal |
+| Reflections | Sky only | 12 ocean / 8 fluid ray steps | 24 ocean / 16 fluid ray steps |
+| Caustics | Off | 80/40 photon grids, every other frame | 320/160 grids, every frame |
+| Fluid | 50% resolution, 2 blur passes | 75%, 4 passes | 100%, 4 passes |
+| Weather | 1/3 cosmetic rain/wind count | 2/3 | Full |
+| Decorative water effects | 4 splash droplets, no shore breakers | 12 droplets, shore sheets | 28 droplets, shore sheets/spray |
+
+Individual options also include 50/75/100% world resolution, Off/2x/4x/8x MSAA,
+1/2/4/8/16x anisotropy, Quarter textures, and High ocean mesh. Unsupported MSAA and
+anisotropy levels are excluded or clamped to device limits; the graphics page shows
+running samples and maximum anisotropy. MSAA is a startup framebuffer choice, with
+a lower-sample retry if GLFW cannot create a requested window. Texture quality
+loads genuinely smaller base images and mip chains for boat/realistic asset maps:
+Half uses 1/4 and Quarter 1/16 of Full's texels, before shared-map reuse. Atlas mip
+limits shrink with their gutters. These two options show requested next-launch
+values; the rest applies without recreating the complete world.
+
+World scaling uses a separate depth/color framebuffer, resolves MSAA before linear
+scaling, then draws the HUD at native resolution. Native 100% retains the direct
+rendering path. Fluid has its own lower-resolution depth/thickness/normal filtering
+and full-target opaque-depth rejection. Reflections retain environment fallback;
+disabled caustics uses neutral illumination. The fixed spectral simulation, wake,
+coast queries, sampled heights, boat motion, flood accounting and action feedback
+are independent of tiers. Core fluid streams and warning markers remain visible;
+decorative droplet counts/shore sheets are the effects group. Physical weather
+occlusion and hazard conditions remain active at every tier.
+
+Audio exposes master, mute, effects and ambience. Sea/wind/rain loops use ambience;
+creaks and one-shot interaction/thunder sounds use effects. Gain is master times
+category; mute zeroes both, including active voices. There is no music/dialogue
+category. Bite prompts, catch feedback, hull/tilt warnings and hazard panels provide
+visual equivalents of essential sound cues. Reduced flashing removes lightning
+light flashes while preserving thunder and storm/warning state.
+
+Comfort offers sensitivity .04–.30 (default .13), inverted vertical look, steady
+camera, 60–100° FOV (default 75), 100/110/120% text, toggle/hold bailing/patching/crate
+work and wave bracing. Casting/reeling retains physical press/hold/release semantics.
+Movement, tool changes and menus cancel ongoing work toggles; wave direction still
+requires held port/starboard input. Bindings accept keyboard or five mouse buttons,
+reject duplicates, and preserve Escape/Enter/Tab/arrows plus F2–F10 for navigation
+and diagnostics. Escape cancels capture. The bindings page doubles as active control
+help; gameplay prompts and hotbar labels use the same bindings.
+
+Settings checks (isolated files and hidden OpenGL 4.3 windows):
+
+```powershell
+python tools/build.py --test
+java -ea -cp 'build/dev/build/test-classes;build/dev/fifth-tide.jar;lib/*' com.fifthtide.SettingsGpuChecks
+java -ea -cp 'build/dev/build/test-classes;build/dev/fifth-tide.jar;lib/*' com.fifthtide.render.TextureQualityGpuChecks
+```
+
+`SettingsGpuChecks` uses instrumented input, not physical desktop events. It checks
+apply/cancel/reset, window/fullscreen trials, timeout, shortcuts, bindings and menu
+captures at 960×540/120% text plus 4:3 resize. `WaterRenderChecks` and
+`HullWaterRenderChecks` accept `-Dsettings.tier=0/1/2` and `-Dsettings.fov=60/100`.
+Use `-Dwater.samples=0/2/4/8` for startup sample checks where supported. Water timings
+measure synchronous CPU render cost including GPU completion, without VSync/swap or
+PNG writes; they are not GPU timer queries. Use identical fixture bytecode, scene,
+frame count, hardware and samples for baseline/tier comparisons, sequentially.
+None of these fixtures establishes human comfort or normal physical-input play.
 
 ## Save compatibility
 

@@ -3,7 +3,8 @@
 uniform sampler2D u_fluidDepth,u_thickness,u_sceneColor,u_sceneDepth;
 uniform sampler2D u_foamPattern;
 uniform mat4 u_projection,u_inverseProjection,u_inverseView,u_projectionView,u_invProjectionView;
-uniform vec2 u_resolution;
+uniform vec2 u_fluidResolution;
+uniform int u_reflectionSteps;
 uniform vec3 u_cameraPosition,u_sunDirection;
 uniform float u_storm,u_dayProgress,u_lightning,u_time;
 uniform int u_debug;
@@ -24,7 +25,7 @@ void main() {
     vec3 p=positionAt(v_uv,depth);vec4 clip=u_projection*vec4(p,1);
     gl_FragDepth=clip.z/clip.w*.5+.5;
     if(gl_FragDepth>=texture(u_sceneDepth,v_uv).r)discard;
-    vec2 pixel=1.0/u_resolution;
+    vec2 pixel=1.0/u_fluidResolution;
     vec3 right=neighbor(v_uv+vec2(pixel.x,0),p)-p,left=p-neighbor(v_uv-vec2(pixel.x,0),p);
     vec3 up=neighbor(v_uv+vec2(0,pixel.y),p)-p,down=p-neighbor(v_uv-vec2(0,pixel.y),p);
     if(abs(right.z)>abs(left.z))right=left;
@@ -47,6 +48,7 @@ void main() {
     environment=mix(environment,vec3(.20,.28,.32),u_storm);
     vec3 reflection=pow(environment,vec3(2.2))*1.6;
     for(int i=0;i<16;i++) {
+        if(i>=u_reflectionSteps)break;
         vec3 q=world+R*(.025*pow(1.5,float(i)));vec4 projected=u_projectionView*vec4(q,1);
         if(projected.w<=0.0)break;vec2 uv=projected.xy/projected.w*.5+.5;
         if(any(lessThan(uv,vec2(.005)))||any(greaterThan(uv,vec2(.995))))break;

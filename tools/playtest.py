@@ -19,7 +19,8 @@ def main():
         if sys.platform == "darwin":
             command.append("-XstartOnFirstThread")
         command += ["-Xmx1G", "-jar", str(Path(directory) / "fifth-tide.jar"),
-                    "--save-dir", str(ROOT / "build/playtest-save")]
+                    "--save-dir", str(ROOT / "build/playtest-save"),
+                    "--settings-dir", str(ROOT / "build/playtest-settings")]
         return subprocess.run(command, cwd=ROOT).returncode
 
 

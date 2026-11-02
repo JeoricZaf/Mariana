@@ -25,6 +25,8 @@ final class ScreenSpaceFluid implements Disposable {
     private final int[] textures=new int[3],targets=new int[3];
     private final int[] region=new int[4],oldScissor=new int[4];
     private int used,width,height,depthBuffer;
+    private float scale=1;private int passes=4,reflectionSteps=16;
+    void configure(com.fifthtide.model.GameSettings s){int level=s.get(com.fifthtide.model.GameSettings.Key.FLUID);scale=new float[]{.5f,.75f,1}[level];passes=level==0?2:4;reflectionSteps=new int[]{0,8,16}[s.get(com.fifthtide.model.GameSettings.Key.REFLECTIONS)];}
 
     ScreenSpaceFluid() {
         screen.setVertices(new float[]{-1,-1,1,-1,1,1,-1,1});screen.setIndices(new short[]{0,1,2,2,3,0});
@@ -71,7 +73,7 @@ final class ScreenSpaceFluid implements Disposable {
     }
     void draw(PerspectiveCamera camera,SceneState scene,Vector3 sun,OceanMaterial material) {
         if(used==0)return;
-        int w=Gdx.graphics.getBackBufferWidth(),h=Gdx.graphics.getBackBufferHeight();
+        int[] viewport=new int[4];glGetIntegerv(GL_VIEWPORT,viewport);int outputWidth=viewport[2],outputHeight=viewport[3];int w=Math.max(1,(int)(outputWidth*scale)),h=Math.max(1,(int)(outputHeight*scale));
         if(!visibleRegion(camera,w,h))return;
         int draw=glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING),read=glGetInteger(GL_READ_FRAMEBUFFER_BINDING);
         boolean scissored=glIsEnabled(GL_SCISSOR_TEST);glGetIntegerv(GL_SCISSOR_BOX,oldScissor);glDisable(GL_SCISSOR_TEST);
@@ -91,14 +93,15 @@ final class ScreenSpaceFluid implements Disposable {
         glDisable(GL_DEPTH_TEST);glDepthMask(false);glEnable(GL_BLEND);glBlendFunc(GL_ONE,GL_ONE);
         splat.setUniformi("u_thickness",1);particles.render(splat,GL_TRIANGLES,0,used/STRIDE);glDisable(GL_BLEND);
         blur.bind();blur.setUniformi("u_depth",9);blur.setUniformf("u_projectedRadius",height*.012f/(2*(float)Math.tan(Math.toRadians(camera.fieldOfView*.5))));
-        for(int i=0;i<4;i++) {
+        for(int i=0;i<passes;i++) {
             int source=i%2,destination=1-source;
             glBindFramebuffer(GL_DRAW_FRAMEBUFFER,targets[destination]);bind(textures[source],9);
             blur.setUniformf("u_direction",i%2==0?1f/width:0,i%2==1?1f/height:0);
             screen.render(blur,GL_TRIANGLES);
         }
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER,draw);glBindFramebuffer(GL_READ_FRAMEBUFFER,read);
-        composite.bind();bind(textures[0],9);bind(textures[2],10);
+        glViewport(0,0,outputWidth,outputHeight);glScissor((int)(region[0]/scale),(int)(region[1]/scale),(int)Math.ceil(region[2]/scale),(int)Math.ceil(region[3]/scale));
+        composite.bind();composite.setUniformf("u_fluidResolution",(float)width,(float)height);composite.setUniformi("u_reflectionSteps",reflectionSteps);bind(textures[0],9);bind(textures[2],10);
         composite.setUniformi("u_fluidDepth",9);composite.setUniformi("u_thickness",10);
         composite.setUniformMatrix("u_projection",camera.projection);
         composite.setUniformMatrix("u_inverseProjection",inverseProjection.set(camera.projection).inv());

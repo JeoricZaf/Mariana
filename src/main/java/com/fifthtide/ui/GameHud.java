@@ -35,7 +35,12 @@ public final class GameHud implements Disposable {
     private final GlyphLayout layout = new GlyphLayout();
     private final Vector2 mouse = new Vector2();
     private final float[] gradientVertices = new float[20];
-    private boolean clicked, interactive=true;
+    private boolean clicked, interactive=true,keyboard,activate;
+    private int focus,buttonIndex,lastButtonCount;private float textScale=1;
+    public void textScale(float scale){textScale=MathUtils.clamp(scale,1,1.2f);}
+    public void keyboard(boolean enabled){keyboard=enabled;}
+    public void resetFocus(){focus=0;}
+
 
     public GameHud() {
         hudPanelTexture = new Texture(Gdx.files.internal("assets/hud-panel.png"));
@@ -66,6 +71,12 @@ public final class GameHud implements Disposable {
     }
     public void resize(int width,int height) { viewport.update(width,height,true); }
     public void begin() {
+        lastButtonCount=buttonIndex;buttonIndex=0;
+        if(keyboard&&lastButtonCount>0){
+            if(Gdx.input.isKeyJustPressed(Input.Keys.DOWN)||Gdx.input.isKeyJustPressed(Input.Keys.TAB)&&!Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT))focus=(focus+1)%lastButtonCount;
+            if(Gdx.input.isKeyJustPressed(Input.Keys.UP)||Gdx.input.isKeyJustPressed(Input.Keys.TAB)&&Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT))focus=Math.floorMod(focus-1,lastButtonCount);
+        }
+        activate=keyboard&&(Gdx.input.isKeyJustPressed(Input.Keys.ENTER)||Gdx.input.isKeyJustPressed(Input.Keys.SPACE)||Gdx.input.isKeyJustPressed(Input.Keys.RIGHT)||Gdx.input.isKeyJustPressed(Input.Keys.LEFT));
         viewport.apply();
         batch.setProjectionMatrix(camera.combined);
         mouse.set(Gdx.input.getX(),Gdx.input.getY()); viewport.unproject(mouse);
@@ -153,6 +164,8 @@ public final class GameHud implements Disposable {
         rect(x,y,width*MathUtils.clamp(fraction,0,1),height,color,1);
     }
     public boolean button(String label,String sub,float x,float y,float w,float h,boolean enabled,boolean primary) {
+        int index=buttonIndex++;
+        boolean focused=keyboard&&index==focus;
         boolean hover=interactive&&mouse.x>=x&&mouse.x<=x+w&&mouse.y>=y&&mouse.y<=y+h;
         batch.setColor(1,1,1,enabled?1:.45f);
         if(primary) primaryButton.draw(batch,x,y,w,h);
@@ -163,7 +176,8 @@ public final class GameHud implements Disposable {
         float size=16*Math.min(1,(w-44)/Math.max(1,layout.width));
         text("bold",label,x+18,y+h-(sub.isEmpty()?(h-16)/2:12),size,fg);
         if(!sub.isEmpty())text(sub,x+18,y+22,13,primary?INK:MUTED);
-        if(enabled&&hover&&clicked) { clicked=false; return true; }
+        if(focused){rect(x,y,w,2,GOLD,1);rect(x,y+h-2,w,2,GOLD,1);rect(x,y,2,h,GOLD,1);rect(x+w-2,y,2,h,GOLD,1);}
+        if(enabled&&interactive&&((hover&&clicked)||(focused&&activate))) {clicked=false;activate=false;focus=index;return true;}
         return false;
     }
     public void key(String key,float x,float y,Color color) {

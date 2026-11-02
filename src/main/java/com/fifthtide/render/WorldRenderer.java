@@ -98,7 +98,10 @@ public final class WorldRenderer implements Disposable {
     private final SpectralOcean ocean;
     private final OceanMaterial waterMaterial;
     private final WaterWake wake;
-    private final WaterCaustics caustics;
+    private WaterCaustics caustics;
+    private com.fifthtide.model.GameSettings quality=new com.fifthtide.model.GameSettings();
+    private final WorldTarget worldTarget=new WorldTarget();
+    private int causticFrame;
     private final WaterCoast coast;
     private final WaterBreakers breakers;
     private final float[] rainVertices = new float[WEATHER_SEGMENTS * 6 * 7];
@@ -272,7 +275,23 @@ public final class WorldRenderer implements Disposable {
         this.height = Math.max(1,height);
     }
 
+    public void configure(com.fifthtide.model.GameSettings next) {
+        if(quality.get(com.fifthtide.model.GameSettings.Key.CAUSTICS)!=next.get(com.fifthtide.model.GameSettings.Key.CAUSTICS)) {
+            caustics.dispose();int level=next.get(com.fifthtide.model.GameSettings.Key.CAUSTICS);
+            caustics=level==2?new WaterCaustics():new WaterCaustics(80,40);
+        }
+        quality=next;setWaterLod(WaterLod.values()[next.get(com.fifthtide.model.GameSettings.Key.WATER)]);
+        java.util.Set<com.badlogic.gdx.graphics.Texture> textures=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for(Model model:ownedModels)for(Material material:model.materials)for(var attr:material)if(attr instanceof com.badlogic.gdx.graphics.g3d.attributes.TextureAttribute t)textures.add(t.textureDescription.texture);
+        for(var texture:textures)texture.setAnisotropicFilter(next.get(com.fifthtide.model.GameSettings.Key.ANISOTROPY));
+        flows.configure(next);
+    }
     public void render(PerspectiveCamera gameplayCamera, SceneState state, float dt) {
+        if(quality.get(com.fifthtide.model.GameSettings.Key.SCALE)==100){renderWorld(gameplayCamera,state,dt);return;}
+        worldTarget.begin(quality.get(com.fifthtide.model.GameSettings.Key.SCALE));
+        try {renderWorld(gameplayCamera,state,dt);} finally {worldTarget.end();}
+    }
+    private void renderWorld(PerspectiveCamera gameplayCamera, SceneState state, float dt) {
         if (disposed) return;
         typhoonFog=MathUtils.clamp(state.fogAmount,0,1);
         float storm = MathUtils.clamp(Math.max(state.storm,state.rain*.65f),0,1);
@@ -350,10 +369,10 @@ public final class WorldRenderer implements Disposable {
         porchLight.intensity=.65f+storm*2.25f+warmth*.75f;
         fog.color.set(.75f-storm*.41f,.79f-storm*.37f,.74f-storm*.28f,1);
         fog.color.lerp(new Color(.43f,.51f,.53f,1),typhoonFog);
-        if(storm<.995f)caustics.update(ocean,sunDirection);
+        if(storm<.995f&&quality.get(com.fifthtide.model.GameSettings.Key.CAUSTICS)>0&&(quality.get(com.fifthtide.model.GameSettings.Key.CAUSTICS)==2||causticFrame++%2==0))caustics.update(ocean,sunDirection);
 
         // Resize/input dimensions are logical; Retina framebuffers contain more pixels.
-        HdpiUtils.glViewport(0,0,width,height);
+        org.lwjgl.opengl.GL43.glViewport(0,0,Math.max(1,Gdx.graphics.getBackBufferWidth()*quality.get(com.fifthtide.model.GameSettings.Key.SCALE)/100),Math.max(1,Gdx.graphics.getBackBufferHeight()*quality.get(com.fifthtide.model.GameSettings.Key.SCALE)/100));
         Gdx.gl.glClearColor(.31f,.41f,.46f,1);
         Gdx.gl.glDepthMask(true);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT|GL20.GL_DEPTH_BUFFER_BIT);
@@ -476,7 +495,7 @@ public final class WorldRenderer implements Disposable {
         oceanMesh.render(oceanShader,GL20.GL_TRIANGLES);
         horizonMesh.render(oceanShader,GL20.GL_TRIANGLES);
         org.lwjgl.opengl.GL32.glDisable(org.lwjgl.opengl.GL32.GL_DEPTH_CLAMP);
-        breakers.draw(camera,state,sunDirection,seaRoughness,storm,ocean,waterMaterial.foamTexture());
+        if(quality.get(com.fifthtide.model.GameSettings.Key.EFFECTS)>0)breakers.draw(camera,state,sunDirection,seaRoughness,storm,ocean,waterMaterial.foamTexture(),quality.get(com.fifthtide.model.GameSettings.Key.EFFECTS)==2);
 
         if(state.flood>.0001f) {
             // Resolve the opaque scene plus exterior sea: interior refraction must see the floor,
@@ -679,6 +698,8 @@ public final class WorldRenderer implements Disposable {
     }
 
     private void common(ShaderProgram shader, PerspectiveCamera camera, SceneState s, float storm) {
+        if(shader.hasUniform("u_reflectionSteps"))shader.setUniformi("u_reflectionSteps",new int[]{0,12,24}[quality.get(com.fifthtide.model.GameSettings.Key.REFLECTIONS)]);
+        if(shader.hasUniform("u_causticsEnabled"))shader.setUniformi("u_causticsEnabled",quality.get(com.fifthtide.model.GameSettings.Key.CAUSTICS)>0?1:0);
         shader.setUniformf("u_cameraPosition",camera.position);
         shader.setUniformf("u_sunDirection",sunDirection);
         shader.setUniformf("u_time",s.time);
@@ -774,7 +795,7 @@ public final class WorldRenderer implements Disposable {
         int offset=0;
         Vector3 start=new Vector3(),end=new Vector3(),upstream=new Vector3(),sideA=new Vector3(),sideB=new Vector3(),fall=new Vector3(-intensity*.58f,-1,.12f);
         if (wind) {
-            int count=Math.min(72,(int)(intensity*72));
+            int count=Math.min(72,(int)(intensity*72))*(quality.get(com.fifthtide.model.GameSettings.Key.WEATHER)+1)/3;
             for (int i=0;i<count;i++) {
                 int seed=i*4;
                 float z=MathUtils.lerp(weatherBoatBounds.min.z-10,weatherBoatBounds.max.z+10,rainSeeds[seed+1]);
@@ -810,7 +831,7 @@ public final class WorldRenderer implements Disposable {
                 }
             }
         } else {
-            int count=Math.min(RAIN_LIMIT,(int)(intensity*RAIN_LIMIT));
+            int count=Math.min(RAIN_LIMIT,(int)(intensity*RAIN_LIMIT))*(quality.get(com.fifthtide.model.GameSettings.Key.WEATHER)+1)/3;
             for (int i=0;i<count;i++) {
                 int seed=i*4;
                 float y=.3f+fract(rainSeeds[seed+2]-s.time*(9f+intensity*15f)/24f)*24f;
@@ -1312,7 +1333,7 @@ public final class WorldRenderer implements Disposable {
         batch.dispose();
         skyMesh.dispose();oceanMesh.dispose();horizonMesh.dispose();rainMesh.dispose();
         skyShader.dispose();oceanShader.dispose();hullWaterShader.dispose();rainShader.dispose();
-        flows.dispose();ocean.dispose();waterMaterial.dispose();wake.dispose();caustics.dispose();breakers.dispose();coast.dispose();
+        worldTarget.dispose();flows.dispose();ocean.dispose();waterMaterial.dispose();wake.dispose();caustics.dispose();breakers.dispose();coast.dispose();
         toolIcons.dispose();
         for(Model model:ownedModels)model.dispose();
         assets.dispose();

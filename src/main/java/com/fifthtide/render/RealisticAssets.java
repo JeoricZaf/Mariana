@@ -23,7 +23,7 @@ final class RealisticAssets implements Disposable {
     Model load(String name) {
         Model model=new G3dModelLoader(new JsonReader()).loadModel(Gdx.files.internal(DIRECTORY+name+".g3dj"),
             filename -> textures.computeIfAbsent(filename,key -> {
-                Texture texture=new Texture(Gdx.files.internal(key),true);
+                Texture texture=TextureSettings.load(key);
                 texture.setFilter(Texture.TextureFilter.MipMapLinearLinear,Texture.TextureFilter.Linear);
                 texture.setWrap(Texture.TextureWrap.Repeat,Texture.TextureWrap.Repeat);
                 texture.setAnisotropicFilter(4);
