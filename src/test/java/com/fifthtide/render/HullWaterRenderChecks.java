@@ -24,7 +24,9 @@ public final class HullWaterRenderChecks extends ApplicationAdapter {
     @Override public void create() {
         try {Files.createDirectories(output);}catch(Exception e){throw new IllegalStateException(e);}
         renderer=new WorldRenderer();renderer.resize(1280,720);
-        camera=new PerspectiveCamera(67,1280,720);camera.near=.08f;camera.far=700;
+        if(System.getProperty("settings.tier")!=null)renderer.configure(new com.fifthtide.model.GameSettings().preset(Integer.getInteger("settings.tier",2)));
+
+        camera=new PerspectiveCamera(Integer.getInteger("settings.fov",67),1280,720);camera.near=.08f;camera.far=700;
         camera.position.set(0,com.fifthtide.model.BoatDeck.EYE_Y,.4f);
         camera.lookAt(0,.8f,Boolean.getBoolean("hull.reverse")?-2:2);camera.update();
         if(Boolean.getBoolean("hull.close")) {
@@ -157,6 +159,6 @@ public final class HullWaterRenderChecks extends ApplicationAdapter {
     public static void main(String[] args) {
         Lwjgl3ApplicationConfiguration c=new Lwjgl3ApplicationConfiguration();c.setTitle("Hull water verification");
         c.setWindowedMode(1280,720);c.setInitialVisible(false);c.disableAudio(true);c.useVsync(false);c.setForegroundFPS(0);
-        c.setBackBufferConfig(8,8,8,8,24,8,0);new Lwjgl3Application(new HullWaterRenderChecks(),c);
+        c.setBackBufferConfig(8,8,8,8,24,8,Integer.getInteger("settings.samples",0));new Lwjgl3Application(new HullWaterRenderChecks(),c);
     }
 }

@@ -15,27 +15,28 @@ public final class WaterSettingsGpuChecks extends ApplicationAdapter {
     private final boolean set;
     private FifthTideGame game;
     private int frame;
+    private Input actual,proxy;
 
     private WaterSettingsGpuChecks(boolean set) { this.set=set; }
     @Override public void create() {
         game=new FifthTideGame(Path.of("build/verification/water-settings/save.properties"),
                 Path.of("build/verification/water-settings/captures"),false,true);
         game.create();game.resize(1280,720);
-        if(set && !Gdx.app.getPreferences("fifth-tide-settings").getString("waterDetail", "normal").equals("normal"))
+        if(set && java.nio.file.Files.exists(Path.of("build/verification/water-settings/settings.properties")))
             throw new AssertionError("Set test requires an empty isolated profile");
-        Input actual=Gdx.input;
-        Gdx.input=(Input)Proxy.newProxyInstance(Input.class.getClassLoader(),new Class<?>[]{Input.class},(proxy,method,args)->{
-            if(set && frame<2) {
-                if(method.getName().equals("getX"))return frame==0?100:480;
-                if(method.getName().equals("getY"))return frame==0?590:610;
+        actual=Gdx.input;
+        proxy=(Input)Proxy.newProxyInstance(Input.class.getClassLoader(),new Class<?>[]{Input.class},(proxy,method,args)->{
+            if(set && frame<4) {
+                if(method.getName().equals("getX"))return switch(frame){case 0->100;case 1->420;case 2->250;default->220;};
+                if(method.getName().equals("getY"))return switch(frame){case 0->590;case 1->132;case 2->335;default->625;};
                 if(method.getName().equals("isButtonJustPressed"))return (int)args[0]==Input.Buttons.LEFT;
             }
             try {return method.invoke(actual,args);} catch(InvocationTargetException e) {throw e.getCause();}
         });
     }
     @Override public void render() {
-        game.render();
-        if(++frame >= (set?2:1)) {
+        Gdx.input=proxy;game.render();Gdx.input=actual;
+        if(++frame >= (set?5:1)) {
             try {
                 var field=FifthTideGame.class.getDeclaredField("waterLod");field.setAccessible(true);
                 if(field.get(game)!=WaterLod.HIGH)throw new AssertionError("Water detail was not "+(set?"selected in Options":"restored"));

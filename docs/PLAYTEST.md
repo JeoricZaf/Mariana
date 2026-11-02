@@ -93,3 +93,18 @@ retest result. Keep defects separate from tuning opinions and unchecked items op
 ## Developer controls
 
 The [manual developer-mode check](DEBUGGING.md#manual-acceptance-and-limitations) complements the normal-input checklist above.
+
+## Settings and accessibility
+
+Use isolated `--save-dir` and `--settings-dir` paths under `build/`.
+Check title Options and pause Settings with mouse and Tab/arrows/Enter; verify gold
+focus, Escape from bindings, Apply/Cancel and Reset. Try 960×540 and 4:3 with 120%
+text. Let a display trial time out, confirm another, toggle F11, and restart to
+verify both preference persistence and remembered window dimensions. Interrupt a
+trial only in this disposable profile and verify safe startup recovery. Test Low,
+Medium, High and Custom, restart for MSAA/texture changes, and inspect leaks,
+flooding, bucket pours, storms and fishing alignment at 60°/100° FOV. Check rebinding
+movement, mouse tools and shortcuts, rejected conflicts, hold/toggle work and brace,
+M/V/menu synchronization, volume changes during active sounds, command-line mute,
+reduced lightning, and warning readability with audio muted. Record actual physical
+input and audible observations separately from instrumented GPU checks.

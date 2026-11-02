@@ -32,7 +32,8 @@ class BuildWorkflowTests(TestCase):
                 self.assertEqual(playtest.main(), 0)
             build_command, game_command = [call.args[0] for call in run.call_args_list]
             self.assertEqual(Path(build_command[-1]) / 'fifth-tide.jar', Path(game_command[game_command.index('-jar') + 1]))
-            self.assertEqual(game_command[-2:], ['--save-dir', str(root / 'build/playtest-save')])
+            self.assertEqual(game_command[game_command.index('--save-dir')+1], str(root / 'build/playtest-save'))
+            self.assertEqual(game_command[game_command.index('--settings-dir')+1], str(root / 'build/playtest-settings'))
 
     def test_failed_build_does_not_launch_game(self):
         with tempfile.TemporaryDirectory() as tmp:

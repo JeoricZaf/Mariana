@@ -24,8 +24,11 @@ public final class WaterRenderChecks extends ApplicationAdapter {
     private int frame;
     @Override public void create() {
         try { Files.createDirectories(output); }catch(Exception e){throw new IllegalStateException(e);}
+        if(System.getProperty("settings.tier")!=null)TextureSettings.quality(new com.fifthtide.model.GameSettings().preset(Integer.getInteger("settings.tier",2)).get(com.fifthtide.model.GameSettings.Key.TEXTURES));
         renderer=new WorldRenderer();renderer.resize(1280,720);
-        camera=new PerspectiveCamera(67,1280,720);camera.near=.08f;camera.far=700;
+        if(System.getProperty("settings.tier")!=null)renderer.configure(new com.fifthtide.model.GameSettings().preset(Integer.getInteger("settings.tier",2)));
+
+        camera=new PerspectiveCamera(Integer.getInteger("settings.fov",67),1280,720);camera.near=.08f;camera.far=700;
         scene.baitX=-7;scene.baitZ=0;scene.fishing=true;
         scene.fish=new com.fifthtide.model.GameSession(27).fish();
         System.out.println("GPU="+GL11.glGetString(GL11.GL_RENDERER)+" GL="+GL11.glGetString(GL11.GL_VERSION));

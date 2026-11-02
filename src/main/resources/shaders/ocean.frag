@@ -14,6 +14,7 @@ uniform vec4 u_flowImpacts[8];
 uniform float u_windSpeed;
 uniform sampler2D u_wake;
 uniform sampler2DArray u_caustics;
+uniform int u_reflectionSteps,u_causticsEnabled;
 varying vec3 v_world;
 varying vec2 v_lag;
 varying float v_foam;
@@ -131,6 +132,7 @@ void main() {
     if(Rraw.y<.45&&F>.05) {
         float prev=0.0;
         for(int i=0;i<24;i++) {
+            if(i>=u_reflectionSteps)break;
             float len=.3*pow(1.25,float(i));vec3 q=v_world+Rraw*len;vec2 uv=screenAt(q);
             if(any(lessThan(uv,vec2(.005)))||any(greaterThan(uv,vec2(.995))))break;
             float dep=texture(u_sceneDepth,uv).r;vec3 hit=worldAt(uv,dep);
@@ -172,7 +174,7 @@ void main() {
     vec3 flatT=refract(-L,vec3(0,1,0),1.0/1.333);
     vec2 cauPos=ground.xz-flatT.xz/max(-flatT.y,.15)*depthV;
     vec2 cf=texture(u_caustics,vec3(cauPos/7.1,0)).xy,cb=texture(u_caustics,vec3(cauPos/33.3,1)).xy;
-    float cau=mix(cf.x,cf.y,sat((depthV-1.2)/2.8))*mix(cb.x,cb.y,sat((depthV-3.0)/6.0));
+    float cau=u_causticsEnabled==0?1.0:mix(cf.x,cf.y,sat((depthV-1.2)/2.8))*mix(cb.x,cb.y,sat((depthV-3.0)/6.0));
     scene*=max(.1,1.0+(cau-1.0)*.7*(1.0-u_storm)*(1.0-coverage)*exp(-depthV*.08));
     vec3 transmitted=scene*exp(-sigT*path)+inSun+inAmb+sss,foamCol=(sun*(NdL*.75+.25)/PI+amb*.95)*.85;
     vec3 water=tone(mix(mix(transmitted,refl,F)+sunSpec,foamCol+sunSpec*.05,sat(foam)));

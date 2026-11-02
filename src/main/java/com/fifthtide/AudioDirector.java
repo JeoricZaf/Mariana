@@ -10,10 +10,15 @@ import java.util.Map;
 public final class AudioDirector implements Disposable {
     private final Map<String,Sound> sounds=new HashMap<>();
     private boolean muted;
+    private final boolean forcedMute;
+    private com.fifthtide.model.GameSettings settings=new com.fifthtide.model.GameSettings();
+    private final Map<String,java.util.ArrayDeque<Long>> voices=new HashMap<>();
+    public void configure(com.fifthtide.model.GameSettings next){float oldGain=settings.gain(false,forcedMute);creakVolume*=oldGain>0?next.gain(false,forcedMute)/oldGain:0;settings=next;muted=forcedMute||next.on(com.fifthtide.model.GameSettings.Key.MUTE);for(var e:voices.entrySet())for(long id:e.getValue())sounds.get(e.getKey()).setVolume(id,.45f*settings.gain(false,forcedMute));if(muted&&!sounds.isEmpty()){sounds.get("sea").setVolume(sea,0);sounds.get("wind").setVolume(wind,0);sounds.get("rain").setVolume(rain,0);sounds.get("creak").setVolume(creak,0);creakVolume=0;}}
+
     private long sea=-1,wind=-1,rain=-1,creak=-1;
     private float creakVolume;
     public AudioDirector(boolean disabled) {
-        muted=disabled;
+        forcedMute=disabled;muted=disabled;
         if(disabled)return;
         try {
             for(String name:new String[]{"sea","wind","rain","catch","buy","bite","fail","thunder","creak"})
@@ -26,28 +31,19 @@ public final class AudioDirector implements Disposable {
     /** Tilt is the normalized magnitude used by the boat's balance warning. */
     public void update(float storm,boolean playing,float tilt) {
         if(sounds.isEmpty())return;
-        float volume=muted?0:playing?1:.45f;
+        float volume=settings.gain(true,forcedMute)*(playing?1:.45f);
         sounds.get("sea").setVolume(sea,volume*(.20f+storm*.18f));
         sounds.get("wind").setVolume(wind,volume*storm*.18f);
         sounds.get("rain").setVolume(rain,volume*Math.max(0,storm-.2f)*.26f);
         float strain=Math.max(0,Math.min(1,(Math.abs(tilt)-.08f)/.92f));
-        float target=playing&&!muted&&strain>0?.10f+strain*.46f:0;
+        float target=playing&&!muted&&strain>0?(.10f+strain*.46f)*settings.gain(false,forcedMute):0;
         // Stop immediately for menus/mute; ease changing strain so the hull does not pop.
         if(target==0)creakVolume=0;
         else creakVolume+=(target-creakVolume)*Math.min(1,Gdx.graphics.getDeltaTime()*7f);
         sounds.get("creak").setVolume(creak,creakVolume);
         sounds.get("creak").setPitch(creak,.78f+strain*.40f);
     }
-    public void play(String name) { if(!muted&&sounds.containsKey(name)) sounds.get(name).play(.45f); }
-    public boolean toggle() {
-        muted=!muted;
-        if(muted&&!sounds.isEmpty()) {
-            sounds.get("sea").setVolume(sea,0);sounds.get("wind").setVolume(wind,0);
-            sounds.get("rain").setVolume(rain,0);sounds.get("creak").setVolume(creak,0);
-            creakVolume=0;
-        }
-        return muted;
-    }
+    public void play(String name) {if(!muted&&sounds.containsKey(name)){long id=sounds.get(name).play(.45f*settings.gain(false,forcedMute));var ids=voices.computeIfAbsent(name,k->new java.util.ArrayDeque<>());ids.addLast(id);if(ids.size()>64)ids.removeFirst();}}
     public boolean muted() { return muted; }
-    @Override public void dispose() { for(Sound s:sounds.values())s.dispose();sounds.clear(); }
+    @Override public void dispose() { for(Sound s:sounds.values())s.dispose();sounds.clear();voices.clear(); }
 }

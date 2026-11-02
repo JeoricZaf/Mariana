@@ -6,7 +6,17 @@ Fifth Tide is a Java/LibGDX first-person fishing game and OOP class project set 
 
 For development on Windows, double-click `play.bat` to build and start the current source with an isolated playtest save. Install a Java 17+ JDK and Python 3.9+ first.
 
-In **Options → Water detail**, choose Low, Normal, or High. The change applies immediately and is remembered for future sessions. Low uses a coarser ocean mesh and reduces distant detail earlier; High retains detail farther away. The wave simulation itself stays at its fixed resolution.
+Open **Options** on the title screen or **Settings** while paused. F1 also opens settings.
+Use mouse buttons, or Tab/arrow keys and Enter; Escape cancels. Changes stay pending
+until **Apply**. Display changes require **Keep display** within 15 seconds or revert.
+Preferences survive restart separately from the voyage. M, V and F11 share the same
+mute, steady-camera and display settings (and can be rebound).
+
+Graphics, sound, mouse bindings and comfort controls are available. Anti-aliasing
+and texture quality are marked **\*** and require a relaunch. The default High preset
+preserves the existing appearance, including Normal ocean mesh detail and 4x MSAA.
+See [settings details and presets](docs/DEVELOPMENT.md#settings) for hardware limits,
+preference storage, graphics controls and isolated verification.
 
 For a downloaded CI distribution, keep `fifth-tide.jar` beside `lib/` and run `play.bat` on Windows or `sh play.sh` on macOS or Linux.
 A desktop display with OpenGL 4.3 compute shader support is required for the spectral

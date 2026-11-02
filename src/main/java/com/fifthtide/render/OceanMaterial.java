@@ -19,7 +19,7 @@ final class OceanMaterial implements Disposable {
         glUseProgram(old);glDeleteProgram(p);glBindTexture(GL_TEXTURE_2D,0);
     }
     void capture(ShaderProgram shader) {
-        int w=Gdx.graphics.getBackBufferWidth(),h=Gdx.graphics.getBackBufferHeight();
+        int[] viewport=new int[4];glGetIntegerv(GL_VIEWPORT,viewport);int w=viewport[2],h=viewport[3];
         int read=glGetInteger(GL_READ_FRAMEBUFFER_BINDING),draw=glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
         if(w!=width||h!=height) {
             releaseScene();width=w;height=h;
@@ -33,7 +33,7 @@ final class OceanMaterial implements Disposable {
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER,framebuffer);glBindFramebuffer(GL_READ_FRAMEBUFFER,read);
         glBlitFramebuffer(0,0,w,h,0,0,w,h,GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT,GL_NEAREST);
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER,draw);glBindFramebuffer(GL_READ_FRAMEBUFFER,read);
-        shader.bind();shader.setUniformf("u_resolution",(float)w,(float)h);
+        shader.bind();if(shader.hasUniform("u_resolution"))shader.setUniformf("u_resolution",(float)w,(float)h);
         bind(shader,"u_sceneColor",color,6);bind(shader,"u_sceneDepth",depth,7);bind(shader,"u_foamPattern",foam,8);
         glActiveTexture(GL_TEXTURE0);
     }

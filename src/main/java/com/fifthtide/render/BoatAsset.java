@@ -20,13 +20,13 @@ final class BoatAsset {
         try {
             return new G3dModelLoader(new JsonReader()).loadModel(Gdx.files.internal(PATH), filename ->
                 textures.computeIfAbsent(filename, key -> {
-                    var texture = new Texture(Gdx.files.internal(key), true);
+                    var texture = TextureSettings.load(key);
                     texture.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);
                     texture.setWrap(Texture.TextureWrap.ClampToEdge, Texture.TextureWrap.ClampToEdge);
                     texture.bind();
                     // Eight extruded pixels separate charts: don't sample the
                     // coarse mip levels that would blend neighbouring materials.
-                    Gdx.gl.glTexParameteri(GL20.GL_TEXTURE_2D, 0x813D, 3); // GL_TEXTURE_MAX_LEVEL
+                    Gdx.gl.glTexParameteri(GL20.GL_TEXTURE_2D, 0x813D, TextureSettings.atlasLevel()); // GL_TEXTURE_MAX_LEVEL
                     texture.setAnisotropicFilter(4);
                     return texture;
                 }));

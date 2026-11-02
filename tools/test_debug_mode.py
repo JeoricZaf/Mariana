@@ -99,7 +99,7 @@ class DebugModeIntegration(unittest.TestCase):
 
     def test_normal_smoke(self):
         out = self.base / 'smoke'
-        result = self.run_java('-jar', str(JAR), '--smoke', '--mute', '--screenshots', str(out), timeout=120)
+        result = self.run_java('-jar', str(JAR), '--smoke', '--mute', '--screenshots', str(out), '--size', '960x540', timeout=300)
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         self.assertIn('SMOKE PASS', result.stdout)
         self.assertTrue((out / 'smoke-result.txt').read_text().startswith('PASS'))

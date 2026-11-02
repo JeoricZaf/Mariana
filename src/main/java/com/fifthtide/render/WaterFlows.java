@@ -28,6 +28,8 @@ final class WaterFlows implements Disposable {
     private final BucketWater bucketWater=new BucketWater();
     private HullRipples ripples;
     private float simulationDt;
+    private int effects=2;
+    void configure(com.fifthtide.model.GameSettings s){effects=s.get(com.fifthtide.model.GameSettings.Key.EFFECTS);fluid.configure(s);}
     private final Vector3 gravity=new Vector3(0,-WaterFlowMath.GRAVITY,0);
     private final Vector3 from=new Vector3(),to=new Vector3(),normal=new Vector3(),previousMouth=new Vector3(),mouth=new Vector3();
     private final Vector3 velocity=new Vector3(),a=new Vector3(),b=new Vector3(),c=new Vector3(),d=new Vector3();
@@ -271,7 +273,7 @@ final class WaterFlows implements Disposable {
             d.set(hit).mulAdd(tangent,MathUtils.cos(next)*radius*.22f).mulAdd(bitangent,MathUtils.sin(next)*radius*.22f).mulAdd(surfaceNormal,.003f);
             quad(a,b,c,d,3,i/24f,0,(i+1)/24f,1,strength*.55f,time,.004f);
         }
-        for(int i=0;i<28;i++) {
+        for(int i=0;i<(effects==2?28:effects==1?12:4);i++) {
             float seed=fract(i*.618034f),age=eventAge<0?fract(time*2.3f+seed)*.28f:eventAge;
             float angle=i*2.399963f,speed=.25f+.8f*fract(i*.754877f);
             velocity.set(tangent).scl(MathUtils.cos(angle)*speed).mulAdd(bitangent,MathUtils.sin(angle)*speed)
