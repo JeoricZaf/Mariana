@@ -23,6 +23,7 @@ public final class GameSessionTests {
     public static void main(String[] args) throws Exception {
         run("audio active loops voices categories mute and device failure", com.fifthtide.AudioDirectorChecks::verify);
         run("settings validation persistence presets bindings audio transactions and recovery", SettingsChecks::verify);
+        run("monitor names and duplicate display labels", com.fifthtide.MonitorNameChecks::verify);
         run("debug options, scripts, scenarios, clock and telemetry", com.fifthtide.debug.DebugModeChecks::verify);
         run("debug script frame barriers", com.fifthtide.debug.DebugScriptIntegrationChecks::verify);
         run("debug evidence", com.fifthtide.debug.DebugEvidenceChecks::verify);
@@ -46,7 +47,7 @@ public final class GameSessionTests {
         run("a reeled fish lifts continuously clear of measured floats and raised ends", GameSessionTests::retrievalClearance);
         run("ocean inverse FFT matches direct inverse DFT", com.fifthtide.render.SpectralTransformChecks::verify);
         run("water LOD presets are validated and bounded", com.fifthtide.render.WaterLodChecks::verify);
-        run("world weather follows surfaces and steers full-width curved paths", com.fifthtide.render.WeatherChecks::verify);
+        run("rain follows physical surfaces", com.fifthtide.render.WeatherChecks::verify);
         run("flood contour stays within actual runtime hull triangles", () -> com.fifthtide.render.BoatAssetChecks.main(new String[0]));
         run("realistic assets retain complete maps, valid geometry and rod coordinates", com.fifthtide.render.RealisticAssetChecks::verify);
         run("rarity prices increase and cheapest family fish are selected", GameSessionTests::rarityEconomy);

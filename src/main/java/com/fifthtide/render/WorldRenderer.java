@@ -58,7 +58,7 @@ import java.util.function.Consumer;
 public final class WorldRenderer implements Disposable {
     private static final long VERTICES = VertexAttributes.Usage.Position | VertexAttributes.Usage.Normal;
     private static final float SWIMMING_FISH_SCALE=1.2f;
-    private static final int RAIN_LIMIT = 850, WEATHER_SEGMENTS = 3200;
+    private static final int RAIN_LIMIT = 850, WEATHER_SEGMENTS = RAIN_LIMIT;
 
     private final List<Model> ownedModels = new ArrayList<>();
     private final RealisticAssets assets = new RealisticAssets();
@@ -67,9 +67,7 @@ public final class WorldRenderer implements Disposable {
     private final List<ModelInstance> scenery = new ArrayList<>();
     private final Map<MeshPart,WeatherSurfaces> weatherSurfaces = new java.util.IdentityHashMap<>();
     private final List<WeatherSurfaces.Placed> weatherObstacles = new ArrayList<>();
-    private final WindPaths windPaths = new WindPaths();
-    private final Vector3[] windPoints = new Vector3[240];
-    private final BoundingBox weatherBoatBounds = new BoundingBox();
+
     private WeatherSurfaces.Index weatherIndex;
     private float typhoonFog;
     private boolean skinnedWeather;
@@ -205,7 +203,7 @@ public final class WorldRenderer implements Disposable {
         rainMesh = new Mesh(false, WEATHER_SEGMENTS * 6, 0,
                 new VertexAttribute(VertexAttributes.Usage.Position, 3, "a_position"),
                 new VertexAttribute(VertexAttributes.Usage.ColorUnpacked, 4, "a_color"));
-        for (int i=0;i<windPoints.length;i++) windPoints[i]=new Vector3();
+
         Random random = new Random(41873);
         for (int i=0; i<rainSeeds.length; i++) rainSeeds[i] = random.nextFloat();
 
@@ -395,7 +393,7 @@ public final class WorldRenderer implements Disposable {
         // motion transform for the boat and every other on-boat object.
         boat.transform.set(boatTransform).rotate(Vector3.Y,180);
         renderSurface(boat);
-        boat.calculateBoundingBox(weatherBoatBounds).mul(boat.transform);
+
         for (ModelInstance object : scenery) renderSurface(object);
         drawCrate(state);
         drawEquipment(state);
@@ -555,9 +553,7 @@ public final class WorldRenderer implements Disposable {
         for (ModelInstance object:foreground) collectSurface(object);
         if(bucketAction)collectSurface(bucket);
         weatherIndex=new WeatherSurfaces.Index(weatherObstacles);
-        if (state.rain>.03f) drawWeather(camera,state,state.rain,false);
-        float wind=Math.max(state.wind,state.storm>.7f?.6f:0);
-        if (wind>.03f) drawWeather(camera,state,wind,true);
+        if (state.rain>.03f) drawRain(camera,state,state.rain);
         if (!foreground.isEmpty()) {
             // Keep the existing comfortable held-tool depth layer after weather collision collection.
             Gdx.gl.glClear(GL20.GL_DEPTH_BUFFER_BIT);
@@ -791,46 +787,9 @@ public final class WorldRenderer implements Disposable {
         }
     }
 
-    private void drawWeather(PerspectiveCamera camera, SceneState s, float intensity, boolean wind) {
+    private void drawRain(PerspectiveCamera camera, SceneState s, float intensity) {
         int offset=0;
-        Vector3 start=new Vector3(),end=new Vector3(),upstream=new Vector3(),sideA=new Vector3(),sideB=new Vector3(),fall=new Vector3(-intensity*.58f,-1,.12f);
-        if (wind) {
-            int count=Math.min(72,(int)(intensity*72))*(quality.get(com.fifthtide.model.GameSettings.Key.WEATHER)+1)/3;
-            for (int i=0;i<count;i++) {
-                int seed=i*4;
-                float z=MathUtils.lerp(weatherBoatBounds.min.z-10,weatherBoatBounds.max.z+10,rainSeeds[seed+1]);
-                float y=MathUtils.lerp(Math.max(2.7f,weatherBoatBounds.min.y+.3f),weatherBoatBounds.max.y+9,rainSeeds[seed+2]);
-                float dz=z-MathUtils.clamp(z,weatherBoatBounds.min.z,weatherBoatBounds.max.z);
-                float dy=y-MathUtils.clamp(y,weatherBoatBounds.min.y,weatherBoatBounds.max.y);
-                float reach=(float)Math.sqrt(Math.max(0,14.7f*14.7f-dz*dz-dy*dy));
-                start.set(weatherBoatBounds.min.x-reach,y,z);
-                float span=weatherBoatBounds.max.x-weatherBoatBounds.min.x+reach*2;
-                float life=fract(rainSeeds[seed]+s.time*(.12f+intensity*.08f));
-                float head=life*span, length=2.6f+rainSeeds[seed+3]*1.2f;
-                int points=windPaths.build(windPoints,weatherIndex,weatherBoatBounds,start,head+length,s.time,
-                        rainSeeds[seed+3],p -> p.y>ocean.maximumHeight+4?ocean.maximumHeight+3:seaHeight(p.x,p.z,s.time));
-                float fade=MathUtils.clamp(life*10,0,1)*MathUtils.clamp((1-life)*10,0,1);
-                int curved=windPaths.curve(windPoints,points,head,length,weatherIndex);
-                Vector3[] curve=windPaths.curve;
-                float total=0;
-                for(int j=1;j<curved;j++)total+=curve[j-1].dst(curve[j]);
-                float travelled=0;
-                upstream.setZero();
-                for (int j=1;j<curved;j++) {
-                    start.set(curve[j-1]);end.set(curve[j]);
-                    float next=travelled+start.dst(end);
-                    float wa=.09f*MathUtils.sin(MathUtils.PI*travelled/total);
-                    float wb=.09f*MathUtils.sin(MathUtils.PI*next/total);
-                    if(j==1)upstream.set(end).sub(start).crs(temporary.set(camera.position).sub(start)).nor();
-                    sideA.set(upstream).scl(wa);
-                    sideB.set(curve[Math.min(curved-1,j+1)]).sub(curve[j-1]).crs(temporary.set(camera.position).sub(end)).nor();
-                    if(sideB.dot(upstream)<0)sideB.scl(-1);
-                    upstream.set(sideB);sideB.scl(wb);
-                    offset=weatherQuad(offset,start,end,sideA,sideB,.22f*intensity*fade,.22f*intensity*fade);
-                    travelled=next;
-                }
-            }
-        } else {
+        Vector3 start=new Vector3(),end=new Vector3(),upstream=new Vector3(),fall=new Vector3(-intensity*.58f,-1,.12f);
             int count=Math.min(RAIN_LIMIT,(int)(intensity*RAIN_LIMIT))*(quality.get(com.fifthtide.model.GameSettings.Key.WEATHER)+1)/3;
             for (int i=0;i<count;i++) {
                 int seed=i*4;
@@ -854,7 +813,6 @@ public final class WorldRenderer implements Disposable {
                 }
                 offset=weatherRibbon(camera,offset,start,end,.025f,.08f*intensity,.22f*intensity);
             }
-        }
         rainMesh.setVertices(rainVertices,0,offset);
         Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);
         Gdx.gl.glDepthMask(false);

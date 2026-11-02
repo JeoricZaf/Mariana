@@ -107,9 +107,7 @@ it needs the same isolated test-class/JAR classpath as the water fixtures below.
   inverse horizontal-displacement solve, wake and coast. Rod flex consumes model tension.
 - World-space rain follows its full sky trajectory to physical triangles,
   including transformed canopy, deck, fittings and held tools; it cannot reappear
-  beneath a roof. Wind uses at most 72 tapered curved ribbons steered around
-  current physical geometry within 15 m of boat bounds. Foam/markers are not
-  physical obstacles. Preserve moving/tilted-obstacle and stability checks.
+  beneath a roof. Foam/markers are not physical obstacles.
 - The first cast frame can collapse adjacent line points. Segments shorter than
   one millionth of a world unit must not submit singular transforms to weather
   inversion. A fully cast line retains five physical segments.
@@ -231,6 +229,9 @@ reserved F2–F10 diagnostics. `tools/playtest.py` keeps preferences under
 Display offers windowed and exclusive fullscreen, device monitor/resolution/rate
 choices, VSync, and independent limits of 30/60/90/120/144/240 FPS or unlimited.
 Single-choice monitor/rate rows show the applicable value and are disabled.
+Monitor choices show their position and primary status; on Windows the menu uses
+the display target's friendly name when available and unambiguous, otherwise the
+graphics backend's name. Numbers can change when the display setup changes.
 Borderless mode is not exposed. Windowed dimensions are remembered independently
 of fullscreen. Unsupported startup sizes are bounded to the display. F11 uses the
 same confirmation path; exiting fullscreen restores the remembered window size.

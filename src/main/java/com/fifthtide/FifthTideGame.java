@@ -364,7 +364,7 @@ public final class FifthTideGame extends ApplicationAdapter {
     private boolean held(GameSettings.Action a){int c=preferences.binding(a);return c<0?Gdx.input.isButtonPressed(-1-c):Gdx.input.isKeyPressed(c);}
     private boolean pressed(GameSettings.Action a){int c=preferences.binding(a);return c<0?Gdx.input.isButtonJustPressed(-1-c):Gdx.input.isKeyJustPressed(c);}
     private String key(GameSettings.Action a){return SettingsMenu.binding(preferences,a);}
-    private void openSettings(){settingsMenu.message("Changes are pending until Apply. * Takes effect on next launch.");settingsEdit.cancel();help=true;hud.resetFocus();captureCursor(false);workToggle=braceToggle=false;actionBlocked=true;}
+    private void openSettings(){settingsRuntime.refreshMonitorNames();settingsMenu.message("Changes are pending until Apply. * Takes effect on next launch.");settingsEdit.cancel();help=true;hud.resetFocus();captureCursor(false);workToggle=braceToggle=false;actionBlocked=true;}
     private void applyRuntime(GameSettings next){
         preferences=next;sensitivity=next.get(SENSITIVITY)/100f;steadyCamera=next.on(STEADY);
         if(camera!=null){camera.fieldOfView=next.get(FOV);camera.update();}
