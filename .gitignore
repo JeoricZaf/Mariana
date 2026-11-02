@@ -16,6 +16,14 @@
 # New evidence belongs in build/verification, not a tracked report tree.
 /docs/verification/
 
+# Reproducible asset-study previews and one-off evidence, not source assets.
+/assets/source/boat/evidence/*
+!/assets/source/boat/evidence/source_manifest.json
+/assets/source/material-studies/*.png
+/assets/source/material-studies/*.json
+/assets/source/material-studies/*.log
+/assets/source/material-studies/*.blend1
+
 # Local Gradle and Python caches.
 .gradle/
 __pycache__/
