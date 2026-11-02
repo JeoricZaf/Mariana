@@ -11,6 +11,7 @@
 !/graphify-out/graph.html
 !/graphify-out/GRAPH_REPORT.md
 /.graphify-venv/
+/.graphify-runtime/
 
 # New evidence belongs in build/verification, not a tracked report tree.
 /docs/verification/

@@ -16,17 +16,20 @@
 ## Mandatory navigation: Graphify first, not Graphify only
 
 1. For initial code discovery or a codebase question, first run
-   `python tools/graphify.py query "<specific question>" --budget 1500` when
+   `.\tools\graphify.cmd query "<specific question>" --budget 1500` on Windows,
+   or `python tools/graphify.py query "<question>" --budget 1500` elsewhere, when
    `graphify-out/graph.json` exists. Use `explain` for a focused concept and
    `path` for relationships. See the development guide for one-time setup.
 2. Read relevant source returned by the query; source inspection and tests remain
    necessary. Narrow an insufficient query before broad repository search.
-3. If the graph is missing/stale and Graphify is available, run `python tools/graphify.py update .`.
+3. If the graph is missing/stale and Graphify is available, on Windows use
+   `.\tools\graphify.cmd update .`; elsewhere use `python tools/graphify.py update .`.
+   Windows launcher avoids PATH and `py`.
    If unavailable, failing, or still insufficient, state the limitation and use
-   targeted file search. Preference alone is not grounds to bypass Graphify.
+   targeted file search; preference alone is not grounds to bypass Graphify.
    Do not install tools, call paid/semantic extraction or alter user-wide hooks
    merely to navigate this repository.
-4. After code edits or file moves/deletions, run `python tools/graphify.py update .`; check that
+4. After code edits or file moves/deletions, run the platform update command; check that
    results reference existing files. Use `--force` only for an understood,
    intentional shrink after checking the normal rebuild's refusal.
 5. Never read raw graph/cache JSON or the whole `GRAPH_REPORT.md` by default.

@@ -2,9 +2,35 @@
 from pathlib import Path
 from unittest import TestCase, mock
 import graphify
+import os
+import subprocess
+import unittest
 
 
 class GraphifyLauncherTests(TestCase):
+    @unittest.skipUnless(os.name == "nt", "Windows launcher")
+    def test_windows_launcher_runs_pinned_graphify_without_python_on_path(self):
+        root = Path(__file__).resolve().parents[1]
+        launcher = root / "tools" / "graphify.cmd"
+        self.assertTrue(launcher.is_file(), "Windows Graphify entry point is missing")
+        env = os.environ.copy()
+        env["PATH"] = os.path.join(os.environ["SystemRoot"], "System32")
+        result = subprocess.run([os.environ["COMSPEC"], "/d", "/c", str(launcher), "--version"],
+                                cwd=root, env=env, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("graphify 0.9.96", result.stdout)
+
+    @mock.patch("graphify.subprocess.run")
+    @mock.patch("graphify.Path.exists", return_value=True)
+    @mock.patch("graphify.sys.argv", ["graphify.py", "query", "Boat"])
+    def test_wrapper_prefers_self_contained_runtime(self, exists, run):
+        run.return_value.returncode = 0
+        with self.assertRaises(SystemExit):
+            graphify.main()
+        command = run.call_args.args[0]
+        self.assertIn(".graphify-runtime", command[0])
+        self.assertEqual(command[1:], ["-m", "graphify", "query", "Boat"])
+
     @mock.patch("graphify.subprocess.run")
     @mock.patch("graphify.Path.exists", return_value=False)
     @mock.patch("graphify.sys.argv", ["graphify.py", "query", "Boat"])
@@ -22,6 +48,6 @@ class GraphifyLauncherTests(TestCase):
             graphify.main()
         self.assertEqual(result.exception.code, 7)
         args, kwargs = run.call_args
-        self.assertEqual(args[0][1:], ["query", "Boat"])
+        self.assertEqual(args[0][-2:], ["query", "Boat"])
         self.assertEqual(kwargs["cwd"], graphify.ROOT)
         self.assertIsInstance(Path(args[0][0]), Path)
