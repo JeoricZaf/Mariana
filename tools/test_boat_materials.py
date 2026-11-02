@@ -21,6 +21,11 @@ def geometry_digest(model):
 
 
 class BoatMaterialTests(unittest.TestCase):
+    def test_runtime_model_is_compact_json(self):
+        raw = (BOAT / 'boat.g3dj').read_text(encoding='utf-8')
+        self.assertLess(raw.count('\n'), 1000, 'Runtime geometry should not use one line per number')
+        self.assertTrue(json.loads(raw)['meshes'])
+
     def test_complete_mapped_material_set_preserves_geometry(self):
         model = json.loads((BOAT / 'boat.g3dj').read_text())
         self.assertTrue((BOAT / 'materials.json').is_file(), 'Missing boat material/UV recipe')
