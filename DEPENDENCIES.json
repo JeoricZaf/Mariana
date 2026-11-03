@@ -216,51 +216,6 @@
     "license_files": []
   },
   {
-    "coordinate": "org.lwjgl:lwjgl-opengl:3.3.3:",
-    "path": "lib/lwjgl-opengl-3.3.3.jar",
-    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-opengl/3.3.3/lwjgl-opengl-3.3.3.jar",
-    "sha1": "02f6b0147078396a58979125a4c947664e98293a",
-    "sha256": "5062da750e5f7ec89e27e8b67b7d40fa8c4b16890159e35f828116ce6c8eca1e",
-    "bytes": 929192,
-    "license_files": []
-  },
-  {
-    "coordinate": "org.lwjgl:lwjgl-opengl:3.3.3:natives-linux",
-    "path": "lib/lwjgl-opengl-3.3.3-natives-linux.jar",
-    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-opengl/3.3.3/lwjgl-opengl-3.3.3-natives-linux.jar",
-    "sha1": "62c70a4b00ca5391882b0f4b787c1588d24f1c86",
-    "sha256": "d823a92c6a2810b5112da304dcc6abcd4cb102706f74f7e934a223cea2051250",
-    "bytes": 80463,
-    "license_files": []
-  },
-  {
-    "coordinate": "org.lwjgl:lwjgl-opengl:3.3.3:natives-windows",
-    "path": "lib/lwjgl-opengl-3.3.3-natives-windows.jar",
-    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-opengl/3.3.3/lwjgl-opengl-3.3.3-natives-windows.jar",
-    "sha1": "e6c1eec8be8a71951b830a4d69efc01c6531900c",
-    "sha256": "f45e5f60596b03b2e3d8b98a123c855ebd0b5154c8155dc2a56b890ccc907477",
-    "bytes": 101535,
-    "license_files": []
-  },
-  {
-    "coordinate": "org.lwjgl:lwjgl-opengl:3.3.3:natives-macos",
-    "path": "lib/lwjgl-opengl-3.3.3-natives-macos.jar",
-    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-opengl/3.3.3/lwjgl-opengl-3.3.3-natives-macos.jar",
-    "sha1": "1bd45997551ae8a28469f3a2b678f4b7289e12c0",
-    "sha256": "4c1073d0e5ae99966d0ef1d6a7795758476d247d930fdc5ec1865e38cb847cce",
-    "bytes": 41484,
-    "license_files": []
-  },
-  {
-    "coordinate": "org.lwjgl:lwjgl-opengl:3.3.3:natives-macos-arm64",
-    "path": "lib/lwjgl-opengl-3.3.3-natives-macos-arm64.jar",
-    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-opengl/3.3.3/lwjgl-opengl-3.3.3-natives-macos-arm64.jar",
-    "sha1": "d213ddef27637b1af87961ffa94d6b27036becc8",
-    "sha256": "f1b3f1de83f973abae3a4bc32db5b229ae5d55cc80dbbc5f7c841812fe20b5fe",
-    "bytes": 42487,
-    "license_files": []
-  },
-  {
     "coordinate": "org.lwjgl:lwjgl-stb:3.3.3:",
     "path": "lib/lwjgl-stb-3.3.3.jar",
     "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-stb/3.3.3/lwjgl-stb-3.3.3.jar",
@@ -306,6 +261,116 @@
     "license_files": []
   },
   {
+    "coordinate": "org.lwjgl:lwjgl-vulkan:3.3.3:",
+    "path": "lib/lwjgl-vulkan-3.3.3.jar",
+    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-vulkan/3.3.3/lwjgl-vulkan-3.3.3.jar",
+    "sha1": "2d85b61672fa82ec5045979ac49c7940913eea50",
+    "sha256": "d7715b77abb79c02c2b1928c0b3686762deccfbfd36a4c676c170c1eb138de78",
+    "bytes": 6013498,
+    "license_files": [
+      "third-party-licenses/lwjgl-LICENSE.md"
+    ]
+  },
+  {
+    "coordinate": "org.lwjgl:lwjgl-vulkan:3.3.3:natives-macos",
+    "path": "lib/lwjgl-vulkan-3.3.3-natives-macos.jar",
+    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-vulkan/3.3.3/lwjgl-vulkan-3.3.3-natives-macos.jar",
+    "sha1": "e2100604e8dc995b2ae33b049faae199867d7d3f",
+    "sha256": "825d738d62b2d0f631723409aac41c37276634fb5ab68b9d376d811a99a94537",
+    "bytes": 2094055,
+    "license_files": [
+      "third-party-licenses/lwjgl-LICENSE.md",
+      "third-party-licenses/MoltenVK-1.2.5-LICENSE.txt"
+    ]
+  },
+  {
+    "coordinate": "org.lwjgl:lwjgl-vulkan:3.3.3:natives-macos-arm64",
+    "path": "lib/lwjgl-vulkan-3.3.3-natives-macos-arm64.jar",
+    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-vulkan/3.3.3/lwjgl-vulkan-3.3.3-natives-macos-arm64.jar",
+    "sha1": "d954157aceb480c930333978ce87d4c1253166ae",
+    "sha256": "349327a90acc17ca3df79bfe29d742a8e0ff894660fded8a1580ce2ff7e006b9",
+    "bytes": 1901890,
+    "license_files": [
+      "third-party-licenses/lwjgl-LICENSE.md",
+      "third-party-licenses/MoltenVK-1.2.5-LICENSE.txt"
+    ]
+  },
+  {
+    "coordinate": "org.lwjgl:lwjgl-shaderc:3.3.3:",
+    "path": "lib/lwjgl-shaderc-3.3.3.jar",
+    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-shaderc/3.3.3/lwjgl-shaderc-3.3.3.jar",
+    "sha1": "ae740d58fdc809c4350358a872b076bacbec27c1",
+    "sha256": "e0dd074be9137e3359e66d911f7b2ee2be6050bf6f0809244bd8206141dd6a49",
+    "bytes": 29837,
+    "license_files": [
+      "third-party-licenses/lwjgl-LICENSE.md",
+      "third-party-licenses/shaderc-2023.6-LICENSE.txt",
+      "third-party-licenses/glslang-shaderc-2023.6-LICENSE.txt",
+      "third-party-licenses/spirv-tools-shaderc-2023.6-LICENSE.txt",
+      "third-party-licenses/spirv-headers-shaderc-2023.6-LICENSE.txt"
+    ]
+  },
+  {
+    "coordinate": "org.lwjgl:lwjgl-shaderc:3.3.3:natives-linux",
+    "path": "lib/lwjgl-shaderc-3.3.3-natives-linux.jar",
+    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-shaderc/3.3.3/lwjgl-shaderc-3.3.3-natives-linux.jar",
+    "sha1": "de3457387f546024090efeaa297f33d0fe721aa2",
+    "sha256": "ef038e4e541b30a4158d2ea7c89a640a197a173afe78064537e918845c7c9ec7",
+    "bytes": 2653047,
+    "license_files": [
+      "third-party-licenses/lwjgl-LICENSE.md",
+      "third-party-licenses/shaderc-2023.6-LICENSE.txt",
+      "third-party-licenses/glslang-shaderc-2023.6-LICENSE.txt",
+      "third-party-licenses/spirv-tools-shaderc-2023.6-LICENSE.txt",
+      "third-party-licenses/spirv-headers-shaderc-2023.6-LICENSE.txt"
+    ]
+  },
+  {
+    "coordinate": "org.lwjgl:lwjgl-shaderc:3.3.3:natives-windows",
+    "path": "lib/lwjgl-shaderc-3.3.3-natives-windows.jar",
+    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-shaderc/3.3.3/lwjgl-shaderc-3.3.3-natives-windows.jar",
+    "sha1": "2bdcb9d4c1a8debf8c82dcb6968c3f23f126af6b",
+    "sha256": "fa0667c4c6982378a4f2f479064637adfe0c0d2353ae930fed73073e903ad10d",
+    "bytes": 1777041,
+    "license_files": [
+      "third-party-licenses/lwjgl-LICENSE.md",
+      "third-party-licenses/shaderc-2023.6-LICENSE.txt",
+      "third-party-licenses/glslang-shaderc-2023.6-LICENSE.txt",
+      "third-party-licenses/spirv-tools-shaderc-2023.6-LICENSE.txt",
+      "third-party-licenses/spirv-headers-shaderc-2023.6-LICENSE.txt"
+    ]
+  },
+  {
+    "coordinate": "org.lwjgl:lwjgl-shaderc:3.3.3:natives-macos",
+    "path": "lib/lwjgl-shaderc-3.3.3-natives-macos.jar",
+    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-shaderc/3.3.3/lwjgl-shaderc-3.3.3-natives-macos.jar",
+    "sha1": "fb8694ffe2888eda8dfe3d62389156e1d4489d5b",
+    "sha256": "fd0fe834956939d4167855c353c84391b368c1ce879b52a5ebd20d0e609e2147",
+    "bytes": 2214907,
+    "license_files": [
+      "third-party-licenses/lwjgl-LICENSE.md",
+      "third-party-licenses/shaderc-2023.6-LICENSE.txt",
+      "third-party-licenses/glslang-shaderc-2023.6-LICENSE.txt",
+      "third-party-licenses/spirv-tools-shaderc-2023.6-LICENSE.txt",
+      "third-party-licenses/spirv-headers-shaderc-2023.6-LICENSE.txt"
+    ]
+  },
+  {
+    "coordinate": "org.lwjgl:lwjgl-shaderc:3.3.3:natives-macos-arm64",
+    "path": "lib/lwjgl-shaderc-3.3.3-natives-macos-arm64.jar",
+    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-shaderc/3.3.3/lwjgl-shaderc-3.3.3-natives-macos-arm64.jar",
+    "sha1": "91f5979792982a6ad6b6993f17123cf279c926dd",
+    "sha256": "6732e28e0733bb2ebb71ac40744486e6e107f013f0c8caed2c48eaa64423d9b2",
+    "bytes": 1938673,
+    "license_files": [
+      "third-party-licenses/lwjgl-LICENSE.md",
+      "third-party-licenses/shaderc-2023.6-LICENSE.txt",
+      "third-party-licenses/glslang-shaderc-2023.6-LICENSE.txt",
+      "third-party-licenses/spirv-tools-shaderc-2023.6-LICENSE.txt",
+      "third-party-licenses/spirv-headers-shaderc-2023.6-LICENSE.txt"
+    ]
+  },
+  {
     "coordinate": "com.badlogicgames.jlayer:jlayer:1.0.1-gdx:",
     "path": "lib/jlayer-1.0.1-gdx.jar",
     "url": "https://repo.maven.apache.org/maven2/com/badlogicgames/jlayer/jlayer/1.0.1-gdx/jlayer-1.0.1-gdx.jar",
@@ -340,5 +405,38 @@
     "sha256": "1643dd368b9c160276caf8d1f6a8c0aae43ca5bf49b53348a2a01623641708e5",
     "bytes": 83365,
     "license_files": []
+  },
+  {
+    "coordinate": "amd:fsr-sdk:2.4.0:amd_fidelityfx_loader_vk.dll",
+    "path": "lib/fsr/windows-x86_64/amd_fidelityfx_loader_vk.dll",
+    "url": "https://raw.githubusercontent.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/v2.4.0/Kits/FidelityFX/signedbin/amd_fidelityfx_loader_vk.dll",
+    "sha1": "f382d576349d9fe844569c63a3b266a6c05151fe",
+    "sha256": "38a56a01fb3565c0757d9f5c1e4e69de4b65e5f2e5769b323b200dc1f142bab9",
+    "bytes": 39184,
+    "license_files": [
+      "third-party-licenses/AMD-FSR-2.4.0-LICENSE.md"
+    ]
+  },
+  {
+    "coordinate": "amd:fsr-sdk:2.4.0:amd_fidelityfx_upscaler_vk.dll",
+    "path": "lib/fsr/windows-x86_64/amd_fidelityfx_upscaler_vk.dll",
+    "url": "https://raw.githubusercontent.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/v2.4.0/Kits/FidelityFX/signedbin/amd_fidelityfx_upscaler_vk.dll",
+    "sha1": "6f4b2747d145c2479f7cfb36af1848d98ec629d6",
+    "sha256": "4a7e895af6e0b615d40a84d59eb8c2b1054ad91cdd0c739567940270d51bdab7",
+    "bytes": 36135696,
+    "license_files": [
+      "third-party-licenses/AMD-FSR-2.4.0-LICENSE.md"
+    ]
+  },
+  {
+    "coordinate": "amd:fsr-sdk:2.4.0:AMD-FSR-2.4.0-LICENSE.md",
+    "path": "third-party-licenses/AMD-FSR-2.4.0-LICENSE.md",
+    "url": "https://raw.githubusercontent.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/v2.4.0/Kits/FidelityFX/docs/license.md",
+    "sha1": "659a314052d03132ce70ffbbaf154786be665a0c",
+    "sha256": "32357259b965d6a8001e9e508ba60eda6034027c5923a7d226ffbaff813c2bfb",
+    "bytes": 65770,
+    "license_files": [
+      "third-party-licenses/AMD-FSR-2.4.0-LICENSE.md"
+    ]
   }
 ]

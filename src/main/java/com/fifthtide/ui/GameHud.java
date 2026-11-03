@@ -3,19 +3,12 @@ package com.fifthtide.ui;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.OrthographicCamera;
-import com.badlogic.gdx.graphics.Pixmap;
-import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
-import com.badlogic.gdx.graphics.g2d.NinePatch;
-import com.badlogic.gdx.graphics.g2d.SpriteBatch;
-import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Disposable;
-import com.badlogic.gdx.utils.viewport.FitViewport;
 
 /** Immediate-mode presentation; never changes money, catches or campaign state. */
 public final class GameHud implements Disposable {
@@ -26,12 +19,8 @@ public final class GameHud implements Disposable {
     public static final Color GOLD = Color.valueOf("E6B56B");
     public static final Color TEAL = Color.valueOf("91C7BB");
     public static final Color RED = Color.valueOf("FF9A84");
-    private final SpriteBatch batch = new SpriteBatch();
-    private final OrthographicCamera camera = new OrthographicCamera();
-    private final FitViewport viewport = new FitViewport(1280, 720, camera);
-    private final BitmapFont body, bold, display;
-    private final Texture pixel, disk, hudPanelTexture, primaryTexture, titleTexture;
-    private final NinePatch hudPanel, primaryButton;
+    private final HudCanvas canvas;
+    private int screenWidth=1280,screenHeight=720;
     private final GlyphLayout layout = new GlyphLayout();
     private final Vector2 mouse = new Vector2();
     private final float[] gradientVertices = new float[20];
@@ -42,34 +31,8 @@ public final class GameHud implements Disposable {
     public void resetFocus(){focus=0;}
 
 
-    public GameHud() {
-        hudPanelTexture = new Texture(Gdx.files.internal("assets/hud-panel.png"));
-        hudPanelTexture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
-        hudPanel = new NinePatch(hudPanelTexture, 48, 48, 48, 48);
-        hudPanel.scale(.3f, .3f);
-        primaryTexture = new Texture(Gdx.files.internal("assets/ui-primary.png"));
-        primaryTexture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
-        primaryButton = new NinePatch(primaryTexture, 65, 65, 52, 52);
-        primaryButton.scale(.22f, .22f);
-        titleTexture = new Texture(Gdx.files.internal("assets/ui-title.png"));
-        titleTexture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
-        body = new BitmapFont(Gdx.files.internal("assets/body.fnt"));
-        bold = new BitmapFont(Gdx.files.internal("assets/bold.fnt"));
-        display = new BitmapFont(Gdx.files.internal("assets/display.fnt"));
-        for (BitmapFont font : new BitmapFont[]{body,bold,display}) {
-            font.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
-            font.setUseIntegerPositions(false);
-        }
-        Pixmap p = new Pixmap(1,1, Pixmap.Format.RGBA8888); p.setColor(Color.WHITE); p.fill();
-        pixel = new Texture(p); p.dispose();
-        p = new Pixmap(64,64, Pixmap.Format.RGBA8888);
-        for(int y=0;y<64;y++) for(int x=0;x<64;x++) {
-            float d = (float)Math.sqrt((x-31.5f)*(x-31.5f)+(y-31.5f)*(y-31.5f));
-            p.setColor(1,1,1,MathUtils.clamp(31.5f-d,0,1)); p.drawPixel(x,y);
-        }
-        disk = new Texture(p); p.dispose();
-    }
-    public void resize(int width,int height) { viewport.update(width,height,true); }
+    public GameHud(HudCanvas canvas) { this.canvas=java.util.Objects.requireNonNull(canvas); }
+    public void resize(int width,int height) { screenWidth=width;screenHeight=height;canvas.resize(width,height); }
     public void begin() {
         lastButtonCount=buttonIndex;buttonIndex=0;
         if(keyboard&&lastButtonCount>0){
@@ -77,19 +40,20 @@ public final class GameHud implements Disposable {
             if(Gdx.input.isKeyJustPressed(Input.Keys.UP)||Gdx.input.isKeyJustPressed(Input.Keys.TAB)&&Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT))focus=Math.floorMod(focus-1,lastButtonCount);
         }
         activate=keyboard&&(Gdx.input.isKeyJustPressed(Input.Keys.ENTER)||Gdx.input.isKeyJustPressed(Input.Keys.SPACE)||Gdx.input.isKeyJustPressed(Input.Keys.RIGHT)||Gdx.input.isKeyJustPressed(Input.Keys.LEFT));
-        viewport.apply();
-        batch.setProjectionMatrix(camera.combined);
-        mouse.set(Gdx.input.getX(),Gdx.input.getY()); viewport.unproject(mouse);
+        float scale=Math.min(screenWidth/1280f,screenHeight/720f);
+        int viewWidth=Math.round(1280*scale),viewHeight=Math.round(720*scale);
+        mouse.set((Gdx.input.getX()-(screenWidth-viewWidth)/2)/(viewWidth/1280f),
+            (screenHeight-Gdx.input.getY()-(screenHeight-viewHeight)/2)/(viewHeight/720f));
         clicked = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
-        batch.begin();
+        canvas.begin();
     }
-    public void end() { batch.end(); }
-    public void image(TextureRegion region,float x,float y,float width,float height,float alpha) {
-        batch.setColor(1,1,1,alpha);batch.draw(region,x,y,width,height);
+    public void end() { canvas.end(); }
+    public void image(HudCanvas.Image region,float x,float y,float width,float height,float alpha) {
+        if(region!=null){canvas.color(1,1,1,alpha);canvas.image(region,x,y,width,height);}
     }
     public void setInteractive(boolean interactive) { this.interactive=interactive; }
     public void rect(float x,float y,float w,float h,Color color,float alpha) {
-        batch.setColor(color.r,color.g,color.b,alpha); batch.draw(pixel,x,y,w,h);
+        canvas.color(color.r,color.g,color.b,alpha); canvas.rect(x,y,w,h);
     }
     /** Smooth edge tint, with independently transparent left/right ends. */
     public void horizontalGradient(float x,float y,float w,float h,Color color,float leftAlpha,float rightAlpha) {
@@ -100,18 +64,18 @@ public final class GameHud implements Disposable {
         v[5]=x;v[6]=y+h;v[7]=left;v[8]=0;v[9]=0;
         v[10]=x+w;v[11]=y+h;v[12]=right;v[13]=1;v[14]=0;
         v[15]=x+w;v[16]=y;v[17]=right;v[18]=1;v[19]=1;
-        batch.draw(pixel,v,0,v.length);
+        canvas.gradient(v);
     }
     public void panel(float x,float y,float w,float h,float alpha) {
         rect(x,y,w,h,INK,alpha);
         rect(x,y+h-1,w,1,PAPER,alpha*.16f);
     }
     public void hudPanel(float x,float y,float w,float h,float alpha) {
-        batch.setColor(1,1,1,alpha);
-        hudPanel.draw(batch,x,y,w,h);
+        canvas.color(1,1,1,alpha);
+        canvas.patch(false,x,y,w,h);
     }
     public void titlePlaque(float x,float y,float w,float h) {
-        batch.setColor(Color.WHITE); batch.draw(titleTexture,x,y,w,h);
+        canvas.color(Color.WHITE); canvas.title(x,y,w,h);
     }
     /** Shared chart-table treatment for menus; the live sea remains visible at the edges. */
     public void sheet(float x,float y,float w,float h) {
@@ -137,26 +101,26 @@ public final class GameHud implements Disposable {
     }
     public void line(float x1,float y1,float x2,float y2,float thickness,Color color,float alpha) {
         float dx=x2-x1, dy=y2-y1, len=(float)Math.sqrt(dx*dx+dy*dy);
-        batch.setColor(color.r,color.g,color.b,alpha);
-        batch.draw(pixel,x1,y1,0,thickness/2,len,thickness,1,1,MathUtils.atan2(dy,dx)*MathUtils.radiansToDegrees,0,0,1,1,false,false);
+        canvas.color(color.r,color.g,color.b,alpha);
+        canvas.line(x1,y1,len,thickness,MathUtils.atan2(dy,dx)*MathUtils.radiansToDegrees);
     }
     public void circle(float x,float y,float radius,Color color,float alpha) {
-        batch.setColor(color.r,color.g,color.b,alpha); batch.draw(disk,x-radius,y-radius,2*radius,2*radius);
+        canvas.color(color.r,color.g,color.b,alpha); canvas.disk(x-radius,y-radius,2*radius,2*radius);
     }
     private BitmapFont font(String type,float size) {
-        BitmapFont f = type.equals("display") ? display : type.equals("bold") ? bold : body;
+        BitmapFont f = canvas.font(type);
         float nativeSize=type.equals("display")?112:type.equals("bold")?30:28;
         f.getData().setScale(size/nativeSize*(type.equals("display")?1:1.12f)); return f;
     }
     public void text(String text,float x,float top,float size,Color color) { text("body",text,x,top,size,color); }
     public void text(String type,String text,float x,float top,float size,Color color) {
-        BitmapFont f=font(type,size); f.setColor(color); f.draw(batch,text,x,top);
+        BitmapFont f=font(type,size); f.setColor(color);layout.setText(f,text);canvas.text(f,layout,x,top);
     }
     public void centered(String type,String text,float x,float top,float size,Color color) {
-        BitmapFont f=font(type,size); f.setColor(color); layout.setText(f,text); f.draw(batch,layout,x-layout.width/2,top);
+        BitmapFont f=font(type,size); f.setColor(color); layout.setText(f,text); canvas.text(f,layout,x-layout.width/2,top);
     }
     public float wrap(String text,float x,float top,float width,float size,Color color) {
-        BitmapFont f=font("body",size); layout.setText(f,text,color,width,Align.left,true); f.draw(batch,layout,x,top); return layout.height;
+        BitmapFont f=font("body",size); layout.setText(f,text,color,width,Align.left,true); canvas.text(f,layout,x,top); return layout.height;
     }
     public void label(String text,float x,float top,Color color) { text("bold",text,x,top,11,color); }
     public void bar(float x,float y,float width,float height,float fraction,Color color) {
@@ -167,9 +131,8 @@ public final class GameHud implements Disposable {
         int index=buttonIndex++;
         boolean focused=keyboard&&index==focus;
         boolean hover=interactive&&mouse.x>=x&&mouse.x<=x+w&&mouse.y>=y&&mouse.y<=y+h;
-        batch.setColor(1,1,1,enabled?1:.45f);
-        if(primary) primaryButton.draw(batch,x,y,w,h);
-        else hudPanel.draw(batch,x,y,w,h);
+        canvas.color(1,1,1,enabled?1:.45f);
+        canvas.patch(primary,x,y,w,h);
         if(enabled&&hover) rect(x+12,y+7,w-24,h-14,primary?PAPER:TEAL,.18f);
         Color fg=enabled?(primary?INK:PAPER):MUTED;
         BitmapFont f=font("bold",16);layout.setText(f,label);
@@ -201,5 +164,5 @@ public final class GameHud implements Disposable {
             rect(0,i*5,1280,5,INK,alpha*6);rect(0,715-i*5,1280,5,INK,alpha*6);
         }
     }
-    public void dispose() { batch.dispose();body.dispose();bold.dispose();display.dispose();pixel.dispose();disk.dispose();hudPanelTexture.dispose();primaryTexture.dispose();titleTexture.dispose(); }
+    public void dispose() { canvas.dispose(); }
 }

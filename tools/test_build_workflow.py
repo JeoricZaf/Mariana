@@ -15,6 +15,7 @@ class BuildWorkflowTests(TestCase):
             root = Path(tmp).resolve()
             (root / 'lib').mkdir()
             (root / 'lib/dependency.jar').touch()
+            (root / 'lib/lwjgl-opengl-3.3.3.jar').touch()
             (root / 'fifth-tide.jar').write_bytes(b'original')
             with mock.patch.object(build, 'ROOT', root), \
                  mock.patch.object(build, 'compile_java', side_effect=lambda files, target, cp: target.mkdir(parents=True)), \
@@ -23,6 +24,7 @@ class BuildWorkflowTests(TestCase):
             self.assertEqual((root / 'fifth-tide.jar').read_bytes(), b'original')
             with zipfile.ZipFile(root / 'build/dev/fifth-tide.jar') as jar:
                 self.assertIn(b'../../lib/dependency.jar', jar.read('META-INF/MANIFEST.MF'))
+                self.assertNotIn(b'lwjgl-opengl', jar.read('META-INF/MANIFEST.MF'))
 
     def test_playtest_uses_fresh_jar_and_isolated_save(self):
         with tempfile.TemporaryDirectory() as tmp:

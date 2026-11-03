@@ -25,6 +25,9 @@ jobs:
           python3 -m unittest discover -s tools -p 'test_graphify.py'
           python3 -m unittest discover -s tools -p 'test_boat_materials.py'
           python3 -m unittest discover -s tools -p 'test_build_workflow.py'
+          python3 -m unittest discover -s tools -p 'test_debug_mode.py'
+          python3 -m unittest discover -s tools -p 'test_vulkan_software.py'
+          python3 -m unittest discover -s tools -p 'test_fsr_runtime.py'
           python3 -m unittest discover -s tools/asset_pipeline -p 'test_*.py'
         env:
           ASSET_PIPELINE_TEST_TMP: ${{ runner.temp }}

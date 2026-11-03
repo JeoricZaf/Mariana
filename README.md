@@ -19,9 +19,12 @@ See [settings details and presets](docs/DEVELOPMENT.md#settings) for hardware li
 preference storage, graphics controls and isolated verification.
 
 For a downloaded CI distribution, keep `fifth-tide.jar` beside `lib/` and run `play.bat` on Windows or `sh play.sh` on macOS or Linux.
-A desktop display with OpenGL 4.3 compute shader support is required for the spectral
-ocean; Java is not bundled. This backend is verified on the available Intel Arc
-Windows device. macOS OpenGL (maximum 4.1) cannot run this backend.
+A desktop display and compatible Vulkan loader/device/driver are required; Java is
+not bundled. Vulkan is the sole renderer for the launchers, direct JAR and Gradle.
+`--renderer=vulkan` remains accepted for scripts; `--renderer=opengl` fails before
+window creation. There is no graphics fallback. See [Vulkan requirements and known
+hardware limitations](docs/VULKAN_BACKEND.md), including unresolved device loss
+and laptop/OS hangs. Manual playtesting remains separate from CPU checks.
 
 ## Build and test
 

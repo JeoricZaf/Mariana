@@ -21,6 +21,9 @@ public final class GameSessionTests {
     private static int failed;
 
     public static void main(String[] args) throws Exception {
+        run("Vulkan is the sole renderer and rejects obsolete CLI selection", com.fifthtide.RendererOptionChecks::verify);
+        run("debug overlays retain transformed geometry and immutable diagnostics", com.fifthtide.render.DebugGeometryChecks::verify);
+        run("CPU rig retains original tool animation", () -> com.fifthtide.render.CpuRigChecks.main(new String[0]));
         run("audio active loops voices categories mute and device failure", com.fifthtide.AudioDirectorChecks::verify);
         run("settings validation persistence presets bindings audio transactions and recovery", SettingsChecks::verify);
         run("monitor names and duplicate display labels", com.fifthtide.MonitorNameChecks::verify);
@@ -43,13 +46,21 @@ public final class GameSessionTests {
         run("hull water slosh follows tilt with delay and settles", GameSessionTests::floodSlosh);
         run("bucket cycles progress through scoop lift throw and reset", GameSessionTests::bucketCycle);
         run("water jets conserve discharge and follow gravity to impact", com.fifthtide.render.WaterFlowChecks::verify);
+        run("shared liquid geometry preserves bucket flood impacts and frozen frames", com.fifthtide.render.LiquidGeometryChecks::verify);
         run("typhoon ingress counts only active rain time across a large step", GameSessionTests::rainAccounting);
         run("a reeled fish lifts continuously clear of measured floats and raised ends", GameSessionTests::retrievalClearance);
         run("ocean inverse FFT matches direct inverse DFT", com.fifthtide.render.SpectralTransformChecks::verify);
         run("water LOD presets are validated and bounded", com.fifthtide.render.WaterLodChecks::verify);
         run("rain follows physical surfaces", com.fifthtide.render.WeatherChecks::verify);
+        run("shared rain ribbons preserve density motion roof and sea clipping", com.fifthtide.render.RainGeometryChecks::verify);
         run("flood contour stays within actual runtime hull triangles", () -> com.fifthtide.render.BoatAssetChecks.main(new String[0]));
         run("realistic assets retain complete maps, valid geometry and rod coordinates", com.fifthtide.render.RealisticAssetChecks::verify);
+        run("shared rod mesh bend preserves grip UVs normals and rest pose", () -> com.fifthtide.render.RodDeformationChecks.main(new String[0]));
+        run("shared scene lighting preserves calm storm fog and lamp", () -> com.fifthtide.render.SceneLightingChecks.main(new String[0]));
+        run("shared scene details and tool thumbnail framing", com.fifthtide.render.SceneGeometryChecks::verify);
+        run("temporal frame submission history, jitter and discontinuity resets", com.fifthtide.render.vulkan.VulkanFrameHistoryChecks::verify);
+        run("stable object instance motion and submission history", com.fifthtide.render.vulkan.VulkanObjectHistoryChecks::verify);
+        run("transparent ribbon deformation and submission history", com.fifthtide.render.vulkan.VulkanRibbonHistoryChecks::verify);
         run("rarity prices increase and cheapest family fish are selected", GameSessionTests::rarityEconomy);
         run("legacy schema-2 settlement earnings are not repriced", GameSessionTests::legacyEconomy);
         run("five-fish meals and halved upgrade prices work together", GameSessionTests::easierEconomy);

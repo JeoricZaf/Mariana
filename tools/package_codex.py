@@ -51,6 +51,7 @@ def collect_files():
             if path.is_file()
             and not EXCLUDED_DIRS.intersection(path.relative_to(ROOT).parts)
             and path.suffix not in EXCLUDED_SUFFIXES
+            and not path.name.startswith("lwjgl-opengl-")
         )
     for path in files:
         if path.is_symlink() or not path.resolve().is_relative_to(ROOT.resolve()):

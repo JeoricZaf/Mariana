@@ -17,7 +17,7 @@ for name in TOP_FILES:
 for name in DIRECTORIES:
     path=ROOT/name
     if path.is_dir():
-        files.extend(p for p in path.rglob('*') if p.is_file() and '__pycache__' not in p.parts and p.suffix not in ['.pyc','.class'])
+        files.extend(p for p in path.rglob('*') if p.is_file() and '__pycache__' not in p.parts and p.suffix not in ['.pyc','.class'] and not p.name.startswith('lwjgl-opengl-'))
 packaged={p.relative_to(ROOT).as_posix():p for p in sorted(files)}
 packaged['play.bat']=ROOT/'tools/distribution/play.bat'
 manifest={

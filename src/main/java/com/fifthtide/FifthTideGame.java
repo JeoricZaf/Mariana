@@ -4,16 +4,12 @@ import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
-import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Graphics;
 import com.fifthtide.input.HeldInputGate;
 import com.fifthtide.debug.*;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.PerspectiveCamera;
-import com.badlogic.gdx.graphics.Pixmap;
-import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.BufferUtils;
@@ -21,7 +17,6 @@ import com.fifthtide.model.*;
 import com.fifthtide.input.MouseLookFilter;
 import com.fifthtide.input.FishingButtons;
 import com.fifthtide.render.SceneState;
-import com.fifthtide.render.WorldRenderer;
 import com.fifthtide.render.WaterLod;
 import com.fifthtide.ui.SettingsMenu;
 import static com.fifthtide.model.GameSettings.Key.*;
@@ -49,7 +44,8 @@ public final class FifthTideGame extends ApplicationAdapter {
     private final DebugTelemetry telemetry=new DebugTelemetry();
     private boolean debugPanel=true, debugCapture;
     private long debugFrame;
-    private WorldRenderer world;
+    private com.fifthtide.render.WorldView world;
+    private final com.fifthtide.platform.GamePlatform platform;
     private final java.util.concurrent.ScheduledExecutorService displayTimer=java.util.concurrent.Executors.newSingleThreadScheduledExecutor(task->{Thread thread=new Thread(task,"Fifth Tide display rollback");thread.setDaemon(true);return thread;});
     private boolean disposed;
     private SettingsStore settingsStore;
@@ -102,13 +98,8 @@ public final class FifthTideGame extends ApplicationAdapter {
     private final List<String> smokeEvents=new ArrayList<>();
     private enum Action { NONE, FISH, PATCH, PUMP, CRATE, SHELTER, GEAR, SPEAR }
 
-    public FifthTideGame(Path savePath,Path captureDir,boolean smoke,boolean startMuted) {
-        this(savePath,captureDir,smoke,startMuted,false,null);
-    }
-    public FifthTideGame(Path savePath,Path captureDir,boolean smoke,boolean startMuted,boolean debug,DebugScript script) {
-        this(savePath,captureDir,smoke,startMuted,debug,script,new SettingsStore(savePath.toAbsolutePath().getParent().resolve("settings.properties")),null);
-    }
-    public FifthTideGame(Path savePath,Path captureDir,boolean smoke,boolean startMuted,boolean debug,DebugScript script,SettingsStore store,GameSettings initial) {
+    public FifthTideGame(Path savePath,Path captureDir,boolean smoke,boolean startMuted,boolean debug,DebugScript script,SettingsStore store,GameSettings initial,com.fifthtide.platform.GamePlatform platform) {
+        this.platform=java.util.Objects.requireNonNull(platform);
         settingsStore=store;preferences=initial==null?store.load():initial;
         this.savePath=savePath;this.captureDir=captureDir;this.smoke=smoke;this.startMuted=startMuted;
         this.debug=debug;this.script=script;
@@ -117,8 +108,8 @@ public final class FifthTideGame extends ApplicationAdapter {
     @Override public void create() {
         camera=new PerspectiveCamera(75,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
         camera.near=.08f; camera.far=650;
-        world=new WorldRenderer();hud=new GameHud();hud.resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
-        settingsRuntime=new SettingsRuntime(smoke||script!=null);preferences=settingsRuntime.normalize(preferences);settingsRuntime.rememberedWindow(preferences);
+        world=platform.createWorld();hud=platform.createHud();hud.resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
+        settingsRuntime=new SettingsRuntime(smoke||script!=null,platform);preferences=settingsRuntime.normalize(preferences);settingsRuntime.rememberedWindow(preferences);
         if(!settingsStore.exists()&&!smoke&&!debug&&savePath.toAbsolutePath().normalize().equals(Path.of(System.getProperty("user.home"),".fifth-tide","save.properties").toAbsolutePath().normalize())) {
             try {var legacy=Gdx.app.getPreferences("fifth-tide-settings");if(legacy.contains("waterDetail"))preferences=preferences.with(WATER,WaterLod.parse(legacy.getString("waterDetail","normal")).ordinal());}catch(RuntimeException e){notifyPlayer("Legacy water preference could not be read.");}
         }
@@ -144,7 +135,7 @@ public final class FifthTideGame extends ApplicationAdapter {
         }
         if(debug) {
             debugController=new DebugController();
-            evidence=new DebugEvidence(captureDir);
+            evidence=new DebugEvidence(captureDir,platform::capture);
             scriptRunner=script==null?null:new DebugScriptRunner(script,debugController,captureDir);
             resetDebugScenario();
         }
@@ -152,7 +143,7 @@ public final class FifthTideGame extends ApplicationAdapter {
         Gdx.input.setCursorCatched(false);
         if (GLFW.glfwRawMouseMotionSupported())
             GLFW.glfwSetInputMode(windowHandle(), GLFW.GLFW_RAW_MOUSE_MOTION, GLFW.GLFW_TRUE);
-        System.out.println("FIFTH TIDE ready | "+Gdx.gl.glGetString(GL20.GL_RENDERER));
+        System.out.println("FIFTH TIDE ready | "+platform.renderer());
     }
 
     @Override public void render() {
@@ -221,7 +212,7 @@ public final class FifthTideGame extends ApplicationAdapter {
         world.render(camera,scene,dt);
         if(debug)debugFrame++;
         if(smoke&&!verifySmokeViewport())return;
-        Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
+        platform.beforeHud();
         hud.keyboard((help||title||paused||credits||!isPlaying())&&!settingsMenu.capturing()&&!bindingInputConsumed);
         hud.begin();
         hud.setInteractive(!paused&&!help&&!credits);
@@ -243,7 +234,9 @@ public final class FifthTideGame extends ApplicationAdapter {
             hud.hudPanel(310,23,660,44,.98f);hud.centered("body",toast,640,51,13,PAPER);
         }
         if(debug)drawDebug();
+        if(!platform.limitation().isEmpty())hud.text(platform.limitation(),12,18,11,GOLD);
         hud.end();
+        platform.present();
         if(debug)evidence.remember(debugSnapshot());
         if(debug && (debugCapture || (scriptRunner!=null && scriptRunner.captureReady()))) {
             Path captured=evidence.capture(debugSnapshot());
@@ -284,7 +277,7 @@ public final class FifthTideGame extends ApplicationAdapter {
         fishingButtons=null;fishingInput.blockUntilRelease();toolUse.blockUntilRelease();mouseLook.captureChanged();
         if(debugController.scenario()==DebugScenario.FISHING) { yaw=-170; pitch=-10; }
         if(world!=null)world.dispose();
-        world=new WorldRenderer(); world.configure(preferences);world.setDebugEnabled(true);
+        world=platform.createWorld(); world.configure(preferences);world.setDebugEnabled(true);
         world.resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
         captureCursor(false);
     }
@@ -313,7 +306,7 @@ public final class FifthTideGame extends ApplicationAdapter {
         hud.text(String.format(java.util.Locale.ROOT,"Boat local %.2f, %.2f  yaw %.1f pitch %.1f",playerX,playerZ,yaw,pitch),18,568,12,PAPER);
         hud.text("Target: "+targetAction+"  "+interaction,18,548,12,PAPER);
         hud.text(String.format(java.util.Locale.ROOT,"Flood %.1f%%  FPS %d  frame %.1f ms CPU",session.flood(),Gdx.graphics.getFramesPerSecond(),Gdx.graphics.getDeltaTime()*1000),18,528,12,PAPER);
-        WorldRenderer.Diagnostics d=world.diagnostics();
+        com.fifthtide.render.WorldView.Diagnostics d=world.diagnostics();
         hud.text(d==null?"Renderer: N/A":"CPU water (world): "+d.samples().stream().map(sample->sample.name()+"="+String.format(java.util.Locale.ROOT,"%.2f",sample.height())).collect(java.util.stream.Collectors.joining(" ")),18,508,12,PAPER);
         hud.text(String.format(java.util.Locale.ROOT,"Camera %.2f %.2f %.2f",camera.position.x,camera.position.y,camera.position.z),18,488,12,PAPER);
         hud.text(d==null?"Boat matrix: N/A":"Boat matrix translation: "+d.matrix().get(12)+", "+d.matrix().get(13)+", "+d.matrix().get(14),18,468,12,PAPER);
@@ -343,7 +336,7 @@ public final class FifthTideGame extends ApplicationAdapter {
         fishingState.put("tension",fishing.tension());fishingState.put("pull",fishing.pull());fishingState.put("distance",fishing.distance());fishingState.put("feedback",fishing.feedback());
         state.put("fishing",fishingState);
         state.put("hazards",session.hazards().stream().map(h->Map.of("type",h.type().name(),"x",h.x(),"z",h.z(),"progress",h.progress(),"timeRemaining",h.timeRemaining())).toList());
-        WorldRenderer.Diagnostics diagnostics=world.diagnostics();
+        com.fifthtide.render.WorldView.Diagnostics diagnostics=world.diagnostics();
         if(diagnostics==null)state.put("renderer",null);
         else {
             Map<String,Object> renderer=new LinkedHashMap<>();
@@ -355,7 +348,7 @@ public final class FifthTideGame extends ApplicationAdapter {
             renderer.put("waterSampleSpace","world coordinates, CPU approximations");state.put("renderer",renderer);
         }
         state.put("javaVersion",System.getProperty("java.version"));state.put("os",System.getProperty("os.name"));
-        state.put("glVendor",Gdx.gl.glGetString(GL20.GL_VENDOR));state.put("glRenderer",Gdx.gl.glGetString(GL20.GL_RENDERER));state.put("glVersion",Gdx.gl.glGetString(GL20.GL_VERSION));
+        state.put("glVendor",platform.vendor());state.put("glRenderer",platform.renderer());state.put("glVersion",platform.version());
         state.put("logicalSize",List.of(Gdx.graphics.getWidth(),Gdx.graphics.getHeight()));state.put("backbufferSize",List.of(Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight()));
         state.put("timingSource","CPU wall frame interval including vsync, not GPU time");state.put("inputTelemetryEnabled",telemetry.enabled());state.put("frameTimesMs",telemetry.frames());
         state.put("inputSamples",telemetry.inputs().stream().map(i->Map.of("timestampNanos",i.timestampNanos(),"x",i.x(),"y",i.y(),"virtualDx",i.rawDx(),"virtualDy",i.rawDy(),"appliedDx",i.appliedDx(),"appliedDy",i.appliedDy(),"captured",i.captured())).toList());state.put("buildIdentity",DebugEvidence.buildIdentity());
@@ -364,7 +357,7 @@ public final class FifthTideGame extends ApplicationAdapter {
     private boolean held(GameSettings.Action a){int c=preferences.binding(a);return c<0?Gdx.input.isButtonPressed(-1-c):Gdx.input.isKeyPressed(c);}
     private boolean pressed(GameSettings.Action a){int c=preferences.binding(a);return c<0?Gdx.input.isButtonJustPressed(-1-c):Gdx.input.isKeyJustPressed(c);}
     private String key(GameSettings.Action a){return SettingsMenu.binding(preferences,a);}
-    private void openSettings(){settingsRuntime.refreshMonitorNames();settingsMenu.message("Changes are pending until Apply. * Takes effect on next launch.");settingsEdit.cancel();help=true;hud.resetFocus();captureCursor(false);workToggle=braceToggle=false;actionBlocked=true;}
+    private void openSettings(){settingsMenu.message("Changes are pending until Apply. * Takes effect on next launch.");settingsEdit.cancel();help=true;hud.resetFocus();captureCursor(false);workToggle=braceToggle=false;actionBlocked=true;}
     private void applyRuntime(GameSettings next){
         preferences=next;sensitivity=next.get(SENSITIVITY)/100f;steadyCamera=next.on(STEADY);
         if(camera!=null){camera.fieldOfView=next.get(FOV);camera.update();}
@@ -409,7 +402,7 @@ public final class FifthTideGame extends ApplicationAdapter {
     private boolean isPlaying() {return session!=null&&session.phase()==GameSession.Phase.PLAYING;}
     private boolean enterPressed() {return !paused&&!help&&!credits&&Gdx.input.isKeyJustPressed(Input.Keys.ENTER);}
     private boolean underShade() {return BoatDeck.shade(playerX,playerZ);}
-    private long windowHandle() {return ((Lwjgl3Graphics)Gdx.graphics).getWindow().getWindowHandle();}
+    private long windowHandle() {return platform.window();}
     private void captureCursor(boolean capture) {
         if(smoke)return;
         if(debug && debugController.clock().frozen())capture=false;
@@ -511,6 +504,7 @@ public final class FifthTideGame extends ApplicationAdapter {
             interaction="Your "+equippedTool.label()+" is on the deck";
             interactionDetail="Find its gold marker and hold E to recover it.";return;
         }
+        if(!world.waterQueriesAvailable()&&(equippedTool==Tool.ROD||equippedTool==Tool.SPEAR)){interaction="Water is initializing";interactionDetail="Please wait a moment before casting or using the spear.";return;}
         float bestSharkAim=.80f;
         for(HazardView hazard:session.hazards()) {
             if(equippedTool!=Tool.SPEAR||hazard.type()!=Hazard.Type.SHARK||distance(hazard.x(),hazard.z())>GameSession.SPEAR_RANGE)continue;
@@ -607,11 +601,11 @@ public final class FifthTideGame extends ApplicationAdapter {
         scene.fish=session.fish();
         for(HazardView hazard:session.hazards()) {
             if(hazard.type()==Hazard.Type.SHARK) {
-                scene.sharks.add(new SceneState.SharkVisual(hazard.x(),hazard.z(),hazard.progress(),hazard.timeRemaining()));
+                scene.sharks.add(new SceneState.SharkVisual(hazard.id(),hazard.x(),hazard.z(),hazard.progress(),hazard.timeRemaining()));
                 scene.sharkDanger=Math.max(scene.sharkDanger,hazard.severity());
             }
             if(hazard.type()==Hazard.Type.LEAK) {
-                scene.leaks.add(new SceneState.LeakVisual(hazard.x(),hazard.z(),hazard.severity()));
+                scene.leaks.add(new SceneState.LeakVisual(hazard.id(),hazard.x(),hazard.z(),hazard.severity()));
                 scene.leakDanger=Math.max(scene.leakDanger,hazard.severity());
             }
             if(hazard.type()==Hazard.Type.WAVE)scene.waveWarning=session.waveStrength();
@@ -689,13 +683,13 @@ public final class FifthTideGame extends ApplicationAdapter {
             if(!saveCheckpoint())return;
             try {session=GameSession.load(savePath);}catch(Exception e) {notifyPlayer("Could not reload the dawn checkpoint.");}
         }
-        title=true;paused=false;chooseStage=false;captureCursor(false);
+        title=true;paused=false;chooseStage=false;if(world!=null)world.resetHistory();captureCursor(false);
     }
     private void newGame() {
         session=new GameSession(System.nanoTime());title=false;paused=false;help=false;hasSave=true;confirmNew=false;
         seenCatch=0;lastFishing=FishingState.NONE;previousPhase=null;resetPlayer();saveCheckpoint();
     }
-    private void resetPlayer() {equippedTool=Tool.ROD;scrollSteps=0;bailing=false;spearKick=0;workAmount=0;playerX=BoatDeck.SPAWN_X;playerZ=BoatDeck.SPAWN_Z;yaw=0;pitch=-8;walkTime=0;jumpHeight=0;jumpSpeed=0;castKick=0;reelKick=0;workAmount=0;latestFish=null;seenCatch=0;catchFlash=0;lastFishing=FishingState.NONE;targetAction=Action.NONE;}
+    private void resetPlayer() {if(world!=null)world.resetHistory();equippedTool=Tool.ROD;scrollSteps=0;bailing=false;spearKick=0;workAmount=0;playerX=BoatDeck.SPAWN_X;playerZ=BoatDeck.SPAWN_Z;yaw=0;pitch=-8;walkTime=0;jumpHeight=0;jumpSpeed=0;castKick=0;reelKick=0;workAmount=0;latestFish=null;seenCatch=0;catchFlash=0;lastFishing=FishingState.NONE;targetAction=Action.NONE;}
     private void drawStory() {
         hud.sheet(48,48,1184,624);
         hud.text("display","Day "+session.dayNumber(),88,630,46,PAPER);
@@ -953,9 +947,8 @@ public final class FifthTideGame extends ApplicationAdapter {
         hud.sheet(250,65,780,590);
         hud.text("display","Fifth Tide",294,615,51,PAPER);
         hud.waves(295,478,84,TEAL);
-        hud.wrap("Inspired by the fishers of the eastern Philippines, their families, and the uncertainty of a changing sea.",294,446,692,23,PAPER);
-        hud.wrap("Concept and project: the project owner and team\nImplementation assistance: ChatGPT",294,331,692,17,MUTED);
-        hud.wrap("Java / LibGDX. Project-local boat and procedural scenery, weather and audio. Alegreya typography. Licenses and original proposal included with the source.",294,252,692,15,MUTED);
+        hud.text("Orangutan Studios",294,446,23,PAPER);
+        hud.wrap("Developers\nNathaniel Ryan Ponce\nJeoric Iden Zafra",294,393,692,20,MUTED);
         if(hud.button("Back","",294,105,692,56,true,true))credits=false;
     }
 
@@ -969,8 +962,7 @@ public final class FifthTideGame extends ApplicationAdapter {
     private void capture(String name) {
         try {
             Files.createDirectories(captureDir);
-            Pixmap p=Pixmap.createFromFrameBuffer(0,0,Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight());
-            PixmapIO.writePNG(Gdx.files.absolute(captureDir.resolve(name+".png").toAbsolutePath().toString()),p,-1,true);p.dispose();
+            platform.capture(captureDir.resolve(name+".png"));
             String info="title="+title+"\nphase="+(session==null?"NONE":session.phase())+"\nday="+(session==null?0:session.dayNumber())+"\npaused="+paused+"\nhelp="+help+"\ntimeRemaining="+(session==null?0:session.timeRemaining())+"\nplayerX="+playerX+"\nplayerZ="+playerZ+"\nyaw="+yaw+"\npitch="+pitch+"\nfishing="+(session==null?"NONE":session.fishing().state())+"\ncatchCount="+(session==null?0:session.catchCount())+"\n";
             if(session!=null) {
                 info+="equippedTool="+equippedTool+"\npractice="+session.practiceMode()+"\nfog="+scene.fogAmount+"\nboatTilt="+scene.boatTilt+"\njumpHeight="+jumpHeight+"\nrain="+scene.rain+"\nrodLevel="+scene.rodLevel+"\n";
@@ -985,7 +977,7 @@ public final class FifthTideGame extends ApplicationAdapter {
     private boolean verifySmokeViewport() {
         // Check the actual world viewport before the HUD applies its own viewport.
         smokeViewport.clear();
-        Gdx.gl.glGetIntegerv(GL20.GL_VIEWPORT,smokeViewport);
+        platform.viewport(smokeViewport);
         int width=Gdx.graphics.getBackBufferWidth(),height=Gdx.graphics.getBackBufferHeight();
         boolean matches=smokeViewport.get(0)==0&&smokeViewport.get(1)==0
                 &&smokeViewport.get(2)==width&&smokeViewport.get(3)==height;
