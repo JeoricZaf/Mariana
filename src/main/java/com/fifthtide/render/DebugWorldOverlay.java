@@ -1,22 +1,15 @@
 package com.fifthtide.render;
 
-import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.graphics.Camera;
-import com.badlogic.gdx.graphics.GL20;
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
-import com.badlogic.gdx.utils.BufferUtils;
-import com.badlogic.gdx.utils.Disposable;
 import com.fifthtide.model.BoatDeck;
-import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 
 /** Debug geometry in presentation world coordinates; water markers are CPU approximations. */
-public final class DebugWorldOverlay implements Disposable {
+public final class DebugWorldOverlay {
+    private DebugWorldOverlay() {}
     public record Segment(String family, float ax, float ay, float az, float bx, float by, float bz) { }
-    private final ShapeRenderer shapes=new ShapeRenderer();
 
     private static void line(List<Segment> out,String family,Vector3 a,Vector3 b) {
         out.add(new Segment(family,a.x,a.y,a.z,b.x,b.y,b.z));
@@ -37,7 +30,7 @@ public final class DebugWorldOverlay implements Disposable {
                     point(transform,x+radius*(float)Math.cos(b),BoatDeck.FLOOR_Y,z+radius*(float)Math.sin(b)));
         }
     }
-    public static List<Segment> geometry(Matrix4 transform,SceneState state,WorldRenderer.Diagnostics data,
+    public static List<Segment> geometry(Matrix4 transform,SceneState state,WorldView.Diagnostics data,
                                          boolean spatial,boolean water,boolean fishing) {
         List<Segment> out=new ArrayList<>();
         if(spatial) {
@@ -55,7 +48,7 @@ public final class DebugWorldOverlay implements Disposable {
             for(var shark:state.sharks)reach(out,transform,shark.x,shark.z,com.fifthtide.model.GameSession.SPEAR_RANGE);
         }
         if(water) {
-            for(WorldRenderer.WaterSample sample:data.samples()) {
+            for(WorldView.WaterSample sample:data.samples()) {
                 Vector3 p=new Vector3(sample.x(),sample.height(),sample.z());
                 line(out,"CPU water",new Vector3(p).add(-.25f,0,0),new Vector3(p).add(.25f,0,0));
                 line(out,"CPU water",new Vector3(p).add(0,0,-.25f),new Vector3(p).add(0,0,.25f));
@@ -75,31 +68,13 @@ public final class DebugWorldOverlay implements Disposable {
         }
         return List.copyOf(out);
     }
-    public void draw(Camera camera,Matrix4 transform,SceneState state,WorldRenderer.Diagnostics data,
-                     boolean spatial,boolean water,boolean fishing) {
-        List<Segment> lines=geometry(transform,state,data,spatial,water,fishing);
-        if(lines.isEmpty())return;
-        boolean depth=Gdx.gl.glIsEnabled(GL20.GL_DEPTH_TEST), blend=Gdx.gl.glIsEnabled(GL20.GL_BLEND);
-        boolean cull=Gdx.gl.glIsEnabled(GL20.GL_CULL_FACE);
-        ByteBuffer mask=BufferUtils.newByteBuffer(1);Gdx.gl.glGetBooleanv(GL20.GL_DEPTH_WRITEMASK,mask);
-        Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);Gdx.gl.glDisable(GL20.GL_BLEND);Gdx.gl.glDisable(GL20.GL_CULL_FACE);
-        Gdx.gl.glDepthMask(false);
-        shapes.setProjectionMatrix(camera.combined);shapes.begin(ShapeRenderer.ShapeType.Line);
-        for(Segment s:lines) {
-            switch(s.family()) {
-                case "deck" -> shapes.setColor(0,1,0,1);
-                case "crate exclusion" -> shapes.setColor(1,.2f,.2f,1);
-                case "CPU water", "axes" -> shapes.setColor(0,1,1,1);
-                case "cast rejected" -> shapes.setColor(1,0,0,1);
-                default -> shapes.setColor(1,1,0,1);
-            }
-            shapes.line(s.ax(),s.ay(),s.az(),s.bx(),s.by(),s.bz());
-        }
-        shapes.end();
-        Gdx.gl.glDepthMask(mask.get(0)!=0);
-        if(depth)Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);else Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
-        if(blend)Gdx.gl.glEnable(GL20.GL_BLEND);else Gdx.gl.glDisable(GL20.GL_BLEND);
-        if(cull)Gdx.gl.glEnable(GL20.GL_CULL_FACE);else Gdx.gl.glDisable(GL20.GL_CULL_FACE);
+    public static int color(String family) {
+        return switch(family) {
+            case "deck" -> 0x00ff00ff;
+            case "crate exclusion" -> 0xff3333ff;
+            case "CPU water", "axes" -> 0x00ffffff;
+            case "cast rejected" -> 0xff0000ff;
+            default -> 0xffff00ff;
+        };
     }
-    @Override public void dispose(){shapes.dispose();}
 }

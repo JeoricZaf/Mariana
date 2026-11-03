@@ -81,8 +81,9 @@ Blender. Their packed source, regeneration command and material format are in
 shared color/surface/normal maps live in `src/main/resources/models/realistic/`.
 The tool motion, CC0 donors and action clips are documented in
 [the viewmodel source guide](../assets/source/viewmodels/README.md).
-`RealisticAssetRenderChecks` captures all held poses and species in a hidden window;
-it needs the same isolated test-class/JAR classpath as the water fixtures below.
+The CPU suite validates authored assets, rod deformation, tool animation and
+thumbnail framing. Native rendering diagnostics are documented in
+[Vulkan backend](VULKAN_BACKEND.md#device-safety-and-verification).
 
 ## Domain and rendering contracts
 
@@ -114,7 +115,7 @@ it needs the same isolated test-class/JAR classpath as the water fixtures below.
 
 ## Spectral water
 
-The production ocean requires OpenGL 4.3. It uses Tidewater's four 256² cascades
+The production ocean uses native Vulkan compute. It uses Tidewater's four 256² cascades
 (733, 157, 33.3 and 7.1 m), paired JONSWAP wind/swell systems,
 packed GPU IFFTs, persistent compression foam and mip-filtered displacement and
 derivatives. Weather blends its Calm/Breezy/Choppy/Storm spectra (3.5/7/12/20 m/s,
@@ -147,26 +148,13 @@ invented. No seabed, reef, swimming or underwater camera exists; underwater view
 compositing, volumetric shafts and seabed lighting are not applicable. Caustic
 focusing and optical attenuation apply to visible submerged hull surfaces.
 
-Build without touching the root JAR:
-
-```powershell
-python tools/build.py --test --output-dir build/verification/2026-11-01-tidewater-water/isolated
-java -ea -cp 'build/verification/2026-11-01-tidewater-water/isolated/build/test-classes;build/verification/2026-11-01-tidewater-water/isolated/fifth-tide.jar;lib/*' com.fifthtide.render.OceanGpuChecks
-java -ea -cp 'build/verification/2026-11-01-tidewater-water/isolated/build/test-classes;build/verification/2026-11-01-tidewater-water/isolated/fifth-tide.jar;lib/*' com.fifthtide.render.WaterRenderChecks
-```
-
-The second fixture captures five 1280×720 views and reports synchronous median/p95
-frame costs after warmup. Both run hidden, without desktop input or saves. Use
-`-Dwater.output=...`, `-Dwater.frames=...`, `-Dwater.deck=true`, and `-Dwater.samples=4`
-for isolated output, duration, normal fishing viewpoint and MSAA. Run the identical WaterRenderChecks bytecode against
-an unchanged baseline JAR for a comparable performance test. Do not run GPU
-benchmarks concurrently. `--smoke` also uses a hidden application window.
-
-`com.fifthtide.render.WakeHeightGpuChecks` uses the same isolated test/JAR
-classpath. It checks current-frame CPU water queries against the rendered wake
-texture across multiple substeps, zero delta, repeated timestamps, fishing and
-bucket impulses, and grid boundaries. It requires a hidden OpenGL 4.3 window;
-it does not measure performance or establish Vulkan support.
+Build with `python tools/build.py --test --output-dir build/verification/<run>/isolated`
+to leave the root JAR untouched. The removed OpenGL GPU fixtures are superseded by
+retained CPU geometry/oracle checks and explicit native diagnostics. See
+[Vulkan verification](VULKAN_BACKEND.md#device-safety-and-verification) for the
+CPU-driver runner and hardware restrictions. `--smoke` currently fails before
+window creation because full native campaign smoke verification remains pending;
+this rejection is tested and must not be reported as a campaign pass.
 
 ## Hull and bucket water
 
@@ -187,16 +175,10 @@ surface/ballistic approximation, not a full 3D SPH/PBF fluid solver. Elevated le
 seams still use authored pressure because the gameplay view has no breach depth.
 Licenses and unmodified upstream shaders are retained with the source and JAR.
 
-HullWaterRenderChecks runs without saves or desktop input. Use the isolated
-test/JAR classpath described above with -Dhull.output=build/verification/<run>,
--Dhull.close=true, -Dhull.side=true or -Dhull.pour=true for camera views.
--Dhull.sequence=true captures every third frame; -Dhull.frames=240 covers
-multiple cycles, pause/history retention, ocean impact and cleanup. Diagnostic
--Dhull.fluidDebug=1 displays reconstructed normals; =2 displays thickness.
-Frame timings exclude PNG writes and include synchronous GPU completion. Run
-comparisons sequentially with the same fixture bytecode against baseline and
-revised JARs. These captures establish rendering behavior, not human visual
-acceptance or native held-input playability.
+CPU checks cover hull contours, bucket volume/overflow, swept triangle impacts
+and frozen geometry. The CPU-driver Vulkan fixture covers the actual liquid
+passes, occlusion, motion and temporal masks without using a hardware device.
+Manual visual acceptance remains separate.
 
 ## Settings
 
@@ -224,10 +206,9 @@ settlement, purchased upgrade or family record is edited by settings.
 
 Startup precedence is defaults, stored settings, then CLI overrides. `--size` only
 overrides the current launch dimensions, and `--mute` locks audio off for that run;
-neither rewrites its preference merely by launching. Smoke uses an isolated file
-under captures, disabled audio, 0x samples, no VSync, unlimited frames and a hidden
-window. Debug defaults to its own run directory; scripts retain fixed stepping,
-hidden windows and uncapped frames. Use an explicit `--settings-dir` to test other
+neither rewrites its preference merely by launching. `--smoke` is currently rejected
+before graphics initialization. Debug defaults to its own run directory; scripts
+retain fixed stepping, hidden windows and uncapped frames. Use an explicit `--settings-dir` to test other
 preferences in those modes. Game input bindings never replace script commands or
 reserved F2–F10 diagnostics. `tools/playtest.py` keeps preferences under
 `build/playtest-settings/`, apart from `build/playtest-save/`.
@@ -235,9 +216,7 @@ reserved F2–F10 diagnostics. `tools/playtest.py` keeps preferences under
 Display offers windowed and exclusive fullscreen, device monitor/resolution/rate
 choices, VSync, and independent limits of 30/60/90/120/144/240 FPS or unlimited.
 Single-choice monitor/rate rows show the applicable value and are disabled.
-Monitor choices show their position and primary status; on Windows the menu uses
-the display target's friendly name when available and unambiguous, otherwise the
-graphics backend's name. Numbers can change when the display setup changes.
+Monitor choices show their position, primary status and GLFW display name. Numbers can change when the display setup changes.
 Borderless mode is not exposed. Windowed dimensions are remembered independently
 of fullscreen. Unsupported startup sizes are bounded to the display. F11 uses the
 same confirmation path; exiting fullscreen restores the remembered window size.
@@ -262,16 +241,15 @@ that no longer matches a preset displays Custom. Default/reset is High.
 Individual options also include 50/75/100% world resolution, Off/2x/4x/8x MSAA,
 1/2/4/8/16x anisotropy, Quarter textures, and High ocean mesh. Unsupported MSAA and
 anisotropy levels are excluded or clamped to device limits; the graphics page shows
-running samples and maximum anisotropy. MSAA is a startup framebuffer choice, with
-a lower-sample retry if GLFW cannot create a requested window. Texture quality
+running samples and maximum anisotropy. MSAA is a startup Vulkan target choice; the highest supported sample count up to
+the requested count is selected while preserving the desired setting. Texture quality
 loads genuinely smaller base images and mip chains for boat/realistic asset maps:
 Half uses 1/4 and Quarter 1/16 of Full's texels, before shared-map reuse. Atlas mip
 limits shrink with their gutters. These two options show requested next-launch
 values; the rest applies without recreating the complete world.
 
 World scaling uses a separate depth/color framebuffer, resolves MSAA before linear
-scaling, then draws the HUD at native resolution. Native 100% retains the direct
-rendering path. Fluid has its own lower-resolution depth/thickness/normal filtering
+scaling, then draws the HUD at native resolution. At 100%, the native world composite uses full display resolution. Fluid has its own lower-resolution depth/thickness/normal filtering
 and full-target opaque-depth rejection. Reflections retain environment fallback;
 disabled caustics uses neutral illumination. The fixed spectral simulation, wake,
 coast queries, sampled heights, boat motion, flood accounting and action feedback
@@ -295,23 +273,11 @@ reject duplicates, and preserve Escape/Enter/Tab/arrows plus F2–F10 for naviga
 and diagnostics. Escape cancels capture. The bindings page doubles as active control
 help; gameplay prompts and hotbar labels use the same bindings.
 
-Settings checks (isolated files and hidden OpenGL 4.3 windows):
-
-```powershell
-python tools/build.py --test
-java -ea -cp 'build/dev/build/test-classes;build/dev/fifth-tide.jar;lib/*' com.fifthtide.SettingsGpuChecks
-java -ea -cp 'build/dev/build/test-classes;build/dev/fifth-tide.jar;lib/*' com.fifthtide.render.TextureQualityGpuChecks
-```
-
-`SettingsGpuChecks` uses instrumented input, not physical desktop events. It checks
-apply/cancel/reset, window/fullscreen trials, timeout, shortcuts, bindings and menu
-captures at 960×540/120% text plus 4:3 resize. `WaterRenderChecks` and
-`HullWaterRenderChecks` accept `-Dsettings.tier=0/1/2` and `-Dsettings.fov=60/100`.
-Use `-Dwater.samples=0/2/4/8` for startup sample checks where supported. Water timings
-measure synchronous CPU render cost including GPU completion, without VSync/swap or
-PNG writes; they are not GPU timer queries. Use identical fixture bytecode, scene,
-frame count, hardware and samples for baseline/tier comparisons, sequentially.
-None of these fixtures establishes human comfort or normal physical-input play.
+Settings validation, persistence, transactions, bindings and recovery are in the
+CPU suite. Explicit Vulkan integration fixtures cover callback-driven menus,
+display trials and resize; they require a suitable device and do not establish
+physical input, comfort or normal gameplay. Follow the device restrictions in
+[Vulkan verification](VULKAN_BACKEND.md#device-safety-and-verification).
 
 ## Save compatibility
 
@@ -341,28 +307,18 @@ with any persistence change. Choose stage never saves campaign progress.
 | Check | Proves / does not prove |
 | --- | --- |
 | Build with `--test` | Compilation and deterministic model/input/CPU-weather rules; not graphics or human difficulty |
-| `sh play.sh --smoke --screenshots ./build/smoke` | Real renderer and scripted campaign; not native aiming or balance |
+| `--smoke` | Currently rejected before graphics; native full-campaign smoke remains pending |
+| Explicit CPU-driver Vulkan diagnostic | Native API/scene/coordinator contracts on software; not hardware stability or physical input |
 | Normal isolated game | Only the input, sound, saving and interactions actually exercised |
 | [Human checklist](PLAYTEST.md) | Open until actual observations are recorded |
 | `tools/input-smoke-x11.py` | Linux-only real input; requires an isolated 1600x900 X11 display, never an active personal desktop |
 
-`--smoke` stores saves below the screenshot directory even if `--save-dir` is
-also passed. A GUI/OpenGL context is required for graphical checks. Windows
-classpaths use `;`; Unix uses `:`. Use launchers for macOS's first-thread option.
-
-After building, these Windows PowerShell commands run existing fixtures without
-reading/writing a campaign or injecting desktop input:
-
-```powershell
-java -ea -cp 'build/dev/build/test-classes;build/dev/fifth-tide.jar;lib/*' com.fifthtide.render.FishingCastRenderChecks
-java -ea -Xmx1G -cp 'build/dev/build/test-classes;build/dev/build/classes;lib/*' com.fifthtide.render.WeatherPreview --scripted
-```
-
-The cast fixture checks 96 cast poses and 24 hauling poses across rod levels/weather. WeatherPreview's
-script runs 1,560 frames; interactive keys: 1/2/3 rain/wind/both, Space viewpoint,
-T tilt, M moving prop, P pause, C capture, Esc exit. Output: `build/weather-preview`.
-Historical one-off Java harnesses remain inside the [history archive](archive/README.md),
-not active build inputs or proof of current behavior.
+A GUI and compatible Vulkan loader/device/driver are required for graphical checks.
+Windows classpaths use `;`; Unix uses `:`. Use launchers for macOS's first-thread
+option. The old OpenGL fixture entry points have been removed. The native runners
+use isolated outputs and never select a GL backend. Historical one-off harnesses
+remain inside the [history archive](archive/README.md), not active build inputs
+or proof of current behavior.
 
 ## Package and troubleshoot
 
@@ -378,11 +334,14 @@ resources, guides, compact historical archive, notices, upstream sources, launch
 and the root JAR. It verifies ZIP inventory/CRC and every distribution hash,
 and refreshes BUILD_MANIFEST.json. Graphify data and build/test outputs are
 excluded. `tools/package.py` is the game-only exporter.
-The explicit `--root` build replaces the ignored root JAR; close any game using it
-first. Packaging refreshes the tracked manifest; review it before committing. GitHub Actions runs
+The explicit `--root` build replaces the root JAR; close any game using it
+first. To package while a game may be running, copy the package inputs to a
+disposable directory under `build/verification/`, then run that copy's `tools/build.py
+--root` and `tools/package_codex.py`. Its JAR manifest resolves its own adjacent
+`lib/`; the original checkout's root JAR stays untouched. Packaging refreshes the tracked manifest; review it before committing. GitHub Actions runs
 these steps in a clean checkout and uploads the ZIP after successful checks. Its
-tooling checks exclude graphical developer-mode checks, which require an OpenGL
-4.3 display; Blender integration remains opt-in.
+tooling checks include CLI/developer-mode rejection checks; actual Vulkan captures
+require explicit opt-in. Blender integration also remains opt-in.
 
 Extract into a new location to test delivery. Check the immutable packaged JAR
 before rebuilding there: a rebuild can change ZIP metadata and its hash without

@@ -41,16 +41,24 @@ public final class SceneState {
     public int balanceSide;
 
     public static final class LeakVisual {
+        public final int id;
         public final float x, z, severity;
         public LeakVisual(float x, float z, float severity) {
-            this.x = x; this.z = z; this.severity = severity;
+            this(-1,x,z,severity);
+        }
+        public LeakVisual(int id,float x,float z,float severity) {
+            this.id=id;this.x = x; this.z = z; this.severity = severity;
         }
     }
 
     public static final class SharkVisual {
+        public final int id;
         public final float x, z, progress, timeRemaining;
         public SharkVisual(float x, float z, float progress, float timeRemaining) {
-            this.x = x; this.z = z; this.progress = progress; this.timeRemaining = timeRemaining;
+            this(-1,x,z,progress,timeRemaining);
+        }
+        public SharkVisual(int id,float x,float z,float progress,float timeRemaining) {
+            this.id=id;this.x = x; this.z = z; this.progress = progress; this.timeRemaining = timeRemaining;
         }
     }
 }

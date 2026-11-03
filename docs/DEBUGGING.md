@@ -60,18 +60,27 @@ Only the fields shown above are supported. Scenario names are calm/rough/fishing
 overlay names are spatial/water/fishing. `step.count` is an integer 1–600.
 `capture` and `quit` take no extra fields; a final quit is required.
 Unknown fields, malformed input and invalid options fail before window creation.
-Scripts run in a hidden real OpenGL window; each step has a rendered frame barrier.
+Scripts run in a hidden native window; each step has a rendered frame barrier.
+Vulkan is the sole renderer and supports `--debug` and `--debug-script` with
+native diagnostics, overlays, tool thumbnails and captures. Full hardware and
+physical-input certification remain incomplete. Follow the
+[Vulkan device-safety restrictions](VULKAN_BACKEND.md#device-safety-and-verification);
+do not run hardware graphics on the development laptop as a routine check.
+The explicit CPU-driver runner documented there verifies the native debug
+coordinator without exercising that laptop's hardware graphics driver.
 Capture occurs after world and HUD drawing. Completion prints
 `DEBUG_RESULT <absolute-result-path>` and records command outcomes and capture paths.
 
 Each `capture-0001/` directory contains `frame.png` and `state.json`; `result.json`
 lives at the run root. State records model values, fixed steps, camera coordinates,
-actual post-update renderer matrix/water samples, GL/runtime identity and executing
+actual post-update renderer matrix/water samples, backend/runtime identity and executing
 JAR SHA-256 (unavailable when running classes). Failure reporting is best effort;
 native crashes need not leave a screenshot. Input samples record GLFW virtual cursor
 position changes and applied filter deltas, not raw OS mouse events. Logs are bounded
 to 120 samples; CPU wall timings are not GPU measurements. Captures show the game
 frame and may include local runtime paths, but do not contain campaign save data.
+The schema-1 `glVendor`, `glRenderer` and `glVersion` keys retain their names for
+compatibility; native captures put Vulkan device/API identity in those fields.
 
 ## Reading diagnostics
 
@@ -105,7 +114,7 @@ Hidden renderer tests do not prove mouse feel, comfort or normal-input playabili
 GPU pixels need not match across hardware; compare tested model fields on one build.
 Automation is a control aid, not a JVM debugger or physical playtest replacement.
 
-The real spectral renderer requires OpenGL 4.3; a successful model suite does not
+The real spectral renderer requires a compatible Vulkan device/driver; a successful model suite does not
 prove a display/GPU is available. Check Java 17+, matching native architecture and
 the repository's bundled `lib/` dependencies. Missing GPU checks are incomplete
 acceptance, never passes. On Windows where `python` is an inaccessible Store alias,
