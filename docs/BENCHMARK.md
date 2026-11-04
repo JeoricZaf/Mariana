@@ -116,6 +116,11 @@ uploads and any standalone submissions are outside this scope. CPU frame period
 includes CSV/logging overhead. Vulkan `wait_ms` measures the existing prior-frame
 fence; `render_ms` includes CPU preparation, native recording/submission and
 swapchain acquire/presentation waits. GPU intervals do not measure those CPU waits.
+Vulkan also separates `prepare_ms` (world presentation and mesh preparation) from
+`submission_ms` (command recording, submission, acquire and present CPU wall time).
+`wait_ms` includes completed-query collection along with the existing frame fence.
+Runs abort if a frame is skipped or not presented, so a minimized window cannot
+artificially increase reported throughput.
 OpenGL scope is the asynchronous elapsed-time query around its production world
 render. Compare these scopes explicitly before interpreting differences.
 Draw/dispatch counts and native-call overhead are currently unavailable (blank),
@@ -135,3 +140,20 @@ Cold context/ready/first-render CPU wall timings are separate from steady frames
 `first_frame_ms` ends at the first present call's return; it does not measure
 physical display scanout or guarantee the first image has finished displaying.
 No generated frames or upscaling are part of the baseline. FSR remains separate.
+
+For paired frames, optional already-installed Pillow supplies pixel diagnostics:
+
+```powershell
+python tools/benchmark.py compare-images "$results/opengl-calm-720-capture/frame-000060.png" "$results/vulkan-calm-720-capture/frame-000060.png" --output "$results/visual-calm-frame60" --tolerance 8
+```
+
+This writes normalized RGB mean absolute error, root mean square error, fraction
+of pixels exceeding the maximum-channel8/255 tolerance and a4x brightened absolute
+difference PNG. Different dimensions fail rather than silently resampling.
+Pixel scores cannot rank realism or establish visual equivalence; corresponding
+screenshots and sequences still require human review of effects and continuity.
+If Pillow is absent, the tool reports that fact and installs nothing.
+
+`plan --opengl-root <path> --vulkan-root <path> --output <shared-results>` emits
+the proposed five-repetition120-second protocol in alternating backend order.
+It never executes the plan or treats proposed runs as evidence.
