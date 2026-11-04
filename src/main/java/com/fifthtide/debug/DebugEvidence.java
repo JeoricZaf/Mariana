@@ -1,5 +1,8 @@
 package com.fifthtide.debug;
 
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Pixmap;
+import com.badlogic.gdx.graphics.PixmapIO;
 import com.badlogic.gdx.utils.JsonWriter;
 import java.nio.file.*;
 import java.security.MessageDigest;
@@ -8,23 +11,11 @@ import java.util.Map;
 
 /** Writes one framebuffer and its same-frame state under the isolated run directory. */
 public final class DebugEvidence {
-    @FunctionalInterface public interface Capture {void write(Path target)throws Exception;}
     private static final String BUILD_IDENTITY=computeBuildIdentity();
     private final Path run;
-    private final Capture capture;
     private int sequence;
     private Map<String,Object> lastSnapshot;
-    public DebugEvidence(Path run,Capture capture) { this.run=run;this.capture=java.util.Objects.requireNonNull(capture); }
-    public static Path createRun()throws Exception {
-        Path root=Path.of("build","verification","developer-mode","runtime").toAbsolutePath().normalize(),part=root.getRoot();
-        for(Path component:root) {
-            part=part.resolve(component);
-            if(Files.isSymbolicLink(part)||(Files.exists(part)&&!part.toRealPath().equals(part)))throw new IllegalArgumentException("Debug output directory must not contain symlinks");
-            if(!Files.exists(part))Files.createDirectory(part);
-        }
-        if(!root.toRealPath().equals(root))throw new IllegalArgumentException("Debug output directory must not contain symlinks");
-        return Files.createTempDirectory(root,"run-");
-    }
+    public DebugEvidence(Path run) { this.run=run; }
     public void remember(Map<String,Object> snapshot) {lastSnapshot=new java.util.LinkedHashMap<>(snapshot);}
     public Path capture(Map<String,Object> state) {
         try {
@@ -35,7 +26,9 @@ public final class DebugEvidence {
             Files.createDirectory(dir);
             state=new java.util.LinkedHashMap<>(state);
             state.put("captureId",dir.getFileName().toString());
-            capture.write(dir.resolve("frame.tmp.png"));
+            Pixmap image=Pixmap.createFromFrameBuffer(0,0,Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight());
+            try { PixmapIO.writePNG(Gdx.files.absolute(dir.resolve("frame.tmp.png").toString()),image,-1,true); }
+            finally { image.dispose(); }
             Files.writeString(dir.resolve("state.tmp.json"),json(state));
             Files.move(dir.resolve("frame.tmp.png"),dir.resolve("frame.png"));
             Files.move(dir.resolve("state.tmp.json"),dir.resolve("state.json"));
