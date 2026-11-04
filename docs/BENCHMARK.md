@@ -11,6 +11,7 @@ From each benchmark worktree in PowerShell:
 
 ```powershell
 $env:PATH='C:\Program Files\Java\jdk-27.0.1.0.3\bin;'+$env:PATH
+$env:FIFTH_TIDE_BENCHMARK_JAVA='C:\Users\Nathaniel\.jdks\corretto-22.0.2\bin\java.exe'
 python tools/build.py --test --output-dir build/benchmark
 python -m unittest tools.test_benchmark -v
 java --enable-native-access=ALL-UNNAMED -cp 'build/benchmark/fifth-tide.jar;lib/*' com.fifthtide.benchmark.BenchmarkSpec
@@ -18,6 +19,16 @@ java --enable-native-access=ALL-UNNAMED -cp 'build/benchmark/fifth-tide.jar;lib/
 
 The Java spec checks initialization, bounded options and reproducible snapshots for all
 six scenes without initializing graphics. Game CPU tests do not prove GPU safety.
+On Vulkan also run `com.fifthtide.render.VulkanShaderSourceChecks` using classpath
+`build/benchmark/build/test-classes;build/benchmark/fifth-tide.jar;lib/*`. It compiles
+the actual FFT/wake sources using shaderc on CPU without Vulkan initialization.
+
+The first Vulkan world attempt exposed a Windows CRLF checkout portability bug:
+multiline source adapters could not replace standalone uniforms. The benchmark
+variant normalizes CRLF to the preserved Git blob's LF at the existing text-resource
+boundary. Original asset bytes and shader expressions are unchanged. Identity
+labels this as **Vulkan + Windows shader newline portability fix**; the failed
+unmodified attempt remains evidence, separate from subsequent measurements.
 
 ## Progressive execution
 
@@ -64,6 +75,8 @@ daylight progress.35, fixed1/60-second presentation steps and periodic camera mo
 They render the actual production world, water, effects and foreground models.
 HUD, menus, audio, input and campaign simulation are excluded. `update_ms` measures
 snapshot/camera generation, **not gameplay simulation cost**.
+The initial 24-fish population comes from `GameSession(72831)` and is reused
+unchanged while presentation animation advances. No personal campaign is loaded.
 
 Warmup is `ceil(--warmup*60)` **simulated frames**, not elapsed wall seconds. Both
 backends therefore reach the same deterministic scene time/history before measuring.
@@ -90,7 +103,10 @@ metrics. Missing thermals/counters remain null and telemetry errors are retained
 External telemetry samples process CPU/memory, GPU adapter memory, per-process GPU
 engine utilization and CPU clocks every2seconds where Windows permits. Adapter
 memory is system-wide; integrated graphics shared memory is not dedicated VRAM.
+Available system RAM and page-read/input rates help identify paging confounders.
 CPU clock is not a GPU frequency measurement. Sensor absence limits thermal claims.
+Windows thread CPU time can be quantized to 15.625 ms; zero per-frame median does
+not establish zero CPU work. Prefer mean/summed CPU time over a longer interval.
 
 Vulkan timestamp queries bracket the submitted frame command buffer and five
 coarse intervals: prepare, opaque, water/foreground, temporal, composite. Queries
@@ -116,4 +132,6 @@ the slowest `ceil(N*.01)`/`ceil(N*.001)` frame times. Variance is population msÂ
 stutter counts report frames>50ms and>2x median separately. GPU rows join exact
 frame IDs and include only measured frames with completed timestamp results.
 Cold context/ready/first-render CPU wall timings are separate from steady frames.
+`first_frame_ms` ends at the first present call's return; it does not measure
+physical display scanout or guarantee the first image has finished displaying.
 No generated frames or upscaling are part of the baseline. FSR remains separate.

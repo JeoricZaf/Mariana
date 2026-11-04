@@ -1,7 +1,7 @@
 # Graph Report - opengl  (2026-11-04)
 
 ## Corpus Check
-- 165 files · ~82,152 words
+- 165 files · ~82,157 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 71 file(s) not represented in the graph (top: .g3dj 21, .frag 10, .vert 10)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b6ae65ff`
+- Built from commit: `957275b4`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -306,13 +306,13 @@ Nodes (26): Species, ANCHOVY, LARGE, MACKEREL, MEDIUM, SARDINE, SMALL, SNAPPER (
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `FifthTideGame` connect `FifthTideGame` to `.renderFrame`, `GameSession`, `com.badlogic.gdx.ApplicationAdapter`, `com.badlogic.gdx.math.Vector3`, `GameHud`, `GameSettings`, `.globalInput`, `.parse`, `Species`, `Tool`, `AudioDirector`, `WorldRenderer`, `.scenarioResetDoesNotRetainSessionState`, `.updateGameplay`, `WaterSettingsGpuChecks`, `DebugEvidence`, `.phase`, `DebugController`, `.playDay`, `SettingsRuntime`, `.debugSnapshot`, `FifthTideGame.java`, `Phase`, `.draw`, `.retryCheckpoint`, `.create`, `.render`, `MouseLookFilter`, `WaterLod`?**
-  _High betweenness centrality (0.307) - this node is a cross-community bridge._
+  _High betweenness centrality (0.309) - this node is a cross-community bridge._
 - **What connects `NONE`, `FISH`, `PATCH` to the rest of the system?**
   _106 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `GameSession` be split into smaller, more focused modules?**
   _Cohesion score 0.09082125603864734 - nodes in this community are weakly interconnected._
 - **Why does `WorldRenderer` connect `WorldRenderer` to `com.badlogic.gdx.ApplicationAdapter`, `gdx`, `com.badlogic.gdx.math.Vector3`, `GameSettings`, `SpectralOcean`, `DebugWorldOverlay`, `com.badlogic.gdx.graphics.g3d.ModelInstance`, `HullRipples`, `WaterRenderChecks`, `RealisticAssetRenderChecks`, `BenchmarkMain`, `com.badlogic.gdx.graphics.g3d.Model`, `.dispose`, `FifthTideGame.java`, `.dispose`, `WorldRenderer.java`, `FifthTideGame`, `WeatherPreview`, `.create`, `com.badlogic.gdx.graphics.g3d.ModelInstance`, `WaterFlows`, `WorldTarget`, `OceanMaterial`, `HullWaterRenderChecks`, `WaterLod`, `WaterDetailChecks`, `.poolHeight`?**
-  _High betweenness centrality (0.136) - this node is a cross-community bridge._
+  _High betweenness centrality (0.137) - this node is a cross-community bridge._
 - **Should `com.badlogic.gdx.ApplicationAdapter` be split into smaller, more focused modules?**
   _Cohesion score 0.11627906976744186 - nodes in this community are weakly interconnected._
 - **Why does `GameSession` connect `GameSession` to `HazardContext`, `FifthTideGame.java`, `.phase`, `DebugController`, `FifthTideGame`, `GameHud`, `Boat`, `Phase`, `Species`, `.retryCheckpoint`, `.buyUpgrade`, `.playDay`, `GameSessionTests`, `.tick`, `.scenarioResetDoesNotRetainSessionState`, `Hazard`?**
