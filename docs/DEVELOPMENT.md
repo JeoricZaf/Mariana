@@ -250,6 +250,7 @@ that no longer matches a preset displays Custom. Default/reset is High.
 | --- | --- | --- | --- |
 | Anti-aliasing * | Off | 4x | 4x |
 | World render scale | 67% | 100% | 100% |
+| AMD FSR 1 | Off | Off | Off |
 | Anisotropy | 1x | 4x | 4x |
 | Texture quality * | Half | Full | Full |
 | Ocean mesh | Low | Normal | Normal |
@@ -269,9 +270,25 @@ Half uses 1/4 and Quarter 1/16 of Full's texels, before shared-map reuse. Atlas 
 limits shrink with their gutters. These two options show requested next-launch
 values; the rest applies without recreating the complete world.
 
-World scaling uses a separate depth/color framebuffer, resolves MSAA before linear
-scaling, then draws the HUD at native resolution. Native 100% retains the direct
-rendering path. Fluid has its own lower-resolution depth/thickness/normal filtering
+World scaling uses a separate depth/color framebuffer and resolves MSAA before
+presentation. FSR Off preserves linear SCALE presentation; Off at 100% retains
+the direct rendering path and releases cached upscale targets. AMD FSR 1 offers
+Ultra Quality (1.3x), Quality (1.5x), Balanced (1.7x), and Performance (2x).
+When enabled it overrides SCALE, floors each physical backbuffer dimension divided
+by that preset divisor (minimum one pixel), runs reference FP32 EASU into one
+native RGBA8 intermediate, then RCAS (fixed 0.2 stops) into the original output.
+The HUD/text and screen overlays remain native. Both programs and all targets are
+checked before world updates; setup failure logs once and renders native that
+same frame. Failure is latched until restart. A later FSR pass failure uses linear
+presentation of the already-rendered world for that frame and native thereafter;
+world exceptions propagate without repeating simulation. Resize/fullscreen and
+MSAA changes recreate targets using actual physical dimensions.
+
+FSR uses the game's existing display-oriented RGBA8 colors without gamma changes.
+It adds no temporal anti-aliasing: fine lines, rain, foam and existing sky dither
+can shimmer or sharpen. No performance improvement or visual score is implied.
+It requires the same OpenGL 4.3 context as the ocean, without AMD-only extensions.
+Fluid has its own lower-resolution depth/thickness/normal filtering
 and full-target opaque-depth rejection. Reflections retain environment fallback;
 disabled caustics uses neutral illumination. The fixed spectral simulation, wake,
 coast queries, sampled heights, boat motion, flood accounting and action feedback
@@ -301,6 +318,7 @@ Settings checks (isolated files and hidden OpenGL 4.3 windows):
 python tools/build.py --test
 java -ea -cp 'build/dev/build/test-classes;build/dev/fifth-tide.jar;lib/*' com.fifthtide.SettingsGpuChecks
 java -ea -cp 'build/dev/build/test-classes;build/dev/fifth-tide.jar;lib/*' com.fifthtide.render.TextureQualityGpuChecks
+java -ea -Dfsr.samples=4 -cp 'build/dev/build/test-classes;build/dev/fifth-tide.jar;lib/*' com.fifthtide.render.FsrGpuChecks
 ```
 
 `SettingsGpuChecks` uses instrumented input, not physical desktop events. It checks
@@ -312,6 +330,10 @@ measure synchronous CPU render cost including GPU completion, without VSync/swap
 PNG writes; they are not GPU timer queries. Use identical fixture bytecode, scene,
 frame count, hardware and samples for baseline/tier comparisons, sequentially.
 None of these fixtures establishes human comfort or normal physical-input play.
+`FsrGpuChecks` checks actual EASU/RCAS compilation, all presets, edge pixels,
+separate framebuffer/viewport/fullscreen-state restoration, odd resize, Off/native,
+shader-failure fallback and repeated disposal. Repeat with `-Dfsr.samples=0` for
+single-sample coverage; it measures no FPS or visual-quality score.
 
 ## Save compatibility
 

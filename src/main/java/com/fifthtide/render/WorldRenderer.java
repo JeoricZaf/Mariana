@@ -285,9 +285,10 @@ public final class WorldRenderer implements Disposable {
         flows.configure(next);
     }
     public void render(PerspectiveCamera gameplayCamera, SceneState state, float dt) {
-        if(quality.get(com.fifthtide.model.GameSettings.Key.SCALE)==100){renderWorld(gameplayCamera,state,dt);return;}
-        worldTarget.begin(quality.get(com.fifthtide.model.GameSettings.Key.SCALE));
-        try {renderWorld(gameplayCamera,state,dt);} finally {worldTarget.end();}
+        if(disposed)return;
+        boolean scaled=worldTarget.begin(quality),rendered=false;
+        try {renderWorld(gameplayCamera,state,dt);rendered=true;}
+        finally {if(scaled){if(rendered)worldTarget.end();else worldTarget.abort();}}
     }
     private void renderWorld(PerspectiveCamera gameplayCamera, SceneState state, float dt) {
         if (disposed) return;
@@ -369,8 +370,7 @@ public final class WorldRenderer implements Disposable {
         fog.color.lerp(new Color(.43f,.51f,.53f,1),typhoonFog);
         if(storm<.995f&&quality.get(com.fifthtide.model.GameSettings.Key.CAUSTICS)>0&&(quality.get(com.fifthtide.model.GameSettings.Key.CAUSTICS)==2||causticFrame++%2==0))caustics.update(ocean,sunDirection);
 
-        // Resize/input dimensions are logical; Retina framebuffers contain more pixels.
-        org.lwjgl.opengl.GL43.glViewport(0,0,Math.max(1,Gdx.graphics.getBackBufferWidth()*quality.get(com.fifthtide.model.GameSettings.Key.SCALE)/100),Math.max(1,Gdx.graphics.getBackBufferHeight()*quality.get(com.fifthtide.model.GameSettings.Key.SCALE)/100));
+        // WorldTarget established the actual bound target's physical pixel viewport.
         Gdx.gl.glClearColor(.31f,.41f,.46f,1);
         Gdx.gl.glDepthMask(true);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT|GL20.GL_DEPTH_BUFFER_BIT);

@@ -48,7 +48,8 @@ public final class SettingsGpuChecks extends ApplicationAdapter {
             if(frame==7){edit.reset();call("applySettings");if(edit.trial())call("keepSettings");check(store.load().equals(new GameSettings()),"Reset applies coherent defaults");}
             if(frame>=8&&frame<13||frame>=14&&frame<19){var menu=(SettingsMenu)field("settingsMenu");var page=SettingsMenu.class.getDeclaredField("page");page.setAccessible(true);page.setInt(menu,frame>=14?frame-14:frame-8);}
             if(frame==13){edit.draft(edit.confirmed().with(UI_SCALE,120).withDisplay(new GameSettings.Display(false,960,540,0,0)));call("applySettings");call("keepSettings");}
-            if(frame==19){edit.draft(edit.confirmed().withDisplay(new GameSettings.Display(false,1024,768,0,0)));call("applySettings");call("keepSettings");}
+            if(frame==19){edit.draft(edit.confirmed().with(FSR,2).withDisplay(new GameSettings.Display(false,1024,768,0,0)));call("applySettings");call("keepSettings");check(store.load().get(FSR)==2,"FSR selection persisted with 4:3 display");}
+            if(frame==20){var practice=FifthTideGame.class.getDeclaredMethod("startPractice",int.class);practice.setAccessible(true);practice.invoke(game,5);((GameSession)field("session")).startDay();}
             inputKey=-1;
             if(frame==21){call("closeSettings");inputKey=Input.Keys.F11;}
             if(frame==22)inputKey=Input.Keys.ESCAPE;
@@ -71,15 +72,21 @@ public final class SettingsGpuChecks extends ApplicationAdapter {
             if(frame==35)inputKey=Input.Keys.ESCAPE;
             if(frame==36)inputKey=Input.Keys.F1;
             if(frame==37)call("closeSettings");
-            if(frame==39){call("openSettings");edit.draft(edit.confirmed().withDisplay(new GameSettings.Display(false,960,540,0,0)));}
-            if(frame==41)call("revertSettings");
+            if(frame==39){call("openSettings");edit.draft(edit.confirmed().with(FSR,4).withDisplay(new GameSettings.Display(false,960,540,0,0)));}
+            if(frame==41){call("revertSettings");edit.draft(edit.confirmed().with(FSR,4));call("applySettings");check(store.load().get(FSR)==4,"FSR Performance applied and persisted");}
             if(frame==43){
-                edit.draft(edit.confirmed().with(TOGGLE_WORK,1));call("applySettings");call("closeSettings");
+                edit.draft(edit.confirmed().with(FSR,2).with(TOGGLE_WORK,1));call("applySettings");check(store.load().get(FSR)==2,"FSR Quality applied before gameplay action");call("closeSettings");
                 var attempt=new GameSession(31);attempt.startPracticeDay(5);attempt.startDay();attempt.tick(6,.35f,.4f,true);
                 for(String name:new String[]{"session","paused","playerX","playerZ","equippedTool"}){var f=FifthTideGame.class.getDeclaredField(name);f.setAccessible(true);switch(name){case "session"->f.set(game,attempt);case "paused"->f.setBoolean(game,false);case "playerX"->f.setFloat(game,.35f);case "playerZ"->f.setFloat(game,.4f);case "equippedTool"->f.set(game,Tool.BUCKET);}}
             }
             if(frame==44||frame==46)inputKey=Input.Keys.Z;
+            if(frame==47){call("openSettings");edit.draft(edit.confirmed().with(FSR,0));call("applySettings");check(store.load().get(FSR)==0,"FSR Off persisted");call("closeSettings");}
             Gdx.input=proxyInput;game.render();Gdx.input=actualInput;
+            if(frame==20||frame==21||frame==23||frame==34||frame==43||frame==47){
+                var hud=field("hud");var vf=hud.getClass().getDeclaredField("viewport");vf.setAccessible(true);var vp=(com.badlogic.gdx.utils.viewport.Viewport)vf.get(hud);
+                int[] actual=new int[4];org.lwjgl.opengl.GL11.glGetIntegerv(org.lwjgl.opengl.GL11.GL_VIEWPORT,actual);
+                check(actual[0]==com.badlogic.gdx.graphics.glutils.HdpiUtils.toBackBufferX(vp.getScreenX())&&actual[1]==com.badlogic.gdx.graphics.glutils.HdpiUtils.toBackBufferY(vp.getScreenY())&&actual[2]==com.badlogic.gdx.graphics.glutils.HdpiUtils.toBackBufferX(vp.getScreenWidth())&&actual[3]==com.badlogic.gdx.graphics.glutils.HdpiUtils.toBackBufferY(vp.getScreenHeight()),"HUD viewport uses native display dimensions at frame "+frame);
+            }
             if(frame==40)check(edit.trial(),"Display Apply from active HUD survives synchronous render callback");
             if(frame==44||frame==45)check((boolean)field("bailing"),"Work toggle continues after physical release");
             if(frame==46)check(!(boolean)field("bailing"),"Second press stops work toggle");
