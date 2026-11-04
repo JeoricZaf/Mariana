@@ -45,12 +45,36 @@ class BenchmarkChecks(unittest.TestCase):
         with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temporary:
             directory=Path(temporary)
             (directory/"frames.csv").write_text("frame,phase,simulation_s,frame_ms,main_cpu_ms,update_ms,render_ms,wait_ms\n0,warmup,0,500,2,1,2,1\n1,measure,.016,20,2,1,2,1\n2,capture,.032,1000,2,1,2,1\n3,measure,.05,10,2,1,2,1\n4,measure,.06\n",encoding="utf-8")
-            (directory/"gpu.csv").write_text("frame,gpu_ms\n0,100\n1,5\n2,800\n",encoding="utf-8")
+            (directory/"gpu.csv").write_text("frame,gpu_ms,prepare_ms\n0,100,99\n1,5,0\n2,800,799\n",encoding="utf-8")
             result=benchmark.analyze_run(directory)
             self.assertEqual(result["timing"]["frames"],2)
             self.assertEqual(result["gpu"]["frames"],1)
             self.assertEqual(result["gpu"]["median_ms"],5)
+            self.assertEqual(result["gpu_passes"]["prepare_ms"],{"frames":1,"zero_frames":1,"mean_ms":0,"p95_ms":0})
             self.assertTrue((directory/"distribution.svg").is_file())
+
+    def test_compare_requires_matching_spec_camera_and_frame_sequence(self):
+        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temporary:
+            root=Path(temporary);a=root/"a";b=root/"b";a.mkdir();b.mkdir()
+            settings=dict(scenario="calm",width=1280,height=720,quality="high",vsync="false",instrument="true",warmup=5,capture="false",stage="render")
+            identity=dict(status="complete",backend="opengl",device="GPU",seed=72831,spec_version=2,fixture_version=2,fixed_step_s=.016666668,camera_near=.08,camera_far=650,camera_fov=75,texture_quality=2,anisotropy=4,scale_percent=100,graphics_settings={"WATER":1},visible=True,vsync=False,quality="high",scenario="calm",warmup_frames=300,output_width=1280,output_height=720,internal_width=1280,internal_height=720,actual_msaa=4)
+            meta=dict(status="complete",backend="opengl",settings=settings,spec_sha256="same",environment={"java":{"stderr":"same runtime"}})
+            for directory in (a,b):
+                (directory/"run.json").write_text(json.dumps(meta),encoding="utf-8")
+                (directory/"identity.json").write_text(json.dumps(identity),encoding="utf-8")
+                (directory/"frames.csv").write_text("frame,phase,simulation_s,frame_ms\n300,measure,5,10\n301,measure,5.01666667,20\n",encoding="utf-8")
+            result=benchmark.compare_runs(a,b,root/"out")
+            self.assertEqual(result["common_frames"],2)
+            self.assertEqual(result["first_over_second_fps"],1)
+            for field,value in (("camera_far",600),("spec_version",1),("graphics_settings",{}),("fixture_version",None)):
+                changed=dict(identity);changed[field]=value
+                (b/"identity.json").write_text(json.dumps(changed),encoding="utf-8")
+                with self.assertRaises(ValueError):benchmark.compare_runs(a,b,root/"out")
+            (b/"identity.json").write_text(json.dumps(identity),encoding="utf-8")
+            (b/"frames.csv").write_text("frame,phase,simulation_s,frame_ms\n300,measure,5,10\n301,measure,5.5,20\n",encoding="utf-8")
+            with self.assertRaises(ValueError):benchmark.compare_runs(a,b,root/"out")
+            (b/"run.json").write_text(json.dumps({**meta,"spec_sha256":"different"}),encoding="utf-8")
+            with self.assertRaises(ValueError):benchmark.compare_runs(a,b,root/"out")
 
     def test_safety_latch_blocks_before_launch(self):
         from types import SimpleNamespace
@@ -62,6 +86,12 @@ class BenchmarkChecks(unittest.TestCase):
             with patch.object(benchmark.subprocess,"Popen") as launch:
                 with self.assertRaises(SystemExit):benchmark.run(args)
                 launch.assert_not_called()
+
+    def test_jfr_is_an_explicit_diagnostic_variant(self):
+        from types import SimpleNamespace
+        args=SimpleNamespace(root=TEMP_ROOT,output=TEMP_ROOT/"profile",jar=None,scenario="calm",width=1280,height=720,warmup=2,seconds=10,frames=0,quality="high",vsync="false",instrument="true",capture="false",stage="render",jfr=False)
+        command,_=benchmark.native_command(args);self.assertFalse(any("StartFlightRecording" in item for item in command))
+        args.jfr=True;command,_=benchmark.native_command(args);self.assertEqual(sum("StartFlightRecording" in item for item in command),1)
 
 
 if __name__=="__main__":unittest.main()

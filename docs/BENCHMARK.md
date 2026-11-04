@@ -70,13 +70,15 @@ implementation remain part of the production comparison and must be reviewed.
 
 ## Workloads and time
 
-Both adapters use the identical `BenchmarkSpec`, seed72831,75-degree camera,
+Both adapters use the identical version 2 `BenchmarkSpec`, seed72831,75-degree camera
+with near/far planes 0.08/650,
 daylight progress.35, fixed1/60-second presentation steps and periodic camera motion.
 They render the actual production world, water, effects and foreground models.
 HUD, menus, audio, input and campaign simulation are excluded. `update_ms` measures
 snapshot/camera generation, **not gameplay simulation cost**.
-The initial 24-fish population comes from `GameSession(72831)` and is reused
-unchanged while presentation animation advances. No personal campaign is loaded.
+The 24-fish population comes from `GameSession(72831)`. Fixture version 2 replaces
+one swimmer with the same fish hooked at the bait in fishing and composite scenes;
+the other 23 remain swimmers. No personal campaign is loaded.
 
 Warmup is `ceil(--warmup*60)` **simulated frames**, not elapsed wall seconds. Both
 backends therefore reach the same deterministic scene time/history before measuring.
@@ -136,6 +138,9 @@ P95/P99 use nearest-rank percentiles.1%/0.1% lows are1000 divided by the mean of
 the slowest `ceil(N*.01)`/`ceil(N*.001)` frame times. Variance is population ms²;
 stutter counts report frames>50ms and>2x median separately. GPU rows join exact
 frame IDs and include only measured frames with completed timestamp results.
+Available coarse GPU pass intervals also report mean, nearest-rank P95, sample
+count and exact zero count; a zero interval is retained rather than invented or
+discarded. These are command-timeline intervals, not GPU utilization percentages.
 Cold context/ready/first-render CPU wall timings are separate from steady frames.
 `first_frame_ms` ends at the first present call's return; it does not measure
 physical display scanout or guarantee the first image has finished displaying.
