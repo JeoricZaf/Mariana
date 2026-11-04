@@ -31,6 +31,9 @@ public final class BenchmarkMain {
     private static void identity(Path output,Map<String,Object> info)throws IOException {
         Files.writeString(output.resolve("identity.json"),value(info).prettyPrint(JsonWriter.OutputType.json,100));
     }
+    static void requireSubmission(long frame,int submitted,int presented) {
+        if(submitted!=frame+1||presented!=frame+1)throw new IllegalStateException("Benchmark frame was not rendered/presented (surface minimized, resized or out of date)");
+    }
     private static Map<String,Object> capabilities(VulkanContext c) {
         var result=new LinkedHashMap<String,Object>();
         try(var stack=MemoryStack.stackPush()) {
@@ -61,7 +64,7 @@ public final class BenchmarkMain {
                 try {
                     world.configure(settings);var state=new SceneState();var camera=new PerspectiveCamera(75,renderer.width,renderer.height);camera.near=.08f;camera.far=600;camera.update();
                     info.put("output_width",renderer.width);info.put("output_height",renderer.height);info.put("internal_width",renderer.worldWidth());info.put("internal_height",renderer.worldHeight());info.put("actual_msaa",renderer.samples);info.put("present_mode",renderer.presentMode);info.put("timestamp_valid_bits",timing==null?null:timing.validBits);info.put("gpu_timing_scope","submitted frame command buffer: FFT/wake prepare, opaque, water/foreground, temporal depth/motion/masks, composite; excludes standalone initialization/upload submissions, CPU preparation, fence/acquire/present waits");info.put("ready_ms",(System.nanoTime()-startup)/1e6);info.put("status","running");identity(spec.output,info);
-                    frames.println("frame,phase,simulation_s,frame_ms,main_cpu_ms,update_ms,render_ms,wait_ms,gpu_ms,draws,dispatches,capture");frames.flush();
+                    frames.println("frame,phase,simulation_s,frame_ms,main_cpu_ms,update_ms,render_ms,wait_ms,gpu_ms,draws,dispatches,capture,prepare_ms,submission_ms");frames.flush();
                     var bean=ManagementFactory.getThreadMXBean();boolean cpu=bean.isCurrentThreadCpuTimeSupported();if(cpu&&!bean.isThreadCpuTimeEnabled())bean.setThreadCpuTimeEnabled(true);
                     long warmupFrames=(long)Math.ceil(spec.warmup*60),frame=0,measureStart=0,previousStart=0;String pending=null;
                     while(true) {
@@ -72,16 +75,17 @@ public final class BenchmarkMain {
                         long cpuStart=cpu?bean.getCurrentThreadCpuTime():0;
                         long updateStart=System.nanoTime();spec.update(state,camera,frame);long updated=System.nanoTime();
                         renderer.awaitFrame();long waited=System.nanoTime();
-                        world.render(camera,state,BenchmarkSpec.STEP);
+                        world.render(camera,state,BenchmarkSpec.STEP);long prepared=System.nanoTime();
                         boolean capture=spec.capture&&(frame==0||frame==60||frame==120);
                         var image=renderer.render(draws,capture);long end=System.nanoTime();
+                        requireSubmission(frame,renderer.submittedFrames,renderer.presentedFrames);
                         if(frame==0){info.put("first_frame_ms",(end-startup)/1e6);identity(spec.output,info);}
                         if(image!=null&&capture)ImageIO.write(image,"PNG",spec.output.resolve(String.format(Locale.ROOT,"frame-%06d.png",frame)).toFile());
                         String phase=spec.capture?"capture":measuring?"measure":"warmup";
-                        pending=String.format(Locale.ROOT,"%d,%s,%.9f,{frame_ms},%s,%.6f,%.6f,%.6f,,,,%s",frame,phase,state.time,cpu?Double.toString((bean.getCurrentThreadCpuTime()-cpuStart)/1e6):"",(updated-updateStart)/1e6,(end-waited)/1e6,(waited-updated)/1e6,capture);
+                        pending=String.format(Locale.ROOT,"%d,%s,%.9f,{frame_ms},%s,%.6f,%.6f,%.6f,,,,%s,%.6f,%.6f",frame,phase,state.time,cpu?Double.toString((bean.getCurrentThreadCpuTime()-cpuStart)/1e6):"",(updated-updateStart)/1e6,(end-waited)/1e6,(waited-updated)/1e6,capture,(prepared-waited)/1e6,(end-prepared)/1e6);
                         previousStart=start;frame++;
                     }
-                    renderer.awaitFrame();info.put("frames",frame);info.put("validation_errors",c.validationErrors);info.put("status",c.validationErrors==0?"complete":"validation_failed");identity(spec.output,info);
+                    renderer.awaitFrame();info.put("frames",frame);info.put("submitted_frames",renderer.submittedFrames);info.put("presented_frames",renderer.presentedFrames);info.put("validation_errors",c.validationErrors);info.put("status",c.validationErrors==0?"complete":"validation_failed");identity(spec.output,info);
                     if(c.validationErrors>0)throw new IllegalStateException("Vulkan validation errors: "+c.validationErrors);
                 } finally {renderer.awaitDisposal();world.dispose();if(timing!=null){timing.close();renderer.benchmarkTiming=null;}}
             }

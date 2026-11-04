@@ -188,7 +188,7 @@ def analyze_run(directory):
     rows=read_csv(source)
     measured=[r for r in rows if r.get("phase")=="measure" and r.get("frame_ms") and r.get("simulation_s") and None not in r]
     result={"run":str(directory),"timing":metrics([r["frame_ms"] for r in measured]),"rows":len(rows),"phase_counts":{phase:sum(r.get("phase")==phase for r in rows) for phase in ("warmup","measure","capture")},"cpu":{}}
-    for field in ("main_cpu_ms","update_ms","render_ms","wait_ms"):
+    for field in ("main_cpu_ms","update_ms","render_ms","wait_ms","prepare_ms","submission_ms"):
         values=[float(r[field]) for r in measured if r.get(field)]
         result["cpu"][field]={"mean":statistics.mean(values),"median":statistics.median(values)} if values else None
     gpu_source=directory/"gpu.csv";gpu_rows=read_csv(gpu_source)

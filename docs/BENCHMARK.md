@@ -116,6 +116,11 @@ uploads and any standalone submissions are outside this scope. CPU frame period
 includes CSV/logging overhead. Vulkan `wait_ms` measures the existing prior-frame
 fence; `render_ms` includes CPU preparation, native recording/submission and
 swapchain acquire/presentation waits. GPU intervals do not measure those CPU waits.
+Vulkan also separates `prepare_ms` (world presentation and mesh preparation) from
+`submission_ms` (command recording, submission, acquire and present CPU wall time).
+`wait_ms` includes completed-query collection along with the existing frame fence.
+Runs abort if a frame is skipped or not presented, so a minimized window cannot
+artificially increase reported throughput.
 OpenGL scope is the asynchronous elapsed-time query around its production world
 render. Compare these scopes explicitly before interpreting differences.
 Draw/dispatch counts and native-call overhead are currently unavailable (blank),
