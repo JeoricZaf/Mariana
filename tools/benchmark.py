@@ -246,8 +246,11 @@ def compare_runs(first, second, output):
     if any(not m.get("spec_sha256") for m in metadata) or metadata[0]["spec_sha256"]!=metadata[1]["spec_sha256"]:
         raise ValueError("BenchmarkSpec source hash differs or is missing")
     if any(i.get("spec_version")!=2 for i in identities):raise ValueError("BenchmarkSpec version 2 is required")
-    for key in ("device","seed","spec_version","fixture_version","fixed_step_s","camera_near","camera_far","camera_fov","texture_quality","anisotropy","scale_percent","graphics_settings","visible","vsync","quality","scenario","warmup_frames","output_width","output_height","internal_width","internal_height"):
+    for key in ("device","seed","spec_version","fixture_version","camera_far","camera_fov","texture_quality","anisotropy","scale_percent","graphics_settings","visible","vsync","quality","scenario","warmup_frames","output_width","output_height","internal_width","internal_height"):
         if identities[0].get(key) is None or identities[1].get(key) is None or identities[0][key]!=identities[1][key]:raise ValueError("Actual benchmark identity differs or is missing: "+key)
+    for key in ("fixed_step_s","camera_near"):
+        if any(i.get(key) is None for i in identities) or not math.isclose(identities[0][key],identities[1][key],rel_tol=0,abs_tol=1e-8):
+            raise ValueError("Actual benchmark identity differs or is missing: "+key)
     msaa=[i.get("actual_msaa",i.get("samples")) for i in identities]
     if None in msaa or max(1,msaa[0])!=max(1,msaa[1]):raise ValueError("Actual MSAA differs or is missing")
     rows=[[r for r in read_csv(p/"frames.csv") if r.get("phase")=="measure" and r.get("frame_ms") and r.get("simulation_s") and None not in r] for p in directories]

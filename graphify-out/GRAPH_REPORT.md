@@ -1,7 +1,7 @@
 # Graph Report - vulkan  (2026-11-04)
 
 ## Corpus Check
-- 232 files · ~96,320 words
+- 232 files · ~96,346 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 69 file(s) not represented in the graph (top: .g3dj 21, .frag 10, .vert 8)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d3e28d40`
+- Built from commit: `e35dfed3`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -409,16 +409,16 @@ Nodes (13): BenchmarkMain, BenchmarkSpec, Activity, APPROACHING, BITING, HOOKED,
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `FifthTideGame` connect `FifthTideGame` to `Species`, `AudioDirector`, `WaterFlowGeometry`, `SceneState`, `HeldInputGate`, `GameHud`, `GameSettings`, `Tool`, `com.badlogic.gdx.graphics.PerspectiveCamera`, `.globalInput`, `DebugEvidence`, `VulkanWater`, `GameSession`, `MouseLookFilter`, `Hazard`, `DebugController`, `.windBehavior`, `VulkanGameHost`, `DebugScript`, `Phase`, `DebugScriptRunner`, `GamePlatform`, `FifthTideGame.java`, `.create`?**
-  _High betweenness centrality (0.316) - this node is a cross-community bridge._
+  _High betweenness centrality (0.317) - this node is a cross-community bridge._
 - **What connects `NONE`, `FISH`, `PATCH` to the rest of the system?**
   _123 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Species` be split into smaller, more focused modules?**
   _Cohesion score 0.08 - nodes in this community are weakly interconnected._
 - **Why does `GameSession` connect `GameSession` to `DebugController`, `.scenarioResetDoesNotRetainSessionState`, `list`, `.phase`, `HazardContext`, `GameHud`, `.upgradeLevel`, `.windBehavior`, `.walletRules`, `GameSessionTests`, `FishingLine`, `.day`, `FifthTideGame`, `Phase`, `Hazard`?**
-  _High betweenness centrality (0.140) - this node is a cross-community bridge._
+  _High betweenness centrality (0.139) - this node is a cross-community bridge._
 - **Should `WaterFlowGeometry` be split into smaller, more focused modules?**
   _Cohesion score 0.13333333333333333 - nodes in this community are weakly interconnected._
 - **Why does `VulkanGameHost` connect `VulkanGameHost` to `DebugOptions`, `VulkanHudCanvas`, `VulkanRenderer`, `GameSettings`, `.verify`, `FifthTideGame.java`, `Clipboard`, `GlfwGameGraphics`, `FifthTideGame`, `VulkanContext`, `GlfwGameInput`, `.create`?**
-  _High betweenness centrality (0.135) - this node is a cross-community bridge._
+  _High betweenness centrality (0.134) - this node is a cross-community bridge._
 - **Should `GameHud` be split into smaller, more focused modules?**
   _Cohesion score 0.09633649932157395 - nodes in this community are weakly interconnected._
