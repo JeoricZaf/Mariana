@@ -1,7 +1,7 @@
 # Graph Report - opengl  (2026-11-04)
 
 ## Corpus Check
-- 165 files · ~82,869 words
+- 165 files · ~82,895 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 71 file(s) not represented in the graph (top: .g3dj 21, .frag 10, .vert 10)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `45dd240f`
+- Built from commit: `b80dd47b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -329,7 +329,7 @@ Nodes (26): Species, ANCHOVY, LARGE, MACKEREL, MEDIUM, SARDINE, SMALL, SNAPPER (
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `FifthTideGame` connect `FifthTideGame` to `.renderFrame`, `.smokeAutomation`, `com.badlogic.gdx.ApplicationAdapter`, `com.badlogic.gdx.math.Vector3`, `GameHud`, `GameSettings`, `.globalInput`, `Species`, `Tool`, `.renderFrame`, `WorldRenderer`, `.parse`, `WaterSettingsGpuChecks`, `DebugEvidence`, `DebugScriptRunner`, `DebugController`, `GameSession`, `SettingsRuntime`, `.debugSnapshot`, `Phase`, `.draw`, `.captureCursor`, `.create`, `.render`, `MouseLookFilter`, `FifthTideGame.java`?**
-  _High betweenness centrality (0.309) - this node is a cross-community bridge._
+  _High betweenness centrality (0.311) - this node is a cross-community bridge._
 - **What connects `NONE`, `FISH`, `PATCH` to the rest of the system?**
   _106 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `G3djProbe.java` be split into smaller, more focused modules?**
@@ -339,6 +339,6 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `GameHud` be split into smaller, more focused modules?**
   _Cohesion score 0.14015151515151514 - nodes in this community are weakly interconnected._
 - **Why does `WorldRenderer` connect `WorldRenderer` to `com.badlogic.gdx.ApplicationAdapter`, `com.badlogic.gdx.math.Matrix4`, `gdx`, `com.badlogic.gdx.math.Vector3`, `GameSettings`, `ScreenSpaceFluid`, `SpectralOcean`, `FishingCastRenderChecks.java`, `com.badlogic.gdx.math.Matrix4`, `ViewmodelRenderChecks`, `RealisticAssetRenderChecks`, `.render`, `BoatMaterialsGpuChecks.java`, `.dispose`, `BenchmarkMain`, `com.badlogic.gdx.graphics.g3d.Model`, `DebugWorldOverlay`, `WorldRenderer.java`, `FifthTideGame`, `WeatherPreview`, `.captureCursor`, `.create`, `ToolIcons`, `WorldTarget`, `WaterDetailChecks`, `HullWaterRenderChecks`, `FifthTideGame.java`, `.poolHeight`?**
-  _High betweenness centrality (0.132) - this node is a cross-community bridge._
+  _High betweenness centrality (0.131) - this node is a cross-community bridge._
 - **Should `ScreenSpaceFluid` be split into smaller, more focused modules?**
   _Cohesion score 0.10967741935483871 - nodes in this community are weakly interconnected._

@@ -63,10 +63,12 @@ class BenchmarkChecks(unittest.TestCase):
                 (directory/"run.json").write_text(json.dumps(meta),encoding="utf-8")
                 (directory/"identity.json").write_text(json.dumps(identity),encoding="utf-8")
                 (directory/"frames.csv").write_text("frame,phase,simulation_s,frame_ms\n300,measure,5,10\n301,measure,5.01666667,20\n",encoding="utf-8")
+            serialized=dict(identity,camera_near=.07999999821186066,fixed_step_s=.01666666753590107)
+            (b/"identity.json").write_text(json.dumps(serialized),encoding="utf-8")
             result=benchmark.compare_runs(a,b,root/"out")
             self.assertEqual(result["common_frames"],2)
             self.assertEqual(result["first_over_second_fps"],1)
-            for field,value in (("camera_far",600),("spec_version",1),("graphics_settings",{}),("fixture_version",None)):
+            for field,value in (("camera_far",600),("camera_near",.09),("fixed_step_s",.02),("spec_version",1),("graphics_settings",{}),("fixture_version",None)):
                 changed=dict(identity);changed[field]=value
                 (b/"identity.json").write_text(json.dumps(changed),encoding="utf-8")
                 with self.assertRaises(ValueError):benchmark.compare_runs(a,b,root/"out")
