@@ -13,19 +13,12 @@ is retained alongside its font assets or under `third-party-licenses`.
 | libGDX core, desktop backend, desktop native helpers | 1.14.2 | https://github.com/libgdx/libgdx/tree/1.14.2 — Apache License 2.0 |
 | gdx-jnigen-loader | 2.5.2 | https://github.com/libgdx/gdx-jnigen — Apache License 2.0 |
 | LWJGL Java bindings and JNI helpers | 3.3.3 | https://github.com/LWJGL/lwjgl3/tree/3.3.3 — BSD 3-Clause |
-| LWJGL Vulkan and Shaderc Java bindings | 3.3.3 | Same LWJGL BSD 3-Clause terms; Vulkan uses the installed system loader/driver |
-| Shaderc compiler bundled by LWJGL | 2023.6 | https://github.com/google/shaderc/tree/v2023.6 — Apache License 2.0 |
-| MoltenVK in macOS Vulkan native classifiers | 1.2.5 | https://github.com/KhronosGroup/MoltenVK/tree/v1.2.5 — Apache License 2.0; `third-party-licenses/MoltenVK-1.2.5-LICENSE.txt` |
-| glslang, SPIRV-Tools, SPIRV-Headers bundled with Shaderc | Shaderc v2023.6 DEPS revisions | Upstream copyright/permission texts in `third-party-licenses/*shaderc-2023.6-LICENSE.txt`; exact revisions, URLs and SHA-256 checks are pinned in `tools/fetch-dependencies.py` |
 | GLFW native window/input library bundled by LWJGL | LWJGL 3.3.3 build | https://github.com/glfw/glfw — zlib/libpng license |
 | jemalloc native allocator bundled by LWJGL | LWJGL 3.3.3 build | https://github.com/jemalloc/jemalloc — BSD 2-Clause |
 | stb native utilities bundled by LWJGL | LWJGL 3.3.3 build | https://github.com/nothings/stb — dual public-domain / MIT terms |
 | OpenAL Soft native audio library bundled by LWJGL | 1.23.1 | https://github.com/kcat/openal-soft/tree/1.23.1 — LGPL terms in its COPYING file |
 | JLayer decoder, libGDX distribution | 1.0.1-gdx | https://repo.maven.apache.org/maven2/com/badlogicgames/jlayer/jlayer/1.0.1-gdx/ — LGPL |
 | JOrbis decoder | 0.0.17 | http://www.jcraft.com/jorbis/ — LGPL |
-
-LWJGL OpenGL bindings and natives are not included. LibGDX desktop services remain
-for files, preferences, logging and audio; its GL application is not initialized.
 
 License texts are in `third-party-licenses`. The matching JLayer and JOrbis
 source JARs and the OpenAL Soft 1.23.1 source archive are in
@@ -47,16 +40,16 @@ The notice is also bundled in the executable JAR at `META-INF/licenses/tidewater
 Unmodified source files used for the adaptation are retained in
 [`third-party-sources/tidewater`](third-party-sources/tidewater/).
 
-`OceanSpectrum`, `fft.comp` and `VulkanOcean` translate OceanFFT's PCG/JONSWAP/TMA
+`OceanSpectrum`, `fft.comp` and `SpectralOcean` translate OceanFFT's PCG/JONSWAP/TMA
 spectrum, four cascade sizes, packed transforms, derivatives and Jacobian foam to
-Java/Vulkan. `ocean.vert`, `ocean.frag`, `foam.comp` and `VulkanWater` adapt
-WaterSurface, WaterMaterial and FoamTexture. `VulkanWake`/`wake.comp` adapt WakeSim's
+Java/OpenGL. `ocean.vert`, `ocean.frag`, `foam.comp` and `OceanMaterial` adapt
+WaterSurface, WaterMaterial and FoamTexture. `WaterWake`/`wake.comp` adapt WakeSim's
 pressure forcing, deep-water spectral operator and absorbing boundary to the
-stationary boat and fishing interactions. `CoastField`/`coast.glsl` adapt
+stationary boat and fishing interactions. `WaterCoast`/`coast.glsl` adapt
 ShoreWaves' shoaling, plunging/bore profiles and whitewater to the existing rocky
 silhouettes; their submerged skirt is an approximation, not Tidewater's island
-terrain/travel-time field. `VulkanBreakers` reconstructs Breakers' crest transects,
-ballistic lip curtains and impact spray. `VulkanCaustics` and its shaders translate Caustics'
+terrain/travel-time field. `WaterBreakers` reconstructs Breakers' crest transects,
+ballistic lip curtains and impact spray. `WaterCaustics` and its shaders translate Caustics'
 two-scale, two-depth refracted photon splatting. The existing campaign and world
 remain Fifth Tide's. No Tidewater characters, assets, UI or progression are used.
 
@@ -66,8 +59,8 @@ retained as a pure-Java mathematical test oracle, not the production FFT backend
 
 ## Interior and pouring water
 
-`VulkanFluid` and `fluid-*.vert/frag` adapt Babylon.js's particle-depth,
-thickness, bilateral-filter and optical-composite passes to native Vulkan.
+`ScreenSpaceFluid` and `fluid-*.vert/frag` adapt Babylon.js's particle-depth,
+thickness, bilateral-filter and optical-composite passes to LibGDX/OpenGL.
 Source revision: [`591566c0a5bb43ba3f07bd90019532f8891913e6`](https://github.com/BabylonJS/Babylon.js/tree/591566c0a5bb43ba3f07bd90019532f8891913e6),
 copyright 2023 The Babylon.js team, Apache License 2.0. The unmodified reference
 shaders and NOTICE are in `third-party-sources/babylon-fluid`; the license is
@@ -113,14 +106,6 @@ at `third-party-licenses/boat-wood-CC0.txt` and bundled in the JAR under
 `META-INF/licenses/boat-wood-CC0.txt`.
 
 ## Official technical references
-
-AMD FSR SDK 2.4.0 supplies the signed Windows x64 Vulkan loader and upscaler
-in `lib/fsr/windows-x86_64/`. Copyright (C) 2026 Advanced Micro Devices, Inc.
-The full binary redistribution terms are in
-`third-party-licenses/AMD-FSR-2.4.0-LICENSE.md`; these terms differ from the MIT
-headers retained in `third-party-sources/amd-fsr-2.4.0/`.
-Pinned upstream URLs and checksums are recorded in `DEPENDENCIES.json`.
-Source: https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/tree/v2.4.0 .
 
 - LibGDX 3D API: https://libgdx.com/wiki/graphics/3d/3d-graphics
 - Procedural models: https://libgdx.com/wiki/graphics/3d/modelbuilder-meshbuilder-and-meshpartbuilder

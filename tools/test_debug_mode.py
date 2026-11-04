@@ -1,11 +1,6 @@
-"""Isolated-JAR CLI checks; graphics captures require FIFTH_TIDE_GRAPHICS_TESTS=1.
-
-Review docs/VULKAN_BACKEND.md before explicitly enabling hardware graphics.
-"""
+"""Real isolated-JAR developer-mode acceptance checks (requires OpenGL 4.3)."""
 import hashlib
 import json
-import os
-import sys
 from pathlib import Path
 import struct
 import subprocess
@@ -14,20 +9,10 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / 'build/verification/developer-mode'
+JAR = WORK / 'work/fifth-tide.jar'
 
 
 class DebugModeIntegration(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        WORK.mkdir(parents=True, exist_ok=True)
-        cls.build = tempfile.TemporaryDirectory(prefix='cli-', dir=WORK)
-        cls.addClassCleanup(cls.build.cleanup)
-        result = subprocess.run([sys.executable, str(ROOT / 'tools/build.py'), '--output-dir', cls.build.name],
-                                cwd=ROOT, capture_output=True, text=True, timeout=180)
-        if result.returncode:
-            raise AssertionError(result.stdout + result.stderr)
-        cls.jar = Path(cls.build.name) / 'fifth-tide.jar'
-
     def setUp(self):
         WORK.mkdir(parents=True, exist_ok=True)
         self.temp = tempfile.TemporaryDirectory(dir=WORK)
@@ -57,7 +42,7 @@ class DebugModeIntegration(unittest.TestCase):
         return path
 
     def capture(self, path):
-        result = self.run_java('-jar', str(self.jar), '--debug', '--debug-script', str(path), '--mute', '--size', '960x540')
+        result = self.run_java('-jar', str(JAR), '--debug', '--debug-script', str(path), '--mute', '--size', '960x540')
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         markers = [s[13:] for s in result.stdout.splitlines() if s.startswith('DEBUG_RESULT ')]
         self.assertEqual(1, len(markers), result.stdout)
@@ -82,7 +67,6 @@ class DebugModeIntegration(unittest.TestCase):
         self.assertTrue(state['buildIdentity'].startswith('sha256:'))
         return state
 
-    @unittest.skipUnless(os.environ.get("FIFTH_TIDE_GRAPHICS_TESTS") == "1", "Explicit Vulkan graphics opt-in required")
     def test_packaged_capture_and_repeatability(self):
         path = self.script()
         first, second = self.capture(path), self.capture(path)
@@ -91,10 +75,9 @@ class DebugModeIntegration(unittest.TestCase):
 
     def test_invalid_cli_before_graphics(self):
         for args in [('--debug-script', 'missing'), ('--debug', '--save-dir', str(self.home)),
-                     ('--debug', '--screenshots', str(self.home)), ('--debug', '--smoke'), ('--size',),
-                     ('--renderer=opengl',), ('--renderer=unknown',), ('--renderer=vulkan', '--renderer=vulkan')]:
+                     ('--debug', '--screenshots', str(self.home)), ('--debug', '--smoke'), ('--size',)]:
             with self.subTest(args=args):
-                result = self.run_java('-jar', str(self.jar), *args)
+                result = self.run_java('-jar', str(JAR), *args)
                 self.assertNotEqual(0, result.returncode)
                 self.assertIn('error', result.stderr.lower())
                 self.assertNotIn('FIFTH TIDE ready', result.stdout)
@@ -104,20 +87,23 @@ class DebugModeIntegration(unittest.TestCase):
                      '{"version":1,"commands":[{"action":"step","count":0},{"action":"quit"}]}']:
             path = self.base / 'bad.json'
             path.write_text(text)
-            result = self.run_java('-jar', str(self.jar), '--debug', '--debug-script', str(path))
+            result = self.run_java('-jar', str(JAR), '--debug', '--debug-script', str(path))
             self.assertNotEqual(0, result.returncode)
             self.assertIn('error', result.stderr.lower())
 
-    def test_smoke_rejected_before_graphics(self):
+    def test_renderer(self):
+        cp = str(WORK / 'work/build/test-classes') + ';' + str(JAR) + ';' + str(ROOT / 'lib/*')
+        result = self.run_java('-ea', '-cp', cp, 'com.fifthtide.render.DebugRenderChecks')
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertIn('PASS', result.stdout)
+
+    def test_normal_smoke(self):
         out = self.base / 'smoke'
-        for renderer in [[], ['--renderer=vulkan']]:
-            result = self.run_java('-jar', str(self.jar), *renderer, '--smoke', '--mute',
-                                   '--screenshots', str(out), '--size', '960x540')
-            self.assertNotEqual(0, result.returncode)
-            self.assertIn('full-campaign smoke verification remains pending', result.stderr)
-            self.assertNotIn('FIFTH TIDE ready', result.stdout)
-            self.assertNotIn('SMOKE PASS', result.stdout)
-            self.assertFalse((out / 'smoke-result.txt').exists())
+        result = self.run_java('-jar', str(JAR), '--smoke', '--mute', '--screenshots', str(out), '--size', '960x540', timeout=300)
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+        self.assertIn('SMOKE PASS', result.stdout)
+        self.assertTrue((out / 'smoke-result.txt').read_text().startswith('PASS'))
+        self.assertNotIn('DEBUG_RESULT', result.stdout)
 
 
 if __name__ == '__main__':

@@ -1,5 +1,8 @@
 package com.fifthtide.render;
 
+import com.badlogic.gdx.graphics.Mesh;
+import com.badlogic.gdx.graphics.VertexAttributes;
+import com.badlogic.gdx.graphics.g3d.model.MeshPart;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.math.collision.BoundingBox;
@@ -8,7 +11,7 @@ import java.util.Comparator;
 import java.util.List;
 
 /** Local triangle BVH; exact world-space sphere sweeps provide full-width narrow-phase contacts. */
-public final class WeatherSurfaces {
+final class WeatherSurfaces {
     record Triangle(Vector3 a,Vector3 b,Vector3 c) {
         BoundingBox bounds() { return new BoundingBox().inf().ext(a).ext(b).ext(c); }
     }
@@ -28,20 +31,36 @@ public final class WeatherSurfaces {
         left=new WeatherSurfaces(new ArrayList<>(triangles.subList(0,middle)));
         right=new WeatherSurfaces(new ArrayList<>(triangles.subList(middle,triangles.size())));
     }
-    /** Position/normal/UV CPU assets use exact triangle sphere sweeps. */
-    public static WeatherSurfaces from(float[] vertices,int[] indices) {
+    static WeatherSurfaces from(MeshPart part) {
+        return from(part,null);
+    }
+    static WeatherSurfaces from(MeshPart part,Matrix4[] bones) {
+        Mesh mesh=part.mesh;
+        float[] vertices=new float[mesh.getNumVertices()*mesh.getVertexSize()/4];
+        short[] indices=new short[mesh.getNumIndices()];
+        mesh.getVertices(vertices); if(indices.length>0)mesh.getIndices(indices);
+        int stride=mesh.getVertexSize()/4,position=mesh.getVertexAttribute(VertexAttributes.Usage.Position).offset/4;
+        if(bones!=null) {
+            Vector3 rest=new Vector3(),deformed=new Vector3(),sample=new Vector3();
+            for(int i=0;i<vertices.length;i+=stride) {
+                rest.set(vertices[i+position],vertices[i+position+1],vertices[i+position+2]);deformed.setZero();
+                for(var attribute:mesh.getVertexAttributes())if(attribute.usage==VertexAttributes.Usage.BoneWeight) {
+                    int offset=i+attribute.offset/4,index=(int)vertices[offset];
+                    sample.set(rest).mul(bones[index]);deformed.mulAdd(sample,vertices[offset+1]);
+                }
+                vertices[i+position]=deformed.x;vertices[i+position+1]=deformed.y;vertices[i+position+2]=deformed.z;
+            }
+        }
         List<Triangle> triangles=new ArrayList<>();
-        for(int i=0;i<indices.length;i+=3) {
-            Vector3[] p=new Vector3[3];for(int j=0;j<3;j++){int o=indices[i+j]*8;p[j]=new Vector3(vertices[o],vertices[o+1],vertices[o+2]);}
+        for(int i=part.offset;i<part.offset+part.size;i+=3) {
+            Vector3[] p=new Vector3[3];
+            for(int j=0;j<3;j++) {
+                int o=(indices.length==0?i+j:indices[i+j]&0xffff)*stride+position;
+                p[j]=new Vector3(vertices[o],vertices[o+1],vertices[o+2]);
+            }
             triangles.add(new Triangle(p[0],p[1],p[2]));
         }
         return new WeatherSurfaces(triangles);
-    }
-    public boolean blocked(Vector3 from,Vector3 to,Matrix4 transform,float radius){return new Placed(this,transform).hit(from,to,radius,null)>=0;}
-    /** Exact referenced vertices, rather than a rotated local AABB, frame a tool photograph. */
-    public void extendBounds(BoundingBox out,Matrix4 transform) {
-        if(triangle!=null){out.ext(new Vector3(triangle.a).mul(transform)).ext(new Vector3(triangle.b).mul(transform)).ext(new Vector3(triangle.c).mul(transform));}
-        else if(left!=null){left.extendBounds(out,transform);right.extendBounds(out,transform);}
     }
     private float hit(Placed placed,float radius,Vector3 normal) {
         if(entry(bounds,placed.localStart,placed.localDelta,placed.margin)<0)return -1;
@@ -92,7 +111,7 @@ public final class WeatherSurfaces {
         }
         return min;
     }
-    public static final class Placed {
+    static final class Placed {
         final WeatherSurfaces surfaces;
         final Matrix4 inverse,transform;
         final boolean similarity;
@@ -100,7 +119,7 @@ public final class WeatherSurfaces {
         private final Vector3 start=new Vector3(),delta=new Vector3(),localStart=new Vector3(),localDelta=new Vector3();
         private final Vector3 margin=new Vector3(),scale=new Vector3(),a=new Vector3(),b=new Vector3(),c=new Vector3(),near=new Vector3();
         private final TriangleOps ops=new TriangleOps();
-        public Placed(WeatherSurfaces surfaces,Matrix4 transform) {
+        Placed(WeatherSurfaces surfaces,Matrix4 transform) {
             this.surfaces=surfaces;this.transform=new Matrix4(transform);inverse=new Matrix4(transform).inv();
             bounds=new BoundingBox(surfaces.bounds).mul(transform);
             float[] m=inverse.val;
