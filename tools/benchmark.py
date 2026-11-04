@@ -223,17 +223,41 @@ def plan(args):
     return 0
 
 
+def compare_images(first, second, output, tolerance=8):
+    """Pixel diagnostics only; these scores cannot establish perceptual or semantic fidelity."""
+    try:
+        from PIL import Image, ImageChops, ImageEnhance, ImageStat
+    except ImportError:
+        raise SystemExit("Pillow is unavailable; retain paired captures for human review (no dependency installed)")
+    if not 0 <= tolerance <= 255:raise ValueError("Pixel tolerance must be 0..255")
+    output.mkdir(parents=True,exist_ok=True)
+    with Image.open(first) as source_a, Image.open(second) as source_b:
+        if source_a.size != source_b.size:raise ValueError("Different output resolutions cannot be compared without resampling")
+        a=source_a.convert("RGB");b=source_b.convert("RGB");difference=ImageChops.difference(a,b);stats=ImageStat.Stat(difference)
+        r,g,blue=difference.split();maximum=ImageChops.lighter(ImageChops.lighter(r,g),blue)
+        histogram=maximum.histogram();pixels=a.width*a.height
+        result={"kind":"pixel_difference_not_perceptual_quality","first":str(first),"second":str(second),"width":a.width,"height":a.height,
+                "first_sha256":hashlib.sha256(first.read_bytes()).hexdigest(),"second_sha256":hashlib.sha256(second.read_bytes()).hexdigest(),
+                "mae_normalized":statistics.mean(stats.mean)/255,"rmse_normalized":math.sqrt(statistics.mean(v*v for v in stats.rms))/255,
+                "tolerance_rgb_0_255":tolerance,"fraction_pixels_over_tolerance":sum(histogram[tolerance+1:])/pixels}
+        ImageEnhance.Brightness(difference).enhance(4).save(output/"difference.png")
+    save(output/"image-comparison.json",result)
+    return result
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__);sub=parser.add_subparsers(dest="action",required=True)
     p=sub.add_parser("inventory");p.add_argument("--output",type=Path,required=True)
     p=sub.add_parser("analyze");p.add_argument("directories",nargs="+",type=Path)
     p=sub.add_parser("plan");p.add_argument("--opengl-root",type=Path,required=True);p.add_argument("--vulkan-root",type=Path,required=True);p.add_argument("--output",type=Path,required=True);p.add_argument("--comparison",choices=("matched","as-implemented"),default="as-implemented")
+    p=sub.add_parser("compare-images");p.add_argument("first",type=Path);p.add_argument("second",type=Path);p.add_argument("--output",type=Path,required=True);p.add_argument("--tolerance",type=int,default=8)
     p=sub.add_parser("run");p.add_argument("--backend",choices=("opengl","vulkan"),required=True);p.add_argument("--root",type=Path,default=ROOT);p.add_argument("--output",type=Path,required=True);p.add_argument("--jar",type=Path)
     p.add_argument("--comparison",choices=("matched","as-implemented","safety"),default="as-implemented");p.add_argument("--scenario",choices=SCENES,default="calm");p.add_argument("--width",type=int,default=1280);p.add_argument("--height",type=int,default=720);p.add_argument("--quality",choices=("low","high"),default="high");p.add_argument("--stage",choices=("init","render"),default="render")
     p.add_argument("--warmup",type=float,default=10);p.add_argument("--seconds",type=float,default=30);p.add_argument("--frames",type=int,default=0);p.add_argument("--timeout",type=float,default=300)
     for name,default in (("vsync","false"),("instrument","true"),("capture","false")):p.add_argument("--"+name,choices=("true","false"),default=default)
     p.add_argument("--dry-run",action="store_true")
     args=parser.parse_args()
+    if args.action=="compare-images":print(json.dumps(compare_images(args.first,args.second,args.output,args.tolerance),indent=2));return 0
     if args.action=="plan":return plan(args)
     if args.action=="inventory":args.output.parent.mkdir(parents=True,exist_ok=True);save(args.output,inventory());return 0
     if args.action=="analyze":

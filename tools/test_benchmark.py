@@ -28,6 +28,19 @@ class BenchmarkChecks(unittest.TestCase):
         self.assertIsNotNone(benchmark.hazard("EXCEPTION_ACCESS_VIOLATION"))
         self.assertIsNone(benchmark.hazard("BENCHMARK_RESULT complete"))
 
+    def test_pixel_difference_has_no_resampling(self):
+        try:from PIL import Image
+        except ImportError:self.skipTest("Pillow unavailable; no image dependency installed")
+        with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temporary:
+            directory=Path(temporary);first=directory/"a.png";second=directory/"b.png"
+            Image.new("RGB",(2,1),(0,0,0)).save(first)
+            changed=Image.new("RGB",(2,1),(0,0,0));changed.putpixel((0,0),(255,255,255));changed.save(second)
+            result=benchmark.compare_images(first,second,directory/"difference",8)
+            self.assertEqual(result["mae_normalized"],.5)
+            self.assertEqual(result["fraction_pixels_over_tolerance"],.5)
+            Image.new("RGB",(1,1),(0,0,0)).save(second)
+            with self.assertRaises(ValueError):benchmark.compare_images(first,second,directory/"bad")
+
     def test_gpu_join_excludes_warmup_and_capture(self):
         with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temporary:
             directory=Path(temporary)

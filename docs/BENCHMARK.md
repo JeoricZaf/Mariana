@@ -135,3 +135,20 @@ Cold context/ready/first-render CPU wall timings are separate from steady frames
 `first_frame_ms` ends at the first present call's return; it does not measure
 physical display scanout or guarantee the first image has finished displaying.
 No generated frames or upscaling are part of the baseline. FSR remains separate.
+
+For paired frames, optional already-installed Pillow supplies pixel diagnostics:
+
+```powershell
+python tools/benchmark.py compare-images "$results/opengl-calm-720-capture/frame-000060.png" "$results/vulkan-calm-720-capture/frame-000060.png" --output "$results/visual-calm-frame60" --tolerance 8
+```
+
+This writes normalized RGB mean absolute error, root mean square error, fraction
+of pixels exceeding the maximum-channel8/255 tolerance and a4x brightened absolute
+difference PNG. Different dimensions fail rather than silently resampling.
+Pixel scores cannot rank realism or establish visual equivalence; corresponding
+screenshots and sequences still require human review of effects and continuity.
+If Pillow is absent, the tool reports that fact and installs nothing.
+
+`plan --opengl-root <path> --vulkan-root <path> --output <shared-results>` emits
+the proposed five-repetition120-second protocol in alternating backend order.
+It never executes the plan or treats proposed runs as evidence.
