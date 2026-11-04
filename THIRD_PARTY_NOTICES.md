@@ -105,6 +105,17 @@ are in `assets/source/viewmodels/PROVENANCE.json`. The CC0 legal text is retaine
 at `third-party-licenses/boat-wood-CC0.txt` and bundled in the JAR under
 `META-INF/licenses/boat-wood-CC0.txt`.
 
+## AMD FidelityFX Super Resolution 1
+
+The world upscaler uses AMD's unmodified FP32 EASU and RCAS shader headers from
+[FidelityFX-FSR v1.0.2](https://github.com/GPUOpen-Effects/FidelityFX-FSR/tree/a21ffb8f6c13233ba336352bdff293894c706575),
+commit `a21ffb8f6c13233ba336352bdff293894c706575`. Copyright 2021 Advanced Micro
+Devices, Inc.; `ffx_a.h` also retains Michal Drobot's 2014 notice. Both are MIT;
+full license texts are in [amd-fsr1-MIT.txt](third-party-licenses/amd-fsr1-MIT.txt)
+and bundled at `META-INF/licenses/amd-fsr1-MIT.txt`. Unchanged headers, hashes and
+independent OpenGL wrapper details are in `src/main/resources/shaders/fsr/PROVENANCE.md`.
+No Project Zomboid Optimizer source is redistributed or adapted.
+
 ## Official technical references
 
 - LibGDX 3D API: https://libgdx.com/wiki/graphics/3d/3d-graphics

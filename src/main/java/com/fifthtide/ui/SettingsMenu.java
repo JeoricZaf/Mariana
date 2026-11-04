@@ -46,9 +46,9 @@ public final class SettingsMenu {
             hud.text("Window "+Gdx.graphics.getWidth()+" x "+Gdx.graphics.getHeight()+" | backbuffer "+Gdx.graphics.getBackBufferWidth()+" x "+Gdx.graphics.getBackBufferHeight()+" pixels",126,207,14,MUTED);
         } else if(page==1){
             displayRow(hud,"Graphics preset",s.preset(),0,()->edit.draft(s.preset(s.preset().equals("Low")?1:s.preset().equals("Medium")?2:0)),true);
-            GameSettings.Key[] keys={MSAA,SCALE,ANISOTROPY,TEXTURES,WATER,REFLECTIONS,CAUSTICS,FLUID,WEATHER,EFFECTS};
+            GameSettings.Key[] keys={MSAA,SCALE,ANISOTROPY,TEXTURES,WATER,REFLECTIONS,CAUSTICS,FLUID,WEATHER,EFFECTS,FSR};
             for(int i=0;i<keys.length;i++)compactRow(hud,keys[i],i);
-            hud.text("MSAA running: "+runtime.actualSamples()+"x | anisotropy limit: "+runtime.maxAnisotropy()+"x",126,207,14,MUTED);
+            hud.text("MSAA: "+runtime.actualSamples()+"x | anisotropy limit: "+runtime.maxAnisotropy()+"x | FSR overrides world scale; UI stays native.",126,207,14,MUTED);
         } else if(page==2){GameSettings.Key[] keys={MASTER,MUTE,SOUND,AMBIENCE};for(int i=0;i<keys.length;i++)row(hud,keys[i],i);hud.wrap("Sea, rain and wind use Ambience. Creaks and interaction sounds use Effects. Command-line mute overrides sound for this run.",126,277,980,16,MUTED);
         } else if(page==3){GameSettings.Key[] keys={SENSITIVITY,INVERT,STEADY,FOV,FLASHING,UI_SCALE,TOGGLE_WORK,TOGGLE_BRACE};for(int i=0;i<keys.length;i++){var key=keys[i];displayRow(hud,key.label,key.display(s.get(key)),i,()->cycle(key),true,40);}}
         else {

@@ -23,6 +23,7 @@ public final class GameSessionTests {
     public static void main(String[] args) throws Exception {
         run("audio active loops voices categories mute and device failure", com.fifthtide.AudioDirectorChecks::verify);
         run("settings validation persistence presets bindings audio transactions and recovery", SettingsChecks::verify);
+        run("FSR presets dimensions precedence persistence and defaults", FsrSettingsChecks::verify);
         run("monitor names and duplicate display labels", com.fifthtide.MonitorNameChecks::verify);
         run("debug options, scripts, scenarios, clock and telemetry", com.fifthtide.debug.DebugModeChecks::verify);
         run("debug script frame barriers", com.fifthtide.debug.DebugScriptIntegrationChecks::verify);
