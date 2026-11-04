@@ -1,7 +1,7 @@
 # Graph Report - opengl  (2026-11-04)
 
 ## Corpus Check
-- 165 files · ~82,895 words
+- 165 files · ~82,905 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 71 file(s) not represented in the graph (top: .g3dj 21, .frag 10, .vert 10)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b80dd47b`
+- Built from commit: `ad3943a9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
