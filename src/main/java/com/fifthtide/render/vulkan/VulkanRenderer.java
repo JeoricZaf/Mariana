@@ -54,6 +54,7 @@ public final class VulkanRenderer implements AutoCloseable {
         public Draw identified(Object instance){return new Draw(mesh,texture,mvp,normal,red,green,blue,alpha,overlay,firstIndex,count,foreground,surface,model,new InstanceKey(mesh,java.util.Objects.requireNonNull(instance)));}
     }
     public final VulkanContext context;
+    public VulkanBenchmarkTiming benchmarkTiming;
     public VulkanPipeline pipeline;
     public VulkanMaterials materials;
     public int textureQuality=2;
@@ -114,7 +115,7 @@ public final class VulkanRenderer implements AutoCloseable {
     public void awaitIdle(){if(!context.deviceLost)context.checkDevice(vkDeviceWaitIdle(context.device),"device idle");}
     public void awaitFrame(){
         if(context.deviceLost)context.checkDevice(VK_ERROR_DEVICE_LOST,"wait reusable frame buffers");
-        if(framePending){context.checkDevice(vkWaitForFences(context.device,fence,true,Long.MAX_VALUE),"wait reusable frame buffers");framePending=false;}
+        if(framePending){context.checkDevice(vkWaitForFences(context.device,fence,true,Long.MAX_VALUE),"wait reusable frame buffers");framePending=false;if(benchmarkTiming!=null)benchmarkTiming.collect();}
     }
     /** Lost devices cannot resume rendering, but their resources must still be destroyed. */
     public void awaitDisposal(){if(context.deviceLost)return;try{awaitFrame();}catch(IllegalStateException e){if(!context.deviceLost)throw e;}}
@@ -267,8 +268,10 @@ public final class VulkanRenderer implements AutoCloseable {
             if(acquiredResult!=VK_SUCCESS&&acquiredResult!=VK_SUBOPTIMAL_KHR)context.checkDevice(acquiredResult,"acquire image");
             int i=index.get(0);retirePresent(i);check(vkResetCommandBuffer(command,0),"reset commands");
             check(vkBeginCommandBuffer(command,VkCommandBufferBeginInfo.calloc(s).sType$Default()),"begin frame");
+            if(benchmarkTiming!=null)benchmarkTiming.begin(command);
             if(frameWorld!=null)frameWorld.prepare(command);
             if(frameWorld!=null&&frameWorld.temporalFrame()!=null&&frameWorld.objectFrame()!=null)frameWorld.prepareMotion(command,temporalMotion.renderPass(),temporalDepth.image,frameWorld.temporalFrame());
+            if(benchmarkTiming!=null)benchmarkTiming.mark(command,1);
             var clears=VkClearValue.calloc(2,s);clears.get(0).color().float32(0,0.045f).float32(1,0.105f).float32(2,0.14f).float32(3,1);clears.get(1).depthStencil().depth(1);
             int ww=worldWidth(),wh=worldHeight();
             var begin=VkRenderPassBeginInfo.calloc(s).sType$Default().renderPass(worldRenderPass).framebuffer(worldFramebuffer).pClearValues(clears);begin.renderArea().extent().set(ww,wh);
@@ -278,6 +281,7 @@ public final class VulkanRenderer implements AutoCloseable {
             if(frameWorld!=null)frameWorld.sky(command);
             drawMeshes(draws,draw->!draw.overlay()&&!draw.foreground());
             vkCmdEndRenderPass(command);
+            if(benchmarkTiming!=null)benchmarkTiming.mark(command,2);
             temporalMasks.captureOpaque(command);
             if(frameWorld!=null) {
                 frameWorld.capture(command,worldColor.handle,worldDepth.handle,ww,wh);
@@ -309,12 +313,14 @@ public final class VulkanRenderer implements AutoCloseable {
                 drawMeshes(draws,Draw::foreground);
                 vkCmdEndRenderPass(command);
             }
+            if(benchmarkTiming!=null)benchmarkTiming.mark(command,3);
             temporalDepth.record(command,foreground);
             if(frameWorld!=null&&frameWorld.temporalFrame()!=null&&frameWorld.objectFrame()!=null) {
                 temporalMotion.record(command,frameWorld.temporalFrame(),frameWorld.objectFrame(),draws,frameWorld);
             }
             VulkanResources.transition(command,worldColor.handle,VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,VK_ACCESS_SHADER_READ_BIT,VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT|VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,VK_IMAGE_ASPECT_COLOR_BIT);
             temporalMasks.record(command,foreground,frameWorld);
+            if(benchmarkTiming!=null)benchmarkTiming.mark(command,4);
             begin.renderPass(renderPass).framebuffer(framebuffers[i]);begin.renderArea().extent().set(width,height);
             vkCmdBeginRenderPass(command,begin,VK_SUBPASS_CONTENTS_INLINE);
             vp.width(width).height(height);scissor.extent().set(width,height);vkCmdSetViewport(command,0,vp);vkCmdSetScissor(command,0,scissor);
@@ -322,6 +328,7 @@ public final class VulkanRenderer implements AutoCloseable {
             if(frameWorld!=null)frameWorld.overlay(command);drawMeshes(draws,Draw::overlay);
             vkCmdEndRenderPass(command);
             if(frameWorld!=null)frameWorld.finish(command);
+            if(benchmarkTiming!=null)benchmarkTiming.mark(command,5);
             if(screenshot) {
                 var copy=VkBufferImageCopy.calloc(1,s);copy.imageSubresource().aspectMask(VK_IMAGE_ASPECT_COLOR_BIT).layerCount(1);copy.imageExtent().set(width,height,1);
                 vkCmdCopyImageToBuffer(command,images[i],VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,readback.handle,copy);
@@ -330,9 +337,10 @@ public final class VulkanRenderer implements AutoCloseable {
                 vkCmdPipelineBarrier(command,VK_PIPELINE_STAGE_TRANSFER_BIT,VK_PIPELINE_STAGE_HOST_BIT,0,null,host,null);
             }
             VulkanResources.transition(command,images[i],VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,VK_ACCESS_TRANSFER_READ_BIT,0,VK_PIPELINE_STAGE_TRANSFER_BIT,VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT,VK_IMAGE_ASPECT_COLOR_BIT);
+            if(benchmarkTiming!=null)benchmarkTiming.mark(command,6);
             check(vkEndCommandBuffer(command),"end frame");check(vkResetFences(context.device,fence),"reset frame fence");
             var submit=frameSubmission(s,command.address(),acquired,finished[i]);
-            context.checkDevice(vkQueueSubmit(context.graphics,submit,fence),"submit frame");framePending=true;submittedFrames++;
+            context.checkDevice(vkQueueSubmit(context.graphics,submit,fence),"submit frame");framePending=true;submittedFrames++;if(benchmarkTiming!=null)benchmarkTiming.submitted(submittedFrames);
             if(frameWorld!=null)frameWorld.submitted();
             if(temporalMotion!=null)temporalMotion.submitted();
             var present=VkPresentInfoKHR.calloc(s).sType$Default().pWaitSemaphores(s.longs(finished[i])).swapchainCount(1).pSwapchains(s.longs(swapchain)).pImageIndices(index);

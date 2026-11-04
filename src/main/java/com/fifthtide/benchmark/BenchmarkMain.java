@@ -1,0 +1,82 @@
+package com.fifthtide.benchmark;
+
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Files;
+import com.badlogic.gdx.graphics.PerspectiveCamera;
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.utils.*;
+import com.fifthtide.model.GameSettings;
+import com.fifthtide.render.SceneState;
+import com.fifthtide.render.vulkan.*;
+import java.io.*;
+import java.lang.management.ManagementFactory;
+import java.nio.file.*;
+import java.util.*;
+import javax.imageio.ImageIO;
+import org.lwjgl.system.MemoryStack;
+import org.lwjgl.vulkan.*;
+import static org.lwjgl.vulkan.VK10.*;
+
+/** Isolated native production-world benchmark, without menus, audio or campaign I/O. */
+public final class BenchmarkMain {
+    private static void identity(Path output,Map<String,Object> info)throws IOException {
+        var json=new Json();json.setOutputType(JsonWriter.OutputType.json);
+        Files.writeString(output.resolve("identity.json"),json.prettyPrint(json.toJson(info)));
+    }
+    private static Map<String,Object> capabilities(VulkanContext c) {
+        var result=new LinkedHashMap<String,Object>();
+        try(var stack=MemoryStack.stackPush()) {
+            var p=VkPhysicalDeviceProperties.calloc(stack);vkGetPhysicalDeviceProperties(c.physical,p);
+            result.put("vendor_id",p.vendorID());result.put("device_id",p.deviceID());result.put("device_type",p.deviceType());result.put("driver_version_raw",p.driverVersion());result.put("timestamp_period_ns",p.limits().timestampPeriod());result.put("max_image_dimension_2d",p.limits().maxImageDimension2D());
+            result.put("fsr_features_enabled",c.fsrFeaturesEnabled);var format=VkFormatProperties.calloc(stack);vkGetPhysicalDeviceFormatProperties(c.physical,VK_FORMAT_R16G16B16A16_UNORM,format);result.put("r16g16b16a16_unorm_optimal_features",format.optimalTilingFeatures());result.put("r16g16b16a16_unorm_storage",(format.optimalTilingFeatures()&VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT)!=0);
+            var memory=VkPhysicalDeviceMemoryProperties.calloc(stack);vkGetPhysicalDeviceMemoryProperties(c.physical,memory);
+            var heaps=new ArrayList<Map<String,Object>>();for(int i=0;i<memory.memoryHeapCount();i++)heaps.add(Map.of("bytes",memory.memoryHeaps(i).size(),"flags",memory.memoryHeaps(i).flags()));result.put("memory_heaps",heaps);
+        }
+        return result;
+    }
+    public static void main(String[] args)throws Exception {
+        long startup=System.nanoTime();var spec=BenchmarkSpec.parse(args);Files.createDirectories(spec.output);
+        if(Files.exists(spec.output.resolve("frames.csv")))throw new IllegalArgumentException("Refusing to overwrite samples");
+        var info=new LinkedHashMap<String,Object>();info.put("backend","vulkan");info.put("preserved_commit","f6e186c0c82487c947f9b554404186ffc2ecb5f1");info.put("scenario",spec.scenario);info.put("seed",BenchmarkSpec.SEED);info.put("status","initializing");info.put("jdk",System.getProperty("java.runtime.version"));info.put("workload","production world, no HUD/audio/gameplay simulation");info.put("warmup_simulation_seconds",spec.warmup);info.put("requested_measurement_wall_seconds",spec.seconds);info.put("instrument",spec.instrument);info.put("capture",spec.capture);identity(spec.output,info);
+        GdxNativesLoader.load();Gdx.files=new Lwjgl3Files();MathUtils.random.setSeed(BenchmarkSpec.SEED);
+        try(var c=new VulkanContext(spec.width,spec.height,true)) {
+            info.put("device",c.deviceName);info.put("api",c.apiVersion);info.put("validation",c.validationEnabled);info.put("capabilities",capabilities(c));info.put("context_ms",(System.nanoTime()-startup)/1e6);info.put("status","context_ready");identity(spec.output,info);
+            if(spec.stage.equals("init")){info.put("status","complete");identity(spec.output,info);return;}
+            var settings=spec.settings();var settingValues=new TreeMap<String,Integer>();for(var k:GameSettings.Key.values())settingValues.put(k.name(),settings.get(k));info.put("settings",settingValues);
+            try(var renderer=new VulkanRenderer(c,settings.get(GameSettings.Key.MSAA));
+                var frames=new PrintWriter(Files.newBufferedWriter(spec.output.resolve("frames.csv")));
+                var gpu=new PrintWriter(Files.newBufferedWriter(spec.output.resolve("gpu.csv")))) {
+                renderer.vsync(spec.vsync);renderer.textureQuality=settings.get(GameSettings.Key.TEXTURES);
+                VulkanBenchmarkTiming timing=spec.instrument?new VulkanBenchmarkTiming(c,gpu):null;renderer.benchmarkTiming=timing;
+                var draws=new ArrayList<VulkanRenderer.Draw>();var world=new VulkanWorldView(renderer,draws);
+                try {
+                    world.configure(settings);var state=new SceneState();var camera=new PerspectiveCamera(75,renderer.width,renderer.height);camera.near=.08f;camera.far=600;camera.update();
+                    info.put("output_width",renderer.width);info.put("output_height",renderer.height);info.put("internal_width",renderer.worldWidth());info.put("internal_height",renderer.worldHeight());info.put("actual_msaa",renderer.samples);info.put("present_mode",renderer.presentMode);info.put("timestamp_valid_bits",timing==null?null:timing.validBits);info.put("gpu_timing_scope","submitted frame command buffer: FFT/wake prepare, opaque, water/foreground, temporal depth/motion/masks, composite; excludes standalone initialization/upload submissions, CPU preparation, fence/acquire/present waits");info.put("ready_ms",(System.nanoTime()-startup)/1e6);info.put("status","running");identity(spec.output,info);
+                    frames.println("frame,phase,simulation_s,frame_ms,main_cpu_ms,update_ms,render_ms,wait_ms,gpu_ms,draws,dispatches,capture");frames.flush();
+                    var bean=ManagementFactory.getThreadMXBean();boolean cpu=bean.isCurrentThreadCpuTimeSupported();if(cpu&&!bean.isThreadCpuTimeEnabled())bean.setThreadCpuTimeEnabled(true);
+                    long warmupFrames=(long)Math.ceil(spec.warmup*60),frame=0,measureStart=0,previousStart=0;String pending=null;
+                    while(true) {
+                        long start=System.nanoTime();if(pending!=null){frames.println(pending.replace("{frame_ms}",Double.toString((start-previousStart)/1e6)));frames.flush();}
+                        if(spec.frames>0&&frame>=spec.frames)break;
+                        boolean measuring=frame>=warmupFrames;if(measuring&&measureStart==0)measureStart=start;
+                        if(measuring&&(start-measureStart)/1e9>=spec.seconds)break;
+                        long cpuStart=cpu?bean.getCurrentThreadCpuTime():0;
+                        long updateStart=System.nanoTime();spec.update(state,camera,frame);long updated=System.nanoTime();
+                        renderer.awaitFrame();long waited=System.nanoTime();
+                        world.render(camera,state,BenchmarkSpec.STEP);
+                        boolean capture=spec.capture&&(frame==0||frame==60||frame==120);
+                        var image=renderer.render(draws,capture);long end=System.nanoTime();
+                        if(frame==0){info.put("first_frame_ms",(end-startup)/1e6);identity(spec.output,info);}
+                        if(image!=null&&capture)ImageIO.write(image,"PNG",spec.output.resolve(String.format(Locale.ROOT,"frame-%06d.png",frame)).toFile());
+                        String phase=spec.capture?"capture":measuring?"measure":"warmup";
+                        pending=String.format(Locale.ROOT,"%d,%s,%.9f,{frame_ms},%s,%.6f,%.6f,%.6f,,,,%s",frame,phase,state.time,cpu?Double.toString((bean.getCurrentThreadCpuTime()-cpuStart)/1e6):"",(updated-updateStart)/1e6,(end-waited)/1e6,(waited-updated)/1e6,capture);
+                        previousStart=start;frame++;
+                    }
+                    renderer.awaitFrame();info.put("frames",frame);info.put("validation_errors",c.validationErrors);info.put("status",c.validationErrors==0?"complete":"validation_failed");identity(spec.output,info);
+                    if(c.validationErrors>0)throw new IllegalStateException("Vulkan validation errors: "+c.validationErrors);
+                } finally {renderer.awaitDisposal();world.dispose();if(timing!=null){timing.close();renderer.benchmarkTiming=null;}}
+            }
+        } catch(Throwable error) {info.put("status","failed");info.put("error",error.toString());identity(spec.output,info);throw error;}
+        System.out.println("BENCHMARK_RESULT "+spec.output);
+    }
+}
