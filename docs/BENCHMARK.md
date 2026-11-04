@@ -11,6 +11,7 @@ From each benchmark worktree in PowerShell:
 
 ```powershell
 $env:PATH='C:\Program Files\Java\jdk-27.0.1.0.3\bin;'+$env:PATH
+$env:FIFTH_TIDE_BENCHMARK_JAVA='C:\Users\Nathaniel\.jdks\corretto-22.0.2\bin\java.exe'
 python tools/build.py --test --output-dir build/benchmark
 python -m unittest tools.test_benchmark -v
 java --enable-native-access=ALL-UNNAMED -cp 'build/benchmark/fifth-tide.jar;lib/*' com.fifthtide.benchmark.BenchmarkSpec
@@ -64,6 +65,8 @@ daylight progress.35, fixed1/60-second presentation steps and periodic camera mo
 They render the actual production world, water, effects and foreground models.
 HUD, menus, audio, input and campaign simulation are excluded. `update_ms` measures
 snapshot/camera generation, **not gameplay simulation cost**.
+The initial 24-fish population comes from `GameSession(72831)` and is reused
+unchanged while presentation animation advances. No personal campaign is loaded.
 
 Warmup is `ceil(--warmup*60)` **simulated frames**, not elapsed wall seconds. Both
 backends therefore reach the same deterministic scene time/history before measuring.
@@ -116,4 +119,6 @@ the slowest `ceil(N*.01)`/`ceil(N*.001)` frame times. Variance is population msÂ
 stutter counts report frames>50ms and>2x median separately. GPU rows join exact
 frame IDs and include only measured frames with completed timestamp results.
 Cold context/ready/first-render CPU wall timings are separate from steady frames.
+`first_frame_ms` ends at the first present call's return; it does not measure
+physical display scanout or guarantee the first image has finished displaying.
 No generated frames or upscaling are part of the baseline. FSR remains separate.

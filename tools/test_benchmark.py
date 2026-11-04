@@ -31,7 +31,7 @@ class BenchmarkChecks(unittest.TestCase):
     def test_gpu_join_excludes_warmup_and_capture(self):
         with tempfile.TemporaryDirectory(dir=TEMP_ROOT) as temporary:
             directory=Path(temporary)
-            (directory/"frames.csv").write_text("frame,phase,simulation_s,frame_ms,main_cpu_ms,update_ms,render_ms,wait_ms\n0,warmup,0,500,2,1,2,1\n1,measure,.016,20,2,1,2,1\n2,capture,.032,1000,2,1,2,1\n3,measure,.05,10,2,1,2,1\n",encoding="utf-8")
+            (directory/"frames.csv").write_text("frame,phase,simulation_s,frame_ms,main_cpu_ms,update_ms,render_ms,wait_ms\n0,warmup,0,500,2,1,2,1\n1,measure,.016,20,2,1,2,1\n2,capture,.032,1000,2,1,2,1\n3,measure,.05,10,2,1,2,1\n4,measure,.06\n",encoding="utf-8")
             (directory/"gpu.csv").write_text("frame,gpu_ms\n0,100\n1,5\n2,800\n",encoding="utf-8")
             result=benchmark.analyze_run(directory)
             self.assertEqual(result["timing"]["frames"],2)

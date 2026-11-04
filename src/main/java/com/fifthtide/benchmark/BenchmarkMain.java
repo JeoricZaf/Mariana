@@ -19,9 +19,17 @@ import static org.lwjgl.vulkan.VK10.*;
 
 /** Isolated native production-world benchmark, without menus, audio or campaign I/O. */
 public final class BenchmarkMain {
+    static JsonValue value(Object value) {
+        if(value==null)return new JsonValue(JsonValue.ValueType.nullValue);
+        if(value instanceof Map<?,?> map){var json=new JsonValue(JsonValue.ValueType.object);map.forEach((key,item)->json.addChild(key.toString(),value(item)));return json;}
+        if(value instanceof Iterable<?> list){var json=new JsonValue(JsonValue.ValueType.array);for(Object item:list)json.addChild(value(item));return json;}
+        if(value instanceof Boolean b)return new JsonValue(b);
+        if(value instanceof Float||value instanceof Double)return new JsonValue(((Number)value).doubleValue());
+        if(value instanceof Number n)return new JsonValue(n.longValue());
+        return new JsonValue(value.toString());
+    }
     private static void identity(Path output,Map<String,Object> info)throws IOException {
-        var json=new Json();json.setOutputType(JsonWriter.OutputType.json);
-        Files.writeString(output.resolve("identity.json"),json.prettyPrint(json.toJson(info)));
+        Files.writeString(output.resolve("identity.json"),value(info).prettyPrint(JsonWriter.OutputType.json,100));
     }
     private static Map<String,Object> capabilities(VulkanContext c) {
         var result=new LinkedHashMap<String,Object>();

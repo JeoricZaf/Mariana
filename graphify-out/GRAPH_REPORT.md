@@ -1,17 +1,17 @@
 # Graph Report - vulkan  (2026-11-04)
 
 ## Corpus Check
-- 230 files · ~95,309 words
+- 231 files · ~95,467 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 69 file(s) not represented in the graph (top: .g3dj 21, .frag 10, .vert 8)
 
 ## Summary
-- 2806 nodes · 7921 edges · 139 communities (52 shown, 87 thin omitted)
+- 2813 nodes · 7935 edges · 132 communities (49 shown, 83 thin omitted)
 - Extraction: 77% EXTRACTED · 23% INFERRED · 0% AMBIGUOUS · INFERRED: 1808 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f6e186c0`
+- Built from commit: `7e471a5d`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -21,16 +21,16 @@
 - VulkanRibbonHistoryChecks
 - RealisticAssets
 - WaterFlowGeometry
-- DebugOptions
+- DebugScript
 - com.badlogic.gdx.math.Vector3
 - G3djProbe.java
 - .renderFrame
 - pipeline.py
 - GameSettings
-- Fish
-- .close
+- .draw
 - SceneState
 - HullRipples
+- .startPracticeDay
 - VulkanWater
 - com.badlogic.gdx.graphics.PerspectiveCamera
 - .buyUpgrade
@@ -39,7 +39,6 @@
 - SpectralTransform
 - pathlib
 - ModelValidationTests
-- VulkanFlowMotion
 - VulkanMaterials
 - VulkanRenderer
 - GamePlatform
@@ -49,97 +48,90 @@
 - WaveHazard
 - build_studies.py
 - Key
-- Buffer
+- VulkanContext
 - .geometry
 - WaterLod
 - GameSessionTests
+- util
 - .verify
-- Mesh
+- .findInteraction
 - Boat
 - boat/README.md
-- .scenarioResetDoesNotRetainSessionState
+- CoastField
 - generate_realistic_assets.py
 - material-studies/README.md
 - play.sh
 - PROVENANCE.md
 - FishingLine
 - GameSession
-- Species
-- DebugScript
+- G3djProbe.java
+- .resetDebugScenario
 - originals/README.md
 - Viewmodel
 - main
 - json
-- VulkanContext
 - Dog
 - BoatAsset
 - Hazard
-- VulkanFsr.java
+- WindowsMonitorNames
 - tempfile
 - RepositoryHygieneTests
-- VulkanLiquids
+- VulkanFluid
 - VulkanFsr
-- .texture
+- HazardContext
 - Working bangka material sources and reproduction
-- VulkanWaterMotion
-- .graphics
+- Override
+- VertexInput
 - MouseLookFilter
 - .build
-- org.lwjgl.vulkan.VkCommandBuffer
-- .windBehavior
+- VulkanWorldView
+- Tool
 - .awaitDisposal
 - DebugModeIntegration
 - Action
 - .create
 - VulkanGameHost
 - Part
-- VulkanModel
+- LeakHazard
 - DebugTelemetry
-- VulkanWake
+- SharkHazard
 - benchmark.py
-- StatusEffect
-- .main
+- .updateStep
+- SceneLighting
 - GlfwGameGraphics
 - FifthTideGame
 - WaterHazard
 - VulkanContext.java
-- VulkanDebugOverlay
+- Phase
 - GlfwGameInput
-- StrictJson
+- HeatwaveHazard
 - .stationReach
 - realistic/README.md
 - VulkanHudCanvas
 - .globalInput
-- .reset
-- VulkanShapes
+- DebugController
+- TyphoonHazard
 - VulkanRenderer.WorldPass
-- .clock
-- BucketWater
+- .renderFrame
+- OceanSpectrum
 - VulkanFrameHistoryChecks
 - Monitor
 - .prepare
 - .main
 - VulkanRenderer.WorldPass
 - .newCursor
-- VulkanObjectHistoryChecks
+- CrateHazard
 - .resource
-- VulkanRibbonHistory
-- DebugController
 - Clipboard
 - .render
-- com.badlogic.gdx.audio.Sound
-- java.awt.image.BufferedImage
-- test_benchmark.py
+- util
 - AudioDirector
 - com.badlogic.gdx.math.Matrix4
 - TextureSettings
-- DebugClock
 - .main
-- generate_presentation_assets.py
-- VulkanBenchmarkTiming
+- build_boat.py
 - .main
 - VulkanRenderer.WorldPass
-- .software
 - BundleSafetyTests
 - SOURCES.md
 - list
@@ -171,34 +163,30 @@
 ## Import Cycles
 - None detected.
 
-## Communities (139 total, 87 thin omitted)
+## Communities (132 total, 83 thin omitted)
 
 ### Community 0 - "input-smoke-x11.py"
-Cohesion: 0.30
+Cohesion: 0.22
 Nodes (6): aim_at_spot(), capture(), flush(), key(), num(), press()
 
 ### Community 1 - "Draw"
-Cohesion: 0.16
-Nodes (5): BucketCycle, Draw, InstanceKey, Placed, VulkanScene
+Cohesion: 0.05
+Nodes (15): BucketCycle, Glyph, VulkanHud, FlexiblePart, Material, Part, Texture, TextureCache (+7 more)
 
 ### Community 4 - "WaterFlowGeometry"
-Cohesion: 0.09
-Nodes (11): FluidGeometry, HullWaterMotion, LeakVisual, BucketCrossing, EventSplash, FlowIdentity, LeakSplash, Parcel (+3 more)
+Cohesion: 0.12
+Nodes (9): HullWaterMotion, BucketCrossing, EventSplash, FlowIdentity, LeakSplash, Parcel, Surface, WaterFlowGeometry (+1 more)
 
-### Community 5 - "DebugOptions"
-Cohesion: 0.20
-Nodes (5): DebugOptions, DesktopLauncher, RendererOption, VULKAN, RendererOptionChecks
+### Community 5 - "DebugScript"
+Cohesion: 0.08
+Nodes (16): DebugOptions, Action, CAPTURE, OVERLAY, QUIT, SCENARIO, STEP, Command (+8 more)
 
 ### Community 6 - "com.badlogic.gdx.math.Vector3"
-Cohesion: 0.16
-Nodes (6): Index, Placed, Triangle, TriangleOps, WeatherSurfaces, WeatherChecks
-
-### Community 7 - "G3djProbe.java"
-Cohesion: 0.10
-Nodes (3): BoatAssetChecks, RealisticAssetChecks, G3djProbe
+Cohesion: 0.12
+Nodes (7): FluidGeometry, Index, Placed, Triangle, TriangleOps, WeatherSurfaces, WeatherChecks
 
 ### Community 8 - ".renderFrame"
-Cohesion: 0.09
+Cohesion: 0.10
 Nodes (4): GameHud, HudCanvas, Image, HudContractScene
 
 ### Community 9 - "pipeline.py"
@@ -206,43 +194,39 @@ Cohesion: 0.16
 Nodes (29): export(), export_material(), image_bytes(), rounded(), static_object(), AssetError, bounds(), canonical_uv() (+21 more)
 
 ### Community 10 - "GameSettings"
-Cohesion: 0.12
-Nodes (4): Display, GameSettings, SettingsRuntime, SettingsChecks
-
-### Community 11 - "Fish"
-Cohesion: 0.18
-Nodes (4): Fish, Settlement, Selection, SettlementPlanner
+Cohesion: 0.16
+Nodes (3): Display, GameSettings, SettingsChecks
 
 ### Community 13 - "SceneState"
-Cohesion: 0.10
-Nodes (3): BenchmarkSpec, SceneState, SharkVisual
+Cohesion: 0.20
+Nodes (4): BenchmarkSpec, LeakVisual, SceneState, SharkVisual
 
 ### Community 14 - "HullRipples"
 Cohesion: 0.18
 Nodes (3): FloodSurface, HullRipples, LiquidGeometryChecks
 
-### Community 18 - ".buyUpgrade"
-Cohesion: 0.11
-Nodes (8): UpgradeId, CRATE, HULL, PUMP, ROD, ROOF, UpgradeOffer, Wallet
-
-### Community 19 - "VulkanOcean"
+### Community 16 - "VulkanWater"
 Cohesion: 0.09
-Nodes (4): CoastField, OceanSpectrum, OceanSurface, VulkanOcean
+Nodes (5): ClasspathFile, VulkanBreakers, VulkanRain, VulkanWater, VulkanEffectsChecks
+
+### Community 17 - "com.badlogic.gdx.graphics.PerspectiveCamera"
+Cohesion: 0.18
+Nodes (3): BoatPresentation, Obstruction, Surface
+
+### Community 18 - ".buyUpgrade"
+Cohesion: 0.09
+Nodes (9): UpgradeId, CRATE, HULL, PUMP, ROD, ROOF, UpgradeOffer, Wallet (+1 more)
 
 ### Community 22 - "pathlib"
-Cohesion: 0.14
-Nodes (8): FullRigBoatTests, compile_java(), main(), manifest_line(), main(), main(), diagnostic(), main()
-
-### Community 25 - "VulkanMaterials"
-Cohesion: 0.11
-Nodes (4): SceneLighting, Surface, VulkanMaterials, SceneLightingChecks
+Cohesion: 0.16
+Nodes (7): compile_java(), main(), manifest_line(), main(), main(), diagnostic(), main()
 
 ### Community 26 - "VulkanRenderer"
-Cohesion: 0.18
-Nodes (9): VulkanFrameHistory, VulkanRenderer, VulkanToolIcons, VulkanMotionChecks, VulkanTemporalMaskChecks, VulkanBucketMotionChecks, VulkanFloodMotionChecks, VulkanFlowMotionChecks (+1 more)
+Cohesion: 0.08
+Nodes (15): VulkanFrameHistory, VulkanRenderer, VulkanToolIcons, VulkanShapes, VulkanIntegrationTests, VulkanMotionChecks, VulkanMsaaChecks, VulkanSoftwareChecks (+7 more)
 
 ### Community 28 - "DebugEvidence"
-Cohesion: 0.19
+Cohesion: 0.21
 Nodes (3): Capture, DebugEvidence, DebugEvidenceChecks
 
 ### Community 29 - "steps"
@@ -251,155 +235,151 @@ Nodes (22): runs-on, steps, ASSET_PIPELINE_TEST_TMP, jobs, build, name, permissi
 
 ### Community 30 - "Image"
 Cohesion: 0.10
-Nodes (5): VulkanMotion, Image, VulkanTemporalDepth, VulkanTemporalMasks, VulkanFsrChecks
+Nodes (4): Image, VulkanTemporalDepth, VulkanTemporalMasks, VulkanFsrChecks
 
 ### Community 32 - "build_studies.py"
-Cohesion: 0.06
-Nodes (21): bevel(), box(), lashing(), material(), mesh(), rope(), tube(), tubes() (+13 more)
+Cohesion: 0.14
+Nodes (13): rope(), apply(), bamboo_piece(), box(), curve(), cylinder(), light(), material() (+5 more)
 
 ### Community 33 - "Key"
-Cohesion: 0.05
-Nodes (29): Key, AMBIENCE, ANISOTROPY, CAUSTICS, EFFECTS, FLASHING, FLUID, FOV (+21 more)
+Cohesion: 0.07
+Nodes (26): Key, AMBIENCE, ANISOTROPY, CAUSTICS, EFFECTS, FLASHING, FLUID, FOV (+18 more)
 
-### Community 34 - "Buffer"
-Cohesion: 0.17
-Nodes (3): Buffer, VulkanRibbonMotion, VulkanRain
+### Community 34 - "VulkanContext"
+Cohesion: 0.06
+Nodes (8): VulkanCompute, VulkanContext, VulkanPipeline, Buffer, VulkanResources, VulkanRibbonMotion, VulkanCaustics, VulkanWake
 
 ### Community 35 - ".geometry"
-Cohesion: 0.27
-Nodes (5): DebugWorldOverlay, Segment, Diagnostics, WaterSample, DebugGeometryChecks
+Cohesion: 0.29
+Nodes (3): DebugWorldOverlay, Segment, DebugGeometryChecks
 
 ### Community 36 - "WaterLod"
 Cohesion: 0.18
 Nodes (5): WaterLod, HIGH, LOW, NORMAL, WaterLodChecks
 
 ### Community 37 - "GameSessionTests"
-Cohesion: 0.09
-Nodes (6): DayConfig, FamilyDay, FamilyState, Dawn, CheckedRunnable, GameSessionTests
+Cohesion: 0.13
+Nodes (4): FamilyDay, FamilyState, Dawn, GameSessionTests
 
-### Community 40 - "Mesh"
-Cohesion: 0.23
-Nodes (3): Glyph, VulkanHud, Mesh
+### Community 40 - ".findInteraction"
+Cohesion: 0.20
+Nodes (3): Diagnostics, WaterSample, WorldView
 
 ### Community 41 - "Boat"
-Cohesion: 0.05
-Nodes (8): BilgePump, Boat, BoatRoof, CatchCrate, CrateHazard, HazardContext, Hull, SharkHazard
+Cohesion: 0.08
+Nodes (5): BilgePump, Boat, BoatRoof, CatchCrate, Hull
 
 ### Community 44 - "generate_realistic_assets.py"
 Cohesion: 0.08
 Nodes (39): export_tool(), frame(), hammer_material(), main(), material_data(), materials(), static_tools(), trs() (+31 more)
 
 ### Community 50 - "FishingLine"
-Cohesion: 0.11
-Nodes (10): FishingLine, FishingRod, Activity, APPROACHING, BITING, HOOKED, SWIMMING, FishView (+2 more)
-
-### Community 52 - "Species"
-Cohesion: 0.08
-Nodes (17): Species, ANCHOVY, LARGE, MACKEREL, MEDIUM, SARDINE, SMALL, SNAPPER (+9 more)
-
-### Community 53 - "DebugScript"
-Cohesion: 0.22
-Nodes (8): Action, CAPTURE, OVERLAY, QUIT, SCENARIO, STEP, Command, DebugScript
+Cohesion: 0.06
+Nodes (27): Species, ANCHOVY, LARGE, MACKEREL, MEDIUM, SARDINE, SMALL, SNAPPER (+19 more)
 
 ### Community 57 - "json"
-Cohesion: 0.08
-Nodes (16): mesh_digest(), bake(), geometry_digest(), make_charts(), pack(), shade(), coordinates(), download() (+8 more)
+Cohesion: 0.10
+Nodes (15): mesh_digest(), bake(), geometry_digest(), make_charts(), pack(), shade(), coordinates(), download() (+7 more)
 
 ### Community 61 - "Hazard"
-Cohesion: 0.06
-Nodes (13): Hazard, Type, CRATE, HEATWAVE, LEAK, SHARK, TYPHOON, WAVE (+5 more)
+Cohesion: 0.12
+Nodes (10): Hazard, Type, CRATE, HEATWAVE, LEAK, SHARK, TYPHOON, WAVE (+2 more)
 
 ### Community 63 - "tempfile"
-Cohesion: 0.14
-Nodes (3): main(), BuildWorkflowTests, VulkanSoftwareRunnerTests
+Cohesion: 0.07
+Nodes (6): FullRigBoatTests, main(), BenchmarkChecks, BuildWorkflowTests, FsrRuntimeTests, VulkanSoftwareRunnerTests
 
 ### Community 68 - "Working bangka material sources and reproduction"
 Cohesion: 0.25
 Nodes (7): Included third-party texture, Model authorship and texture licence, Photographic guidance only (NOT included as textures), Renderer and budget (not PBR), Reproduce after a fresh boat export, Runtime treatment, Working bangka material sources and reproduction
 
-### Community 70 - ".graphics"
-Cohesion: 0.13
-Nodes (11): VertexInput, FLUID, MESH, MODEL, MOTION, NONE, POSITION, POSITION_COLOR (+3 more)
+### Community 70 - "VertexInput"
+Cohesion: 0.20
+Nodes (10): VertexInput, FLUID, MESH, MODEL, MOTION, NONE, POSITION, POSITION_COLOR (+2 more)
 
 ### Community 72 - ".build"
 Cohesion: 0.17
 Nodes (3): RainGeometry, Sea, RainGeometryChecks
 
-### Community 74 - ".windBehavior"
-Cohesion: 0.09
-Nodes (7): Fisherman, Tool, BUCKET, HAMMER, ROD, SPEAR, WindHazard
+### Community 73 - "VulkanWorldView"
+Cohesion: 0.04
+Nodes (4): VulkanWorldView, VulkanFlowMotion, VulkanLiquids, VulkanRenderer.WorldPass
+
+### Community 74 - "Tool"
+Cohesion: 0.16
+Nodes (6): Tool, BUCKET, HAMMER, ROD, SPEAR, WindHazard
 
 ### Community 77 - "Action"
 Cohesion: 0.10
 Nodes (20): Action, BACKWARD, BUCKET, CAPTURE, FALL, FORWARD, FULLSCREEN, HAMMER (+12 more)
 
 ### Community 80 - "Part"
-Cohesion: 0.10
+Cohesion: 0.09
 Nodes (11): Part, ALERT, BAIT, FLOAT_BODY, FLOAT_STEM, HOOK, LINE, RING (+3 more)
 
-### Community 81 - "VulkanModel"
-Cohesion: 0.26
-Nodes (4): FlexiblePart, Material, Part, VulkanModel
-
 ### Community 84 - "benchmark.py"
-Cohesion: 0.29
-Nodes (11): analyze_run(), command_output(), hazard(), inventory(), java_executable(), main(), metrics(), native_command() (+3 more)
+Cohesion: 0.25
+Nodes (13): analyze_run(), command_output(), hazard(), inventory(), java_executable(), main(), metrics(), native_command() (+5 more)
 
-### Community 86 - ".main"
-Cohesion: 0.19
-Nodes (5): VulkanIntegrationTests, VulkanMsaaChecks, VulkanSoftwareChecks, VulkanTemporalDepthChecks, VulkanWaterMotionChecks
+### Community 85 - ".updateStep"
+Cohesion: 0.06
+Nodes (7): Fish, Fisherman, HeatStatus, Settlement, Selection, SettlementPlanner, StatusEffect
 
 ### Community 88 - "FifthTideGame"
-Cohesion: 0.05
-Nodes (21): Action, CRATE, FISH, GEAR, NONE, PATCH, PUMP, SHELTER (+13 more)
+Cohesion: 0.08
+Nodes (12): Action, CRATE, FISH, GEAR, NONE, PATCH, PUMP, SHELTER (+4 more)
+
+### Community 91 - "Phase"
+Cohesion: 0.29
+Nodes (7): Phase, DAY_END, FAILED, PLAYING, SHOP, STORY, WON
 
 ### Community 96 - "VulkanHudCanvas"
-Cohesion: 0.06
+Cohesion: 0.07
 Nodes (6): VulkanGamePlatform, Range, Region, Texture, VulkanHudCanvas, BitmapFont
 
-### Community 98 - ".reset"
-Cohesion: 0.22
-Nodes (4): DebugScenario, CALM, FISHING, ROUGH
+### Community 98 - "DebugController"
+Cohesion: 0.16
+Nodes (9): DebugController, Overlay, FISHING, SPATIAL, WATER, DebugScenario, CALM, FISHING (+1 more)
 
-### Community 100 - "VulkanShapes"
-Cohesion: 0.22
-Nodes (3): Obstruction, Surface, VulkanShapes
+### Community 107 - ".prepare"
+Cohesion: 0.15
+Nodes (4): Frame, VulkanRibbonHistory, WakeEvents, FlowHistoryChecks
 
 ### Community 114 - ".resource"
-Cohesion: 0.20
-Nodes (3): CpuRig, ClasspathFile, CpuRigChecks
+Cohesion: 0.17
+Nodes (3): CpuRig, CpuRigChecks, VulkanLiquidChecks
 
-### Community 116 - "DebugController"
-Cohesion: 0.38
-Nodes (5): DebugController, Overlay, FISHING, SPATIAL, WATER
+### Community 118 - ".render"
+Cohesion: 0.10
+Nodes (3): VulkanBenchmarkTiming, VulkanMotion, WorldPass
 
 ### Community 126 - "com.badlogic.gdx.math.Matrix4"
-Cohesion: 0.24
-Nodes (4): Frame, Input, Motion, VulkanObjectHistory
+Cohesion: 0.14
+Nodes (7): BucketWater, Frame, Input, Motion, VulkanObjectHistory, VulkanObjectHistoryChecks, WaterFlowChecks
 
-### Community 130 - "generate_presentation_assets.py"
-Cohesion: 0.29
-Nodes (3): generate_creak(), noise_loop(), save_sound()
+### Community 130 - "build_boat.py"
+Cohesion: 0.12
+Nodes (10): bevel(), box(), lashing(), material(), mesh(), tube(), tubes(), generate_creak() (+2 more)
 
 ## Knowledge Gaps
 - **123 isolated node(s):** `NONE`, `FISH`, `PATCH`, `PUMP`, `CRATE` (+118 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 588 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **87 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 589 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **83 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `FifthTideGame` connect `FifthTideGame` to `com.badlogic.gdx.math.Vector3`, `.renderFrame`, `GameSettings`, `Fish`, `SceneState`, `com.badlogic.gdx.graphics.PerspectiveCamera`, `GamePlatform`, `DebugEvidence`, `Key`, `WaterLod`, `GameSessionTests`, `GameSession`, `Species`, `DebugScript`, `Hazard`, `list`, `MouseLookFilter`, `.windBehavior`, `.create`, `VulkanGameHost`, `DebugTelemetry`, `.stationReach`, `.globalInput`, `.clock`, `BenchmarkMain.java`, `DebugController`, `AudioDirector`?**
-  _High betweenness centrality (0.326) - this node is a cross-community bridge._
+- **Why does `FifthTideGame` connect `FifthTideGame` to `DebugScript`, `com.badlogic.gdx.math.Vector3`, `.renderFrame`, `GameSettings`, `.startDay`, `.draw`, `SceneState`, `.startPracticeDay`, `com.badlogic.gdx.graphics.PerspectiveCamera`, `GamePlatform`, `DebugEvidence`, `WaterLod`, `.findInteraction`, `FishingLine`, `GameSession`, `.resetDebugScenario`, `Hazard`, `list`, `Override`, `MouseLookFilter`, `Tool`, `.create`, `VulkanGameHost`, `DebugTelemetry`, `.updateStep`, `Phase`, `.globalInput`, `DebugController`, `.renderFrame`, `util`, `AudioDirector`?**
+  _High betweenness centrality (0.318) - this node is a cross-community bridge._
 - **What connects `NONE`, `FISH`, `PATCH` to the rest of the system?**
   _123 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `Draw` be split into smaller, more focused modules?**
+  _Cohesion score 0.05368289637952559 - nodes in this community are weakly interconnected._
+- **Why does `VulkanGameHost` connect `VulkanGameHost` to `VulkanHudCanvas`, `VulkanContext`, `list`, `DebugScript`, `.verify`, `.create`, `Clipboard`, `GlfwGameGraphics`, `FifthTideGame`, `VulkanRenderer`, `GamePlatform`, `GlfwGameInput`?**
+  _High betweenness centrality (0.134) - this node is a cross-community bridge._
 - **Should `WaterFlowGeometry` be split into smaller, more focused modules?**
-  _Cohesion score 0.09468599033816426 - nodes in this community are weakly interconnected._
-- **Why does `VulkanGameHost` connect `VulkanGameHost` to `VulkanHudCanvas`, `VulkanRenderer`, `DebugOptions`, `.verify`, `GameSettings`, `.create`, `BenchmarkMain.java`, `Clipboard`, `GlfwGameGraphics`, `FifthTideGame`, `VulkanContext`, `GlfwGameInput`?**
-  _High betweenness centrality (0.127) - this node is a cross-community bridge._
-- **Should `G3djProbe.java` be split into smaller, more focused modules?**
-  _Cohesion score 0.10037878787878787 - nodes in this community are weakly interconnected._
-- **Why does `GameSession` connect `GameSession` to `.globalInput`, `.reset`, `list`, `GameSessionTests`, `.renderFrame`, `Boat`, `.windBehavior`, `.scenarioResetDoesNotRetainSessionState`, `Fish`, `FishingLine`, `.buyUpgrade`, `DebugController`, `FifthTideGame`, `Hazard`?**
-  _High betweenness centrality (0.126) - this node is a cross-community bridge._
-- **Should `.renderFrame` be split into smaller, more focused modules?**
-  _Cohesion score 0.09194053208137715 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.12462462462462462 - nodes in this community are weakly interconnected._
+- **Why does `GameSession` connect `GameSession` to `DebugController`, `list`, `HazardContext`, `GameSessionTests`, `Boat`, `.startDay`, `.startPracticeDay`, `FishingLine`, `.buyUpgrade`, `.updateStep`, `.resetDebugScenario`, `FifthTideGame`, `Phase`, `Hazard`?**
+  _High betweenness centrality (0.131) - this node is a cross-community bridge._
+- **Should `DebugScript` be split into smaller, more focused modules?**
+  _Cohesion score 0.07510204081632653 - nodes in this community are weakly interconnected._

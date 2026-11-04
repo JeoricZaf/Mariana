@@ -151,7 +151,8 @@ def run(args):
         reason = reason or hazard(log_text)
         if code != 0: reason = reason or ("abnormal process exit " + str(code))
         identity_path = args.output / "identity.json"
-        identity = json.loads(identity_path.read_text(encoding="utf-8")) if identity_path.exists() else {}
+        try: identity = json.loads(identity_path.read_text(encoding="utf-8")) if identity_path.exists() else {}
+        except ValueError: identity={}
         if identity.get("backend") != args.backend: reason = reason or "native backend identity mismatch/missing"
         if identity.get("status") != "complete": reason = reason or "native run incomplete"
         meta.update(status="stopped" if reason else "complete", reason=reason, returncode=code, wall_seconds=time.monotonic()-started)
@@ -184,7 +185,7 @@ def metrics(values):
 def analyze_run(directory):
     source=directory/"frames.csv"
     rows=read_csv(source)
-    measured=[r for r in rows if r.get("phase")=="measure"]
+    measured=[r for r in rows if r.get("phase")=="measure" and r.get("frame_ms") and r.get("simulation_s") and None not in r]
     result={"run":str(directory),"timing":metrics([r["frame_ms"] for r in measured]),"rows":len(rows),"phase_counts":{phase:sum(r.get("phase")==phase for r in rows) for phase in ("warmup","measure","capture")},"cpu":{}}
     for field in ("main_cpu_ms","update_ms","render_ms","wait_ms"):
         values=[float(r[field]) for r in measured if r.get(field)]
