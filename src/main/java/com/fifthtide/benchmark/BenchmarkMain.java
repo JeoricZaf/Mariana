@@ -34,11 +34,13 @@ public final class BenchmarkMain extends ApplicationAdapter {
     private long firstRender=-1,contextReady=-1,worldReady=-1,previousStart,previousFrame=-1,previousSim,measuredStart;
     private long frame,warmupFrames;
     private double previousCpu,previousUpdate,previousRender;
-    private String previousPhase;
+    private String previousPhase,firstFrameUtc,measurementStartUtc,measurementEndUtc;
+    private static long mainEntryEpochMs;
     private boolean complete,closed;
 
     private BenchmarkMain(BenchmarkSpec spec){this.spec=spec;}
     public static void main(String[] args)throws Exception {
+        mainEntryEpochMs=System.currentTimeMillis();
         var spec=BenchmarkSpec.parse(args);
         Files.createDirectories(spec.output);
         if(Files.exists(spec.output.resolve("identity.json"))||Files.exists(spec.output.resolve("frames.csv")))
@@ -66,7 +68,7 @@ public final class BenchmarkMain extends ApplicationAdapter {
             TextureSettings.quality(spec.settings().get(GameSettings.Key.TEXTURES));
             world=new WorldRenderer();world.configure(spec.settings());
             world.resize(Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight());
-            camera=new PerspectiveCamera(75,Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight());camera.near=.08f;camera.far=650;
+            camera=new PerspectiveCamera(BenchmarkSpec.CAMERA_FOV,Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight());camera.near=BenchmarkSpec.CAMERA_NEAR;camera.far=BenchmarkSpec.CAMERA_FAR;
             if(spec.instrument)timer=new GpuTimer();
             worldReady=System.nanoTime();identity("world-ready",null);
         }catch(Throwable failure){throw new IllegalStateException("Benchmark initialization failed",failure);}
@@ -77,13 +79,13 @@ public final class BenchmarkMain extends ApplicationAdapter {
             long start=System.nanoTime();
             if(previousFrame>=0){
                 frames.write(String.format(Locale.ROOT,"%d,%s,%.8f,%.6f,%.6f,%.6f,%.6f,,,,,%s%n",previousFrame,previousPhase,previousSim*BenchmarkSpec.STEP,(start-previousStart)/1e6,previousCpu,previousUpdate,previousRender,spec.capture));frames.flush();
-                if(firstRender<0){firstRender=start;identity("rendering",null);}
+                if(firstRender<0){firstRender=start;firstFrameUtc=java.time.Instant.now().toString();identity("rendering",null);}
             }
             if(timer!=null)timer.collect(gpu);
             boolean measured=frame>=warmupFrames;
-            if(measured&&measuredStart==0)measuredStart=start;
+            if(measured&&measuredStart==0){measuredStart=start;measurementStartUtc=java.time.Instant.now().toString();}
             if((spec.frames>0&&frame>=spec.frames)||(measured&&start-measuredStart>=spec.seconds*1e9)){
-                complete=true;identity("complete",null);Gdx.app.exit();return;
+                measurementEndUtc=java.time.Instant.now().toString();complete=true;identity("complete",null);Gdx.app.exit();return;
             }
             long cpuStart=cpuTime(),updateStart=System.nanoTime();
             spec.update(state,camera,frame);
@@ -126,14 +128,21 @@ public final class BenchmarkMain extends ApplicationAdapter {
                 .set("internal_height",world==null?null:Gdx.graphics.getBackBufferHeight()*spec.settings().get(GameSettings.Key.SCALE)/100)
                 .set("samples",glGetInteger(GL_SAMPLES)).set("requested_msaa",spec.settings().get(GameSettings.Key.MSAA))
                 .set("scenario",spec.scenario).set("quality",spec.quality).set("vsync",spec.vsync).set("instrument",spec.instrument)
-                .set("capture",spec.capture).set("seed",BenchmarkSpec.SEED).set("warmup_frames",warmupFrames).set("rendered_frames",frame)
+                .set("capture",spec.capture).set("seed",BenchmarkSpec.SEED)
+                .set("spec_version",BenchmarkSpec.VERSION).set("fixture_version",BenchmarkSpec.FIXTURE_VERSION).set("fixed_step_s",BenchmarkSpec.STEP)
+                .set("camera_near",camera==null?null:camera.near).set("camera_far",camera==null?null:camera.far).set("camera_fov",camera==null?null:camera.fieldOfView)
+                .set("texture_quality",spec.settings().get(GameSettings.Key.TEXTURES)).set("anisotropy",spec.settings().get(GameSettings.Key.ANISOTROPY)).set("scale_percent",spec.settings().get(GameSettings.Key.SCALE)).set("visible",true)
+                .set("jvm_start_epoch_ms",ManagementFactory.getRuntimeMXBean().getStartTime()).set("main_entry_epoch_ms",mainEntryEpochMs)
+                .set("first_frame_utc",firstFrameUtc).set("measurement_start_utc",measurementStartUtc).set("measurement_end_utc",measurementEndUtc).set("warmup_frames",warmupFrames).set("rendered_frames",frame)
                 .set("startup_ms",(contextReady-launch)/1e6).set("world_ready_ms",worldReady<0?null:(worldReady-launch)/1e6)
                 .set("first_frame_ms",firstRender<0?null:(firstRender-launch)/1e6).set("elapsed_ms",(System.nanoTime()-launch)/1e6)
                 .set("gpu_timing","GL_TIMESTAMP ring; world-render GPU timeline envelope including submission bubbles; no forced query waits")
                 .set("cpu_timing","main_cpu_ms is thread execution in scene update/render, render_ms wall time; frame_ms includes automatic swap/pacing to next callback")
                 .set("wait_ms",(String)null).set("draws",(String)null).set("dispatches",(String)null)
                 .set("scope","production world renderer without gameplay coordinator, HUD or audio; presentation snapshots do not benchmark gameplay simulation")
-                .set("complete",complete).pop();
+                .set("complete",complete).object("graphics_settings");
+            for(var key:new GameSettings.Key[]{GameSettings.Key.MSAA,GameSettings.Key.SCALE,GameSettings.Key.ANISOTROPY,GameSettings.Key.TEXTURES,GameSettings.Key.WATER,GameSettings.Key.REFLECTIONS,GameSettings.Key.CAUSTICS,GameSettings.Key.FLUID,GameSettings.Key.WEATHER,GameSettings.Key.EFFECTS})json.set(key.name(),spec.settings().get(key));
+            json.pop().pop();
         }
     }
     private void failed(Throwable failure){try{if(Gdx.gl!=null)identity("failed",failure.toString());}catch(Exception reporting){failure.addSuppressed(reporting);}}

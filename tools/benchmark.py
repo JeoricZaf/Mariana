@@ -70,6 +70,7 @@ def native_command(args):
     command = [java_executable(), "-Xmx1024m", "--enable-native-access=ALL-UNNAMED",
                "-XX:ErrorFile=" + str(args.output.resolve() / "hs_err_pid%p.log"),
                "-cp", cp, "com.fifthtide.benchmark.BenchmarkMain"]
+    if getattr(args,"jfr",False):command.insert(1,"-XX:StartFlightRecording=filename="+str(args.output.resolve()/"cpu-profile.jfr")+",settings=profile,dumponexit=true")
     for key in ("output", "scenario", "width", "height", "warmup", "seconds", "frames", "quality", "vsync", "instrument", "capture", "stage"):
         command += ["--" + key, str(getattr(args, key))]
     return command, jar
@@ -118,6 +119,7 @@ def run(args):
     meta = {"schema": 1, "backend": args.backend, "comparison": args.comparison, "command": command,
             "commit": command_output(["git", "rev-parse", "HEAD"], cwd=args.root),
             "status": "running", "jar_sha256": hashlib.sha256(jar.read_bytes()).hexdigest(),
+            "spec_sha256": hashlib.sha256((args.root / "src/main/java/com/fifthtide/benchmark/BenchmarkSpec.java").read_text(encoding="utf-8").encode("utf-8")).hexdigest(),
             "settings": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items() if k != "handler"},
             "environment": inventory()}
     save(args.output / "run.json", meta)
@@ -125,6 +127,7 @@ def run(args):
     reason = None; monitor = None; child = None
     try:
         with (args.output / "process.log").open("w", encoding="utf-8") as log:
+            meta["process_spawn_utc"]=dt.datetime.now(dt.timezone.utc).isoformat();save(args.output/"run.json",meta)
             child = subprocess.Popen(command, cwd=args.root, stdout=log, stderr=subprocess.STDOUT)
             if sys.platform == "win32":
                 monitor = subprocess.Popen(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(script), "-TargetId", str(child.pid), "-Evidence", str(args.output / "telemetry.jsonl")], stdout=log, stderr=log, creationflags=subprocess.CREATE_NO_WINDOW)
@@ -156,6 +159,8 @@ def run(args):
         except ValueError: identity={}
         if identity.get("backend") != args.backend: reason = reason or "native backend identity mismatch/missing"
         if identity.get("status") != "complete": reason = reason or "native run incomplete"
+        if identity.get("first_frame_utc"):
+            meta["process_launch_to_first_present_ms"]=(dt.datetime.fromisoformat(identity["first_frame_utc"].replace("Z","+00:00"))-dt.datetime.fromisoformat(meta["process_spawn_utc"])).total_seconds()*1000
         meta.update(status="stopped" if reason else "complete", reason=reason, returncode=code, wall_seconds=time.monotonic()-started)
         if reason: save(stop, {"reason": reason, "run": str(args.output)})
         save(args.output / "run.json", meta)
@@ -183,18 +188,27 @@ def metrics(values):
             "over_twice_median":sum(v>2*median for v in values)}
 
 
-def analyze_run(directory):
-    source=directory/"frames.csv"
-    rows=read_csv(source)
-    measured=[r for r in rows if r.get("phase")=="measure" and r.get("frame_ms") and r.get("simulation_s") and None not in r]
-    result={"run":str(directory),"timing":metrics([r["frame_ms"] for r in measured]),"rows":len(rows),"phase_counts":{phase:sum(r.get("phase")==phase for r in rows) for phase in ("warmup","measure","capture")},"cpu":{}}
+def summarize_frames(directory, measured):
+    result={"timing":metrics([r["frame_ms"] for r in measured]),"cpu":{}}
     for field in ("main_cpu_ms","update_ms","render_ms","wait_ms","prepare_ms","submission_ms"):
         values=[float(r[field]) for r in measured if r.get(field)]
         result["cpu"][field]={"mean":statistics.mean(values),"median":statistics.median(values)} if values else None
     gpu_source=directory/"gpu.csv";gpu_rows=read_csv(gpu_source)
     measured_ids={r["frame"] for r in measured}
     result["gpu"]=metrics([r["gpu_ms"] for r in gpu_rows if r.get("frame") in measured_ids and r.get("gpu_ms")])
+    result["gpu_passes"]={}
+    for field in ("prepare_ms","opaque_ms","water_foreground_ms","temporal_ms","composite_ms"):
+        values=[float(r[field]) for r in gpu_rows if r.get("frame") in measured_ids and r.get(field) not in (None,"")]
+        values=[v for v in values if math.isfinite(v) and v>=0]
+        if values:result["gpu_passes"][field]={"frames":len(values),"zero_frames":sum(v==0 for v in values),"mean_ms":statistics.mean(values),"p95_ms":quantile(values,.95)}
     result["simulation_range_s"]=[float(measured[0]["simulation_s"]),float(measured[-1]["simulation_s"])] if measured else None
+    return result
+
+
+def analyze_run(directory):
+    rows=read_csv(directory/"frames.csv")
+    measured=[r for r in rows if r.get("phase")=="measure" and r.get("frame_ms") and r.get("simulation_s") and None not in r]
+    result={"run":str(directory),**summarize_frames(directory,measured),"rows":len(rows),"phase_counts":{phase:sum(r.get("phase")==phase for r in rows) for phase in ("warmup","measure","capture")}}
     save(directory/"summary.json", result)
     if measured:
         values=sorted(float(r["frame_ms"]) for r in measured);w,h=800,300;maximum=max(values)
@@ -207,6 +221,60 @@ def analyze_run(directory):
 def read_csv(path):
     if not path.exists():return []
     with path.open(encoding="utf-8",newline="") as stream:return list(csv.DictReader(stream))
+
+
+def compare_runs(first, second, output):
+    """Compare an identical leading frame sequence; matching settings do not certify pixels."""
+    directories=(first.resolve(),second.resolve())
+    metadata=[json.loads((p/"run.json").read_text(encoding="utf-8")) for p in directories]
+    identities=[json.loads((p/"identity.json").read_text(encoding="utf-8")) for p in directories]
+    keys=("scenario","width","height","quality","vsync","instrument","warmup","capture","stage")
+    for run,identity in zip(metadata,identities):
+        if run.get("status")!="complete" or identity.get("status")!="complete":raise ValueError("Only complete native runs can be compared")
+        if any(k not in run.get("settings",{}) for k in keys):raise ValueError("Missing benchmark input settings")
+        if run["settings"]["capture"]!="false" or run["settings"]["stage"]!="render" or run["settings"].get("jfr",False):raise ValueError("Capture, init or diagnostic variants are not performance baselines")
+    for run,identity in zip(metadata,identities):
+        settings=run["settings"]
+        if identity.get("backend")!=run.get("backend") or any(identity.get(k)!=settings[k] for k in ("scenario","quality")) or identity.get("vsync")!=(settings["vsync"]=="true"):
+            raise ValueError("Native identity does not match run settings")
+        if identity.get("camera_far")!=650 or identity.get("camera_fov")!=75 or not math.isclose(identity.get("camera_near",0),.08,abs_tol=1e-6) or not math.isclose(identity.get("fixed_step_s",0),1/60,abs_tol=1e-8):
+            raise ValueError("Native camera or fixed simulation step is not Spec V2")
+    runtimes=[m.get("environment",{}).get("java",{}).get("stderr") for m in metadata]
+    if not all(runtimes) or runtimes[0]!=runtimes[1]:raise ValueError("JVM runtime differs or is missing")
+    settings=metadata[0]["settings"]
+    if any(settings[k]!=metadata[1]["settings"][k] for k in keys):raise ValueError("Benchmark input settings differ")
+    if any(not m.get("spec_sha256") for m in metadata) or metadata[0]["spec_sha256"]!=metadata[1]["spec_sha256"]:
+        raise ValueError("BenchmarkSpec source hash differs or is missing")
+    if any(i.get("spec_version")!=2 for i in identities):raise ValueError("BenchmarkSpec version 2 is required")
+    for key in ("device","seed","spec_version","fixture_version","fixed_step_s","camera_near","camera_far","camera_fov","texture_quality","anisotropy","scale_percent","graphics_settings","visible","vsync","quality","scenario","warmup_frames","output_width","output_height","internal_width","internal_height"):
+        if identities[0].get(key) is None or identities[1].get(key) is None or identities[0][key]!=identities[1][key]:raise ValueError("Actual benchmark identity differs or is missing: "+key)
+    msaa=[i.get("actual_msaa",i.get("samples")) for i in identities]
+    if None in msaa or max(1,msaa[0])!=max(1,msaa[1]):raise ValueError("Actual MSAA differs or is missing")
+    rows=[[r for r in read_csv(p/"frames.csv") if r.get("phase")=="measure" and r.get("frame_ms") and r.get("simulation_s") and None not in r] for p in directories]
+    count=min(map(len,rows))
+    if not count:raise ValueError("No measurable common frames")
+    paired=[r[:count] for r in rows]
+    ids=[[int(r["frame"]) for r in group] for group in paired]
+    if ids[0]!=ids[1] or ids[0]!=list(range(ids[0][0],ids[0][0]+count)):raise ValueError("Runs do not share an identical contiguous leading measured frame sequence")
+    for a,b in zip(*paired):
+        times=[float(a["simulation_s"]),float(b["simulation_s"])]
+        if not all(math.isfinite(t) for t in times) or abs(times[0]-times[1])>1e-5:raise ValueError("Simulation time differs at frame "+a["frame"])
+        if any(not math.isfinite(float(r["frame_ms"])) or float(r["frame_ms"])<=0 for r in (a,b)):raise ValueError("Invalid measured frame duration")
+    summaries=[summarize_frames(p,r) for p,r in zip(directories,paired)]
+    result={"kind":"matched_input_prefix_not_certified_visual_parity","common_frames":count,"frame_id_range":[ids[0][0],ids[0][-1]],
+            "simulation_range_s":summaries[0]["simulation_range_s"],"settings":{k:settings[k] for k in keys},
+            "first_over_second_fps":summaries[0]["timing"]["average_fps"]/summaries[1]["timing"]["average_fps"],
+            "runs":[{"path":str(p),"backend":i["backend"],"commit":m.get("commit"),"jar_sha256":m.get("jar_sha256"),"gpu_scope":i.get("gpu_timing_scope",i.get("gpu_timing")),"all_measured_frames":len(all_rows),**summary} for p,i,m,all_rows,summary in zip(directories,identities,metadata,rows,summaries)],
+            "limits":"Equal scene inputs, actual resolutions and MSAA do not establish visual equivalence. GPU timestamp scopes differ by backend; FPS ratio uses full CPU frame periods only. A single prefix is descriptive, not a repeated-trial confidence estimate."}
+    output.mkdir(parents=True,exist_ok=True);save(output/"run-comparison.json",result)
+    maximum=max(float(r["frame_ms"]) for group in paired for r in group);lines=[]
+    for group,color in zip(paired,("#1259a7","#b53c22")):
+        values=sorted(float(r["frame_ms"]) for r in group)
+        points=" ".join(f"{40+n/max(1,count-1)*720:.2f},{260-v/maximum*220:.2f}" for n,v in enumerate(values))
+        lines.append(f'<polyline points="{points}" fill="none" stroke="{color}"/>')
+    svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="800" height="310"><rect width="100%" height="100%" fill="white"/><text x="40" y="20">Matched-input frame-time distribution: {count} frames; max {maximum:.3f} ms</text><path d="M40 40V260H760" fill="none" stroke="black"/>{"".join(lines)}<text x="40" y="280">0th percentile</text><text x="650" y="280">100th percentile</text><text x="40" y="302" fill="#1259a7">First run</text><text x="180" y="302" fill="#b53c22">Second run</text></svg>'
+    (output/"distribution.svg").write_text(svg,encoding="utf-8")
+    return result
 
 
 def plan(args):
@@ -251,13 +319,16 @@ def main():
     p=sub.add_parser("analyze");p.add_argument("directories",nargs="+",type=Path)
     p=sub.add_parser("plan");p.add_argument("--opengl-root",type=Path,required=True);p.add_argument("--vulkan-root",type=Path,required=True);p.add_argument("--output",type=Path,required=True);p.add_argument("--comparison",choices=("matched","as-implemented"),default="as-implemented")
     p=sub.add_parser("compare-images");p.add_argument("first",type=Path);p.add_argument("second",type=Path);p.add_argument("--output",type=Path,required=True);p.add_argument("--tolerance",type=int,default=8)
+    p=sub.add_parser("compare-runs");p.add_argument("first",type=Path);p.add_argument("second",type=Path);p.add_argument("--output",type=Path,required=True);p.add_argument("--matched-prefix",action="store_true",required=True)
     p=sub.add_parser("run");p.add_argument("--backend",choices=("opengl","vulkan"),required=True);p.add_argument("--root",type=Path,default=ROOT);p.add_argument("--output",type=Path,required=True);p.add_argument("--jar",type=Path)
     p.add_argument("--comparison",choices=("matched","as-implemented","safety"),default="as-implemented");p.add_argument("--scenario",choices=SCENES,default="calm");p.add_argument("--width",type=int,default=1280);p.add_argument("--height",type=int,default=720);p.add_argument("--quality",choices=("low","high"),default="high");p.add_argument("--stage",choices=("init","render"),default="render")
     p.add_argument("--warmup",type=float,default=10);p.add_argument("--seconds",type=float,default=30);p.add_argument("--frames",type=int,default=0);p.add_argument("--timeout",type=float,default=300)
     for name,default in (("vsync","false"),("instrument","true"),("capture","false")):p.add_argument("--"+name,choices=("true","false"),default=default)
     p.add_argument("--dry-run",action="store_true")
+    p.add_argument("--jfr",action="store_true",help="Separate diagnostic variant: record JDK Flight Recorder CPU profile; do not pool with baseline")
     args=parser.parse_args()
     if args.action=="compare-images":print(json.dumps(compare_images(args.first,args.second,args.output,args.tolerance),indent=2));return 0
+    if args.action=="compare-runs":print(json.dumps(compare_runs(args.first,args.second,args.output),indent=2));return 0
     if args.action=="plan":return plan(args)
     if args.action=="inventory":args.output.parent.mkdir(parents=True,exist_ok=True);save(args.output,inventory());return 0
     if args.action=="analyze":

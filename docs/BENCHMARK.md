@@ -72,7 +72,7 @@ implementation remain part of the production comparison and must be reviewed.
 
 Both adapters use the identical `BenchmarkSpec`, seed72831,75-degree camera,
 daylight progress.35, fixed1/60-second presentation steps and periodic camera motion.
-They render the actual production world, water, effects and foreground models.
+Spec V2 fixes camera near/far to 0.08/650 and FOV to 75; fishing and composite include one hooked fish at the bait. They render the actual production world, water, effects and foreground models.
 HUD, menus, audio, input and campaign simulation are excluded. `update_ms` measures
 snapshot/camera generation, **not gameplay simulation cost**.
 The initial 24-fish population comes from `GameSession(72831)` and is reused
@@ -136,6 +136,9 @@ P95/P99 use nearest-rank percentiles.1%/0.1% lows are1000 divided by the mean of
 the slowest `ceil(N*.01)`/`ceil(N*.001)` frame times. Variance is population ms²;
 stutter counts report frames>50ms and>2x median separately. GPU rows join exact
 frame IDs and include only measured frames with completed timestamp results.
+Available coarse GPU pass intervals also report mean, nearest-rank P95, sample
+count and exact zero count; a zero interval is retained rather than invented or
+discarded. These are command-timeline intervals, not GPU utilization percentages.
 Cold context/ready/first-render CPU wall timings are separate from steady frames.
 `first_frame_ms` ends at the first present call's return; it does not measure
 physical display scanout or guarantee the first image has finished displaying.
@@ -157,3 +160,10 @@ If Pillow is absent, the tool reports that fact and installs nothing.
 `plan --opengl-root <path> --vulkan-root <path> --output <shared-results>` emits
 the proposed five-repetition120-second protocol in alternating backend order.
 It never executes the plan or treats proposed runs as evidence.
+
+`compare-runs FIRST SECOND --output DIRECTORY --matched-prefix` rejects missing or
+different Spec V2 camera, settings, source hash or JVM identities and compares only
+an identical contiguous measured frame/time prefix. The source hash records the
+worktree source at launch; build the JAR from that source before running. Matching
+inputs do not establish pixel or temporal visual parity. Old pilot runs lack the
+required camera identity and cannot be treated as matched evidence.
