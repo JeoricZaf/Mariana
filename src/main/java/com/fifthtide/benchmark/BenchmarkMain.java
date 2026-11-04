@@ -91,6 +91,9 @@ public final class BenchmarkMain extends ApplicationAdapter {
             int query=timer==null?-1:timer.begin(frame);
             world.render(camera,state,BenchmarkSpec.STEP);
             if(timer!=null)timer.end(query);
+            if(org.lwjgl.opengl.GL.getCapabilities().glGetGraphicsResetStatus!=0&&org.lwjgl.opengl.GL45.glGetGraphicsResetStatus()!=GL_NO_ERROR)
+                throw new IllegalStateException("OpenGL driver reset");
+            int error=glGetError();if(error!=GL_NO_ERROR)throw new IllegalStateException("OpenGL error 0x"+Integer.toHexString(error));
             long end=System.nanoTime(),cpuEnd=cpuTime();
             if(spec.capture&&(frame==0||frame==60||frame==120))capture(frame);
             previousStart=start;previousFrame=frame;previousSim=frame;
@@ -119,8 +122,8 @@ public final class BenchmarkMain extends ApplicationAdapter {
             json.object().set("backend","opengl").set("preserved_commit","382cb4e5e5c4caf4e5feec71be6b0fae13f20939")
                 .set("status",status).set("failure",failure).set("device",glGetString(GL_RENDERER)).set("vendor",glGetString(GL_VENDOR)).set("api",glGetString(GL_VERSION))
                 .set("output_width",Gdx.graphics.getBackBufferWidth()).set("output_height",Gdx.graphics.getBackBufferHeight())
-                .set("internal_width",Gdx.graphics.getBackBufferWidth()*spec.settings().get(GameSettings.Key.SCALE)/100)
-                .set("internal_height",Gdx.graphics.getBackBufferHeight()*spec.settings().get(GameSettings.Key.SCALE)/100)
+                .set("internal_width",world==null?null:Gdx.graphics.getBackBufferWidth()*spec.settings().get(GameSettings.Key.SCALE)/100)
+                .set("internal_height",world==null?null:Gdx.graphics.getBackBufferHeight()*spec.settings().get(GameSettings.Key.SCALE)/100)
                 .set("samples",glGetInteger(GL_SAMPLES)).set("requested_msaa",spec.settings().get(GameSettings.Key.MSAA))
                 .set("scenario",spec.scenario).set("quality",spec.quality).set("vsync",spec.vsync).set("instrument",spec.instrument)
                 .set("capture",spec.capture).set("seed",BenchmarkSpec.SEED).set("warmup_frames",warmupFrames).set("rendered_frames",frame)

@@ -42,7 +42,7 @@ public final class BenchmarkSpec {
     private static String choice(String v,String... values){if(!Arrays.asList(values).contains(v))throw new IllegalArgumentException("Unsupported value "+v);return v;}
     private static boolean bool(String v){choice(v,"true","false");return Boolean.parseBoolean(v);}
     public GameSettings settings(){return new GameSettings().preset(quality.equals("low")?0:2).with(GameSettings.Key.VSYNC,vsync?1:0).with(GameSettings.Key.FPS,0);}
-    /** Warmup calls frame=0; measurement starts frame=0 and advances exactly one fixed step per frame. */
+    /** Fixed simulated warmup frames precede wall-duration measurement; all frames advance 1/60 s. */
     public void update(SceneState s,PerspectiveCamera c,long frame) {
         float t=frame*STEP;
         s.time=t;s.day=1;s.dayProgress=.35f;s.wind=.2f;s.rain=0;s.storm=0;s.flood=0;s.fogAmount=0;
@@ -62,8 +62,13 @@ public final class BenchmarkSpec {
     public static void main(String[] args) {
         var spec=parse(new String[]{"--output","build/spec-check","--scenario","composite"});
         var state=new SceneState();
-        // This parser/scenario check deliberately avoids camera.update(), which needs native matrix code.
+        com.badlogic.gdx.utils.GdxNativesLoader.load();
         if(spec.settings().get(GameSettings.Key.MSAA)!=4||spec.vsync||state.day!=1)throw new AssertionError("defaults");
+        for(String scenario:new String[]{"calm","storm","coast","flood","fishing","composite"}) {
+            spec.scenario=scenario;var a=new SceneState();var b=new SceneState();var ca=new PerspectiveCamera(75,1280,720);var cb=new PerspectiveCamera(75,1280,720);
+            spec.update(a,ca,123);spec.update(b,cb,123);
+            if(a.time!=b.time||a.flood!=b.flood||a.rain!=b.rain||!ca.position.equals(cb.position)||!ca.direction.equals(cb.direction)||a.leaks.size()!=b.leaks.size())throw new AssertionError("nondeterministic "+scenario);
+        }
         for(String[] bad:new String[][]{{"--output","x","--seconds","NaN"},{"--output","x","--instrument","yes"},{"--output","x","--scenario","unknown"}}) {
             try{parse(bad);throw new AssertionError("accepted invalid options");}catch(IllegalArgumentException expected){}
         }

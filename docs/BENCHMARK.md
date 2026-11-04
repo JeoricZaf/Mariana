@@ -1,0 +1,119 @@
+# Preserved renderer benchmarks
+
+`tools/benchmark.py` drives the **benchmark branches**, not the distribution launcher.
+Use `codex/benchmark-opengl` (base `382cb4e5e5c4caf4e5feec71be6b0fae13f20939`)
+and `codex/benchmark-vulkan` (base `f6e186c0c82487c947f9b554404186ffc2ecb5f1`).
+Preservation branches and `dev/nate` remain unchanged. Builds leave the root JAR untouched.
+
+## Build and CPU validation
+
+From each benchmark worktree in PowerShell:
+
+```powershell
+$env:PATH='C:\Program Files\Java\jdk-27.0.1.0.3\bin;'+$env:PATH
+python tools/build.py --test --output-dir build/benchmark
+python -m unittest tools.test_benchmark -v
+java --enable-native-access=ALL-UNNAMED -cp 'build/benchmark/fifth-tide.jar;lib/*' com.fifthtide.benchmark.BenchmarkSpec
+```
+
+The Java spec checks initialization, bounded options and reproducible snapshots for all
+six scenes without initializing graphics. Game CPU tests do not prove GPU safety.
+
+## Progressive execution
+
+Use a **single shared results directory** for both worktrees, so the backend STOP
+latches and GPU lock apply to every run. Start with context/device creation only.
+The following Vulkan example can also target `--backend opengl --root <GL-worktree>`:
+
+```powershell
+$results='C:\Users\Nathaniel\Desktop\USC COLLEGE\OOP\fishing-game\build\verification\2026-11-04-renderer-benchmark\results'
+python tools/benchmark.py run --backend vulkan --output "$results/vulkan-init" --stage init --width 320 --height 180 --quality low --warmup 0 --seconds 1 --frames 1 --comparison safety
+python tools/benchmark.py run --backend vulkan --output "$results/vulkan-tiny" --width 320 --height 180 --quality low --warmup 0 --seconds 1 --frames 3 --comparison safety
+```
+
+Review each run's logs, identity, telemetry and Windows events before increasing load.
+An output directory is never reused. A device loss, driver reset, native crash,
+timeout or abnormal exit creates `STOP-vulkan.json` or `STOP-opengl.json` and blocks
+subsequent runs. An interrupted runner retains `ACTIVE-<backend>.json`. These files
+are never cleared automatically. A timeout can stop a process but cannot guarantee
+recovery from a GPU/OS hang. Do not retry after device loss/reset/hang.
+
+Only after successful safety checks, use the native-resolution high preset:
+
+```powershell
+python tools/benchmark.py run --backend vulkan --output "$results/vulkan-calm-720-high-r1" --scenario calm --width 1280 --height 720 --quality high --warmup 10 --seconds 120 --comparison as-implemented --timeout 600
+python tools/benchmark.py run --backend vulkan --output "$results/vulkan-calm-1080-high-r1" --scenario calm --width 1920 --height 1080 --quality high --warmup 10 --seconds 120 --comparison matched --timeout 600
+```
+
+Repeat only while stable, targeting five 120-second runs. Alternate the backend
+order on successive repetitions. Run all six scenarios at each resolution.
+Use `--vsync true` for a separately labelled frame-paced comparison, never pooled
+with throughput. `--instrument false` measures instrumentation overhead in otherwise
+identical runs. `--dry-run` prints the command without launching graphics.
+
+`--comparison matched` is a **label**, not proof of visual equivalence. High uses
+100% world scale, requested4x MSAA, full textures and4x anisotropy on both branches;
+identity records actual MSAA/internal dimensions. Low uses67% world scale and is
+only a safety tier. Backend differences in assets, shaders, temporal passes and
+implementation remain part of the production comparison and must be reviewed.
+
+## Workloads and time
+
+Both adapters use the identical `BenchmarkSpec`, seed72831,75-degree camera,
+daylight progress.35, fixed1/60-second presentation steps and periodic camera motion.
+They render the actual production world, water, effects and foreground models.
+HUD, menus, audio, input and campaign simulation are excluded. `update_ms` measures
+snapshot/camera generation, **not gameplay simulation cost**.
+
+Warmup is `ceil(--warmup*60)` **simulated frames**, not elapsed wall seconds. Both
+backends therefore reach the same deterministic scene time/history before measuring.
+`--seconds` is measurement wall time. Faster renderers traverse more simulation
+time; summaries report this span. `--frames` optionally bounds total rendered
+frames, including warmup. Very short safety runs are not benchmark baselines.
+
+Scenes: calm ocean, full tropical storm/rain/fog, a camera near the existing
+shoreline,65% interior flood with bailing/leak, rod reeling/tension animation,
+and composite storm/flood/leak/shark effects. These are controlled presentation
+snapshots, not claims that normal gameplay necessarily produces all combinations.
+
+For corresponding captures run each backend separately with `--capture true
+--warmup 0 --frames 121 --seconds 120`. PNGs are taken at global simulation frames
+0,60,120. All capture-run rows are excluded from timing summaries; image readback
+can stall and affects later frames. No pixel matching is asserted automatically.
+
+## Metrics and evidence
+
+Each run saves command, tested commit, JAR SHA256, environment inventory,
+`identity.json`, raw `frames.csv`, keyed asynchronous `gpu.csv`, process log and
+external `telemetry.jsonl` (Windows). The runner never estimates unavailable GPU
+metrics. Missing thermals/counters remain null and telemetry errors are retained.
+External telemetry samples process CPU/memory, GPU adapter memory, per-process GPU
+engine utilization and CPU clocks every2seconds where Windows permits. Adapter
+memory is system-wide; integrated graphics shared memory is not dedicated VRAM.
+CPU clock is not a GPU frequency measurement. Sensor absence limits thermal claims.
+
+Vulkan timestamp queries bracket the submitted frame command buffer and five
+coarse intervals: prepare, opaque, water/foreground, temporal, composite. Queries
+are read without `WAIT` after the renderer's **existing** reusable-frame fence;
+no additional queue-idle/fence waits are introduced for timing. Initialization,
+uploads and any standalone submissions are outside this scope. CPU frame period
+includes CSV/logging overhead. Vulkan `wait_ms` measures the existing prior-frame
+fence; `render_ms` includes CPU preparation, native recording/submission and
+swapchain acquire/presentation waits. GPU intervals do not measure those CPU waits.
+OpenGL scope is the asynchronous elapsed-time query around its production world
+render. Compare these scopes explicitly before interpreting differences.
+Draw/dispatch counts and native-call overhead are currently unavailable (blank),
+not fabricated from scene-object counts.
+
+```powershell
+python tools/benchmark.py analyze "$results/vulkan-calm-720-high-r1" "$results/opengl-calm-720-high-r1"
+```
+
+This regenerates each run's `summary.json` and sorted frame-time
+`distribution.svg` without pooling configurations. Average FPS is1000*N/sum(ms).
+P95/P99 use nearest-rank percentiles.1%/0.1% lows are1000 divided by the mean of
+the slowest `ceil(N*.01)`/`ceil(N*.001)` frame times. Variance is population ms²;
+stutter counts report frames>50ms and>2x median separately. GPU rows join exact
+frame IDs and include only measured frames with completed timestamp results.
+Cold context/ready/first-render CPU wall timings are separate from steady frames.
+No generated frames or upscaling are part of the baseline. FSR remains separate.
