@@ -24,13 +24,16 @@ public final class VulkanWake extends WakeEvents implements AutoCloseable {
             input=new VulkanResources.Buffer(c,128,VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT|VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
             samples=new VulkanResources.Buffer(c,512L*512*16,VK_BUFFER_USAGE_TRANSFER_DST_BIT,VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT|VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
             texture=VulkanResources.sampledImage(c,512,512,VK_FORMAT_R32G32B32A32_SFLOAT,VK_IMAGE_USAGE_STORAGE_BIT|VK_IMAGE_USAGE_TRANSFER_SRC_BIT|VK_IMAGE_USAGE_TRANSFER_DST_BIT,1,10,false);
-            String source=VulkanModel.resource("shaders/wake.comp").readString().replace("#version 430","#version 450")
-                .replace("rgba32f,binding=0","rgba32f,binding=3")
-                .replace("uniform int pass;\nuniform float dt, hullPressure, startup;\nuniform vec4 impulses[8];",
-                    "layout(push_constant) uniform Parameters { int pass; float dt, hullPressure, startup, impulseScale; };\nlayout(std430,binding=2) readonly buffer Impulses { vec4 impulses[]; };")
-                .replace("impulses[j].z*exp", "impulses[j].z*impulseScale*exp");
+            String source=shaderSource();
             compute=new VulkanCompute(c,"wake-vulkan.comp",source,20,new VulkanResources.Buffer[]{state,tmp,input},texture);
         }catch(RuntimeException|Error e){close();throw e;}
+    }
+    static String shaderSource() {
+        return VulkanModel.resource("shaders/wake.comp").readString().replace("#version 430","#version 450")
+            .replace("rgba32f,binding=0","rgba32f,binding=3")
+            .replace("uniform int pass;\nuniform float dt, hullPressure, startup;\nuniform vec4 impulses[8];",
+                "layout(push_constant) uniform Parameters { int pass; float dt, hullPressure, startup, impulseScale; };\nlayout(std430,binding=2) readonly buffer Impulses { vec4 impulses[]; };")
+            .replace("impulses[j].z*exp", "impulses[j].z*impulseScale*exp");
     }
     public void collectSamples() {
         if(!pending)return;

@@ -19,6 +19,16 @@ java --enable-native-access=ALL-UNNAMED -cp 'build/benchmark/fifth-tide.jar;lib/
 
 The Java spec checks initialization, bounded options and reproducible snapshots for all
 six scenes without initializing graphics. Game CPU tests do not prove GPU safety.
+On Vulkan also run `com.fifthtide.render.VulkanShaderSourceChecks` using classpath
+`build/benchmark/build/test-classes;build/benchmark/fifth-tide.jar;lib/*`. It compiles
+the actual FFT/wake sources using shaderc on CPU without Vulkan initialization.
+
+The first Vulkan world attempt exposed a Windows CRLF checkout portability bug:
+multiline source adapters could not replace standalone uniforms. The benchmark
+variant normalizes CRLF to the preserved Git blob's LF at the existing text-resource
+boundary. Original asset bytes and shader expressions are unchanged. Identity
+labels this as **Vulkan + Windows shader newline portability fix**; the failed
+unmodified attempt remains evidence, separate from subsequent measurements.
 
 ## Progressive execution
 
@@ -93,7 +103,10 @@ metrics. Missing thermals/counters remain null and telemetry errors are retained
 External telemetry samples process CPU/memory, GPU adapter memory, per-process GPU
 engine utilization and CPU clocks every2seconds where Windows permits. Adapter
 memory is system-wide; integrated graphics shared memory is not dedicated VRAM.
+Available system RAM and page-read/input rates help identify paging confounders.
 CPU clock is not a GPU frequency measurement. Sensor absence limits thermal claims.
+Windows thread CPU time can be quantized to 15.625 ms; zero per-frame median does
+not establish zero CPU work. Prefer mean/summed CPU time over a longer interval.
 
 Vulkan timestamp queries bracket the submitted frame command buffer and five
 coarse intervals: prepare, opaque, water/foreground, temporal, composite. Queries

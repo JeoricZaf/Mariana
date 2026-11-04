@@ -46,6 +46,7 @@ public final class BenchmarkMain {
         long startup=System.nanoTime();var spec=BenchmarkSpec.parse(args);Files.createDirectories(spec.output);
         if(Files.exists(spec.output.resolve("frames.csv")))throw new IllegalArgumentException("Refusing to overwrite samples");
         var info=new LinkedHashMap<String,Object>();info.put("backend","vulkan");info.put("preserved_commit","f6e186c0c82487c947f9b554404186ffc2ecb5f1");info.put("scenario",spec.scenario);info.put("seed",BenchmarkSpec.SEED);info.put("status","initializing");info.put("jdk",System.getProperty("java.runtime.version"));info.put("workload","production world, no HUD/audio/gameplay simulation");info.put("warmup_simulation_seconds",spec.warmup);info.put("requested_measurement_wall_seconds",spec.seconds);info.put("instrument",spec.instrument);info.put("capture",spec.capture);identity(spec.output,info);
+        info.put("variant","Vulkan + Windows shader newline portability fix");identity(spec.output,info);
         GdxNativesLoader.load();Gdx.files=new Lwjgl3Files();MathUtils.random.setSeed(BenchmarkSpec.SEED);
         try(var c=new VulkanContext(spec.width,spec.height,true)) {
             info.put("device",c.deviceName);info.put("api",c.apiVersion);info.put("validation",c.validationEnabled);info.put("capabilities",capabilities(c));info.put("context_ms",(System.nanoTime()-startup)/1e6);info.put("status","context_ready");identity(spec.output,info);

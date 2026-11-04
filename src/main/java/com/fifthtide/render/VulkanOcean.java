@@ -62,10 +62,7 @@ public final class VulkanOcean implements AutoCloseable {
             vkUpdateDescriptorSets(c.device,writes,null);
             var push=VkPushConstantRange.calloc(1,s).stageFlags(VK_SHADER_STAGE_COMPUTE_BIT).size(28);
             check(vkCreatePipelineLayout(c.device,VkPipelineLayoutCreateInfo.calloc(s).sType$Default().pSetLayouts(s.longs(descriptorLayout)).pPushConstantRanges(push),null,p),"ocean pipeline layout");layout=p.get(0);
-            String source=VulkanModel.resource("shaders/fft.comp").readString().replace("#version 430","#version 450")
-                .replace("rgba32f,binding=0","rgba32f,binding=3").replace("rgba16f,binding=1","rgba16f,binding=4")
-                .replace("uniform int columnPass;\nuniform float time, dt, seaState, choppiness, foamBias, foamDecay;",
-                    "layout(push_constant) uniform Parameters { int columnPass; float time, dt, seaState, choppiness, foamBias, foamDecay; };");
+            String source=shaderSource();
             long module=VulkanPipeline.compileModule(c,source,shaderc_glsl_compute_shader,"fft-vulkan.comp");
             try {
                 var info=VkComputePipelineCreateInfo.calloc(1,s).sType$Default().layout(layout);
@@ -73,6 +70,12 @@ public final class VulkanOcean implements AutoCloseable {
                 check(vkCreateComputePipelines(c.device,0,info,null,p),"ocean compute pipeline");pipeline=p.get(0);
             } finally {vkDestroyShaderModule(c.device,module,null);}
         } catch(RuntimeException|Error e){close();throw e;}
+    }
+    static String shaderSource() {
+        return VulkanModel.resource("shaders/fft.comp").readString().replace("#version 430","#version 450")
+            .replace("rgba32f,binding=0","rgba32f,binding=3").replace("rgba16f,binding=1","rgba16f,binding=4")
+            .replace("uniform int columnPass;\nuniform float time, dt, seaState, choppiness, foamBias, foamDecay;",
+                "layout(push_constant) uniform Parameters { int columnPass; float time, dt, seaState, choppiness, foamBias, foamDecay; };");
     }
     /** Call only after the owning frame fence has signalled; mapping adds no GPU wait. */
     public void collectSamples() {

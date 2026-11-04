@@ -34,7 +34,11 @@ public final class VulkanModel implements AutoCloseable {
     private final TextureCache cache;
     private final boolean ownsCache;
     private boolean closed;
-    private static final class ClasspathFile extends FileHandle {ClasspathFile(String path){super(path,FileType.Classpath);}}
+    private static final class ClasspathFile extends FileHandle {
+        ClasspathFile(String path){super(path,FileType.Classpath);}
+        // Shader adapters match canonical source lines; Windows checkout newlines have no shader meaning.
+        @Override public String readString(){return super.readString().replace("\r\n","\n");}
+    }
     public static FileHandle resource(String path){return new ClasspathFile(path);}
     public static BufferedImage image(String path) {
         try(var input=resource(path).read()) {var image=ImageIO.read(input);if(image==null)throw new IOException("No image decoder");return image;}

@@ -79,10 +79,11 @@ TELEMETRY = r'''param([int]$TargetId,[string]$Evidence)
 $ErrorActionPreference='Stop';$start=Get-Date;$thermalAvailable=$true;$gpuAvailable=$true;
 while($true){
 try{$p=[Diagnostics.Process]::GetProcessById($TargetId)}catch{break}
-$row=[ordered]@{utc=(Get-Date).ToUniversalTime().ToString('o');cpu_seconds=$null;working_set_bytes=$null;private_bytes=$null;gpu_memory=$null;gpu_engines=$null;cpu_clock=$null;thermal=$null;driver_reset=$null;errors=@()};
+$row=[ordered]@{utc=(Get-Date).ToUniversalTime().ToString('o');cpu_seconds=$null;working_set_bytes=$null;private_bytes=$null;memory=$null;gpu_memory=$null;gpu_engines=$null;cpu_clock=$null;thermal=$null;driver_reset=$null;errors=@()};
 try{$row.cpu_seconds=$p.TotalProcessorTime.TotalSeconds;$row.working_set_bytes=$p.WorkingSet64;$row.private_bytes=$p.PrivateMemorySize64}catch{$row.errors+= $_.Exception.Message}
 if($gpuAvailable){try{$row.gpu_memory=@(Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUAdapterMemory | Select-Object Name,DedicatedUsage,SharedUsage,TotalCommitted);$row.gpu_engines=@(Get-CimInstance Win32_PerfFormattedData_GPUPerformanceCounters_GPUEngine | Where-Object {$_.Name -like "pid_${TargetId}_*"} | Select-Object Name,UtilizationPercentage)}catch{$row.errors+=$_.Exception.Message;$gpuAvailable=$false}}
 try{$row.cpu_clock=Get-CimInstance Win32_PerfFormattedData_Counters_ProcessorInformation | Where-Object {$_.Name -eq '_Total'} | Select-Object ProcessorFrequency,PercentProcessorUtility}catch{$row.errors+=$_.Exception.Message}
+try{$row.memory=Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory | Select-Object AvailableMBytes,PagesPersec,PageReadsPersec,PagesInputPersec}catch{$row.errors+=$_.Exception.Message}
 if($thermalAvailable){try{$row.thermal=Get-CimInstance -Namespace root/wmi MSAcpi_ThermalZoneTemperature | Select-Object InstanceName,CurrentTemperature}catch{$row.errors+=$_.Exception.Message;$thermalAvailable=$false}}
 try{$events=@(Get-WinEvent -FilterHashtable @{LogName='System';Id=4101;StartTime=$start} -ErrorAction SilentlyContinue);if($events.Count -gt 0){$row.driver_reset=@($events | Select-Object TimeCreated,Id,ProviderName,Message)}}catch{}
 $line=$row | ConvertTo-Json -Depth 6 -Compress;[IO.File]::AppendAllText($Evidence,$line+[Environment]::NewLine);if($row.driver_reset){break};Start-Sleep -Seconds 2
