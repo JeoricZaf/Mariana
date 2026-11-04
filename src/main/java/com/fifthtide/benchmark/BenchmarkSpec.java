@@ -10,6 +10,7 @@ import java.util.*;
 public final class BenchmarkSpec {
     public static final long SEED=72831;
     public static final float STEP=1/60f;
+    private final List<com.fifthtide.model.FishView> fish=List.copyOf(new com.fifthtide.model.GameSession(SEED).fish());
     public Path output;
     public String scenario="calm",quality="high",stage="render";
     public int width=1280,height=720,frames=0;
@@ -45,6 +46,7 @@ public final class BenchmarkSpec {
     /** Fixed simulated warmup frames precede wall-duration measurement; all frames advance 1/60 s. */
     public void update(SceneState s,PerspectiveCamera c,long frame) {
         float t=frame*STEP;
+        s.fish=fish;
         s.time=t;s.day=1;s.dayProgress=.35f;s.wind=.2f;s.rain=0;s.storm=0;s.flood=0;s.fogAmount=0;
         s.equippedTool="ROD";s.bailing=false;s.fishing=false;s.reeling=false;s.fishOnLine=false;s.charging=false;s.lineTension=0;s.castCharge=0;s.workAmount=0;
         s.leaks.clear();s.sharks.clear();s.cinematic=false;s.steadyCamera=false;
@@ -67,7 +69,7 @@ public final class BenchmarkSpec {
         for(String scenario:new String[]{"calm","storm","coast","flood","fishing","composite"}) {
             spec.scenario=scenario;var a=new SceneState();var b=new SceneState();var ca=new PerspectiveCamera(75,1280,720);var cb=new PerspectiveCamera(75,1280,720);
             spec.update(a,ca,123);spec.update(b,cb,123);
-            if(a.time!=b.time||a.flood!=b.flood||a.rain!=b.rain||!ca.position.equals(cb.position)||!ca.direction.equals(cb.direction)||a.leaks.size()!=b.leaks.size())throw new AssertionError("nondeterministic "+scenario);
+            if(a.time!=b.time||a.flood!=b.flood||a.rain!=b.rain||!ca.position.equals(cb.position)||!ca.direction.equals(cb.direction)||a.leaks.size()!=b.leaks.size()||a.fish.size()!=24||!a.fish.equals(b.fish))throw new AssertionError("nondeterministic/population "+scenario);
         }
         for(String[] bad:new String[][]{{"--output","x","--seconds","NaN"},{"--output","x","--instrument","yes"},{"--output","x","--scenario","unknown"}}) {
             try{parse(bad);throw new AssertionError("accepted invalid options");}catch(IllegalArgumentException expected){}

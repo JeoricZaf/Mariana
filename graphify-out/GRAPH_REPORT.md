@@ -1,17 +1,17 @@
 # Graph Report - opengl  (2026-11-04)
 
 ## Corpus Check
-- 165 files · ~82,133 words
+- 165 files · ~82,152 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 71 file(s) not represented in the graph (top: .g3dj 21, .frag 10, .vert 10)
 
 ## Summary
-- 1959 nodes · 5802 edges · 98 communities (41 shown, 57 thin omitted)
+- 1959 nodes · 5803 edges · 99 communities (39 shown, 60 thin omitted)
 - Extraction: 76% EXTRACTED · 24% INFERRED · 0% AMBIGUOUS · INFERRED: 1406 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9ff0c463`
+- Built from commit: `b6ae65ff`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -19,8 +19,9 @@
 - input-smoke-x11.py
 - .renderFrame
 - GameSession
-- BenchmarkMain.java
+- com.badlogic.gdx.ApplicationAdapter
 - com.badlogic.gdx.math.Vector3
+- gdx
 - com.badlogic.gdx.math.Vector3
 - G3djProbe.java
 - GameHud
@@ -78,12 +79,12 @@
 - WindowsMonitorNames.java
 - DebugEvidence.java
 - RepositoryHygieneTests
-- .render
+- .dispose
 - .debugSnapshot
 - .dispose
 - Working bangka material sources and reproduction
 - Phase
-- com.badlogic.gdx.graphics.PerspectiveCamera
+- WorldRenderer.java
 - FifthTideGame
 - WeatherPreview
 - .draw
@@ -95,21 +96,21 @@
 - com.badlogic.gdx.graphics.g3d.ModelInstance
 - MouseLookFilter
 - .pump
-- ToolIcons.java
-- .sample
+- WaterFlows
+- WorldTarget
 - .tick
-- BoatRenderCheck
+- OceanMaterial
 - BenchmarkChecks
 - HullWaterRenderChecks
 - WaterHazard
 - BundleSafetyTests
 - .validateNode
+- WaterLod
 - WaterDetailChecks
 - .poolHeight
 - build_boat.py
 - Species
 - SOURCES.md
-- FifthTideGame.java
 
 ## God Nodes (most connected - your core abstractions)
 1. `GameSession` - 119 edges
@@ -138,7 +139,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (98 total, 57 thin omitted)
+## Communities (99 total, 60 thin omitted)
 
 ### Community 0 - "input-smoke-x11.py"
 Cohesion: 0.30
@@ -148,16 +149,16 @@ Nodes (6): aim_at_spot(), capture(), flush(), key(), num(), press()
 Cohesion: 0.09
 Nodes (4): DayConfig, Fish, GameSession, Settlement
 
-### Community 3 - "BenchmarkMain.java"
+### Community 3 - "com.badlogic.gdx.ApplicationAdapter"
 Cohesion: 0.12
-Nodes (5): TextureSettings, WaterLod, HIGH, LOW, NORMAL
+Nodes (4): DebugOptions, BoatDeck, Position, TextureSettings
 
 ### Community 4 - "com.badlogic.gdx.math.Vector3"
-Cohesion: 0.18
-Nodes (4): LeakVisual, Parcel, Surface, WaterFlows
+Cohesion: 0.20
+Nodes (3): LeakVisual, WaterFlowMath, Surface
 
 ### Community 6 - "com.badlogic.gdx.math.Vector3"
-Cohesion: 0.15
+Cohesion: 0.14
 Nodes (6): Index, Placed, Triangle, TriangleOps, WeatherSurfaces, WeatherChecks
 
 ### Community 9 - "pipeline.py"
@@ -171,10 +172,6 @@ Nodes (4): DesktopLauncher, Display, GameSettings, SettingsChecks
 ### Community 12 - ".parse"
 Cohesion: 0.16
 Nodes (9): Action, CAPTURE, OVERLAY, QUIT, SCENARIO, STEP, Command, DebugScript (+1 more)
-
-### Community 13 - "ScreenSpaceFluid"
-Cohesion: 0.11
-Nodes (3): OceanMaterial, ScreenSpaceFluid, FluidGpuChecks
 
 ### Community 14 - "Tool"
 Cohesion: 0.15
@@ -198,7 +195,7 @@ Nodes (7): OceanSpectrum, SpectralOcean, WaterCaustics, WaterCoast, WaterWake, O
 
 ### Community 24 - "com.badlogic.gdx.graphics.g3d.ModelInstance"
 Cohesion: 0.09
-Nodes (4): RealisticAssets, BoatAssetChecks, BoatMaterialsGpuChecks, ViewmodelRenderChecks
+Nodes (3): ToolIcons, BoatMaterialsGpuChecks, ViewmodelRenderChecks
 
 ### Community 25 - ".updateGameplay"
 Cohesion: 0.17
@@ -207,10 +204,6 @@ Nodes (9): Action, CRATE, FISH, GEAR, NONE, PATCH, PUMP, SHELTER (+1 more)
 ### Community 29 - "steps"
 Cohesion: 0.09
 Nodes (22): runs-on, steps, ASSET_PIPELINE_TEST_TMP, jobs, build, name, permissions, contents (+14 more)
-
-### Community 30 - "HullRipples"
-Cohesion: 0.21
-Nodes (3): BucketWater, WaterFlowMath, WaterFlowChecks
 
 ### Community 32 - "build_studies.py"
 Cohesion: 0.11
@@ -230,7 +223,7 @@ Nodes (9): DebugController, Overlay, FISHING, SPATIAL, WATER, DebugScenario, CAL
 
 ### Community 40 - "RealisticAssetRenderChecks"
 Cohesion: 0.13
-Nodes (4): Locally authored fishing assets, First-person tools, RealisticAssetRenderChecks, WeatherRenderingChecks
+Nodes (4): Locally authored fishing assets, First-person tools, BoatRenderCheck, RealisticAssetRenderChecks
 
 ### Community 41 - "Boat"
 Cohesion: 0.12
@@ -264,10 +257,6 @@ Nodes (14): mesh_digest(), bake(), geometry_digest(), make_charts(), pack(), sha
 Cohesion: 0.14
 Nodes (9): Hazard, Type, CRATE, HEATWAVE, LEAK, SHARK, TYPHOON, WAVE (+1 more)
 
-### Community 65 - ".render"
-Cohesion: 0.14
-Nodes (3): Blit, WorldTarget, DebugRenderChecks
-
 ### Community 68 - "Working bangka material sources and reproduction"
 Cohesion: 0.25
 Nodes (7): Included third-party texture, Model authorship and texture licence, Photographic guidance only (NOT included as textures), Renderer and budget (not PBR), Reproduce after a fresh boat export, Runtime treatment, Working bangka material sources and reproduction
@@ -292,6 +281,10 @@ Nodes (3): InputAdapter, SettingsStore, WaterLodChecks
 Cohesion: 0.11
 Nodes (3): Fisherman, HeatStatus, StatusEffect
 
+### Community 92 - "WaterLod"
+Cohesion: 0.29
+Nodes (4): WaterLod, HIGH, LOW, NORMAL
+
 ### Community 94 - ".poolHeight"
 Cohesion: 0.16
 Nodes (3): FloodSurface, HullRipples, HullWaterMotion
@@ -307,22 +300,22 @@ Nodes (26): Species, ANCHOVY, LARGE, MACKEREL, MEDIUM, SARDINE, SMALL, SNAPPER (
 ## Knowledge Gaps
 - **106 isolated node(s):** `NONE`, `FISH`, `PATCH`, `PUMP`, `CRATE` (+101 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 414 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **57 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **60 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `FifthTideGame` connect `FifthTideGame` to `.renderFrame`, `GameSession`, `BenchmarkMain.java`, `gdx`, `com.badlogic.gdx.math.Vector3`, `GameHud`, `GameSettings`, `.globalInput`, `.parse`, `Species`, `Tool`, `AudioDirector`, `WorldRenderer`, `.scenarioResetDoesNotRetainSessionState`, `.updateGameplay`, `WaterSettingsGpuChecks`, `DebugEvidence`, `.phase`, `DebugController`, `.playDay`, `SettingsRuntime`, `.debugSnapshot`, `FifthTideGame.java`, `Phase`, `.draw`, `.retryCheckpoint`, `.create`, `.render`, `MouseLookFilter`?**
-  _High betweenness centrality (0.308) - this node is a cross-community bridge._
+- **Why does `FifthTideGame` connect `FifthTideGame` to `.renderFrame`, `GameSession`, `com.badlogic.gdx.ApplicationAdapter`, `com.badlogic.gdx.math.Vector3`, `GameHud`, `GameSettings`, `.globalInput`, `.parse`, `Species`, `Tool`, `AudioDirector`, `WorldRenderer`, `.scenarioResetDoesNotRetainSessionState`, `.updateGameplay`, `WaterSettingsGpuChecks`, `DebugEvidence`, `.phase`, `DebugController`, `.playDay`, `SettingsRuntime`, `.debugSnapshot`, `FifthTideGame.java`, `Phase`, `.draw`, `.retryCheckpoint`, `.create`, `.render`, `MouseLookFilter`, `WaterLod`?**
+  _High betweenness centrality (0.307) - this node is a cross-community bridge._
 - **What connects `NONE`, `FISH`, `PATCH` to the rest of the system?**
   _106 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `GameSession` be split into smaller, more focused modules?**
   _Cohesion score 0.09082125603864734 - nodes in this community are weakly interconnected._
-- **Why does `WorldRenderer` connect `WorldRenderer` to `BenchmarkMain.java`, `com.badlogic.gdx.math.Vector3`, `gdx`, `com.badlogic.gdx.math.Vector3`, `GameSettings`, `ScreenSpaceFluid`, `SpectralOcean`, `DebugWorldOverlay`, `com.badlogic.gdx.graphics.g3d.ModelInstance`, `HullRipples`, `WaterRenderChecks`, `RealisticAssetRenderChecks`, `BenchmarkMain`, `com.badlogic.gdx.graphics.g3d.Model`, `.render`, `FifthTideGame.java`, `.dispose`, `com.badlogic.gdx.graphics.PerspectiveCamera`, `FifthTideGame`, `WeatherPreview`, `.create`, `com.badlogic.gdx.graphics.g3d.ModelInstance`, `ToolIcons.java`, `BoatRenderCheck`, `HullWaterRenderChecks`, `WaterDetailChecks`, `.poolHeight`?**
-  _High betweenness centrality (0.137) - this node is a cross-community bridge._
-- **Should `BenchmarkMain.java` be split into smaller, more focused modules?**
-  _Cohesion score 0.12418300653594772 - nodes in this community are weakly interconnected._
+- **Why does `WorldRenderer` connect `WorldRenderer` to `com.badlogic.gdx.ApplicationAdapter`, `gdx`, `com.badlogic.gdx.math.Vector3`, `GameSettings`, `SpectralOcean`, `DebugWorldOverlay`, `com.badlogic.gdx.graphics.g3d.ModelInstance`, `HullRipples`, `WaterRenderChecks`, `RealisticAssetRenderChecks`, `BenchmarkMain`, `com.badlogic.gdx.graphics.g3d.Model`, `.dispose`, `FifthTideGame.java`, `.dispose`, `WorldRenderer.java`, `FifthTideGame`, `WeatherPreview`, `.create`, `com.badlogic.gdx.graphics.g3d.ModelInstance`, `WaterFlows`, `WorldTarget`, `OceanMaterial`, `HullWaterRenderChecks`, `WaterLod`, `WaterDetailChecks`, `.poolHeight`?**
+  _High betweenness centrality (0.136) - this node is a cross-community bridge._
+- **Should `com.badlogic.gdx.ApplicationAdapter` be split into smaller, more focused modules?**
+  _Cohesion score 0.11627906976744186 - nodes in this community are weakly interconnected._
 - **Why does `GameSession` connect `GameSession` to `HazardContext`, `FifthTideGame.java`, `.phase`, `DebugController`, `FifthTideGame`, `GameHud`, `Boat`, `Phase`, `Species`, `.retryCheckpoint`, `.buyUpgrade`, `.playDay`, `GameSessionTests`, `.tick`, `.scenarioResetDoesNotRetainSessionState`, `Hazard`?**
-  _High betweenness centrality (0.132) - this node is a cross-community bridge._
+  _High betweenness centrality (0.133) - this node is a cross-community bridge._
 - **Should `com.badlogic.gdx.math.Vector3` be split into smaller, more focused modules?**
-  _Cohesion score 0.1497326203208556 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
