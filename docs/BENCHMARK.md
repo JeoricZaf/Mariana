@@ -102,7 +102,7 @@ Each run saves command, tested commit, JAR SHA256, environment inventory,
 `identity.json`, raw `frames.csv`, keyed asynchronous `gpu.csv`, process log and
 external `telemetry.jsonl` (Windows). The runner never estimates unavailable GPU
 metrics. Missing thermals/counters remain null and telemetry errors are retained.
-External telemetry samples process CPU/memory, GPU adapter memory, per-process GPU
+External telemetry samples process CPU/memory, GPU adapter memory, per-process GPU memory and
 engine utilization and CPU clocks every2seconds where Windows permits. Adapter
 memory is system-wide; integrated graphics shared memory is not dedicated VRAM.
 Available system RAM and page-read/input rates help identify paging confounders.
