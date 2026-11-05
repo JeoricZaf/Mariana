@@ -7,27 +7,27 @@ import java.util.function.Consumer;
 final class HazardContext {
     final Boat boat;
     final Fisherman fisherman;
-    final Dog dog;
     private final List<Fish> catchFish;
     private final Consumer<String> announcements;
+    boolean waveBraced;
+    int balanceInput;
     private String fatalReason;
 
     HazardContext(Boat boat, List<Fish> catchFish, Consumer<String> announcements) {
-        this(boat, catchFish, new Fisherman(), new Dog(), announcements);
+        this(boat, catchFish, new Fisherman(), announcements);
     }
 
-    HazardContext(Boat boat, List<Fish> catchFish, Fisherman fisherman, Dog dog, Consumer<String> announcements) {
+    HazardContext(Boat boat, List<Fish> catchFish, Fisherman fisherman, Consumer<String> announcements) {
         this.boat = boat;
         this.catchFish = catchFish;
         this.fisherman = fisherman;
-        this.dog = dog;
         this.announcements = announcements;
     }
 
     void announce(String text) { announcements.accept(text); }
     void fatal(String reason) { fatalReason = reason; }
     String fatalReason() { return fatalReason; }
-    void reset() { fatalReason = null; }
+    void reset() { fatalReason = null; waveBraced = false; balanceInput = 0; }
 
     int loseCatch(float fraction) {
         int lost = Math.min(catchFish.size(), (int) Math.ceil(catchFish.size() * fraction));

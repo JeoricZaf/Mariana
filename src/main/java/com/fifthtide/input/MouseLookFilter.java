@@ -1,12 +1,32 @@
 package com.fifthtide.input;
 
-/** Drops stale cursor-warp deltas when menus release or recapture the pointer. */
+/** Measures GLFW's virtual cursor position while ignoring capture-transition warps. */
 public final class MouseLookFilter {
+    public record Motion(double dx, double dy) {}
+    private static final Motion ZERO = new Motion(0, 0);
     private float quietSeconds;
-    public void captureChanged() { quietSeconds = .20f; }
+    private boolean hasPosition;
+    private double previousX, previousY;
+
+    public void captureChanged() {
+        quietSeconds = .20f;
+        hasPosition = false;
+    }
+
     public void advance(float dt) { quietSeconds = Math.max(0f, quietSeconds - dt); }
-    public boolean accepts(int dx, int dy, int width, int height) {
-        return quietSeconds == 0f && Math.abs((long) dx) <= Math.max(80, width / 3)
-            && Math.abs((long) dy) <= Math.max(80, height / 3);
+
+    /** GLFW's disabled cursor is virtual and unbounded; differences include every event since the last sample. */
+    public Motion sample(double x, double y) {
+        if (!Double.isFinite(x) || !Double.isFinite(y)) {
+            hasPosition = false;
+            return ZERO;
+        }
+        double dx = hasPosition ? x - previousX : 0;
+        double dy = hasPosition ? y - previousY : 0;
+        previousX = x;
+        previousY = y;
+        boolean ready = hasPosition && quietSeconds == 0f;
+        hasPosition = true;
+        return ready ? new Motion(dx, dy) : ZERO;
     }
 }

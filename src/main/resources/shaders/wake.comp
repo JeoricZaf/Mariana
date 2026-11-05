@@ -1,0 +1,61 @@
+#version 430
+// Tidewater WakeSim adaptation: stationary hull pressure and fishing impulses on a 512²,
+// 0.4 m toroidal grid, exact deep-water Dirichlet-to-Neumann operator and absorbing sponge.
+// Fifth Tide has no helm, propulsion or shallow navigable terrain.
+layout(local_size_x=256) in;
+layout(std430,binding=0) buffer State { vec4 state[]; };
+layout(std430,binding=1) buffer Intermediate { vec2 tmp[]; };
+layout(rgba32f,binding=0) uniform writeonly image2D wakeOut;
+uniform int pass;
+uniform float dt, hullPressure, startup;
+uniform vec4 impulses[8];
+shared vec2 v[512];
+uint rev(uint x) { return bitfieldReverse(x)>>23u; }
+vec2 mul(vec2 a,vec2 b) { return vec2(a.x*b.x-a.y*b.y,a.x*b.y+a.y*b.x); }
+void fft(uint t,float signV) {
+    for(uint s=0u;s<9u;s++) {
+        uint halfN=1u<<s,pos=t&(halfN-1u),i=((t>>s)<<(s+1u))|pos,j=i+halfN;
+        float a=signV*float(pos)*3.141592653589793/float(halfN);
+        vec2 b=mul(v[j],vec2(cos(a),sin(a))),a0=v[i];v[i]=a0+b;v[j]=a0-b;barrier();
+    }
+}
+uint idx(uint x,uint z) { return (z&511u)*512u+(x&511u); }
+void main() {
+    uint t=gl_LocalInvocationID.x,axis=gl_WorkGroupID.x;
+    for(uint e=0u;e<2u;e++) {
+        uint x=t+e*256u,i=pass==1?idx(axis,x):idx(x,axis);
+        if(pass==0) {
+            vec2 p=(vec2(x,axis)+.5-256.0)*.4;vec4 s=state[i];
+            float shape=exp(-pow(abs(p.x)/2.0,4.0)-pow(abs(p.y)/7.5,4.0));
+            float pressure=shape*hullPressure*startup;
+            for(int j=0;j<8;j++){vec2 q=p-impulses[j].xy;pressure+=impulses[j].z*exp(-dot(q,q)/max(impulses[j].w*impulses[j].w,.01));}
+            v[rev(x)]=vec2(s.x+pressure,0);
+            float sx=(state[idx(x+1u,axis)].x-state[idx(x-1u,axis)].x)/.8;
+            float sz=(state[idx(x,axis+1u)].x-state[idx(x,axis-1u)].x)/.8;
+            imageStore(wakeOut,ivec2(x,axis),vec4(s.x,sx,sz,s.z));
+        } else v[rev(x)]=tmp[i];
+    }
+    barrier();fft(t,pass==2?1.0:-1.0);
+    if(pass==1) {
+        vec2 a=v[t],b=v[t+256u];
+        float kx=float(axis<256u?int(axis):int(axis)-512)*6.28318530718/204.8;
+        float ka=length(vec2(kx,float(t)*6.28318530718/204.8));
+        float kb=length(vec2(kx,float(int(t)-256)*6.28318530718/204.8));
+        a*=ka*tanh(min(ka*500.0,20.0));b*=kb*tanh(min(kb*500.0,20.0));
+        barrier();v[rev(t)]=a;v[rev(t+256u)]=b;barrier();fft(t,1.0);
+    }
+    for(uint e=0u;e<2u;e++) {
+        uint x=t+e*256u,i=pass==1?idx(axis,x):idx(x,axis);
+        if(pass!=2)tmp[i]=v[x];
+        else {
+            vec4 s=state[i];
+            float w=(s.y-9.81*v[x].x/262144.0*dt)*exp(-.14*dt);
+            float h=s.x+w*dt;
+            float edge=min(min(float(x),511.0-float(x)),min(float(axis),511.0-float(axis)));
+            float sponge=smoothstep(0.0,22.0,edge);
+            float damp=exp(-(1.0-sponge)*8.0*dt);
+            float gen=clamp((abs(w)-.25)*.3,0.0,1.0);
+            state[i]=vec4(clamp(h*damp,-1.0,1.0),w*damp,clamp(s.z*exp(-.35*dt)+gen*dt,0.0,1.5),0);
+        }
+    }
+}

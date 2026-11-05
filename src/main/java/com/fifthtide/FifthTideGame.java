@@ -4,7 +4,11 @@ import com.badlogic.gdx.ApplicationAdapter;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
+import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Graphics;
 import com.fifthtide.input.HeldInputGate;
+import com.fifthtide.debug.*;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.PerspectiveCamera;
@@ -18,6 +22,9 @@ import com.fifthtide.input.MouseLookFilter;
 import com.fifthtide.input.FishingButtons;
 import com.fifthtide.render.SceneState;
 import com.fifthtide.render.WorldRenderer;
+import com.fifthtide.render.WaterLod;
+import com.fifthtide.ui.SettingsMenu;
+import static com.fifthtide.model.GameSettings.Key.*;
 import com.fifthtide.ui.GameHud;
 import java.io.IOException;
 import java.nio.IntBuffer;
@@ -25,6 +32,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import org.lwjgl.glfw.GLFW;
 
 import static com.fifthtide.ui.GameHud.*;
 
@@ -33,7 +41,24 @@ public final class FifthTideGame extends ApplicationAdapter {
     private static final Color HEAT_RED=Color.valueOf("D52F28");
     private final Path savePath, captureDir;
     private final boolean smoke, startMuted;
+    private final boolean debug;
+    private final DebugScript script;
+    private DebugController debugController;
+    private DebugScriptRunner scriptRunner;
+    private DebugEvidence evidence;
+    private final DebugTelemetry telemetry=new DebugTelemetry();
+    private boolean debugPanel=true, debugCapture;
+    private long debugFrame;
     private WorldRenderer world;
+    private final java.util.concurrent.ScheduledExecutorService displayTimer=java.util.concurrent.Executors.newSingleThreadScheduledExecutor(task->{Thread thread=new Thread(task,"Fifth Tide display rollback");thread.setDaemon(true);return thread;});
+    private boolean disposed;
+    private SettingsStore settingsStore;
+    private GameSettings preferences;
+    private SettingsEdit settingsEdit;
+    private SettingsMenu settingsMenu;
+    private SettingsRuntime settingsRuntime;
+    private boolean workToggle,braceToggle,actionBlocked=true,bindingInputConsumed,rendering;
+    private WaterLod waterLod=WaterLod.NORMAL;
     private GameHud hud;
     private AudioDirector audio;
     private PerspectiveCamera camera;
@@ -42,29 +67,30 @@ public final class FifthTideGame extends ApplicationAdapter {
     private final Vector3 direction = new Vector3(), projection = new Vector3();
     private boolean title=true, paused=false, help=false, credits=false, hasSave=false, confirmNew=false;
     private final MouseLookFilter mouseLook = new MouseLookFilter();
+    private final double[] cursorX = new double[1], cursorY = new double[1];
     private final FishingButtons fishingInput = new FishingButtons();
     private final HeldInputGate toolUse = new HeldInputGate();
     private Tool equippedTool = Tool.ROD;
     private int scrollSteps;
     private boolean chooseStage;
     private GameSession campaignSession;
-    private FishingButtons.Frame fishingButtons;
+    private FishingButtons.CastFrame fishingButtons;
     private static final Color SARDINE_BLUE=Color.valueOf("84b8d9"), ANCHOVY_SILVER=Color.valueOf("c0d4bf"),
         MACKEREL_BLUE=Color.valueOf("6dabc4");
     private float jumpHeight, jumpSpeed, castKick, reelKick, workAmount, spearKick;
     private Fish latestFish;
     private boolean steadyCamera=false, cursorCaptured=false;
-    private float yaw=0, pitch=-7, playerX=0, playerZ=.4f, visualTime=0, walkTime=0, catchFlash=0, impact=0;
+    private float yaw=0, pitch=-7, playerX=0, playerZ=BoatDeck.SPAWN_Z, visualTime=0, walkTime=0, catchFlash=0, impact=0;
     private float sensitivity=.13f, toastTime=0;
     private String toast="", interaction="", interactionDetail="";
     private float interactionProgress=0;
-    private int targetSpot=-1, targetLeak=-1, targetShark=-1, seenCatch=0;
+    private int targetLeak=-1, targetShark=-1, seenCatch=0;
     private Action targetAction=Action.NONE;
     private FishingState lastFishing=FishingState.NONE;
     private GameSession.Phase previousPhase;
     private int frame=0, smokeHold=0, smokeCapturedDay=0, smokeRetries=0, lastThunderCycle=-1;
     private boolean previousWave=false;
-    private boolean smokeQteCaptured=false, smokeStormCaptured=false, smokePetCaptured=false;
+    private boolean smokeQteCaptured=false, smokeStormCaptured=false;
     private boolean smokeHeatCaptured,smokeWindCaptured,smokeRainCaptured,smokeCatchCaptured,smokeNoonCaptured,smokeSunsetCaptured;
     private int smokeRodCaptured=-1;
     private boolean smokeSharkCaptured, smokeSpearCaptured, smokeSharkRepelled;
@@ -73,63 +99,111 @@ public final class FifthTideGame extends ApplicationAdapter {
     private boolean smokeViewportLogged=false;
     private final IntBuffer smokeViewport;
     private boolean bailing=false;
-    private String lastDogAlert="";
     private final List<String> smokeEvents=new ArrayList<>();
-    private enum Action { NONE, FISH, PATCH, PUMP, CRATE, SHELTER, GEAR, PET, SPEAR }
+    private enum Action { NONE, FISH, PATCH, PUMP, CRATE, SHELTER, GEAR, SPEAR }
 
     public FifthTideGame(Path savePath,Path captureDir,boolean smoke,boolean startMuted) {
+        this(savePath,captureDir,smoke,startMuted,false,null);
+    }
+    public FifthTideGame(Path savePath,Path captureDir,boolean smoke,boolean startMuted,boolean debug,DebugScript script) {
+        this(savePath,captureDir,smoke,startMuted,debug,script,new SettingsStore(savePath.toAbsolutePath().getParent().resolve("settings.properties")),null);
+    }
+    public FifthTideGame(Path savePath,Path captureDir,boolean smoke,boolean startMuted,boolean debug,DebugScript script,SettingsStore store,GameSettings initial) {
+        settingsStore=store;preferences=initial==null?store.load():initial;
         this.savePath=savePath;this.captureDir=captureDir;this.smoke=smoke;this.startMuted=startMuted;
+        this.debug=debug;this.script=script;
         smokeViewport=smoke?BufferUtils.newIntBuffer(4):null;
     }
     @Override public void create() {
         camera=new PerspectiveCamera(75,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
         camera.near=.08f; camera.far=650;
         world=new WorldRenderer();hud=new GameHud();hud.resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
+        settingsRuntime=new SettingsRuntime(smoke||script!=null);preferences=settingsRuntime.normalize(preferences);settingsRuntime.rememberedWindow(preferences);
+        if(!settingsStore.exists()&&!smoke&&!debug&&savePath.toAbsolutePath().normalize().equals(Path.of(System.getProperty("user.home"),".fifth-tide","save.properties").toAbsolutePath().normalize())) {
+            try {var legacy=Gdx.app.getPreferences("fifth-tide-settings");if(legacy.contains("waterDetail"))preferences=preferences.with(WATER,WaterLod.parse(legacy.getString("waterDetail","normal")).ordinal());}catch(RuntimeException e){notifyPlayer("Legacy water preference could not be read.");}
+        }
+        settingsEdit=new SettingsEdit(preferences);
+        settingsMenu=new SettingsMenu(settingsEdit,settingsRuntime,new SettingsMenu.Host(){
+            public void apply(){applySettings();}public void cancel(){closeSettings();}public void keep(){keepSettings();}public void revert(){revertSettings();}
+        });
         audio=new AudioDirector(startMuted);
+        applyRuntime(preferences);
+        if(!settingsStore.warning().isEmpty())notifyPlayer(settingsStore.warning());
+        if(!smoke&&settingsRuntime.actualSamples()!=preferences.get(MSAA))notifyPlayer("Requested anti-aliasing differs from this device. Check Graphics for the running sample count.");
         Gdx.input.setInputProcessor(new InputAdapter() {
+            @Override public boolean keyDown(int key){return help&&settingsMenu.key(key);}
+            @Override public boolean touchDown(int x,int y,int pointer,int button){return help&&settingsMenu.mouse(button);}
             @Override public boolean scrolled(float amountX,float amountY) {
                 if(isPlaying()&&!title&&!paused&&!help&&!credits)scrollSteps+=Math.round(amountY);
                 return true;
             }
         });
-        if(!smoke&&Files.isRegularFile(savePath)) {
+        if(!smoke&&!debug&&Files.isRegularFile(savePath)) {
             try { session=GameSession.load(savePath);hasSave=true; }
             catch(Exception e) { notifyPlayer("The saved voyage could not be read. New Game starts a fresh voyage."); }
         }
+        if(debug) {
+            debugController=new DebugController();
+            evidence=new DebugEvidence(captureDir);
+            scriptRunner=script==null?null:new DebugScriptRunner(script,debugController,captureDir);
+            resetDebugScenario();
+        }
         scene.day=1;scene.storm=.08f;
         Gdx.input.setCursorCatched(false);
+        if (GLFW.glfwRawMouseMotionSupported())
+            GLFW.glfwSetInputMode(windowHandle(), GLFW.GLFW_RAW_MOUSE_MOTION, GLFW.GLFW_TRUE);
         System.out.println("FIFTH TIDE ready | "+Gdx.gl.glGetString(GL20.GL_RENDERER));
     }
 
     @Override public void render() {
+        if(rendering)return;
+        rendering=true;
+        try {renderGuarded();}finally{rendering=false;}
+    }
+    private void renderGuarded() {
+        if(!debug) { renderFrame(); return; }
+        try { renderFrame(); }
+        catch(Throwable failure) {
+            try { evidence.crash(failure); if(scriptRunner!=null)scriptRunner.fail(failure); }
+            catch(Exception reporting) { failure.addSuppressed(reporting); }
+            failure.printStackTrace();
+            System.exit(1);
+        }
+    }
+    private void renderFrame() {
         frame++;
-        float dt=Math.min(Gdx.graphics.getDeltaTime(),.05f);
+        bindingInputConsumed=settingsMenu.consumeInput();
+        if(help&&settingsEdit.trial()&&settingsEdit.expired(System.nanoTime()))revertSettings();
+        if(debug)telemetry.recordFrame(Gdx.graphics.getDeltaTime()*1000.0);
+        if(debug && scriptRunner!=null)scriptRunner.beforeFrame(this::resetDebugScenario);
+        if(debug && scriptRunner==null)debugInput();
+        float dt=debug ? debugController.clock().nextDelta(!paused&&!help&&!credits) : Math.min(Gdx.graphics.getDeltaTime(),.05f);
         if(!paused&&!help&&!credits)visualTime+=dt;
         if(!paused&&!help&&!credits) {catchFlash=Math.max(0,catchFlash-dt);castKick=Math.max(0,castKick-dt*2.8f);reelKick=Math.max(0,reelKick-dt*2f);spearKick=Math.max(0,spearKick-dt*2.5f);}
         impact=Math.max(0,impact-dt*1.4f);toastTime=Math.max(0,toastTime-dt);
-        globalInput();
+        if(scriptRunner==null)globalInput();
         mouseLook.advance(dt);
         if(smoke)smokeAutomation();
-        if(!title&&session!=null&&session.phase()==GameSession.Phase.PLAYING&&!paused&&!help&&!credits&&!smoke) {
-            selectTool();
-            sampleFishingButtons();
-            movePlayer(dt);
-            updateCamera(false);
-            findInteraction();
-            handleInteraction(dt);
-            session.tick(dt,playerX,playerZ,underShade());
-        }
+        updateGameplay(dt);
         if(session!=null&&!title) {
             observeSession();
             updateScene();
         } else {
             scene.day=1;scene.storm=.12f;scene.dayProgress=.26f;scene.flood=0;
-            scene.rain=0;scene.wind=0;scene.heat=0;scene.heatwave=false;scene.petAmount=0;scene.boatTilt=0;scene.balanceSide=0;scene.bailing=false;
-            scene.spots.clear();scene.leaks.clear();scene.sharks.clear();scene.waveWarning=0;scene.crateLoose=false;
+            scene.rain=0;scene.wind=0;scene.heat=0;scene.heatwave=false;scene.boatTilt=0;scene.balanceSide=0;scene.bailing=false;
+            scene.fish=List.of();scene.crateFish=List.of();scene.leaks.clear();scene.sharks.clear();scene.waveWarning=0;scene.crateLoose=false;
         }
         boolean inWorld=!title&&session!=null&&session.phase()==GameSession.Phase.PLAYING;
         updateCamera(!inWorld);
-        if(inWorld)findInteraction();
+        if(inWorld){findInteraction();interaction=bindingText(interaction);interactionDetail=bindingText(interactionDetail);}
+        scene.toolTarget=false;
+        if(inWorld&&targetAction==Action.CRATE) {
+            scene.toolTarget=true;scene.toolTargetX=BoatDeck.CRATE_X;scene.toolTargetY=BoatDeck.FLOOR_Y+.55f;scene.toolTargetZ=BoatDeck.CRATE_Z;
+        } else if(inWorld&&targetAction==Action.PATCH) {
+            for(HazardView hazard:session.hazards())if(hazard.id()==targetLeak) {
+                scene.toolTarget=true;scene.toolTargetX=hazard.x();scene.toolTargetY=BoatDeck.FLOOR_Y+.12f;scene.toolTargetZ=hazard.z();break;
+            }
+        }
         scene.time=visualTime;scene.cinematic=!inWorld;scene.rodVisible=inWorld&&session.gearAvailable();
         scene.equippedTool=equippedTool.name();
         scene.selectedToolAvailable=!inWorld||session.toolAvailable(equippedTool);
@@ -137,18 +211,22 @@ public final class FifthTideGame extends ApplicationAdapter {
         boolean typhoon=inWorld&&(session.dayNumber()==5||session.hazards().stream().anyMatch(h->h.type()==Hazard.Type.TYPHOON));
         scene.fogAmount=typhoon?MathUtils.clamp((scene.storm-.45f)/.5f,0,1):0;
         scene.spearKick=spearKick;
-        scene.braceAmount=0;
+        scene.braceAmount=inWorld&&session.waveBraced()?1:0;
         scene.cameraBob=steadyCamera?0:(float)Math.sin(walkTime)*.015f;
         scene.steadyCamera=steadyCamera;
         scene.castKick=castKick;scene.reelKick=reelKick;scene.workAmount=workAmount;scene.catchAmount=MathUtils.clamp((catchFlash-1.2f)/1.8f,0,1);
-        scene.catchSpecies=latestFish==null?0:latestFish.species().ordinal();
+        scene.catchSpecies=latestFish==null?Fish.Species.SARDINE:latestFish.species();
+        if(preferences.on(FLASHING))scene.lightning=0;
+        if(debug)world.setDebugOverlays(debugController.overlay("spatial"),debugController.overlay("water"),debugController.overlay("fishing"));
         world.render(camera,scene,dt);
+        if(debug)debugFrame++;
         if(smoke&&!verifySmokeViewport())return;
         Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
+        hud.keyboard((help||title||paused||credits||!isPlaying())&&!settingsMenu.capturing()&&!bindingInputConsumed);
         hud.begin();
         hud.setInteractive(!paused&&!help&&!credits);
-        if(title)drawTitle();
-        else if(session!=null) {
+        if(!paused&&!help&&!credits&&title)drawTitle();
+        else if(!paused&&!help&&!credits&&session!=null) {
             switch(session.phase()) {
                 case STORY -> drawStory();
                 case PLAYING -> drawPlay();
@@ -158,86 +236,234 @@ public final class FifthTideGame extends ApplicationAdapter {
                 case WON -> drawWon();
             }
         }
-        if(paused&&!title) {hud.setInteractive(!help);drawPause();}
+        if(paused&&!title&&!help) {hud.setInteractive(true);drawPause();}
         if(help) {hud.setInteractive(true);drawHelp();}
         if(credits) {hud.setInteractive(true);drawCredits();}
         if(toastTime>0) {
-            hud.panel(310,23,660,44,.94f);hud.centered("body",toast,640,51,13,PAPER);
+            hud.hudPanel(310,23,660,44,.98f);hud.centered("body",toast,640,51,13,PAPER);
         }
+        if(debug)drawDebug();
         hud.end();
+        if(debug)evidence.remember(debugSnapshot());
+        if(debug && (debugCapture || (scriptRunner!=null && scriptRunner.captureReady()))) {
+            Path captured=evidence.capture(debugSnapshot());
+            debugCapture=false;
+            if(scriptRunner!=null)scriptRunner.captured(captured);
+        }
+        if(scriptRunner!=null)scriptRunner.afterFrame();
         audio.update(scene.storm,inWorld&&!paused&&!help,Math.abs(scene.boatTilt));
-        if(Gdx.input.isKeyJustPressed(Input.Keys.F12)) capture("capture-"+System.currentTimeMillis());
+        if(scriptRunner==null && pressed(GameSettings.Action.CAPTURE)) capture("capture-"+System.currentTimeMillis());
         if(smoke)smokeCapture();
     }
 
-    private void globalInput() {
-        if(Gdx.input.isKeyJustPressed(Input.Keys.M)) { audio.toggle();notifyPlayer(audio.muted()?"Sound muted":"Sound on"); }
-        if(Gdx.input.isKeyJustPressed(Input.Keys.V)) {steadyCamera=!steadyCamera;notifyPlayer(steadyCamera?"Steady camera on":"Gentle camera motion on");}
-        if(Gdx.input.isKeyJustPressed(Input.Keys.F11)) {
-            if(Gdx.graphics.isFullscreen())Gdx.graphics.setWindowedMode(1440,810);
-            else Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode());
+    private void updateGameplay(float dt) {
+        if(!title&&session!=null&&session.phase()==GameSession.Phase.PLAYING&&!paused&&!help&&!credits&&!smoke&&(!debug||dt>0)) {
+            if(scriptRunner==null && (!debug || !debugController.clock().frozen())) {
+                boolean anyAction=held(GameSettings.Action.USE)||held(GameSettings.Action.INTERACT);
+                if(actionBlocked&&!anyAction)actionBlocked=false;
+                boolean braceInput=!actionBlocked&&held(GameSettings.Action.INTERACT);
+                if(preferences.on(TOGGLE_BRACE)){if(!actionBlocked&&pressed(GameSettings.Action.INTERACT)&&session.balanceSide()!=0)braceToggle=!braceToggle;braceInput=braceToggle;}
+                if(session.balanceSide()==0)braceToggle=false;
+                session.braceWave(braceInput);
+                selectTool();
+                sampleFishingButtons();
+                movePlayer(dt);
+                updateCamera(false);
+                findInteraction();
+                handleInteraction(dt);
+            }
+            session.tick(dt,playerX,playerZ,underShade(),
+                (scriptRunner!=null || (debug && debugController.clock().frozen()))?0:(held(GameSettings.Action.RIGHT)?1:0)-(held(GameSettings.Action.LEFT)?1:0));
         }
-        if(!credits&&Gdx.input.isKeyJustPressed(Input.Keys.F1)) {help=!help;captureCursor(!help&&!paused&&!title&&isPlaying());}
+    }
+    private void resetDebugScenario() {
+        session=debugController.session(); title=false; paused=false; help=false; credits=false;
+        visualTime=0; debugFrame=0; previousPhase=null; resetPlayer();
+        impact=0;toastTime=0;toast="";lastThunderCycle=-1;previousWave=false;
+        interaction="";interactionDetail="";interactionProgress=0;targetLeak=-1;targetShark=-1;
+        fishingButtons=null;fishingInput.blockUntilRelease();toolUse.blockUntilRelease();mouseLook.captureChanged();
+        if(debugController.scenario()==DebugScenario.FISHING) { yaw=-170; pitch=-10; }
+        if(world!=null)world.dispose();
+        world=new WorldRenderer(); world.configure(preferences);world.setDebugEnabled(true);
+        world.resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
+        captureCursor(false);
+    }
+    private void debugInput() {
+        if(Gdx.input.isKeyJustPressed(Input.Keys.F2))debugPanel=!debugPanel;
+        if(Gdx.input.isKeyJustPressed(Input.Keys.F3)) {
+            debugController.clock().toggleFrozen();
+            captureCursor(!debugController.clock().frozen()&&!paused&&!help&&!credits);
+        }
+        if(Gdx.input.isKeyJustPressed(Input.Keys.F4) && debugController.clock().frozen() && debugController.clock().pending()==0 && !paused&&!help&&!credits)debugController.clock().requestSteps(1);
+        if(Gdx.input.isKeyJustPressed(Input.Keys.F5)) {debugController.cycleScenario();resetDebugScenario();}
+        if(Gdx.input.isKeyJustPressed(Input.Keys.F6))debugController.toggleOverlay("spatial");
+        if(Gdx.input.isKeyJustPressed(Input.Keys.F7))debugController.toggleOverlay("water");
+        if(Gdx.input.isKeyJustPressed(Input.Keys.F8))debugController.toggleOverlay("fishing");
+        if(Gdx.input.isKeyJustPressed(Input.Keys.F9))debugCapture=true;
+        if(Gdx.input.isKeyJustPressed(Input.Keys.F10))telemetry.toggle();
+    }
+    private void drawDebug() {
+        hud.panel(8,680,110,30,.9f);hud.text("bold","DEBUG",18,702,17,GOLD);
+        if(!debugPanel)return;
+        hud.panel(8,370,620,300,.92f);
+        hud.text("bold","DEBUG  "+debugController.scenario().label()+"  seed 72831",18,651,15,GOLD);
+        hud.text("F2 panel  F3 freeze  F4 step  F5 scenario",18,628,12,PAPER);
+        hud.text("F6 spatial F7 water F8 fishing F9 capture F10 input",18,609,12,PAPER);
+        hud.text("Fixed steps: "+debugController.clock().steps()+"  frozen: "+debugController.clock().frozen(),18,588,12,PAPER);
+        hud.text(String.format(java.util.Locale.ROOT,"Boat local %.2f, %.2f  yaw %.1f pitch %.1f",playerX,playerZ,yaw,pitch),18,568,12,PAPER);
+        hud.text("Target: "+targetAction+"  "+interaction,18,548,12,PAPER);
+        hud.text(String.format(java.util.Locale.ROOT,"Flood %.1f%%  FPS %d  frame %.1f ms CPU",session.flood(),Gdx.graphics.getFramesPerSecond(),Gdx.graphics.getDeltaTime()*1000),18,528,12,PAPER);
+        WorldRenderer.Diagnostics d=world.diagnostics();
+        hud.text(d==null?"Renderer: N/A":"CPU water (world): "+d.samples().stream().map(sample->sample.name()+"="+String.format(java.util.Locale.ROOT,"%.2f",sample.height())).collect(java.util.stream.Collectors.joining(" ")),18,508,12,PAPER);
+        hud.text(String.format(java.util.Locale.ROOT,"Camera %.2f %.2f %.2f",camera.position.x,camera.position.y,camera.position.z),18,488,12,PAPER);
+        hud.text(d==null?"Boat matrix: N/A":"Boat matrix translation: "+d.matrix().get(12)+", "+d.matrix().get(13)+", "+d.matrix().get(14),18,468,12,PAPER);
+        hud.text(String.format(java.util.Locale.ROOT,"Frame interval ms current %.1f / avg %.1f / max %.1f (CPU wall)",telemetry.currentMs(),telemetry.averageMs(),telemetry.maxMs()),18,448,12,PAPER);
+        hud.text("Input logging: "+(telemetry.enabled()?"ON":"OFF")+" (GLFW virtual cursor)",18,428,12,PAPER);
+        hud.text("Green: deck rectangle  Red: crate exclusion  Cyan: CPU water",18,408,12,PAPER);
+        hud.text("Yellow: anchors / horizontal reach / clear cast; red: rejected cast",18,388,12,PAPER);
+    }
+    private Map<String,Object> debugSnapshot() {
+        Map<String,Object> state=new LinkedHashMap<>();
+        state.put("schemaVersion",1);state.put("scenario",debugController.scenario().label());state.put("seed",72831);
+        state.put("fixedStepCount",debugController.clock().steps());state.put("simulationTime",debugController.clock().time());
+        state.put("visualTime",visualTime);state.put("frozen",debugController.clock().frozen());
+        long renderedFrame=world.diagnostics()==null?debugFrame:world.diagnostics().frame();
+        state.put("frame",renderedFrame);state.put("renderFrame",renderedFrame);state.put("captureFrame",renderedFrame);
+        state.put("overlays",Map.of("spatial",debugController.overlay("spatial"),"water",debugController.overlay("water"),"fishing",debugController.overlay("fishing")));
+        state.put("playerBoatLocal",List.of(playerX,playerZ));state.put("yaw",yaw);state.put("pitch",pitch);
+        state.put("gameplayCameraPosition",List.of(camera.position.x,camera.position.y,camera.position.z));
+        state.put("gameplayCameraDirection",List.of(camera.direction.x,camera.direction.y,camera.direction.z));
+        state.put("phase",session.phase().name());state.put("day",session.dayNumber());state.put("timeRemaining",session.timeRemaining());
+        state.put("floodPercent",session.flood());state.put("floodNormalized",scene.flood);
+        state.put("selectedTool",equippedTool.name());state.put("targetAction",targetAction.name());state.put("interactionReason",interaction);state.put("interactionDetail",interactionDetail);
+        FishingView fishing=session.fishing();Map<String,Object> fishingState=new LinkedHashMap<>();
+        fishingState.put("state",fishing.state().name());fishingState.put("charge",fishing.charge());fishingState.put("castProgress",fishing.castProgress());
+        fishingState.put("baitX",fishing.baitX());fishingState.put("baitZ",fishing.baitZ());fishingState.put("fishId",fishing.fishId());
+        fishingState.put("species",fishing.species()==null?null:fishing.species().name());fishingState.put("biteSeconds",fishing.biteSeconds());
+        fishingState.put("tension",fishing.tension());fishingState.put("pull",fishing.pull());fishingState.put("distance",fishing.distance());fishingState.put("feedback",fishing.feedback());
+        state.put("fishing",fishingState);
+        state.put("hazards",session.hazards().stream().map(h->Map.of("type",h.type().name(),"x",h.x(),"z",h.z(),"progress",h.progress(),"timeRemaining",h.timeRemaining())).toList());
+        WorldRenderer.Diagnostics diagnostics=world.diagnostics();
+        if(diagnostics==null)state.put("renderer",null);
+        else {
+            Map<String,Object> renderer=new LinkedHashMap<>();
+            renderer.put("frame",diagnostics.frame());renderer.put("time",diagnostics.time());renderer.put("matrix",diagnostics.matrix());
+            renderer.put("samples",diagnostics.samples().stream().map(sample->Map.of("name",sample.name(),"x",sample.x(),"z",sample.z(),"height",sample.height())).toList());
+            renderer.put("cameraPosition",diagnostics.cameraPosition());renderer.put("cameraDirection",diagnostics.cameraDirection());
+            renderer.put("castClear",diagnostics.castClear());renderer.put("castEnd",diagnostics.castEnd());
+            renderer.put("castOrigin",diagnostics.castOrigin());renderer.put("castDirection",diagnostics.castDirection());
+            renderer.put("waterSampleSpace","world coordinates, CPU approximations");state.put("renderer",renderer);
+        }
+        state.put("javaVersion",System.getProperty("java.version"));state.put("os",System.getProperty("os.name"));
+        state.put("glVendor",Gdx.gl.glGetString(GL20.GL_VENDOR));state.put("glRenderer",Gdx.gl.glGetString(GL20.GL_RENDERER));state.put("glVersion",Gdx.gl.glGetString(GL20.GL_VERSION));
+        state.put("logicalSize",List.of(Gdx.graphics.getWidth(),Gdx.graphics.getHeight()));state.put("backbufferSize",List.of(Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight()));
+        state.put("timingSource","CPU wall frame interval including vsync, not GPU time");state.put("inputTelemetryEnabled",telemetry.enabled());state.put("frameTimesMs",telemetry.frames());
+        state.put("inputSamples",telemetry.inputs().stream().map(i->Map.of("timestampNanos",i.timestampNanos(),"x",i.x(),"y",i.y(),"virtualDx",i.rawDx(),"virtualDy",i.rawDy(),"appliedDx",i.appliedDx(),"appliedDy",i.appliedDy(),"captured",i.captured())).toList());state.put("buildIdentity",DebugEvidence.buildIdentity());
+        return state;
+    }
+    private boolean held(GameSettings.Action a){int c=preferences.binding(a);return c<0?Gdx.input.isButtonPressed(-1-c):Gdx.input.isKeyPressed(c);}
+    private boolean pressed(GameSettings.Action a){int c=preferences.binding(a);return c<0?Gdx.input.isButtonJustPressed(-1-c):Gdx.input.isKeyJustPressed(c);}
+    private String key(GameSettings.Action a){return SettingsMenu.binding(preferences,a);}
+    private void openSettings(){settingsRuntime.refreshMonitorNames();settingsMenu.message("Changes are pending until Apply. * Takes effect on next launch.");settingsEdit.cancel();help=true;hud.resetFocus();captureCursor(false);workToggle=braceToggle=false;actionBlocked=true;}
+    private void applyRuntime(GameSettings next){
+        preferences=next;sensitivity=next.get(SENSITIVITY)/100f;steadyCamera=next.on(STEADY);
+        if(camera!=null){camera.fieldOfView=next.get(FOV);camera.update();}
+        if(world!=null){world.configure(next);waterLod=WaterLod.values()[next.get(WATER)];}
+        if(audio!=null)audio.configure(next);if(hud!=null)hud.textScale(next.get(UI_SCALE)/100f);
+        if(settingsRuntime!=null)settingsRuntime.timing(next);
+    }
+    private void applySettings(){
+        var requested=settingsEdit.draft();var applied=settingsRuntime.normalize(requested);settingsEdit.draft(applied);
+        try {
+            if(settingsEdit.displayChanged()){
+                settingsStore.beginTrial();settingsEdit.trial(System.nanoTime());
+                displayTimer.schedule(()->Gdx.app.postRunnable(()->{if(!disposed&&settingsEdit.expired(System.nanoTime()))revertSettings();}),15,java.util.concurrent.TimeUnit.SECONDS);
+                settingsEdit.draft(settingsRuntime.display(applied));
+                applyRuntime(settingsEdit.draft());hud.resetFocus();
+            }else{applyRuntime(applied);settingsStore.save(applied);settingsEdit.confirm();settingsMenu.message(requested.equals(applied)?"Settings saved. * Restart for texture quality / anti-aliasing changes.":"Saved with supported hardware limits. Check the applied values.");}
+        }catch(Exception e){e.printStackTrace(System.err);if(settingsEdit.trial())revertSettings();settingsMenu.message("Could not apply/save settings: "+e.getMessage());}
+    }
+    private void keepSettings(){try{settingsStore.save(settingsEdit.draft());settingsStore.endTrial();settingsEdit.confirm();settingsMenu.message("Display confirmed and settings saved.");hud.resetFocus();}catch(Exception e){revertSettings();settingsMenu.message("Settings could not be saved: "+e.getMessage());}}
+    private void revertSettings(){
+        var confirmed=settingsEdit.confirmed();
+        try{settingsRuntime.display(confirmed);}catch(Exception e){var d=confirmed.display();confirmed=confirmed.withDisplay(new GameSettings.Display(false,960,540,d.monitor(),0));Gdx.graphics.setWindowedMode(960,540);notifyPlayer("Display recovery used a safe 960 x 540 window.");}
+        applyRuntime(confirmed);settingsEdit.cancel();try{settingsStore.endTrial();}catch(IOException e){notifyPlayer("Display recovered; recovery marker could not be removed.");}settingsMenu.message("Display trial reverted. Previous settings restored.");hud.resetFocus();
+    }
+    private void closeSettings(){if(settingsEdit.trial())revertSettings();applyRuntime(settingsEdit.confirmed());settingsEdit.cancel();help=false;captureCursor(!title&&!paused&&isPlaying());}
+    private void shortcut(GameSettings.Key k){var next=preferences.with(k,preferences.on(k)?0:1);applyRuntime(next);settingsEdit.draft(next);settingsEdit.confirm();try{settingsStore.save(next);}catch(IOException e){notifyPlayer("Settings changed, but could not be saved.");}}
+    private void globalInput() {
+        if(help){
+            if(bindingInputConsumed||settingsMenu.capturing())return;
+            if(Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)){if(settingsEdit.trial())revertSettings();else closeSettings();}return;
+        }
+        if(pressed(GameSettings.Action.MUTE)){shortcut(MUTE);notifyPlayer(audio.muted()?"Sound muted":"Sound on");}
+        if(pressed(GameSettings.Action.STEADY)){shortcut(STEADY);notifyPlayer(steadyCamera?"Steady camera on":"Gentle camera motion on");}
+        if(pressed(GameSettings.Action.FULLSCREEN)){openSettings();settingsEdit.draft(settingsRuntime.shortcutDisplay(preferences));applySettings();return;}
+        if(!credits&&pressed(GameSettings.Action.HELP)){openSettings();return;}
         if(Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             if(credits)credits=false;
-            else if(help) {help=false;captureCursor(!title&&!paused&&isPlaying());}
-            else if(!title&&isPlaying()) {paused=!paused;captureCursor(!paused);if(paused)saveCheckpoint();}
-            else if(!title) {returnToTitle();}
-            else if(chooseStage)chooseStage=false;
-            else if(confirmNew)confirmNew=false;
+            else if(!title&&isPlaying()){paused=!paused;captureCursor(!paused);if(paused)saveCheckpoint();}
+            else if(!title)returnToTitle();else if(chooseStage)chooseStage=false;else if(confirmNew)confirmNew=false;
         }
     }
     private boolean isPlaying() {return session!=null&&session.phase()==GameSession.Phase.PLAYING;}
     private boolean enterPressed() {return !paused&&!help&&!credits&&Gdx.input.isKeyJustPressed(Input.Keys.ENTER);}
-    private boolean underShade() {return Math.abs(playerX)<1.55f&&playerZ>1.3f&&playerZ<3.18f;}
+    private boolean underShade() {return BoatDeck.shade(playerX,playerZ);}
+    private long windowHandle() {return ((Lwjgl3Graphics)Gdx.graphics).getWindow().getWindowHandle();}
     private void captureCursor(boolean capture) {
         if(smoke)return;
+        if(debug && debugController.clock().frozen())capture=false;
         if(cursorCaptured!=capture) {
+            if(debug)telemetry.captureChanged();
+            workToggle=braceToggle=false;actionBlocked=true;
             cursorCaptured=capture;Gdx.input.setCursorCatched(capture);mouseLook.captureChanged();
             fishingInput.blockUntilRelease();toolUse.blockUntilRelease();
+            if(session!=null&&session.fishing().state()==FishingState.CHARGING)session.cancelFishing();
+            if(session!=null)session.setFishingHeld(false);
         }
     }
     private void movePlayer(float dt) {
         if(cursorCaptured) {
-            if(mouseLook.accepts(Gdx.input.getDeltaX(),Gdx.input.getDeltaY(),Gdx.graphics.getWidth(),Gdx.graphics.getHeight())) {
-                yaw=(yaw+Gdx.input.getDeltaX()*sensitivity+3600)%360;
-                pitch=MathUtils.clamp(pitch-Gdx.input.getDeltaY()*sensitivity,-75,72);
-            }
+            GLFW.glfwGetCursorPos(windowHandle(),cursorX,cursorY);
+            MouseLookFilter.Motion motion=mouseLook.sample(cursorX[0],cursorY[0]);
+            float previousPitch=pitch;
+            yaw=(float)(((yaw+motion.dx()*sensitivity)%360+360)%360);
+            pitch=MathUtils.clamp((float)(pitch-motion.dy()*sensitivity*(preferences.on(INVERT)?-1:1)),-75,72);
+            if(debug)telemetry.recordInput(System.nanoTime(),cursorX[0],cursorY[0],motion.dx()*sensitivity,pitch-previousPitch,true);
         }
-        if(Gdx.input.isKeyJustPressed(Input.Keys.SPACE)&&session.fishing().state()==FishingState.NONE&&jumpHeight==0) {
+        if(session.waveBraced()) {
+            playerX=WaveHazard.BRACE_X;playerZ=WaveHazard.BRACE_Z;
+            jumpHeight=jumpSpeed=0;
+            yaw=MathUtils.clamp(yaw>180?yaw-360:yaw,-35,35);
+            pitch=MathUtils.clamp(pitch,-60,-20);
+            return;
+        }
+        if(pressed(GameSettings.Action.JUMP)&&session.fishing().state()==FishingState.NONE&&jumpHeight==0) {
             jumpSpeed=3.7f;session.jump(playerX,playerZ);
         }
         if(jumpSpeed!=0||jumpHeight>0) {
-            boolean fastFall=Gdx.input.isKeyPressed(Input.Keys.CONTROL_LEFT)||Gdx.input.isKeyPressed(Input.Keys.CONTROL_RIGHT);
+            boolean fastFall=held(GameSettings.Action.FALL)||(preferences.binding(GameSettings.Action.FALL)==Input.Keys.CONTROL_LEFT&&Gdx.input.isKeyPressed(Input.Keys.CONTROL_RIGHT));
             jumpHeight=Math.max(0,jumpHeight+jumpSpeed*dt);
+            if(underShade()&&jumpHeight>.24f) {jumpHeight=.24f;jumpSpeed=Math.min(0,jumpSpeed);}
             jumpSpeed-=(fastFall?38f:jumpSpeed>0?10f:13f)*dt;
             if(jumpHeight==0)jumpSpeed=0;
         }
         float f=0,s=0;
-        if(Gdx.input.isKeyPressed(Input.Keys.W))f++;
-        if(Gdx.input.isKeyPressed(Input.Keys.S))f--;
-        if(Gdx.input.isKeyPressed(Input.Keys.D)&&!fishingButtons.consumeD())s++;
-        if(Gdx.input.isKeyPressed(Input.Keys.A)&&!fishingButtons.consumeA())s--;
+        if(held(GameSettings.Action.FORWARD))f++;
+        if(held(GameSettings.Action.BACKWARD))f--;
+        if(held(GameSettings.Action.RIGHT))s++;
+        if(held(GameSettings.Action.LEFT))s--;
         if(f!=0||s!=0) {
+            workToggle=false;
             if(session.fishing().state()!=FishingState.NONE)session.cancelFishing();
             float length=(float)Math.sqrt(f*f+s*s);f/=length;s/=length;
-            float speed=Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT)?3.5f:2.6f;
+            float speed=held(GameSettings.Action.SPRINT)?3.5f:2.6f;
             float dx=(MathUtils.sinDeg(yaw)*f+MathUtils.cosDeg(yaw)*s)*speed*dt;
             float dz=(-MathUtils.cosDeg(yaw)*f+MathUtils.sinDeg(yaw)*s)*speed*dt;
-            float nx=MathUtils.clamp(playerX+dx,-3.65f,3.65f);
-            if(walkable(nx,playerZ))playerX=nx;
-            float nz=MathUtils.clamp(playerZ+dz,-7.2f,7.1f);
-            if(walkable(playerX,nz))playerZ=nz;
+            BoatDeck.Position next=BoatDeck.move(playerX,playerZ,dx,dz);
+            playerX=next.x();playerZ=next.z();
             walkTime+=dt*speed*2.8f;
         }
-    }
-    private boolean walkable(float x,float z) {
-        // A fixed collision plane and simple prop bounds keep movement deterministic.
-        if(x> -1.93f&&x<1.93f&&z>3.18f&&z<6.78f)return false;
-        if(Math.abs(x-2.7f)<.62f&&Math.abs(z-4.5f)<.7f)return false;
-        if(Math.abs(x+3.4f)<.27f&&Math.abs(z+4.8f)<.27f)return false;
-        if(Math.abs(x-2.35f)<.34f&&Math.abs(z-1.7f)<.62f)return false;
-        return true;
     }
     private void updateCamera(boolean cinematic) {
         if(cinematic) {
@@ -246,7 +472,7 @@ public final class FifthTideGame extends ApplicationAdapter {
             camera.up.set(0,1,0);camera.lookAt(0,1.2f,0);
         } else {
             float bob=steadyCamera?0:(float)Math.sin(walkTime)*.025f;
-            camera.position.set(playerX,2.65f+bob+jumpHeight,playerZ);
+            camera.position.set(playerX,(session.waveBraced()?1.9f:BoatDeck.EYE_Y)+bob+jumpHeight,playerZ);
             camera.direction.set(MathUtils.sinDeg(yaw)*MathUtils.cosDeg(pitch),MathUtils.sinDeg(pitch),-MathUtils.cosDeg(yaw)*MathUtils.cosDeg(pitch));
             camera.up.set(0,1,0);
         }
@@ -254,29 +480,30 @@ public final class FifthTideGame extends ApplicationAdapter {
     }
     private float distance(float x,float z) {return (float)Math.sqrt((x-playerX)*(x-playerX)+(z-playerZ)*(z-playerZ));}
     private void selectTool() {
+        if(session.waveBraced()) {scrollSteps=0;return;}
         Tool next=equippedTool;
-        int[] keys={Input.Keys.NUM_1,Input.Keys.NUM_2,Input.Keys.NUM_3,Input.Keys.NUM_4};
-        for(int i=0;i<keys.length;i++)if(Gdx.input.isKeyJustPressed(keys[i]))next=Tool.values()[i];
+        GameSettings.Action[] keys={GameSettings.Action.ROD,GameSettings.Action.BUCKET,GameSettings.Action.HAMMER,GameSettings.Action.SPEAR};
+        for(int i=0;i<keys.length;i++)if(pressed(keys[i]))next=Tool.values()[i];
         if(scrollSteps!=0)next=Tool.values()[Math.floorMod(next.ordinal()+scrollSteps,4)];
         scrollSteps=0;
         if(next!=equippedTool) {
             session.cancelFishing();equippedTool=next;castKick=0;reelKick=0;spearKick=0;
-            bailing=false;workAmount=0;fishingInput.blockUntilRelease();toolUse.blockUntilRelease();
+            bailing=false;workAmount=0;workToggle=false;fishingInput.blockUntilRelease();toolUse.blockUntilRelease();
         }
     }
     private boolean atBailingPoint() {
-        return Math.abs(playerX)>2.45f||playerZ< -5.8f;
+        return BoatDeck.bailingPoint(playerX,playerZ);
     }
     private void findInteraction() {
-        targetAction=Action.NONE;targetSpot=-1;targetLeak=-1;targetShark=-1;interaction="";interactionDetail="";interactionProgress=0;
+        targetAction=Action.NONE;targetLeak=-1;targetShark=-1;interaction="";interactionDetail="";interactionProgress=0;
         if(!isPlaying()||paused||help)return;
+        if(session.waveBraced()) {interaction="Hold "+(session.balanceSide()<0?key(GameSettings.Action.LEFT):key(GameSettings.Action.RIGHT))+" against the roll";interactionDetail=preferences.on(TOGGLE_BRACE)?"Both hands on inside rails. Press E again to move or use tools.":"Both hands on inside rails. Release E to move or use tools.";return;}
         if(session.fishing().state()!=FishingState.NONE) {
-            boolean alternating=session.fishing().state()==FishingState.STRIKE&&session.fishing().species().minigame()==Fish.Minigame.ALTERNATE;
-            interaction=alternating?"A / D work the rod during this catch":"Stay still and watch the line";
-            interactionDetail="Q or a different tool reels in. Follow the fish prompt after the bite.";return;
+            interaction="Watch the fish and float";
+            interactionDetail="Click on a bite; hold to reel, release to ease tension. Q puts the line away.";return;
         }
         Tool lost=session.displacedTool();
-        if(lost!=null&&distance(session.gearX(),session.gearZ())<1.85f) {
+        if(lost!=null&&distance(session.gearX(),session.gearZ())<BoatDeck.GEAR_REACH) {
             targetAction=Action.GEAR;interaction="Hold E to recover your "+lost.label();
             interactionDetail="Retrieve the marked tool bag. Its hotbar slot fills when recovered.";return;
         }
@@ -287,8 +514,8 @@ public final class FifthTideGame extends ApplicationAdapter {
         float bestSharkAim=.80f;
         for(HazardView hazard:session.hazards()) {
             if(equippedTool!=Tool.SPEAR||hazard.type()!=Hazard.Type.SHARK||distance(hazard.x(),hazard.z())>GameSession.SPEAR_RANGE)continue;
-            direction.set(hazard.x()-playerX,1.35f-camera.position.y,hazard.z()-playerZ).nor();
-            float aim=direction.dot(camera.direction);
+            world.aimAtWater(camera,hazard.x(),hazard.z(),.70f,direction);
+            float aim=direction.dot(world.worldViewDirection(camera,new Vector3()));
             if(aim>bestSharkAim) {
                 bestSharkAim=aim;targetShark=hazard.id();interactionProgress=hazard.progress();
             }
@@ -298,11 +525,11 @@ public final class FifthTideGame extends ApplicationAdapter {
             interactionDetail="Two hits per shark. Aim at the one you want to strike.";return;
         }
         if(equippedTool==Tool.HAMMER) {
-            for(HazardView hazard:session.hazards())if(hazard.type()==Hazard.Type.LEAK&&distance(hazard.x(),hazard.z())<1.9f) {
+            for(HazardView hazard:session.hazards())if(hazard.type()==Hazard.Type.LEAK&&distance(hazard.x(),hazard.z())<BoatDeck.REPAIR_REACH) {
                 targetAction=Action.PATCH;targetLeak=hazard.id();interaction="Hold LEFT CLICK or E to hammer the leak shut";
                 interactionDetail="After patching, equip the bucket (2) to clear the water.";interactionProgress=hazard.progress();return;
             }
-            if(distance(2.7f,4.5f)<1.8f)for(HazardView hazard:session.hazards())if(hazard.type()==Hazard.Type.CRATE) {
+            if(distance(BoatDeck.CRATE_X,BoatDeck.CRATE_Z)<BoatDeck.CRATE_REACH)for(HazardView hazard:session.hazards())if(hazard.type()==Hazard.Type.CRATE) {
                 targetAction=Action.CRATE;interaction="Hold LEFT CLICK or E to secure the catch crate";
                 interactionDetail="Hammer the loose fastenings back into place.";interactionProgress=hazard.progress();return;
             }
@@ -312,87 +539,55 @@ public final class FifthTideGame extends ApplicationAdapter {
             else {interaction="Bring the bucket to a rail";interactionDetail="Hold LEFT CLICK or E at a rail to clear water.";}
             return;
         }
-        direction.set(2.35f-playerX,1.9f-camera.position.y,1.7f-playerZ).nor();
-        if(distance(2.35f,1.7f)<1.5f&&direction.dot(camera.direction)>.70f) {
-            targetAction=Action.PET;interaction="E to pet Bantay";interactionDetail="A little company between catches.";return;
-        }
         if(equippedTool!=Tool.ROD) {
             interaction=equippedTool==Tool.SPEAR?"Aim at a nearby shark to use your spear":"Find a leaking seam or a loose crate";
             interactionDetail="1 Rod   2 Bucket   3 Hammer   4 Spear   /   Mouse wheel changes tools";return;
         }
         if(!session.gearAvailable()) {interaction="Your fishing gear is on the deck";interactionDetail="Find the marked gear bag and hold E to retrieve it.";return;}
-        float closest=.968f,farDistance=0;
-        for(SpotView spot:session.spots()) {
-            direction.set(spot.x()-camera.position.x,.12f-camera.position.y,spot.z()-camera.position.z).nor();
-            float dot=direction.dot(camera.direction);
-            if(dot>closest) {
-                if(session.canReachSpot(spot.id(),playerX,playerZ)) {closest=dot;targetSpot=spot.id();}
-                else farDistance=distance(spot.x(),spot.z());
-            }
-        }
-        if(targetSpot>=0) {targetAction=Action.FISH;interaction="LEFT CLICK or E to cast";interactionDetail="Watch for the bite, then follow the fish prompt.";}
-        else if(farDistance>0) {interaction="That shoal is too far away";interactionDetail=String.format("%.1f m away. Walk closer to the rail; casting range is 5 m.",farDistance);}
+        targetAction=world.clearCastAim(camera)?Action.FISH:Action.NONE;
+        interaction=targetAction==Action.FISH?"Hold LEFT CLICK, then release to cast":"Aim toward clear water beyond the boat";
+        interactionDetail="Watch swimming fish. Charge controls distance: 4.5 to 11.5 m.";
     }
     private boolean handleInteraction(float dt) {
-        boolean holding=toolUse.accepts(Gdx.input.isButtonPressed(Input.Buttons.LEFT)||Gdx.input.isKeyPressed(Input.Keys.E));
-        session.setFishingHeld(fishingButtons.hookHeld()&&equippedTool==Tool.ROD);
+        if(session.waveBraced()) {
+            bailing=false;workAmount=0;castKick=reelKick=spearKick=0;
+            fishingInput.blockUntilRelease();toolUse.blockUntilRelease();return false;
+        }
+        boolean actionHeld=!actionBlocked&&(held(GameSettings.Action.USE)||held(GameSettings.Action.INTERACT));
+        if(preferences.on(TOGGLE_WORK)&&(targetAction==Action.PUMP||targetAction==Action.PATCH||targetAction==Action.CRATE)){if(!actionBlocked&&(pressed(GameSettings.Action.USE)||pressed(GameSettings.Action.INTERACT)))workToggle=!workToggle;actionHeld=workToggle;}
+        boolean holding=toolUse.accepts(actionHeld);
         bailing=false;workAmount=0;
-        if(Gdx.input.isKeyJustPressed(Input.Keys.Q)) {if(session.fishing().state()!=FishingState.NONE)reelKick=1;session.cancelFishing();return false;}
-        if(session.fishing().state()!=FishingState.NONE) {
-            Fish.Minigame minigame=session.fishing().species().minigame();
-            boolean waiting=session.fishing().state()==FishingState.WAITING;
-            if(fishingButtons.spacePressed()&&(waiting||minigame!=Fish.Minigame.RANDOM_KEY&&minigame!=Fish.Minigame.ALTERNATE))pressFishingKey(' ');
-            if(!waiting&&session.fishing().state()!=FishingState.NONE) {
-                long keyCount=fishingButtons.letterPresses().stream().filter(key->
-                    minigame==Fish.Minigame.ALTERNATE&&(key=='A'||key=='D')
-                    ||minigame==Fish.Minigame.RANDOM_KEY&&"WASDQMV".indexOf(key)<0).count();
-                if(keyCount>1) {pressFishingKey('\0');return false;}
-                for(char key:fishingButtons.letterPresses()) {
-                    boolean relevant=minigame==Fish.Minigame.ALTERNATE&&(key=='A'||key=='D')
-                        ||minigame==Fish.Minigame.RANDOM_KEY&&"WASDQMV".indexOf(key)<0;
-                    if(relevant)pressFishingKey(key);
-                    if(session.fishing().state()==FishingState.NONE)break;
-                }
-            }
+        if(pressed(GameSettings.Action.REEL)) {session.cancelFishing();fishingInput.blockUntilRelease();return false;}
+        if(targetAction==Action.GEAR&&holding) {session.recoverGear(dt);workAmount=1;return false;}
+        if(equippedTool==Tool.ROD&&session.gearAvailable()) {
+            FishingState state=session.fishing().state();
+            if(state==FishingState.NONE&&fishingButtons.pressed()&&targetAction==Action.FISH)session.beginCast(playerX,playerZ,underShade());
+            else if(state==FishingState.CHARGING&&fishingButtons.released()) {
+                world.worldViewDirection(camera,direction);
+                if(session.releaseCast(direction.x,direction.y,direction.z,world.clearCastAim(camera)))castKick=1;
+            } else if(state==FishingState.BITE&&fishingButtons.pressed()) {session.attemptHook();reelKick=1;}
+            session.setFishingHeld(fishingButtons.held()&&session.fishing().state()==FishingState.HOOKED);
             return false;
         }
-        if(holding&&(Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)||Gdx.input.isKeyJustPressed(Input.Keys.E))&&targetAction==Action.SPEAR&&equippedTool==Tool.SPEAR) {
+        if(holding&&(pressed(GameSettings.Action.USE)||pressed(GameSettings.Action.INTERACT))&&targetAction==Action.SPEAR) {
             if(session.spearShark(targetShark,playerX,playerZ))spearKick=1;
-        } else if(holding&&(Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)||Gdx.input.isKeyJustPressed(Input.Keys.E))&&targetAction==Action.FISH&&equippedTool==Tool.ROD) {
-            if(session.startFishing(targetSpot,playerX,playerZ,underShade()))castKick=1;
-        } else if(targetAction==Action.PET&&Gdx.input.isKeyJustPressed(Input.Keys.E))session.petDog(playerX,playerZ);
-        else if(targetAction==Action.GEAR&&Gdx.input.isKeyPressed(Input.Keys.E)) {session.recoverGear(dt);workAmount=1;}
-        else if(holding) {
+        } else if(holding) {
             if(equippedTool==Tool.HAMMER&&(targetAction==Action.PATCH||targetAction==Action.CRATE)) {
-                workAmount=1;
-                if(targetAction==Action.PATCH)session.patchLeak(targetLeak,dt);else session.secureCrate(dt);
+                workAmount=1;if(targetAction==Action.PATCH)session.patchLeak(targetLeak,dt);else session.secureCrate(dt);
             } else if(equippedTool==Tool.BUCKET&&targetAction==Action.PUMP) {session.bailWater(dt);bailing=true;}
         }
         return false;
     }
     private void sampleFishingButtons() {
-        StringBuilder down=new StringBuilder();
-        for(int key=Input.Keys.A;key<=Input.Keys.Z;key++)
-            if(Gdx.input.isKeyPressed(key))down.append((char)('A'+key-Input.Keys.A));
-        FishingView fish=session.fishing();
-        boolean alternating=fish.state()==FishingState.STRIKE&&fish.species().minigame()==Fish.Minigame.ALTERNATE;
-        fishingButtons=fishingInput.poll(alternating,Gdx.input.isKeyPressed(Input.Keys.SPACE),
-            false,down.toString());
-    }
-    private void pressFishingKey(char key) {
-        reelKick=1;
-        boolean success=session.pressFishingKey(key);
-        if(!success&&session.fishing().state()==FishingState.NONE)audio.play("fail");
+        fishingButtons=fishingInput.pollCast(!actionBlocked&&(held(GameSettings.Action.USE)
+            ||session.balanceSide()==0&&held(GameSettings.Action.INTERACT)));
     }
     private void observeSession() {
         if(session.catchCount()>seenCatch) {latestFish=session.catches().get(session.catchCount()-1);catchFlash=3f;reelKick=1;audio.play("catch");}
         seenCatch=session.catchCount();
         FishingState fs=session.fishing().state();
-        if(fs==FishingState.STRIKE&&lastFishing!=FishingState.STRIKE)audio.play("bite");
+        if(fs==FishingState.BITE&&lastFishing!=FishingState.BITE)audio.play("bite");
         lastFishing=fs;
-        String dogAlert=session.dog().alert();
-        if(!dogAlert.isEmpty()&&!dogAlert.equals(lastDogAlert)&&session.dog().alertRemaining()>0)audio.play("bark");
-        lastDogAlert=dogAlert;
         if(previousPhase!=session.phase()) {
             previousPhase=session.phase();
             if(previousPhase!=GameSession.Phase.PLAYING) {captureCursor(false);saveCheckpoint();}
@@ -401,14 +596,17 @@ public final class FifthTideGame extends ApplicationAdapter {
     }
     private void updateScene() {
         scene.day=session.dayNumber();scene.dayProgress=session.dayProgress();scene.storm=session.storm();scene.flood=session.flood()/100;
-        scene.rain=session.rainIntensity();scene.rodLevel=session.rod().level();scene.petAmount=session.dog().happyRemaining()/3f;
+        scene.rain=session.rainIntensity();scene.rodLevel=session.rod().level();
         scene.wind=0;scene.leakDanger=0;scene.sharkDanger=0;
         scene.heat=session.heat()/100;scene.boatTilt=session.boatTilt();scene.balanceSide=session.balanceSide();
         scene.gearLoose=session.displacedTool()!=null;scene.gearX=session.gearX();scene.gearZ=session.gearZ();
-        scene.bailing=bailing&&!paused&&!help;scene.dogAlert=session.dog().alertRemaining()>0;
+        scene.bailing=bailing&&!paused&&!help;
         scene.heatwave=false;
-        scene.spots.clear();scene.leaks.clear();scene.sharks.clear();scene.waveWarning=0;scene.crateLoose=false;scene.crateProgress=0;
-        for(SpotView spot:session.spots())scene.spots.add(new SceneState.SpotVisual(spot.id(),spot.x(),spot.z(),spot.lifeFraction()));
+        scene.leaks.clear();scene.sharks.clear();scene.waveWarning=0;scene.crateLoose=false;scene.crateProgress=0;
+        scene.playerX=playerX;scene.playerZ=playerZ;
+        scene.fish=session.fish();
+        scene.crateFish=session.catches().stream().map(Fish::species)
+            .filter(Fish.Species.active()::contains).limit(5).toList();
         for(HazardView hazard:session.hazards()) {
             if(hazard.type()==Hazard.Type.SHARK) {
                 scene.sharks.add(new SceneState.SharkVisual(hazard.x(),hazard.z(),hazard.progress(),hazard.timeRemaining()));
@@ -418,17 +616,19 @@ public final class FifthTideGame extends ApplicationAdapter {
                 scene.leaks.add(new SceneState.LeakVisual(hazard.x(),hazard.z(),hazard.severity()));
                 scene.leakDanger=Math.max(scene.leakDanger,hazard.severity());
             }
-            if(hazard.type()==Hazard.Type.WAVE)scene.waveWarning=Math.max(.05f,1-hazard.timeRemaining()/WaveHazard.DURATION);
+            if(hazard.type()==Hazard.Type.WAVE)scene.waveWarning=session.waveStrength();
             if(hazard.type()==Hazard.Type.CRATE) {scene.crateLoose=true;scene.crateProgress=hazard.progress();}
             if(hazard.type()==Hazard.Type.HEATWAVE)scene.heatwave=true;
             if(hazard.type()==Hazard.Type.WIND)scene.wind=Math.max(scene.wind,.35f+hazard.severity()*.65f);
         }
-        for(SpotView spot:session.spots())if(spot.id()==session.dog().spottedSpotId())scene.dogLookAngle=-MathUtils.atan2(spot.x()-2.35f,-(spot.z()-1.7f))*MathUtils.radiansToDegrees;
-        scene.fishing=session.fishing().state()!=FishingState.NONE;scene.fishingProgress=session.fishing().progress();
-        scene.fishOnLine=session.fishing().state()==FishingState.STRIKE;
-        scene.hookedSpecies=scene.fishOnLine?(session.fishing().species().saleValue()>=500?2:session.fishing().species().saleValue()>=200?1:0):0;
-        scene.reelEffort=scene.fishOnLine&&session.fishing().species()==Fish.Species.MEDIUM?session.fishing().challengeProgress():0;
-        scene.castAmount=scene.fishing?1:0;scene.targetSpotId=scene.fishing?session.fishing().spotId():targetSpot;scene.repairProgress=interactionProgress;
+        scene.fishOnLine=session.fishing().state()==FishingState.HOOKED;
+        scene.charging=session.fishing().state()==FishingState.CHARGING;
+        scene.castCharge=session.fishing().charge();
+        scene.reeling=scene.fishOnLine&&fishingButtons!=null&&fishingButtons.held();
+        scene.repairProgress=interactionProgress;
+        scene.baitX=session.fishing().baitX();scene.baitZ=session.fishing().baitZ();scene.castFlight=session.fishing().castProgress();
+        scene.fishing=session.fishing().state()!=FishingState.NONE&&session.fishing().state()!=FishingState.CHARGING;
+        scene.bite=session.fishing().state()==FishingState.BITE;scene.lineTension=session.fishing().tension();
         boolean waveNow=session.hazards().stream().anyMatch(h->h.type()==Hazard.Type.WAVE);
         if(previousWave&&!waveNow&&session.phase()==GameSession.Phase.PLAYING)impact=1;
         previousWave=waveNow;
@@ -441,44 +641,43 @@ public final class FifthTideGame extends ApplicationAdapter {
 
     private void drawTitle() {
         if(chooseStage) {drawStagePicker();return;}
-        hud.vignette(.75f);
-        for(int i=0;i<60;i++)hud.rect(i*14,0,14,720,INK,.94f*(1-i/59f));
-        hud.label("A FISHERMAN'S STORY / EASTERN PHILIPPINES",66,648,GOLD);
-        hud.text("display","FIFTH",60,594,91,PAPER);
-        hud.text("display","TIDE",60,490,91,PAPER);
-        hud.rect(67,365,52,3,GOLD,1);
-        hud.wrap("Five days until the typhoon.\nOne boat. A family waiting at home.",68,340,440,20,PAPER);
-        hud.text("Find the shoals. Weather the sea. Bring enough home.",68,267,13,MUTED);
+        hud.vignette(.45f);
+        hud.horizontalGradient(0,0,850,720,INK,.98f,0);
+        hud.titlePlaque(48,398,350,228);
+        hud.centered("display","FIFTH",223,585,70,PAPER);
+        hud.centered("display","TIDE",223,495,70,PAPER);
+        hud.waves(70,388,92,TEAL);
+        hud.wrap("Five days.\nA family waiting ashore.",68,356,430,24,PAPER);
+        hud.text("Fish for home. Prepare for the coming storm.",68,282,15,MUTED);
         if(confirmNew) {
             hud.wrap("Begin again? This replaces your current voyage.",68,224,410,16,GOLD);
-            if(hud.button("Start a new voyage","Replace current progress",68,137,370,65,true,true))newGame();
-            if(hud.button("Keep my current voyage","",68,79,370,44,true,false))confirmNew=false;
+            if(hud.button("Start a new voyage","Replace current progress",68,137,390,65,true,true))newGame();
+            if(hud.button("Keep my current voyage","",68,79,390,44,true,false))confirmNew=false;
         } else if(hasSave) {
-            if(hud.button("Continue your voyage","DAY "+session.dayNumber()+" / 05",68,165,370,65,true,true)) {
+            if(hud.button("Continue voyage","Day "+session.dayNumber()+" of 5",68,165,390,65,true,true)) {
                 title=false;paused=false;resetPlayer();captureCursor(isPlaying());
             }
-            if(hud.button("New game","",68,107,180,43,true,false))confirmNew=true;
-            if(hud.button("Options","",258,107,180,43,true,false))help=true;
-            if(hud.button("Credits","",68,58,370,38,true,false))credits=true;
+            if(hud.button("New voyage","",68,107,190,43,true,false))confirmNew=true;
+            if(hud.button("Options","",268,107,190,43,true,false))openSettings();
+            if(hud.button("Credits","",68,57,190,38,true,false))credits=true;
         } else {
-            if(hud.button("Begin the five days","NEW GAME",68,162,370,65,true,true)||enterPressed())newGame();
-            if(hud.button("Options","",68,105,180,43,true,false))help=true;
-            if(hud.button("Credits","",258,105,180,43,true,false))credits=true;
+            if(hud.button("Begin voyage","",68,162,390,65,true,true))newGame();
+            if(hud.button("Options","",68,105,190,43,true,false))openSettings();
+            if(hud.button("Credits","",268,105,190,43,true,false))credits=true;
         }
-        if(!confirmNew&&hud.button("Choose stage","PLAYTEST ANY DAY",465,106,300,59,true,false))chooseStage=true;
-        hud.text("CIS 2103 / UNIVERSITY OF SAN CARLOS",68,28,10,MUTED);
-        hud.text("F11  Fullscreen     M  Sound",1018,37,10,PAPER);
+        if(!confirmNew&&hud.button("Practice a day","Separate from your voyage",954,64,258,62,true,false))chooseStage=true;
+        hud.text("University of San Carlos  /  CIS 2103",68,28,11,MUTED);
+        hud.text(key(GameSettings.Action.FULLSCREEN)+" Fullscreen   "+key(GameSettings.Action.MUTE)+" Sound   "+key(GameSettings.Action.HELP)+" Settings",800,28,11,PAPER);
     }
     private void drawStagePicker() {
-        hud.panel(0,0,1280,720,.82f);hud.panel(265,60,750,610,.97f);
-        hud.label("PLAYTEST / CHOOSE STAGE",305,630,GOLD);
-        hud.text("display","Pick a day",302,590,42,PAPER);
-        hud.wrap("Start with stock tools. Your saved voyage stays separate.",305,532,670,16,MUTED);
+        hud.sheet(250,40,780,640);
+        hud.text("display","Choose a day",290,632,40,PAPER);
+        hud.wrap("Learn the weather with stock tools. Your saved voyage stays separate.",290,550,690,16,MUTED);
         for(int day=1;day<=5;day++) {
             DayConfig config=DayConfig.forDay(day);
-            if(hud.button("Day "+day+" / "+config.name(),day==5?"TYPHOON / FOG / FLOODING":"PLAYTEST THIS DAY",305,446-(day-1)*70,670,58,true,day==5))startPractice(day);
+            if(hud.button("Day "+day+" / "+config.name(),config.foodTarget()+" fish for home"+(day==5?"   /   Typhoon":""),290,456-(day-1)*70,700,58,true,false))startPractice(day);
         }
-        if(hud.button("Back to the harbor","",305,82,670,42,true,false))chooseStage=false;
+        if(hud.button("Back to the harbor","",290,66,700,42,true,false))chooseStage=false;
     }
     private void startPractice(int day) {
         campaignSession=session;session=new GameSession(System.nanoTime());session.startPracticeDay(day);
@@ -486,6 +685,7 @@ public final class FifthTideGame extends ApplicationAdapter {
         resetPlayer();captureCursor(false);
     }
     private void returnToTitle() {
+        if(debug) {debugController.reset(debugController.scenario());resetDebugScenario();return;}
         if(session!=null&&session.practiceMode()) {session=campaignSession;campaignSession=null;}
         else if(session!=null) {
             if(!saveCheckpoint())return;
@@ -497,205 +697,134 @@ public final class FifthTideGame extends ApplicationAdapter {
         session=new GameSession(System.nanoTime());title=false;paused=false;help=false;hasSave=true;confirmNew=false;
         seenCatch=0;lastFishing=FishingState.NONE;previousPhase=null;resetPlayer();saveCheckpoint();
     }
-    private void resetPlayer() {equippedTool=Tool.ROD;scrollSteps=0;bailing=false;spearKick=0;workAmount=0;playerX=0;playerZ=.4f;yaw=0;pitch=-8;walkTime=0;jumpHeight=0;jumpSpeed=0;castKick=0;reelKick=0;workAmount=0;latestFish=null;seenCatch=0;catchFlash=0;lastFishing=FishingState.NONE;targetAction=Action.NONE;}
+    private void resetPlayer() {equippedTool=Tool.ROD;scrollSteps=0;bailing=false;spearKick=0;workAmount=0;playerX=BoatDeck.SPAWN_X;playerZ=BoatDeck.SPAWN_Z;yaw=0;pitch=-8;walkTime=0;jumpHeight=0;jumpSpeed=0;castKick=0;reelKick=0;workAmount=0;latestFish=null;seenCatch=0;catchFlash=0;lastFishing=FishingState.NONE;targetAction=Action.NONE;}
     private void drawStory() {
-        hud.panel(0,0,1280,720,.34f);
-        hud.panel(62,73,690,566,.95f);hud.rect(62,73,4,566,GOLD,1);
-        hud.label("A NOTE FROM HOME",100,599,GOLD);
-        hud.text("display",String.format("Day %02d",session.dayNumber()),96,553,55,PAPER);
-        hud.text("bold",session.day().name(),100,477,22,PAPER);
-        hud.wrap(session.day().story(),100,426,606,18,PAPER);
-        hud.wrap(session.familyStory(),817,345,397,16,PAPER);
-        hud.rect(100,242,606,1,PAPER,.15f);
-        hud.label("THE FORECAST",100,216,TEAL);
-        hud.wrap(session.day().forecast(),100,198,600,15,MUTED);
-        if(hud.button("Step onto the deck","BEGIN DAY "+session.dayNumber(),100,98,606,60,true,true)||enterPressed())beginDay();
-        hud.panel(817,405,397,202,.88f);hud.fishIcon(855,555,18,GOLD);
-        hud.label("TONIGHT'S FAMILY RESERVE",890,568,GOLD);
-        hud.text("display",session.foodTarget()+" fish",849,525,38,PAPER);
-        hud.wrap("Send fish home first. Sell only the surplus, then prepare for tomorrow.",850,464,325,15,MUTED);
-        hud.text("ESC  Return to title",817,102,12,PAPER);
+        hud.sheet(48,48,1184,624);
+        hud.text("display","Day "+session.dayNumber(),88,630,46,PAPER);
+        hud.text("bold",session.day().name(),88,565,24,PAPER);
+        hud.wrap(session.day().story(),88,522,640,20,PAPER);
+        hud.text("bold","Today's forecast",88,270,17,TEAL);
+        hud.wrap(session.day().forecast(),88,240,640,16,MUTED);
+        if(hud.button("Step onto the deck","Begin Day "+session.dayNumber()+" at 05:00",88,88,640,62,true,true))beginDay();
+        hud.hudPanel(824,484,368,130,1);
+        hud.fishIcon(858,572,16,TEAL);
+        hud.text("bold","For the family",892,581,20,PAPER);
+        hud.text("display",session.foodTarget()+" fish",850,539,40,PAPER);
+        hud.text("bold","Waiting ashore",824,445,18,TEAL);
+        hud.wrap(session.familyStory(),824,411,360,17,PAPER);
+        hud.text("Esc  Return to the harbor",824,110,13,MUTED);
     }
     private void beginDay() {session.startDay();resetPlayer();paused=false;captureCursor(true);}
     private void drawPlay() {
         drawWeatherEffects();
-        hud.vignette(.55f+scene.storm*.5f);
-        hud.panel(30,603,267,87,.75f);hud.label((session.practiceMode()?"PLAYTEST  /  DAY ":"FIFTH TIDE  /  DAY ")+String.format("%02d",session.dayNumber()),48,669,GOLD);
-        hud.text("bold",session.day().name(),48,643,18,PAPER);
-        hud.label(scene.storm>.75f?"TYPHOON CONDITIONS":scene.storm>.43f?"ROUGH WATER":scene.rain>.15f?"PASSING RAIN":scene.storm>.2f?"WEATHER TURNING":"OPEN WATER",49,618,MUTED);
-        int seconds=Math.max(0,(int)Math.ceil(session.timeRemaining()));
-        int clockMinutes=300+(int)(session.dayProgress()*720);int clockHour=clockMinutes/60;
-        String clock=String.format("%02d:%02d %s",clockHour%12==0?12:clockHour%12,clockMinutes%60,clockHour<12?"AM":"PM");
-        hud.panel(1065,603,185,87,.75f);hud.label("05:00 AM - 05:00 PM",1080,670,GOLD);
-        hud.text("bold",clock,1080,643,24,PAPER);
-        hud.text(String.format("%02d:%02d until sunset",seconds/60,seconds%60),1080,616,11,MUTED);
-        for(int i=0;i<5;i++) {
-            Color c=i<session.dayNumber()?GOLD:MUTED;
-            hud.rect(552+i*37,667,27,3,c,i<session.dayNumber()?1:.35f);
-            hud.centered("bold",String.valueOf(i+1),565+i*37,655,10,c);
+        hud.vignette(.24f+scene.storm*.24f);
+        hud.hudPanel(20,648,250,56,.96f);
+        hud.text("bold",(session.practiceMode()?"Practice / ":"")+"Day "+session.dayNumber(),32,685,22,PAPER);
+        hud.hudPanel(1100,604,160,100,.96f);
+        int clockMinutes=300+(int)(session.dayProgress()*720);
+        hud.centered("bold",String.format("%02d:%02d",clockMinutes/60,clockMinutes%60),1190,685,21,PAPER);
+        hud.daylight(1190,631,43,session.dayProgress());
+
+        hud.hudPanel(28,28,214,79,.97f);
+        hud.fishIcon(53,84,15,TEAL);
+        hud.text("For home",80,101,15,PAPER);
+        hud.text("bold",Math.min(session.foodUnits(),session.foodTarget())+" / "+session.foodTarget(),80,77,25,PAPER);
+        if(session.durability()<100||session.flood()>1) {
+            hud.hudPanel(1042,28,210,104,.96f);
+            hud.text("Hull",1058,112,14,session.durability()<35?RED:PAPER);
+            hud.bar(1058,81,178,5,session.durability()/100,session.durability()<35?RED:TEAL);
+            hud.text("Water",1058,70,14,session.flood()>65?RED:PAPER);
+            hud.bar(1058,39,178,5,session.flood()/100,session.flood()>65?RED:TEAL);
         }
-        hud.panel(30,30,274,130,.81f);
-        hud.label("FOR THE FAMILY",48,140,GOLD);hud.fishIcon(58,105,12,TEAL);
-        hud.text("bold",Math.min(session.foodUnits(),session.foodTarget())+" / "+session.foodTarget()+" fish",81,115,23,PAPER);
-        hud.bar(49,80,235,5,session.foodUnits()/(float)session.foodTarget(),TEAL);
-        hud.text(session.catchCount()+" aboard  /  PHP "+session.coins()+" saved",49,62,12,MUTED);
-        hud.panel(1011,30,239,146,.81f);hud.label("WATER IN THE HULL",1029,155,session.flood()>65?RED:MUTED);
-        hud.text("bold",String.format("%02d",(int)session.flood())+"%",1029,131,25,session.flood()>65?RED:PAPER);
-        hud.bar(1029,93,202,5,session.flood()/100,session.flood()>65?RED:session.flood()>35?GOLD:TEAL);
-        hud.label("HULL  "+(int)session.durability()+"%",1029,73,MUTED);hud.bar(1029,48,202,5,session.durability()/100,TEAL);
-        float hy=565;
+        if(session.heat()>20) {
+            hud.hudPanel(28,144,214,57,.96f);
+            hud.text("Heat",44,184,14,session.heat()>65?RED:GOLD);
+            hud.bar(44,157,182,5,session.heat()/100,session.heat()>65?RED:GOLD);
+        }
+
+        // Weather is visible in the world. Only threats needing a located response get a badge.
+        float hy=585;
         for(HazardView h:session.hazards()) {
-            String name=switch(h.type()){case LEAK->"HULL LEAK";case WAVE->"BALANCE THE BOAT";case CRATE->"CATCH AT RISK";case WIND->"STRONG WIND";case HEATWAVE->"HEATWAVE";case TYPHOON->"TYPHOON FLOODING";case SHARK->"SHARK AT THE RAIL";};
-            String detail=switch(h.type()){
-                case LEAK -> "3: Hammer "+bearing(h.x(),h.z())+" / click";
-                case WAVE -> WaveHazard.inJumpZone(playerX,playerZ,session.balanceSide())?"SPACE jump / CTRL fast fall":"Move to the gold rail "+bearing(session.balanceSide()*3f,playerZ);
-                case CRATE -> "3: Hammer crate "+bearing(h.x(),h.z());
-                case WIND -> session.displacedTool()==null?"Secure your footing. A tool may blow away.":"Recover "+session.displacedTool().label()+" "+bearing(h.x(),h.z());
-                case HEATWAVE -> "Rest under the canopy. Put away your line.";
-                case TYPHOON -> "2: Bucket / hold LEFT CLICK or E at a rail.";
-                case SHARK -> "4: Spear "+bearing(h.x(),h.z())+" / "+(int)Math.ceil(h.timeRemaining())+"s";
+            String warning=switch(h.type()) {
+                case LEAK -> "Leak / "+bearing(h.x(),h.z());
+                case CRATE -> "Loose crate / "+bearing(h.x(),h.z());
+                case WIND -> session.displacedTool()==null?"":"Lost gear / "+bearing(h.x(),h.z());
+                case SHARK -> "Shark / "+bearing(h.x(),h.z());
+                default -> "";
             };
-            hud.panel(970,hy-51,280,55,.86f);hud.rect(970,hy-51,3,55,h.type()==Hazard.Type.WAVE?GOLD:RED,1);
-            hud.label(name,984,hy-9,h.type()==Hazard.Type.WAVE?GOLD:RED);hud.text(detail,984,hy-30,12,PAPER);hy-=64;
-            if(h.type()==Hazard.Type.WAVE||h.type()==Hazard.Type.SHARK)hud.bar(984,hy+14,252,3,h.progress(),TEAL);
+            if(warning.isEmpty())continue;
+            hud.hudPanel(1000,hy-42,252,42,.96f);
+            hud.rect(1000,hy-42,3,42,RED,1);
+            hud.text(warning,1014,hy-12,14,PAPER);
+            if(h.type()==Hazard.Type.SHARK)hud.bar(1014,hy-37,222,3,h.progress(),TEAL);
+            hy-=50;
         }
         if(session.balanceSide()!=0) {
-            boolean inZone=WaveHazard.inJumpZone(playerX,playerZ,session.balanceSide());
-            hud.panel(400,443,480,104,.94f);hud.rect(400,443,4,104,GOLD,1);
-            hud.label("BALANCE / "+(session.balanceSide()<0?"PORT RAIL":"STARBOARD RAIL"),420,526,GOLD);
-            String prompt=session.fishing().state()!=FishingState.NONE?"Q: REEL IN FIRST":inZone?"JUMP!":"MOVE TO GOLD SIDE";
-            hud.text("bold",prompt,420,503,24,GOLD);
-            hud.rect(420,452,108,33,INK,1);hud.centered("bold","SPACE",474,476,17,PAPER);
-            hud.text("CTRL: faster fall",550,476,14,PAPER);
-            hud.text("Keep jumping after each landing",550,456,11,MUTED);
-        }
-        if(session.heat()>1||scene.heatwave) {
-            hud.panel(30,502,267,67,.8f);hud.label("HEAT STRESS  "+(int)session.heat()+"%",48,549,session.heat()>65?RED:GOLD);
-            hud.bar(48,519,230,5,session.heat()/100,session.heat()>65?RED:GOLD);
-        }
-        if(session.dog().alertRemaining()>0) {
-            hud.panel(30,417,267,68,.8f);hud.label("YOUR DOG NOTICED",48,464,TEAL);hud.wrap(session.dog().alert(),48,442,231,12,PAPER);
+            hud.hudPanel(500,471,280,58,.96f);
+            hud.centered("bold",session.waveBraced()?"Hold "+(session.balanceSide()<0?key(GameSettings.Action.LEFT):key(GameSettings.Action.RIGHT)):(preferences.on(TOGGLE_BRACE)?"Toggle ":"Hold ")+key(GameSettings.Action.INTERACT)+" to brace",640,508,22,GOLD);
+            if(session.waveBraced()) {
+                float direction=session.balanceSide()<0?-1:1;
+                hud.line(640,482,640+direction*93,482,3,GOLD,1);
+                hud.line(640+direction*93,482,640+direction*84,488,2,GOLD,1);
+                hud.line(640+direction*93,482,640+direction*84,476,2,GOLD,1);
+            }
         }
         boolean aimed=targetAction==Action.FISH||targetAction==Action.SPEAR;
-        float alpha=aimed?1:.65f;
-        hud.circle(640,360,2.3f,aimed?GOLD:PAPER,alpha);
-        if(aimed) {
-            hud.line(630,360,634,360,1.5f,GOLD,1);hud.line(646,360,650,360,1.5f,GOLD,1);
-            hud.line(640,350,640,354,1.5f,GOLD,1);hud.line(640,366,640,370,1.5f,GOLD,1);
-        }
+        hud.circle(640,360,2,aimed?TEAL:PAPER,aimed?1:.65f);
         FishingView fish=session.fishing();
-        if(fish.state()!=FishingState.NONE) {
-            boolean bite=fish.state()==FishingState.STRIKE;
-            hud.panel(410,166,460,151,.94f);hud.rect(410,313,460,4,bite?GOLD:TEAL,1);
-            String instruction=!bite?"WAIT FOR THE BITE":switch(fish.species().minigame()) {
-                case TAP -> "SPRAT!  TAP NOW";
-                case HOLD -> fish.needsRelease()?"BREAM!  RELEASE, THEN HOLD":"BREAM!  HOLD TO REEL";
-                case TIMING -> "TREVALLY!  TAP IN THE GREEN";
-                case MASH -> "SARDINE!  TEN QUICK TAPS";
-                case RANDOM_KEY -> "ANCHOVY!  PRESS THE SHOWN KEY";
-                case ALTERNATE -> "MACKEREL!  ALTERNATE A / D";
-                case RHYTHM -> "SNAPPER!  HIT EVERY BEAT";
-            };
-            hud.centered("bold",instruction,640,289,17,bite?GOLD:PAPER);
-            String controls=!bite?"Watch the line. Listen for the bell.":switch(fish.species().minigame()) {
-                case TAP,HOLD,TIMING -> "SPACE";
-                case MASH -> "SPACE  /  "+fish.presses()+" of 10";
-                case RANDOM_KEY -> "One key. A wrong letter loses the fish.";
-                case ALTERNATE -> fish.presses()+" of 8  /  NEXT: "+fish.requiredKey();
-                case RHYTHM -> "SPACE on each beat  /  "+fish.presses()+" of 4";
-            };
-            hud.centered("body",controls,640,261,13,PAPER);
-            if(bite&&fish.species().minigame()==Fish.Minigame.TIMING) {
-                hud.rect(447,225,386,13,PAPER,.13f);
-                hud.rect(447+386*fish.targetStart(),225,386*(fish.targetEnd()-fish.targetStart()),13,TEAL,1);
-                hud.rect(445+386*fish.challengeProgress(),221,4,21,PAPER,1);
-            } else if(bite&&fish.species().minigame()==Fish.Minigame.HOLD) {
-                hud.bar(447,226,386,11,fish.challengeProgress(),TEAL);
-            } else if(bite&&fish.species().minigame()==Fish.Minigame.RANDOM_KEY) {
-                hud.key(String.valueOf(fish.requiredKey()),625,211,GOLD);
-            } else if(bite&&fish.species().minigame()==Fish.Minigame.RHYTHM) {
-                drawRhythmTrack(fish);
-            } else if(bite&&(fish.species().minigame()==Fish.Minigame.MASH||fish.species().minigame()==Fish.Minigame.ALTERNATE)) {
-                int count=fish.pressTarget();float gap=8,cell=(386-gap*(count-1))/count;
-                for(int i=0;i<count;i++) {
-                    float x=447+i*(cell+gap);
-                    hud.rect(x,219,cell,22,i<fish.presses()?TEAL:PAPER,i<fish.presses()?1:.13f);
-                    if(fish.species().minigame()==Fish.Minigame.ALTERNATE)
-                        hud.centered("bold",i%2==0?"A":"D",x+cell/2,235,12,i<fish.presses()?INK:PAPER);
-                }
-            } else hud.centered("body",bite?"A quick tap lands this fish.":"Q or movement releases the line.",640,230,13,MUTED);
-            if(bite)hud.bar(447,188,386,5,MathUtils.clamp(fish.strikeRemaining()/session.fishingWindowSeconds(),0,1),GOLD);
-        } else if(catchFlash>0) {
-            hud.panel(450,205,380,91,.94f);
-            if(latestFish!=null) {
-                Color color=fishColor(latestFish.species());
-                hud.fishIcon(484,252,25,color);
-                hud.text("bold",latestFish.name(),522,275,18,color);
-                hud.text(latestFish.species().rarity()+" / PHP "+latestFish.saleValue()+" if surplus",522,247,13,PAPER);
-                hud.text("Cheapest fish go to your family first",472,224,11,MUTED);
+        if(fish.state()==FishingState.CHARGING||fish.state()==FishingState.HOOKED) {
+            hud.hudPanel(470,167,340,64,.96f);
+            if(fish.state()==FishingState.CHARGING) {
+                hud.centered("body","Release to cast",640,214,15,PAPER);
+                hud.bar(490,181,300,6,fish.charge(),TEAL);
+            } else {
+                Color tension=fish.tension()>.85f||fish.tension()<.15f?GOLD:TEAL;
+                hud.centered("body",fish.tension()>.85f?"Ease off":fish.tension()<.15f?"Reel in":"Tension",640,214,15,tension);
+                hud.bar(490,181,300,6,fish.tension(),tension);
+                hud.rect(490+300*.15f,178,1,12,PAPER,.8f);
+                hud.rect(490+300*.85f,178,1,12,PAPER,.8f);
             }
+        } else if(fish.state()==FishingState.BITE) {
+            hud.hudPanel(538,169,204,47,.96f);
+            hud.centered("bold",key(GameSettings.Action.USE)+" to hook",640,200,20,GOLD);
+        } else if(fish.state()==FishingState.NONE&&catchFlash>0&&latestFish!=null) {
+            hud.hudPanel(495,177,290,42,.96f);
+            hud.fishIcon(519,197,12,fishColor(latestFish.species()));
+            hud.text("bold",latestFish.name(),545,205,17,PAPER);
         }
-        if(!interaction.isEmpty()) {
-            hud.panel(338,79,604,71,.82f);hud.centered("bold",interaction,640,129,15,PAPER);
-            hud.centered("body",interactionDetail,640,105,11,MUTED);
-            if(interactionProgress>0)hud.bar(356,84,568,3,interactionProgress,TEAL);
-        } else if(session.tutorialActive()) {
-            hud.panel(352,79,576,66,.78f);hud.centered("bold","Look for sparkles on the water",640,126,15,PAPER);
-            hud.centered("body","Equip rod (1), approach the rail, aim at a shoal and LEFT CLICK or E.",640,103,12,MUTED);
+        if(fish.state()==FishingState.NONE&&session.balanceSide()==0) {
+            String prompt=switch(targetAction) {
+                case GEAR -> key(GameSettings.Action.INTERACT)+" / Recover";
+                case PATCH -> "Hold click / Repair";
+                case CRATE -> "Hold click / Secure";
+                case PUMP -> "Hold click / Bail";
+                case SPEAR -> key(GameSettings.Action.USE)+" / Thrust";
+                case FISH -> session.tutorialActive()?"Hold click, release to cast":"";
+                default -> "";
+            };
+            if(!prompt.isEmpty()) {
+                hud.hudPanel(450,108,380,42,.96f);
+                hud.centered("body",bindingText(preferences.on(TOGGLE_WORK)&&equippedTool!=Tool.ROD?prompt.replace("Hold ","Toggle "):prompt),640,136,16,PAPER);
+                if(interactionProgress>0)hud.bar(466,112,348,3,interactionProgress,TEAL);
+            }
         }
         drawHotbar();
-        hud.centered("body","WASD Move   SPACE Fish / Jump   CTRL Fast fall   CLICK / E Use tool   Q Reel in   F1 Help   ESC Pause",640,18,10,MUTED);
-        if(session.tutorialActive()) {
-            hud.panel(350,567,580,46,.85f);
-            hud.centered("bold","QUICK START / FIRST MINUTE ONLY",640,598,12,GOLD);
-            hud.centered("body","1 equips the rod. LEFT CLICK / E casts within 5 m. SPACE plays the fish prompt.",640,580,11,PAPER);
-        }
-        hud.panel(30,181,274,211,.8f);hud.label("CATCH ABOARD",48,373,MUTED);
-        hud.text("PHP",208,373,10,MUTED);hud.text("#",277,373,10,MUTED);
-        float fy=350;
-        for(Fish.Species species:Fish.Species.values()) {
-            long count=session.catches().stream().filter(f->f.species()==species).count();
-            hud.fishIcon(48,fy-4,10,fishColor(species));
-            hud.text(species.displayName(),66,fy,11,fishColor(species));
-            hud.text(String.valueOf(species.saleValue()),208,fy,10,MUTED);
-            hud.text(String.valueOf(count),277,fy,11,PAPER);fy-=23;
-        }
-        if(!session.message().isEmpty()&&catchFlash>0&&fish.state()==FishingState.NONE)hud.centered("body",session.message(),640,308,13,PAPER);
-        else if(session.messageAge()<3.5f&&fish.state()==FishingState.NONE&&!session.message().startsWith("Day ")&&!session.message().startsWith("Sunset")) {
-            hud.panel(350,170,580,31,.75f);hud.centered("body",session.message(),640,192,11,PAPER);
-        }
     }
     private void drawHotbar() {
-        String[] labels={"Rod","Bucket","Hammer","Spear"};
         for(int i=0;i<4;i++) {
-            float x=451+i*96;boolean active=equippedTool.ordinal()==i;
-            hud.panel(x,35,90,39,.94f);hud.rect(x,35,90,2,active?GOLD:MUTED,active?1:.25f);
-            if(session.toolAvailable(Tool.values()[i])) {
-                hud.text("bold",String.valueOf(i+1),x+8,61,12,active?GOLD:MUTED);
-                hud.centered("bold",labels[i],x+53,61,13,active?GOLD:PAPER);
-            }
+            float x=486+i*78;boolean active=equippedTool.ordinal()==i;
+            hud.hudPanel(x,28,72,68,active?1:.82f);
+            if(active)hud.rect(x+14,32,44,3,TEAL,1);
+            hud.text("bold",key(new GameSettings.Action[]{GameSettings.Action.ROD,GameSettings.Action.BUCKET,GameSettings.Action.HAMMER,GameSettings.Action.SPEAR}[i]),x+7,89,11,active?TEAL:MUTED);
+            if(session.toolAvailable(Tool.values()[i]))hud.image(world.toolIcon(i,scene.rodLevel),x+14,37,51,51,1);
         }
-        hud.centered("body","1 - 4 / MOUSE WHEEL",640,31,8,MUTED);
     }
     private Color fishColor(Fish.Species species) {
         return switch(species) {case SMALL->PAPER;case MEDIUM->TEAL;case LARGE->GOLD;
-            case SARDINE->SARDINE_BLUE;case ANCHOVY->ANCHOVY_SILVER;case MACKEREL->MACKEREL_BLUE;case SNAPPER->RED;};
+            case SARDINE->SARDINE_BLUE;case ANCHOVY->ANCHOVY_SILVER;case MACKEREL->MACKEREL_BLUE;case SNAPPER->RED;
+            case ROUND_SCAD->ANCHOVY_SILVER;case FLYING_FISH->TEAL;case TREVALLY->GOLD;case TUNA->MACKEREL_BLUE;};
     }
-    private void drawRhythmTrack(FishingView fish) {
-        float left=447,width=386,target=left+width*.2f,speed=210;
-        float tolerance=fish.beatTolerance()*speed;
-        hud.rect(left,220,width,20,PAPER,.12f);
-        hud.rect(target-tolerance,218,tolerance*2,24,TEAL,.40f);
-        hud.rect(target-1,214,2,32,TEAL,1);
-        for(int i=fish.presses();i<fish.beatTimes().size();i++) {
-            float x=target+(fish.beatTimes().get(i)-fish.challengeElapsed())*speed;
-            if(x>=left+3&&x<=left+width-3) {
-                hud.rect(x-3,216,6,28,i==fish.presses()?GOLD:PAPER,1);
-                hud.centered("bold",String.valueOf(i+1),x,249,10,PAPER);
-            }
-        }
-        hud.centered("body","HIT HERE",target,207,9,TEAL);
-    }
+
     private void drawWeatherEffects() {
         // Effects stay behind the HUD so warnings and interaction prompts remain readable.
         if(scene.heat>.02f||scene.heatwave) {
@@ -739,106 +868,103 @@ public final class FifthTideGame extends ApplicationAdapter {
         return angle<0?"to your left":"to your right";
     }
     private void drawDayEnd() {
-        backdrop("SUNSET", "The day's catch", "The cheapest fish go home first. Rarer surplus earns more.");
-        hud.label("ON BOARD",382,396,MUTED);hud.text("bold",session.catchCount()+" fish",382,367,28,PAPER);
-        hud.label("FAMILY RESERVE",690,396,MUTED);hud.text("bold",session.foodUnits()+" / "+session.foodTarget()+" fish",690,367,28,session.foodUnits()>=session.foodTarget()?TEAL:RED);
-        hud.wrap(session.foodUnits()>=session.foodTarget()?"There is enough for home. The remaining catch can pay for tomorrow's equipment.":"Send every fish home. Tonight's shortage will stay with the family; tomorrow brings another chance. There is no surplus to sell.",382,300,524,17,PAPER);
-        if(hud.button("Send the fish home","RESERVE FOOD, THEN SELL SURPLUS",382,149,516,66,true,true)||enterPressed()) {session.settle();saveCheckpoint();}
+        backdrop("Day "+session.dayNumber()+" / Sunset","The day's catch","Food for home comes first.");
+        int home=Math.min(session.foodUnits(),session.foodTarget());
+        hud.text("For home",322,393,17,TEAL);
+        hud.text("display",home+" / "+session.foodTarget(),318,356,42,PAPER);
+        hud.text("Surplus to sell",650,393,17,TEAL);
+        hud.text("display",Math.max(0,session.catchCount()-session.foodTarget())+" fish",646,356,42,PAPER);
+        hud.wrap(home>=session.foodTarget()?"Enough for tonight. The surplus can help prepare the boat.":"Tonight's meal is short. Every fish goes home; the voyage continues.",322,278,636,19,PAPER);
+        if(hud.button("Send the fish home","Sell surplus after reserving food",322,132,636,64,true,true)) {session.settle();saveCheckpoint();}
     }
     private void drawShop() {
-        hud.panel(0,0,1280,720,.78f);
-        hud.label("DAY "+session.dayNumber()+" COMPLETE",54,671,TEAL);
-        hud.text("display","Home comes first.",51,628,42,PAPER);
+        hud.sheet(48,40,1184,640);
+        hud.text("display","Prepare for tomorrow",88,640,38,PAPER);
+        hud.text("Day "+session.dayNumber()+" / Ashore",88,580,15,MUTED);
+        hud.text("Savings",984,642,15,MUTED);
+        hud.text("bold","PHP "+session.coins(),984,613,24,PAPER);
         Settlement settled=session.settlement();
         if(settled!=null) {
-            hud.text(settled.reservedFish().size()+" fish sent home  /  "+settled.foodRequired()+" needed  /  "+settled.soldFish().size()+" surplus fish sold",56,569,16,MUTED);
-            hud.label("SURPLUS EARNINGS",931,670,MUTED);hud.text("bold","+PHP "+settled.saleIncome(),931,640,24,TEAL);
+            hud.text(settled.reservedFish().size()+" / "+settled.foodRequired()+" fish sent home",88,548,17,settled.success()?TEAL:GOLD);
+            hud.text("Surplus earned PHP "+settled.saleIncome(),590,548,17,PAPER);
         }
-        hud.text("bold","Prepare for Day "+(session.dayNumber()+1),55,518,21,PAPER);
-        hud.text(settled!=null&&!settled.success()?"Tonight's meal was short. Your family will remember, and tomorrow's story will reflect it.":"Upgrade your equipment, or save your earnings for the days ahead.",55,488,14,MUTED);
         List<UpgradeOffer> offers=session.upgrades();
         for(int i=0;i<offers.size();i++) {
-            float cardWidth=(1170-16*(offers.size()-1))/offers.size();
-            UpgradeOffer o=offers.get(i);float x=55+i*(cardWidth+16);
-            hud.panel(x,224,cardWidth,225,.93f);hud.rect(x,446,cardWidth,3,i==0?GOLD:TEAL,.8f);
-            hud.label("0"+(i+1)+"  /  "+o.id().name(),x+19,424,i==0?GOLD:TEAL);
-            hud.text("bold",o.title(),x+15,392,16,PAPER);
-            hud.wrap(o.description(),x+15,355,cardWidth-30,13,MUTED);
-            hud.text("LEVEL "+o.level()+" / "+o.maxLevel(),x+19,297,11,GOLD);
+            UpgradeOffer o=offers.get(i);float y=444-i*65;
+            hud.hudPanel(88,y,1104,58,.75f);
+            hud.text("bold",o.title(),104,y+37,18,PAPER);
+            hud.wrap(o.description(),402,y+40,432,14,MUTED);
+            for(int level=0;level<o.maxLevel();level++)hud.rect(864+level*21,y+25,13,6,level<o.level()?TEAL:MUTED,level<o.level()?1:.3f);
             boolean max=o.level()>=o.maxLevel();
-            if(hud.button(max?"Fully upgraded":"PHP "+o.cost(),max?"":o.affordable()?"Buy upgrade":"Save more to afford this",x+10,235,cardWidth-20,48,!max&&o.affordable(),false)) {
+            if(hud.button(max?"Upgraded":"PHP "+o.cost(),"",962,y+6,216,46,!max&&o.affordable(),false)) {
                 if(session.buyUpgrade(o.id())) {audio.play("buy");saveCheckpoint();}
             }
         }
-        hud.label("YOUR SAVINGS",57,179,GOLD);hud.text("bold","PHP "+session.coins(),55,153,28,PAPER);
-        if(hud.button("Tomorrow's forecast","CONTINUE TO DAY "+(session.dayNumber()+1),852,109,371,67,true,true)||enterPressed()) {
+        hud.text("Esc  Save and return to the harbor",88,110,14,MUTED);
+        if(hud.button("Tomorrow's forecast","Day "+(session.dayNumber()+1),824,77,368,64,true,true)) {
             session.beginNextDay();resetPlayer();saveCheckpoint();
         }
-        hud.text("F1  Controls     ESC  Save and return to title",56,61,12,MUTED);
     }
     private void drawFailed() {
         boolean flooded=session.flood()>=100;
-        String heading=session.heat()>=100?"The heat took over.":flooded?"The sea got in.":"The boat gave way.";
-        backdrop("DAY "+session.dayNumber()+" / TRY AGAIN",heading,session.message());
-        hud.wrap("Retry this day with the money and equipment you had at dawn. Completed days stay completed.",382,390,516,19,MUTED);
-        hud.wrap(session.heat()>=100?"Reach the canvas shade and stop fishing to cool down. The heat meter is a temporary condition, not a general health bar.":"Bail water, patch breaches, counterbalance waves, and spear sharks from their rail. Bantay warns you of trouble.",382,302,516,16,PAPER);
-        if(hud.button("Retry Day "+session.dayNumber(),"RESTORE THE DAWN CHECKPOINT",382,149,516,66,true,true)||enterPressed()) {session.retryDay();resetPlayer();saveCheckpoint();}
+        String heading=session.heat()>=100?"The heat took over":flooded?"The sea got in":"The boat gave way";
+        backdrop("Day "+session.dayNumber()+" / Lost at sea",heading,session.message());
+        hud.wrap("Return to dawn with your equipment and savings. Earlier days stay completed.",322,391,636,21,PAPER);
+        hud.wrap(session.heat()>=100?"Put the line away and rest beneath the canopy.":flooded?"Bail at a rail. Patch leaking seams with the hammer.":"Watch the hull. Brace against waves and repel sharks at the rail.",322,290,636,18,MUTED);
+        if(hud.button("Retry Day "+session.dayNumber(),"Return to the dawn checkpoint",322,132,636,64,true,true)) {session.retryDay();resetPlayer();saveCheckpoint();}
     }
     private void drawWon() {
         if(session.practiceMode()) {
-            backdrop("PLAYTEST COMPLETE","Day "+session.dayNumber()+" complete",session.catchCount()+" fish caught. Your campaign save is unchanged.");
-            hud.wrap("Try another day from Choose stage, or return to your saved voyage.",382,390,516,23,PAPER);
-            if(hud.button("Choose another stage","PLAYTEST",382,235,516,60,true,true)) {returnToTitle();chooseStage=true;}
-            if(hud.button("Return to the harbor","",382,149,516,60,true,false)||enterPressed())returnToTitle();
+            backdrop("Practice complete","Day "+session.dayNumber()+" complete","Your campaign save is unchanged.");
+            hud.waves(598,344,84,TEAL);
+            if(hud.button("Practice another day","",322,222,636,58,true,true)) {returnToTitle();chooseStage=true;}
+            if(hud.button("Return to the harbor","",322,132,636,58,true,false))returnToTitle();
             return;
         }
         boolean fed=session.family().allDaysFed();
-        backdrop("THE FIFTH EVENING",fed?"Everyone is fed.":"You made it home.",fed?"For five days, you brought enough home.":"Five days survived. Every catch, and every shortfall, mattered.");
-        hud.wrap("The harbor is closing. Tonight, the boat can rest. Beyond the rain, a light is still on at home.",382,390,516,23,PAPER);
-        hud.label("FAMILY",382,279,TEAL);hud.text("bold",fed?"Five days provided for":session.family().shortfallDays()+" days with a shortfall",382,252,20,PAPER);
-        hud.label("SAVINGS",690,279,GOLD);hud.text("bold","PHP "+session.coins(),690,252,22,PAPER);
-        if(hud.button("Return to the harbor","TITLE SCREEN",382,149,516,66,true,true)||enterPressed())returnToTitle();
+        backdrop("The fifth evening",fed?"Everyone is fed":"You made it home",fed?"For five days, you brought enough home.":"Every catch, and every shortfall, mattered.");
+        hud.wrap("The harbor is closing. Tonight, the boat can rest. Beyond the rain, a light is still on at home.",322,391,636,23,PAPER);
+        hud.text(fed?"Five days provided for":session.family().shortfallDays()+" days with a shortfall",322,266,18,TEAL);
+        hud.text("PHP "+session.coins()+" saved",738,266,18,PAPER);
+        if(hud.button("Return to the harbor","",322,132,636,64,true,true))returnToTitle();
     }
     private void backdrop(String kicker,String heading,String subheading) {
-        hud.panel(0,0,1280,720,.5f);hud.panel(340,100,600,534,.95f);hud.rect(340,100,3,534,GOLD,1);
-        hud.label(kicker,382,591,GOLD);hud.text("display",heading,378,548,38,PAPER);hud.wrap(subheading,382,476,516,17,MUTED);
-        hud.rect(382,431,516,1,PAPER,.15f);
+        hud.sheet(278,80,724,576);
+        hud.text("display",heading,322,616,36,PAPER);
+        hud.text(kicker,322,112,14,MUTED);
+        hud.wrap(subheading,322,512,636,18,MUTED);
     }
     private void drawPause() {
-        hud.panel(0,0,1280,720,.68f);hud.panel(405,147,470,457,.97f);
-        hud.label("THE SEA CAN WAIT A MOMENT",445,565,GOLD);hud.text("display","Paused",441,521,48,PAPER);
-        hud.wrap("Your current attempt is paused. Leaving the game resumes this day from dawn.",445,451,390,16,MUTED);
-        if(hud.button("Return to the deck","RESUME",445,329,390,61,true,true)) {paused=false;captureCursor(true);}
-        if(hud.button("Controls and comfort","",445,269,390,44,true,false))help=true;
-        if(hud.button(session.practiceMode()?"Leave playtest":"Save and return to title",session.practiceMode()?"CAMPAIGN SAVE STAYS SEPARATE":"CURRENT DAY RESUMES FROM DAWN",445,192,390,61,true,false))returnToTitle();
+        hud.sheet(390,116,500,498);
+        hud.text("display","At anchor",426,570,43,PAPER);
+        hud.waves(430,478,76,TEAL);
+        hud.text("The voyage is paused.",430,446,18,PAPER);
+        if(hud.button("Return to the deck","",430,335,420,60,true,true)) {paused=false;captureCursor(true);}
+        if(hud.button("Settings","",430,271,420,48,true,false))openSettings();
+        if(hud.button(session.practiceMode()?"Leave practice":"Save and return to harbor",session.practiceMode()?"Your voyage is separate":"Resume this day from dawn",430,172,420,68,true,false))returnToTitle();
     }
-    private void drawHelp() {
-        hud.panel(0,0,1280,720,.88f);hud.panel(180,57,920,609,.98f);
-        hud.label("ON DECK",219,626,GOLD);hud.text("display","A little preparation.",216,587,39,PAPER);
-        String[][] rows={{"W A S D","Move; reach the gold marker when the boat tilts"},{"SPACE / CTRL","Fish or jump / hold Ctrl in the air to fall faster"},{"1 - 4 / WHEEL","Equip rod, bucket, hammer or spear"},{"CLICK / E","Cast / thrust; hold to bail or hammer"},{"E / Q","Use tool, recover gear or pet Bantay / reel in"},{"A / D / LETTER","Follow the mackerel or anchovy's fish prompt"},{"SHADE / SHIFT","Rest under the canopy to cool / move faster"},{"ESC / F1","Pause / options and controls"}};
-        for(int i=0;i<rows.length;i++) {
-            float y=511-i*37;hud.text("bold",rows[i][0],221,y,12,GOLD);hud.text(rows[i][1],385,y,14,PAPER);
-        }
-        hud.rect(219,195,840,1,PAPER,.15f);
-        hud.wrap("Rod: SPACE on each bite or beat; hold for bream. Bucket/hammer: hold click or E at the rail/leak/crate. Spear: two aimed clicks or E presses. Q reels in; jump inside the gold rail strip. CTRL drops faster. M sound; F11 fullscreen.",220,177,825,14,MUTED);
-        String comfort=steadyCamera?"Steady camera: ON":"Steady camera: OFF";
-        if(hud.button(comfort,"V TO TOGGLE",219,76,252,51,true,false))steadyCamera=!steadyCamera;
-        if(hud.button("Look: "+(sensitivity<.1f?"gentle":sensitivity>.15f?"fast":"standard"),"CLICK TO CYCLE",487,76,252,51,true,false))sensitivity=sensitivity<.1f?.13f:sensitivity>.15f?.08f:.19f;
-        if(hud.button("Back","",755,76,304,51,true,true)) {help=false;captureCursor(!title&&!paused&&isPlaying());}
+    private String bindingText(String text){
+        var pattern=java.util.regex.Pattern.compile("LEFT CLICK|[Cc]lick|\\bE\\b|\\bQ\\b|\\(2\\)|1 Rod   2 Bucket   3 Hammer   4 Spear");
+        return pattern.matcher(text).replaceAll(match->java.util.regex.Matcher.quoteReplacement(switch(match.group()){
+            case "E"->key(GameSettings.Action.INTERACT);case "Q"->key(GameSettings.Action.REEL);case "(2)"->"("+key(GameSettings.Action.BUCKET)+")";
+            case "1 Rod   2 Bucket   3 Hammer   4 Spear"->key(GameSettings.Action.ROD)+" Rod   "+key(GameSettings.Action.BUCKET)+" Bucket   "+key(GameSettings.Action.HAMMER)+" Hammer   "+key(GameSettings.Action.SPEAR)+" Spear";
+            default->key(GameSettings.Action.USE);
+        }));
     }
+    private void drawHelp(){hud.setInteractive(!bindingInputConsumed);settingsMenu.draw(hud);}
     private void drawCredits() {
-        hud.panel(0,0,1280,720,.8f);hud.panel(260,82,760,556,.97f);
-        hud.label("CIS 2103 / OBJECT ORIENTED PROGRAMMING",306,598,GOLD);
-        hud.text("display","Fifth Tide",301,551,48,PAPER);
-        hud.wrap("Concept and project: the project owner and team\nUniversity of San Carlos\nImplementation assistance: ChatGPT",306,471,660,19,PAPER);
-        hud.wrap("Inspired by the lives of fishers in the eastern Philippines and the pressure that typhoons and a changing climate place on family livelihoods.",306,354,660,17,MUTED);
-        hud.wrap("Built with Java and LibGDX. Original procedural boat, dog, scenery, weather and audio. DejaVu typography. Dependency licenses and the original proposal are included with the source.",306,276,660,15,MUTED);
-        if(hud.button("Back to the harbor","",306,115,666,53,true,true))credits=false;
+        hud.sheet(250,65,780,590);
+        hud.text("display","Fifth Tide",294,615,51,PAPER);
+        hud.waves(295,478,84,TEAL);
+        hud.wrap("Inspired by the fishers of the eastern Philippines, their families, and the uncertainty of a changing sea.",294,446,692,23,PAPER);
+        hud.wrap("Concept and project: the project owner and team\nImplementation assistance: ChatGPT",294,331,692,17,MUTED);
+        hud.wrap("Java / LibGDX. Project-local boat and procedural scenery, weather and audio. Alegreya typography. Licenses and original proposal included with the source.",294,252,692,15,MUTED);
+        if(hud.button("Back","",294,105,692,56,true,true))credits=false;
     }
 
     private boolean saveCheckpoint() {
         if(session==null)return false;
-        if(session.practiceMode())return true;
+        if(debug||session.practiceMode())return true;
         try {Path parent=savePath.toAbsolutePath().getParent();if(parent!=null)Files.createDirectories(parent);session.save(savePath);hasSave=true;return true;}
         catch(Exception e) {notifyPlayer("Checkpoint could not be saved. Keep this window open to continue.");System.err.println("Save failed: "+e);return false;}
     }
@@ -848,12 +974,12 @@ public final class FifthTideGame extends ApplicationAdapter {
             Files.createDirectories(captureDir);
             Pixmap p=Pixmap.createFromFrameBuffer(0,0,Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight());
             PixmapIO.writePNG(Gdx.files.absolute(captureDir.resolve(name+".png").toAbsolutePath().toString()),p,-1,true);p.dispose();
-            String info="title="+title+"\nphase="+(session==null?"NONE":session.phase())+"\nday="+(session==null?0:session.dayNumber())+"\npaused="+paused+"\nhelp="+help+"\ntimeRemaining="+(session==null?0:session.timeRemaining())+"\nplayerX="+playerX+"\nplayerZ="+playerZ+"\nyaw="+yaw+"\npitch="+pitch+"\ntargetSpot="+targetSpot+"\nfishing="+(session==null?"NONE":session.fishing().state())+"\ncatchCount="+(session==null?0:session.catchCount())+"\n";
+            String info="title="+title+"\nphase="+(session==null?"NONE":session.phase())+"\nday="+(session==null?0:session.dayNumber())+"\npaused="+paused+"\nhelp="+help+"\ntimeRemaining="+(session==null?0:session.timeRemaining())+"\nplayerX="+playerX+"\nplayerZ="+playerZ+"\nyaw="+yaw+"\npitch="+pitch+"\nfishing="+(session==null?"NONE":session.fishing().state())+"\ncatchCount="+(session==null?0:session.catchCount())+"\n";
             if(session!=null) {
-                info+="equippedTool="+equippedTool+"\npractice="+session.practiceMode()+"\nfog="+scene.fogAmount+"\nboatTilt="+scene.boatTilt+"\njumpHeight="+jumpHeight+"\nrain="+scene.rain+"\nrodLevel="+scene.rodLevel+"\npetAmount="+scene.petAmount+"\n";
-                info+="fishingProgress="+session.fishing().progress()+"\nstrikeRemaining="+session.fishing().strikeRemaining()+"\nspecies="+session.fishing().species()+"\nchallengeProgress="+session.fishing().challengeProgress()+"\npresses="+session.fishing().presses()+"\npressTarget="+session.fishing().pressTarget()+"\nrequiredKey="+session.fishing().requiredKey()+"\nchallengeElapsed="+session.fishing().challengeElapsed()+"\nspearEquipped="+scene.spearEquipped+"\nspearKick="+scene.spearKick+"\n";
+                info+="equippedTool="+equippedTool+"\npractice="+session.practiceMode()+"\nfog="+scene.fogAmount+"\nboatTilt="+scene.boatTilt+"\njumpHeight="+jumpHeight+"\nrain="+scene.rain+"\nrodLevel="+scene.rodLevel+"\n";
+                info+="fishing="+session.fishing()+"\nspearEquipped="+scene.spearEquipped+"\nspearKick="+scene.spearKick+"\n";
                 for(HazardView hazard:session.hazards()) info+="hazard_"+hazard.id()+"="+hazard.type()+","+hazard.x()+","+hazard.z()+","+hazard.progress()+","+hazard.timeRemaining()+"\n";
-                for(SpotView spot:session.spots())info+="spot_"+spot.id()+"="+spot.x()+","+spot.z()+"\n";
+                for(FishView fish:session.fish())info+="fish_"+fish.id()+"="+fish.x()+","+fish.z()+","+fish.activity()+"\n";
             }
             Files.writeString(captureDir.resolve(name+".txt"),info);
             System.out.println("CAPTURE "+captureDir.resolve(name+".png"));
@@ -885,17 +1011,12 @@ public final class FifthTideGame extends ApplicationAdapter {
             case STORY -> {session.startDay();resetPlayer();smokeEvents.add("Started day "+session.dayNumber());smokeHold=5;}
             case PLAYING -> {
                 if(smokeCapturedDay!=session.dayNumber()) {smokeCapturedDay=session.dayNumber();smokeHold=3;return;}
-                if(!smokePetCaptured) {
-                    if(!session.petDog(1.3f,.9f))throw new IllegalStateException("Smoke pet interaction failed");
-                    playerX=1.3f;playerZ=.9f;yaw=131;pitch=-29;
-                    smokePetCaptured=true;smokeHold=5;return;
-                }
                 for(int i=0;i<14&&session.phase()==GameSession.Phase.PLAYING;i++) {
                     HazardView shark=session.hazards().stream().filter(h->h.type()==Hazard.Type.SHARK).findFirst().orElse(null);
                     if(shark!=null&&!smokeSharkCaptured) {
                         aimSmokeShark(shark);smokeHold=3;return;
                     }
-                    if(session.fishing().state()==FishingState.STRIKE&&!smokeFishCaptured.contains(session.fishing().species())) {
+                    if(session.fishing().state()==FishingState.BITE&&!smokeFishCaptured.contains(session.fishing().species())) {
                         smokeHold=3;return;
                     }
                     boolean repair=session.hazards().stream().anyMatch(h->h.type()==Hazard.Type.LEAK)||session.flood()>8;
@@ -912,31 +1033,21 @@ public final class FifthTideGame extends ApplicationAdapter {
                             if(session.hazards().stream().noneMatch(h->h.id()==shark.id()))smokeSharkRepelled=true;
                             if(!smokeSpearCaptured) {aimSmokeShark(shark);smokeHold=3;return;}
                         }
-                    } else if(session.fishing().state()==FishingState.STRIKE) {
+                    } else {
                         equippedTool=Tool.ROD;
-                        FishingView fish=session.fishing();
-                        switch(fish.species().minigame()) {
-                            case HOLD -> session.setFishingHeld(!fish.needsRelease());
-                            case TAP,MASH -> session.attemptHook();
-                            case RANDOM_KEY,ALTERNATE -> session.pressFishingKey(fish.requiredKey());
-                            case TIMING -> {
-                                if(fish.challengeProgress()>=fish.targetStart()&&fish.challengeProgress()<=fish.targetEnd())session.attemptHook();
-                            }
-                            case RHYTHM -> {
-                                if(Math.abs(fish.challengeElapsed()-fish.beatTimes().get(fish.presses()))<=fish.beatTolerance())session.attemptHook();
-                            }
+                        if(session.fishing().state()==FishingState.BITE)session.attemptHook();
+                        else if(session.fishing().state()==FishingState.HOOKED)session.setFishingHeld(session.fishing().tension()<.65f);
+                        else if(session.fishing().state()==FishingState.NONE&&!session.fish().isEmpty()) {
+                            FishView f=session.fish().get(0);float d=(float)Math.hypot(f.x(),f.z()-.4f);
+                            session.beginCast(0,.4f,true);session.tick(Math.max(.01f,(d-4.5f)/7f*1.2f),0,.4f,true);
+                            session.releaseCast(f.x(),-.3f,f.z()-.4f,true);castKick=1;
                         }
                     }
-                    else if(session.fishing().state()==FishingState.NONE&&!session.spots().isEmpty()) {
-                        session.setFishingHeld(false);
-                        SpotView spot=session.spots().get(0);
-                        session.startFishing(spot.id(),MathUtils.clamp(spot.x(),-3.6f,3.6f),MathUtils.clamp(spot.z(),-7.1f,7.1f),false);
-                    }
-                    float simulatedX=session.balanceSide()==0?0:session.balanceSide()*3f;
-                    if(session.balanceSide()!=0) {session.cancelFishing();session.jump(simulatedX,2.5f);}
-                    session.tick(.12f,simulatedX,2.5f,cooling);
+                    float simulatedX=0;
+                    if(session.balanceSide()!=0) {session.cancelFishing();session.braceWave(true);}
+                    session.tick(.12f,simulatedX,2.5f,cooling,session.balanceSide());
                 }
-                yaw=-69;pitch=-17;playerX=-2.7f;playerZ=-2;
+                yaw=-80;pitch=-17;playerX=-.35f;playerZ=.4f;
             }
             case DAY_END -> {session.settle();smokeEvents.add("Settled day "+session.dayNumber()+" phase="+session.phase());saveCheckpoint();smokeHold=5;}
             case SHOP -> {
@@ -966,9 +1077,8 @@ public final class FifthTideGame extends ApplicationAdapter {
                 capture("caught-"+latestFish.species().name().toLowerCase(java.util.Locale.ROOT));
             if(!scene.sharks.isEmpty()&&!smokeSharkCaptured) {capture("shark-warning");smokeSharkCaptured=true;}
             if(scene.spearKick>0&&!smokeSpearCaptured) {capture("shark-spear");smokeSpearCaptured=true;}
-            if(session.fishing().state()==FishingState.STRIKE&&smokeFishCaptured.add(session.fishing().species()))
-                capture("minigame-"+session.fishing().species().name().toLowerCase(java.util.Locale.ROOT));
-            if(scene.petAmount>0&&smokeHold==4)capture("04-pet-bantay");
+            if(session.fishing().state()==FishingState.BITE&&smokeFishCaptured.add(session.fishing().species()))
+                capture("bite-"+session.fishing().species().name().toLowerCase(java.util.Locale.ROOT));
             if(scene.heatwave&&!smokeHeatCaptured) {capture("weather-heat");smokeHeatCaptured=true;}
             if(scene.wind>0&&!smokeWindCaptured) {capture("weather-wind");smokeWindCaptured=true;}
             if(scene.rain>.4f&&!smokeRainCaptured) {capture("weather-rain");smokeRainCaptured=true;}
@@ -980,19 +1090,19 @@ public final class FifthTideGame extends ApplicationAdapter {
         if(session.phase()==GameSession.Phase.PLAYING&&smokeHold==2)capture("day-"+session.dayNumber()+"-deck");
         if(session.phase()==GameSession.Phase.SHOP&&smokeHold==3)capture("day-"+session.dayNumber()+"-shop");
         if(session.phase()==GameSession.Phase.WON&&smokeHold==3)capture("06-ending");
-        if(session.phase()==GameSession.Phase.PLAYING&&session.fishing().state()==FishingState.STRIKE&&!smokeQteCaptured) {capture("03-fishing");smokeQteCaptured=true;}
+        if(session.phase()==GameSession.Phase.PLAYING&&session.fishing().state()==FishingState.BITE&&!smokeQteCaptured) {capture("03-fishing");smokeQteCaptured=true;}
         if(session.phase()==GameSession.Phase.PLAYING&&session.dayNumber()==5&&session.dayProgress()>.65f&&!smokeStormCaptured) {capture("05-typhoon");smokeStormCaptured=true;}
     }
     private void finishSmoke(boolean success) {
         if(success) {
-            boolean presentation=smokePetCaptured&&smokeHeatCaptured&&smokeWindCaptured&&smokeRainCaptured
+            boolean presentation=smokeHeatCaptured&&smokeWindCaptured&&smokeRainCaptured
                 &&smokeCatchCaptured&&smokeNoonCaptured&&smokeSunsetCaptured&&smokeRodCaptured==2
                 &&smokeSharkCaptured&&smokeSpearCaptured&&smokeSharkRepelled
-                &&smokeFishCaptured.size()==Fish.Species.values().length&&smokeCaughtSpecies.size()==Fish.Species.values().length;
-            smokeEvents.add("Presentation coverage "+(presentation?"PASS":"FAIL")+": pet="+smokePetCaptured+", heat="+smokeHeatCaptured
+                &&smokeFishCaptured.containsAll(Fish.Species.active())&&smokeCaughtSpecies.containsAll(Fish.Species.active());
+            smokeEvents.add("Presentation coverage "+(presentation?"PASS":"FAIL")+": heat="+smokeHeatCaptured
                 +", wind="+smokeWindCaptured+", rain="+smokeRainCaptured+", catch="+smokeCatchCaptured
                 +", noon/sunset="+smokeNoonCaptured+"/"+smokeSunsetCaptured+", rod="+smokeRodCaptured
-                +", shark/spear/repelled="+smokeSharkCaptured+"/"+smokeSpearCaptured+"/"+smokeSharkRepelled+", minigames="+smokeFishCaptured+", caught="+smokeCaughtSpecies);
+                +", shark/spear/repelled="+smokeSharkCaptured+"/"+smokeSpearCaptured+"/"+smokeSharkRepelled+", bites="+smokeFishCaptured+", caught="+smokeCaughtSpecies);
             success=presentation;
         }
         try {
@@ -1005,6 +1115,6 @@ public final class FifthTideGame extends ApplicationAdapter {
         if(camera!=null){camera.viewportWidth=width;camera.viewportHeight=height;camera.update();}
         if(world!=null)world.resize(width,height);if(hud!=null)hud.resize(width,height);
     }
-    @Override public void pause() {if(isPlaying()&&!title){paused=true;captureCursor(false);saveCheckpoint();}}
-    @Override public void dispose() {saveCheckpoint();if(world!=null)world.dispose();if(hud!=null)hud.dispose();if(audio!=null)audio.dispose();}
+    @Override public void pause() {if(!debug&&isPlaying()&&!title){paused=true;captureCursor(false);saveCheckpoint();}}
+    @Override public void dispose() {disposed=true;displayTimer.shutdownNow();saveCheckpoint();if(world!=null)world.dispose();if(hud!=null)hud.dispose();if(audio!=null)audio.dispose();}
 }

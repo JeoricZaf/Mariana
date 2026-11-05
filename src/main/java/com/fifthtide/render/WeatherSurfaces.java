@@ -32,11 +32,25 @@ final class WeatherSurfaces {
         right=new WeatherSurfaces(new ArrayList<>(triangles.subList(middle,triangles.size())));
     }
     static WeatherSurfaces from(MeshPart part) {
+        return from(part,null);
+    }
+    static WeatherSurfaces from(MeshPart part,Matrix4[] bones) {
         Mesh mesh=part.mesh;
         float[] vertices=new float[mesh.getNumVertices()*mesh.getVertexSize()/4];
         short[] indices=new short[mesh.getNumIndices()];
         mesh.getVertices(vertices); if(indices.length>0)mesh.getIndices(indices);
         int stride=mesh.getVertexSize()/4,position=mesh.getVertexAttribute(VertexAttributes.Usage.Position).offset/4;
+        if(bones!=null) {
+            Vector3 rest=new Vector3(),deformed=new Vector3(),sample=new Vector3();
+            for(int i=0;i<vertices.length;i+=stride) {
+                rest.set(vertices[i+position],vertices[i+position+1],vertices[i+position+2]);deformed.setZero();
+                for(var attribute:mesh.getVertexAttributes())if(attribute.usage==VertexAttributes.Usage.BoneWeight) {
+                    int offset=i+attribute.offset/4,index=(int)vertices[offset];
+                    sample.set(rest).mul(bones[index]);deformed.mulAdd(sample,vertices[offset+1]);
+                }
+                vertices[i+position]=deformed.x;vertices[i+position+1]=deformed.y;vertices[i+position+2]=deformed.z;
+            }
+        }
         List<Triangle> triangles=new ArrayList<>();
         for(int i=part.offset;i<part.offset+part.size;i+=3) {
             Vector3[] p=new Vector3[3];
@@ -56,7 +70,7 @@ final class WeatherSurfaces {
         }
         if(left==null)return -1;
         float a=left.hit(placed,radius,normal),b=right.hit(placed,radius,null);
-        return b>=0&&(a<0||b<a)?right.hit(placed,radius,normal):a;
+        return b>=0&&(a<0||b<a)?(normal==null?b:right.hit(placed,radius,normal)):a;
     }
     private float nearest(Placed placed,float distance,Vector3 normal) {
         placed.margin.set(placed.scale).scl(distance);
@@ -78,6 +92,10 @@ final class WeatherSurfaces {
     }
     private static float entry(BoundingBox box,Vector3 p,Vector3 d,Vector3 margin) {
         if(!box.isValid())return -1;
+        // Nearest-surface queries dominate storm streamlines; their ray is exactly zero.
+        if(d.x==0&&d.y==0&&d.z==0)return p.x>=box.min.x-margin.x&&p.x<=box.max.x+margin.x
+                &&p.y>=box.min.y-margin.y&&p.y<=box.max.y+margin.y
+                &&p.z>=box.min.z-margin.z&&p.z<=box.max.z+margin.z?0:-1;
         float min=0,max=1;
         for(int axis=0;axis<3;axis++) {
             float start=axis==0?p.x:axis==1?p.y:p.z,delta=axis==0?d.x:axis==1?d.y:d.z;
@@ -164,7 +182,7 @@ final class WeatherSurfaces {
             if(object!=null)return object.hit(start,end,radius,normal);
             if(left==null)return -1;
             float a=left.hit(start,end,radius,normal),b=right.hit(start,end,radius,null);
-            return b>=0&&(a<0||b<a)?right.hit(start,end,radius,normal):a;
+            return b>=0&&(a<0||b<a)?(normal==null?b:right.hit(start,end,radius,normal)):a;
         }
         void nearby(Vector3 point,float radius,List<Placed> out) {
             if(point.x<bounds.min.x-radius||point.x>bounds.max.x+radius

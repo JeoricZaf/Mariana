@@ -29,7 +29,7 @@ def font_atlas(name, font_path, size):
     while height<y+row_height: height*=2
     img=Image.new('RGBA',(width,height),(255,255,255,0))
     draw=ImageDraw.Draw(img)
-    lines=[f'info face="DejaVu" size={size} bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1',
+    lines=[f'info face="{Path(font_path).stem}" size={size} bold=0 italic=0 charset="" unicode=1 stretchH=100 smooth=1 aa=1 padding=0,0,0,0 spacing=1,1',
            f'common lineHeight={ascent+descent} base={ascent} scaleW={width} scaleH={height} pages=1 packed=0',
            f'page id=0 file="{name}.png"',f'chars count={len(cells)}']
     for code,x,y,w,h,xo,yo,advance,char in cells:
@@ -38,12 +38,10 @@ def font_atlas(name, font_path, size):
     img.save(DEST/f'{name}.png')
     (DEST/f'{name}.fnt').write_text('\n'.join(lines)+'\n')
 
-fonts=Path('/usr/share/fonts/truetype/dejavu')
-font_atlas('body',str(fonts/'DejaVuSans.ttf'),28)
-font_atlas('bold',str(fonts/'DejaVuSans-Bold.ttf'),30)
-font_atlas('display',str(fonts/'DejaVuSerif.ttf'),112)
-license_path=Path('/usr/share/doc/fonts-dejavu-core/copyright')
-if license_path.exists(): shutil.copyfile(license_path,DEST/'FONT_LICENSE.txt')
+fonts=ROOT/'tools/fonts/alegreya'
+font_atlas('body',str(fonts/'AlegreyaSans-Regular.ttf'),28)
+font_atlas('bold',str(fonts/'AlegreyaSans-Bold.ttf'),30)
+font_atlas('display',str(fonts/'AlegreyaSC-Bold.ttf'),112)
 
 RATE=22050
 rng=np.random.default_rng(82835)

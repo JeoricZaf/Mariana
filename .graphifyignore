@@ -5,6 +5,7 @@
 /output/
 /graphify-out/
 /.graphify-venv/
+/.graphify-runtime/
 /docs/
 /*.md
 /previews/

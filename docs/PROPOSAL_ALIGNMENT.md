@@ -38,15 +38,15 @@ identified explicitly.
 | --- | --- | --- |
 | Java and LibGDX; single-player first-person 3D | pp. 2, 6, 10 | Java 17 / LibGDX 1.14.2 desktop app; first-person WASD and mouse look in `FifthTideGame`. |
 | Filipino fisher and eastern Philippine livelihood theme | p. 2 | `DayConfig` sets the story on the eastern Philippine coast; `FamilyState.feedback()` recalls earlier deliveries and shortages. Credits explain the livelihood / climate theme. |
-| Stationary wooden boat, large deck, fabric roof, bangka inspiration | pp. 2, 5 | `WorldRenderer` draws the wooden deck, canopy, and bamboo outriggers. |
-| Temporary visible fishing spots; timing interaction | pp. 3, 4; spoken clarification | At most three live sparkling shoals within a 5 m casting range; `GameSession` locks a spot during its short interaction. the project owner's later requests give seven species distinct tap, hold, green-zone, ten-tap, random-letter, alternating-A/D, or four-beat rhythm challenges. |
+| Stationary wooden boat, large deck, fabric roof, bangka inspiration | pp. 2, 5 | The owner's smaller runtime bangka supersedes the proposed large walking deck. Movement uses its measured central floor; raised ends and outriggers are excluded. The canopy and bamboo floats remain. |
+| Temporary visible fishing spots; timing interaction | pp. 3, 4; spoken clarification | Owner's November redesign supersedes circles and species keyboard minigames: identified living fish approach and bite charged casts; the player hooks and manages reel tension. See Development for controls and provisional tuning. |
 | Strong wind displaces equipment | pp. 3, 5–6 | `WindHazard` can displace any hotbar tool to a reachable deck point; its slot blanks and that tool is unavailable until recovery. Hold E by the marked gear. |
-| Waves require movement to rebalance | pp. 3, 5–6 | `WaveHazard` checks actual lateral position and accepted jumps. Reach the raised-side gold rail zone and jump after landing at least ten times until level; standing alone only buys time. |
+| Waves require movement to rebalance | pp. 3, 5–6 | Owner revision supersedes the proposal's run-to-side response: hold E to grip both inside cockpit rails, then follow HOLD A / HOLD D against downhill roll. `WaveHazard` owns direction, recovery and capsize pressure; jumping and lateral position do not recover the boat. |
 | Heatwave requires shade | pp. 3, 5–7 | `HeatwaveHazard`, `HeatStatus`, and `BoatRoof` implement exposure and recovery. Fatal heat ends the day; no general player-health meter is added. |
 | Typhoon reduces visibility and floods the boat; bucket response | pp. 3, 5–6 | `TyphoonHazard` admits rain and damages the hull; `bailWater` clears flooding. Equip the bucket (2), reach a rail and hold left click or E. Weather changes light, ocean, rain, and visibility. |
 | Random shark bites; repel it with a spear | the project owner's follow-up request, 25 October 2026; not in the original PDF | A shark can appear from Day 2 within the existing encounter cap. Approach its rail, aim, and land two spear thrusts before repeated bites destroy the hull. |
 | Hull durability; failure when hull is destroyed | pp. 5–6 | `Hull` stores protected durability; direct damage and severe flooding can destroy it. The HUD shows hull condition. |
-| Dog alerts to fish or threats and may help balance | pp. 5–6 | `Dog` provides timed fish / threat messages; Bantay reduces wave tilt growth by 10%. Procedural dog geometry is on deck. |
+| Dog alerts to fish or threats and may help balance | pp. 5–6 | Explicit owner revision retires Bantay and his active features. Neutral warnings replace alerts; the former 10% assistance is retained as baseline boat stability. This differs from the original proposal. |
 | Family fish reserved before surplus sale | pp. 3–4 | `SettlementPlanner` / `Settlement`; reserved and sold fish remain separate collections. |
 | Starting family targets 10, 20, 30, 40, 50 fish | pp. 4–5 | the project owner explicitly lowered these after playtesting to 5/10/15/20/25. Every fish still contributes one. Historical completed-save targets remain intact. |
 | Starting sale price PHP 100 per surplus fish | p. 4 | Original proposal value; the project owner later requested rarity prices. Current common/uncommon/rare fish sell for PHP 50/100/250; cheapest fish go home first. |
@@ -66,15 +66,14 @@ identified explicitly.
 - The boat is a bounded first-person play space. Ocean movement and boat roll
   are presentation effects; the project does not simulate full nautical
   buoyancy or navigation.
-- Short tap, hold, and green-zone timing prompts implement the project owner's request for
-  a different simple minigame for each species. They share the same cast,
-  cancellation, and one-fish reward rules.
+- The owner's November redesign uses one fish-driven hook/reel loop for all species;
+  actual identity/contact gates catches, with strain and slack permitting escape.
 - Visual effects use generated geometry, shaders, and sound. The build does
   not depend on paid external models or a commercial asset service.
 - The proposal calls its disaster base `Disaster`; the existing implementation
   calls that shared behavior contract `Hazard`. The classroom explanation
   should use the names actually present in the submitted code.
-- `Ocean`, `Fisherman`, `Dog`, `BoatRoof`, `StatusEffect`, and `FamilyState` are
+- `Ocean`, `Fisherman`, `FishingLine`, `BoatRoof`, `StatusEffect`, and `FamilyState` are
   real model classes. Day-manager, scheduler, and shop responsibilities remain
   coordinated in `GameSession`. Fish species are enum data, and the rod uses an
   upgrade level; the proposal's separate fish and rod subclass hierarchies are

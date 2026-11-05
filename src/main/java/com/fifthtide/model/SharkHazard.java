@@ -24,7 +24,6 @@ public final class SharkHazard extends Hazard {
         if (!warned) {
             warned = true;
             context.announce("Shark alongside! Put your line away, approach its rail, and spear it twice.");
-            context.dog.warn("Shark beside the boat! Use your spear!");
         }
         cooldown = Math.max(0f, cooldown - dt);
         biteFlash = Math.max(0f, biteFlash - dt * 2f);
@@ -32,7 +31,6 @@ public final class SharkHazard extends Hazard {
         if (nextBite <= 0f) {
             context.boat.damageHull(8f);
             context.announce("The shark bit the hull! Spear it twice before the next bite.");
-            context.dog.warn("The shark is biting the hull!");
             nextBite += BITE_INTERVAL;
             bitten = true;
             biteFlash = 1f;

@@ -5,17 +5,20 @@ import java.util.List;
 
 /** A presentation snapshot. The renderer never mutates the game simulation. */
 public final class SceneState {
-    public float rain, wind, petAmount, castKick, reelKick, workAmount, catchAmount;
-    public int rodLevel, catchSpecies;
+    public List<com.fifthtide.model.FishView> fish = List.of();
+    public List<com.fifthtide.model.Fish.Species> crateFish = List.of();
+    public float baitX,baitZ,castFlight=1,lineTension;
+    public boolean bite;
+    public float rain, wind, castKick, reelKick, workAmount, catchAmount;
+    public float playerX,playerZ;
+    public int rodLevel;
+    public com.fifthtide.model.Fish.Species catchSpecies=com.fifthtide.model.Fish.Species.SARDINE;
     public float time, storm, dayProgress, flood, waveWarning, waveImpact, lightning;
     public int day = 1;
     public boolean fishing;
     public boolean fishOnLine;
-    public float reelEffort;
-    public int hookedSpecies;
-    public float fishingProgress;
-    public int targetSpotId = -1;
-    public List<SpotVisual> spots = new ArrayList<>();
+    public boolean charging, reeling, toolTarget;
+    public float castCharge, toolTargetX, toolTargetY, toolTargetZ;
     public List<LeakVisual> leaks = new ArrayList<>();
     public List<SharkVisual> sharks = new ArrayList<>();
     /** Selected hotbar tool: ROD, BUCKET, HAMMER or SPEAR. */
@@ -32,20 +35,12 @@ public final class SceneState {
 
     // Optional presentation details. Defaults also support the core contract.
     public boolean rodVisible = true;
-    public float castAmount, braceAmount, cameraBob, crateProgress;
-    public float heat, boatTilt, dogLookAngle;
+    public float braceAmount, cameraBob, crateProgress;
+    public float heat, boatTilt;
     public float leakDanger, sharkDanger;
-    public boolean dogAlert, gearLoose, bailing, heatwave;
+    public boolean gearLoose, bailing, heatwave;
     public float gearX = -3.0f, gearZ = .4f;
     public int balanceSide;
-
-    public static final class SpotVisual {
-        public final int id;
-        public final float x, z, lifeFraction;
-        public SpotVisual(int id, float x, float z, float lifeFraction) {
-            this.id = id; this.x = x; this.z = z; this.lifeFraction = lifeFraction;
-        }
-    }
 
     public static final class LeakVisual {
         public final float x, z, severity;

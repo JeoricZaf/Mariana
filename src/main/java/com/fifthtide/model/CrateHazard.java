@@ -6,7 +6,7 @@ public final class CrateHazard extends Hazard {
     private float secureProgress;
 
     CrateHazard(int id, CatchCrate crate) {
-        super(id, Type.CRATE, 2.7f, 4.5f);
+        super(id, Type.CRATE, BoatDeck.CRATE_X, BoatDeck.CRATE_Z);
         warning = crate.warningSeconds();
         remaining = warning;
     }
