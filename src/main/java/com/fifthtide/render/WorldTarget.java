@@ -2,6 +2,7 @@ package com.fifthtide.render;
 
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.Mesh;
+import com.badlogic.gdx.graphics.PerspectiveCamera;
 import com.badlogic.gdx.graphics.VertexAttribute;
 import com.badlogic.gdx.graphics.VertexAttributes;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
@@ -16,13 +17,17 @@ final class WorldTarget implements Disposable {
     private final int[] viewport=new int[4];
     private ShaderProgram blit,easu,rcas;
     private Mesh mesh;
-    private boolean fsr,failed;
+    private boolean fsr,failed,active;
+    private final AmbientOcclusion ao=new AmbientOcclusion();
 
     /** All fallible setup completes before the world advances. Failure latches until renderer recreation. */
     boolean begin(GameSettings settings){
+        active=false;
+        boolean useAo=settings.on(GameSettings.Key.AMBIENT_OCCLUSION)&&!ao.failed();
+        if(!useAo)ao.dispose();
         int ow=Gdx.graphics.getBackBufferWidth(),oh=Gdx.graphics.getBackBufferHeight();
         if(ow<=0||oh<=0)return false;
-        if(failed||(!settings.on(GameSettings.Key.FSR)&&settings.get(GameSettings.Key.SCALE)==100)){
+        if(failed||(!useAo&&!settings.on(GameSettings.Key.FSR)&&settings.get(GameSettings.Key.SCALE)==100)){
             if(fbo!=0)disposeResources();
             glViewport(0,0,ow,oh);return false;
         }
@@ -48,14 +53,18 @@ final class WorldTarget implements Disposable {
                 }
             }
             checkError("world target setup");
+            if(useAo)ao.prepare(w,h,settings.get(GameSettings.Key.AMBIENT_OCCLUSION));
         } catch(RuntimeException e){
             clearErrors();
             disable(e);restoreFramebuffers();glViewport(0,0,ow,oh);return false;
         } finally {
             glBindRenderbuffer(GL_RENDERBUFFER,renderbuffer);setupState.restore();
         }
-        glBindFramebuffer(GL_FRAMEBUFFER,fbo);glViewport(0,0,w,h);return true;
+        glBindFramebuffer(GL_FRAMEBUFFER,fbo);glViewport(0,0,w,h);active=true;return true;
     }
+
+    /** Opaque depth is still intact here; water must capture the shaded color afterwards. */
+    void occlude(PerspectiveCamera camera){if(active)ao.apply(camera,fbo);}
 
     private int renderbuffer(int format){
         int id=glGenRenderbuffers();glBindRenderbuffer(GL_RENDERBUFFER,id);
@@ -131,7 +140,7 @@ final class WorldTarget implements Disposable {
     private void draw(ShaderProgram shader,int image){
         glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,image);shader.bind();shader.setUniformi("image",0);mesh.render(shader,GL_TRIANGLES);
     }
-    void abort(){restoreFramebuffers();glViewport(viewport[0],viewport[1],viewport[2],viewport[3]);}
+    void abort(){active=false;restoreFramebuffers();glViewport(viewport[0],viewport[1],viewport[2],viewport[3]);}
     private void restoreFramebuffers(){glBindFramebuffer(GL_READ_FRAMEBUFFER,outputRead);glBindFramebuffer(GL_DRAW_FRAMEBUFFER,outputDraw);}
     boolean failed(){return failed;}
     private void logFailure(RuntimeException e){if(!failed){failed=true;Gdx.app.error("World rendering","World upscaling disabled; using native rendering until restart.",e);}}
@@ -142,33 +151,38 @@ final class WorldTarget implements Disposable {
         fbo=color=depth=resolve=texture=easuFbo=easuTexture=0;width=height=outputWidth=outputHeight=0;
     }
     private void disposeResources(){
+        ao.dispose();
         deleteTargets();if(mesh!=null){mesh.dispose();mesh=null;}
         if(blit!=null){blit.dispose();blit=null;}if(easu!=null){easu.dispose();easu=null;}if(rcas!=null){rcas.dispose();rcas=null;}
     }
     @Override public void dispose(){disposeResources();}
 
     /** Presentation must not inherit a world scissor/stencil/color mask, nor leak fullscreen draw state. */
-    private static final class FullscreenState {
+    static final class FullscreenState {
         private static final int[] CAPS={GL_DEPTH_TEST,GL_BLEND,GL_CULL_FACE,GL_SCISSOR_TEST,GL_STENCIL_TEST,GL_RASTERIZER_DISCARD};
         final boolean[] enabled=new boolean[CAPS.length];
         final boolean depthMask=glGetBoolean(GL_DEPTH_WRITEMASK);
         final java.nio.ByteBuffer colorMask=org.lwjgl.BufferUtils.createByteBuffer(4);
         final int program=glGetInteger(GL_CURRENT_PROGRAM),vao=glGetInteger(GL_VERTEX_ARRAY_BINDING);
         final int arrayBuffer=glGetInteger(GL_ARRAY_BUFFER_BINDING);
-        final int active=glGetInteger(GL_ACTIVE_TEXTURE),texture0,sampler0;
+        final int elementBuffer=glGetInteger(GL_ELEMENT_ARRAY_BUFFER_BINDING);
+        final int active=glGetInteger(GL_ACTIVE_TEXTURE);
+        final int[] textures=new int[3],samplers=new int[3];
         final int[] polygon=new int[2];
         FullscreenState(){
             for(int i=0;i<CAPS.length;i++)enabled[i]=glIsEnabled(CAPS[i]);
             glGetBooleanv(GL_COLOR_WRITEMASK,colorMask);glGetIntegerv(GL_POLYGON_MODE,polygon);
-            glActiveTexture(GL_TEXTURE0);texture0=glGetInteger(GL_TEXTURE_BINDING_2D);sampler0=glGetIntegeri(GL_SAMPLER_BINDING,0);
+            for(int i=0;i<textures.length;i++){glActiveTexture(GL_TEXTURE0+i);textures[i]=glGetInteger(GL_TEXTURE_BINDING_2D);samplers[i]=glGetIntegeri(GL_SAMPLER_BINDING,i);}
+            glActiveTexture(GL_TEXTURE0);
         }
-        void prepare(){for(int cap:CAPS)glDisable(cap);glDepthMask(false);glColorMask(true,true,true,true);glPolygonMode(GL_FRONT_AND_BACK,GL_FILL);glBindSampler(0,0);}
+        void prepare(){for(int cap:CAPS)glDisable(cap);glDepthMask(false);glColorMask(true,true,true,true);glPolygonMode(GL_FRONT_AND_BACK,GL_FILL);for(int i=0;i<samplers.length;i++)glBindSampler(i,0);}
         void restore(){
             for(int i=0;i<CAPS.length;i++){if(enabled[i])glEnable(CAPS[i]);else glDisable(CAPS[i]);}
             glDepthMask(depthMask);glColorMask(colorMask.get(0)!=0,colorMask.get(1)!=0,colorMask.get(2)!=0,colorMask.get(3)!=0);
             glPolygonMode(GL_FRONT_AND_BACK,polygon[0]);glUseProgram(program);glBindVertexArray(vao);
             glBindBuffer(GL_ARRAY_BUFFER,arrayBuffer);
-            glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,texture0);glBindSampler(0,sampler0);glActiveTexture(active);
+            glBindBuffer(GL_ELEMENT_ARRAY_BUFFER,elementBuffer);
+            for(int i=0;i<textures.length;i++){glActiveTexture(GL_TEXTURE0+i);glBindTexture(GL_TEXTURE_2D,textures[i]);glBindSampler(i,samplers[i]);}glActiveTexture(active);
         }
     }
 }

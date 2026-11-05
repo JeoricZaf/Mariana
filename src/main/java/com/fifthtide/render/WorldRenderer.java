@@ -466,6 +466,8 @@ public final class WorldRenderer implements Disposable {
         }
         batch.end();
 
+        worldTarget.occlude(camera);
+
         flows.prepare(state,seaDt,bucketCycle.phase(),showBucket,bucket,boatTransform,hullWaterMotion,hullRipples,
             weatherObstacles,(x,z)->seaHeight(x,z,state.time),wake,camera);
 

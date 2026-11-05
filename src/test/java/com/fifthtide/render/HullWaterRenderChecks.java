@@ -158,6 +158,7 @@ public final class HullWaterRenderChecks extends ApplicationAdapter {
     @Override public void dispose(){if(renderer!=null)renderer.dispose();}
     public static void main(String[] args) {
         Lwjgl3ApplicationConfiguration c=new Lwjgl3ApplicationConfiguration();c.setTitle("Hull water verification");
+        c.setOpenGLEmulation(Lwjgl3ApplicationConfiguration.GLEmulation.GL30,4,3);
         c.setWindowedMode(1280,720);c.setInitialVisible(false);c.disableAudio(true);c.useVsync(false);c.setForegroundFPS(0);
         c.setBackBufferConfig(8,8,8,8,24,8,Integer.getInteger("settings.samples",0));new Lwjgl3Application(new HullWaterRenderChecks(),c);
     }
