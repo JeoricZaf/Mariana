@@ -15,7 +15,7 @@ import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Disposable;
-import com.badlogic.gdx.utils.viewport.FitViewport;
+import com.badlogic.gdx.utils.viewport.ScreenViewport;
 
 /** Immediate-mode presentation; never changes money, catches or campaign state. */
 public final class GameHud implements Disposable {
@@ -28,9 +28,9 @@ public final class GameHud implements Disposable {
     public static final Color RED = Color.valueOf("FF9A84");
     private final SpriteBatch batch = new SpriteBatch();
     private final OrthographicCamera camera = new OrthographicCamera();
-    private final FitViewport viewport = new FitViewport(1280, 720, camera);
+    private final ScreenViewport viewport = new ScreenViewport(camera);
     private final BitmapFont body, bold, display;
-    private final Texture pixel, disk, hudPanelTexture, primaryTexture, titleTexture;
+    private final Texture pixel, disk, hudPanelTexture, primaryTexture, titleTexture, cursor;
     private final NinePatch hudPanel, primaryButton;
     private final GlyphLayout layout = new GlyphLayout();
     private final Vector2 mouse = new Vector2();
@@ -68,8 +68,20 @@ public final class GameHud implements Disposable {
             p.setColor(1,1,1,MathUtils.clamp(31.5f-d,0,1)); p.drawPixel(x,y);
         }
         disk = new Texture(p); p.dispose();
+        p = new Pixmap(20,28,Pixmap.Format.RGBA8888);
+        p.setColor(Color.BLACK);p.fillTriangle(1,1,1,24,18,17);p.fillTriangle(7,16,13,27,18,25);
+        p.setColor(Color.WHITE);p.fillTriangle(3,5,3,21,14,16);p.fillTriangle(10,18,14,25,15,24);
+        cursor=new Texture(p);p.dispose();
     }
-    public void resize(int width,int height) { viewport.update(width,height,true); }
+    public void resize(int width,int height) {
+        if(width<=0||height<=0)return;
+        // Keep the menu layout centered while overlays cover the entire display.
+        viewport.setUnitsPerPixel(Math.max(1280f/width,720f/height));
+        viewport.update(width,height,true);
+        camera.position.set(640,360,0);camera.update();
+    }
+    private float left(){return (1280-viewport.getWorldWidth())/2;}
+    private float bottom(){return (720-viewport.getWorldHeight())/2;}
     public void begin() {
         lastButtonCount=buttonIndex;buttonIndex=0;
         if(keyboard&&lastButtonCount>0){
@@ -83,7 +95,13 @@ public final class GameHud implements Disposable {
         clicked = Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
         batch.begin();
     }
-    public void end() { batch.end(); }
+    public void end() {
+        // Exclusive fullscreen can omit the native cursor even in GLFW's normal mode.
+        if(Gdx.graphics.isFullscreen()&&!Gdx.input.isCursorCatched()) {
+            batch.setColor(Color.WHITE);batch.draw(cursor,mouse.x,mouse.y-28,20,28);
+        }
+        batch.end();
+    }
     public void image(TextureRegion region,float x,float y,float width,float height,float alpha) {
         batch.setColor(1,1,1,alpha);batch.draw(region,x,y,width,height);
     }
@@ -93,6 +111,9 @@ public final class GameHud implements Disposable {
     }
     /** Smooth edge tint, with independently transparent left/right ends. */
     public void horizontalGradient(float x,float y,float w,float h,Color color,float leftAlpha,float rightAlpha) {
+        if(y==0&&h==720){y=bottom();h=viewport.getWorldHeight();}
+        if(x+w==1280)w-=left();
+        if(x==0){x=left();w-=left();}
         float left=Color.toFloatBits(color.r,color.g,color.b,MathUtils.clamp(leftAlpha,0,1));
         float right=Color.toFloatBits(color.r,color.g,color.b,MathUtils.clamp(rightAlpha,0,1));
         float[] v=gradientVertices;
@@ -115,7 +136,7 @@ public final class GameHud implements Disposable {
     }
     /** Shared chart-table treatment for menus; the live sea remains visible at the edges. */
     public void sheet(float x,float y,float w,float h) {
-        rect(0,0,1280,720,INK,.64f);
+        rect(left(),bottom(),viewport.getWorldWidth(),viewport.getWorldHeight(),INK,.64f);
         hudPanel(x,y,w,h,1);
         rect(x+14,y+14,w-28,h-28,INK,.78f);
     }
@@ -195,11 +216,12 @@ public final class GameHud implements Disposable {
         for(int i=0;i<3;i++) line(x+i*size*.25f,y-size*.42f,x+i*size*.25f-size*.12f,y-size*.64f,2,color,.8f);
     }
     public void vignette(float strength) {
+        float x=left(),y=bottom(),w=viewport.getWorldWidth(),h=viewport.getWorldHeight();
         for(int i=0;i<20;i++) {
             float alpha=strength*(1-i/20f)*.045f;
-            rect(i*7,0,7,720,INK,alpha*8);rect(1273-i*7,0,7,720,INK,alpha*8);
-            rect(0,i*5,1280,5,INK,alpha*6);rect(0,715-i*5,1280,5,INK,alpha*6);
+            rect(x+i*7,y,7,h,INK,alpha*8);rect(x+w-7-i*7,y,7,h,INK,alpha*8);
+            rect(x,y+i*5,w,5,INK,alpha*6);rect(x,y+h-5-i*5,w,5,INK,alpha*6);
         }
     }
-    public void dispose() { batch.dispose();body.dispose();bold.dispose();display.dispose();pixel.dispose();disk.dispose();hudPanelTexture.dispose();primaryTexture.dispose();titleTexture.dispose(); }
+    public void dispose() { batch.dispose();body.dispose();bold.dispose();display.dispose();pixel.dispose();disk.dispose();hudPanelTexture.dispose();primaryTexture.dispose();titleTexture.dispose();cursor.dispose(); }
 }
