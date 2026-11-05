@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "blend_mesh_objects": 184,
+  "gltf_mesh_objects": 184,
+  "packed_textures": 7,
+  "gltf_materials": 11,
+  "external_resources_found": true,
+  "finite_geometry": true,
+  "bounds_round_trip_tolerance_m": 0.03,
+  "dimensions_after_import_m": [
+    13.027,
+    7.74,
+    3.971
+  ]
+}

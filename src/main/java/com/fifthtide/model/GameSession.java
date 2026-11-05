@@ -21,24 +21,19 @@ import java.util.Random;
  * All elapsed times are seconds. A new day gets a deterministic dawn checkpoint.
  */
 public final class GameSession {
-    public static final float CAST_RANGE = 5f;
     public static final float SPEAR_RANGE = 2.5f;
     public static final int MAX_SHARKS = 3;
     public static final float TUTORIAL_SECONDS = 60f;
 
     public enum Phase { STORY, PLAYING, DAY_END, SHOP, FAILED, WON }
 
-    private static final float[][] SPOT_POSITIONS = {
-        {-7f, -5f}, {-7f, 0f}, {-7f, 5f}, {7f, -5f},
-        {7f, 0f}, {7f, 5f}, {-2f, -11f}, {2f, -11f}
-    };
     private static final float[][] LEAK_POSITIONS = {
-        {-3.6f, -4.5f}, {3.6f, -4.5f}, {-3.6f, .5f}, {3.6f, .5f}
+        {-BoatDeck.LEAK_X, -2f}, {BoatDeck.LEAK_X, -2f}, {-BoatDeck.LEAK_X, 2.5f}, {BoatDeck.LEAK_X, 2.5f}
     };
 
     private static final float[][] SHARK_POSITIONS = {
-        {-4.7f,-4.8f}, {-4.7f,0f}, {-4.7f,4.8f},
-        {4.7f,-4.8f}, {4.7f,0f}, {4.7f,4.8f}
+        {-1.95f,-2.5f}, {-1.95f,0f}, {-1.95f,2.5f},
+        {1.95f,-2.5f}, {1.95f,0f}, {1.95f,2.5f}
     };
 
     private final long seed;
@@ -46,13 +41,11 @@ public final class GameSession {
     private final FishingRod rod = new FishingRod();
     private final Boat boat = new Boat();
     private final Fisherman fisherman = new Fisherman();
-    private final Dog dog = new Dog();
     private final FamilyState family = new FamilyState();
     private final Ocean ocean = new Ocean(0);
     private final List<Fish> catches = new ArrayList<>();
-    private final List<Spot> activeSpots = new ArrayList<>();
     private final List<Hazard> activeHazards = new ArrayList<>();
-    private final HazardContext hazardContext = new HazardContext(boat, catches, fisherman, dog, this::announce);
+    private final HazardContext hazardContext = new HazardContext(boat, catches, fisherman, this::announce);
     private final EnumSet<Hazard.Type> introduced = EnumSet.noneOf(Hazard.Type.class);
     private Phase phase = Phase.STORY;
     private int dayNumber = 1;
@@ -60,29 +53,11 @@ public final class GameSession {
     private float rainOffset;
     private static final int CURRENT_ECONOMY = 3;
     private int settlementEconomy = CURRENT_ECONOMY;
-    private float spotCountdown;
     private float hazardCountdown;
-    private int nextSpotId;
     private int nextHazardId;
-    private int nextFishId;
-    private Random spotRandom;
     private Random eventRandom;
     private Random windToolRandom;
-    private Fish.Species hookedSpecies = Fish.Species.SMALL;
-    private FishingState fishingState = FishingState.NONE;
-    private int fishingSpotId = -1;
-    private float biteWait;
-    private float biteElapsed;
-    private float strikeRemaining;
-    private float strikeDuration;
-    private float challengeElapsed;
-    private float reelElapsed;
-    private int challengePresses;
-    private char challengeKey;
-    private static final List<Float> RHYTHM_BEATS = List.of(.8f, 1.45f, 2.1f, 2.75f);
-    private boolean fishingHeld;
-    private boolean reelStarted;
-    private boolean needsRelease;
+    private final FishingLine fishingLine = new FishingLine(ocean, rod);
     private boolean heatWarned;
     private String message = "";
     private float messageAge;
@@ -154,13 +129,12 @@ public final class GameSession {
         return 0f;
     }
     public int balanceSide() {
+        if (phase != Phase.PLAYING) return 0;
         for (Hazard hazard : activeHazards) if (hazard instanceof WaveHazard wave) return wave.requiredSide();
         return 0;
     }
-    public float fishingWindowSeconds() { return strikeDuration > 0f ? strikeDuration : rod.strikeWindow(); }
     public FamilyState family() { return family; }
     public String familyStory() { return family.feedback(); }
-    public Dog dog() { return dog; }
     public Fisherman fisherman() { return fisherman; }
     public int coins() { return wallet.balance(); }
     public int catchCount() { return catches.size(); }
@@ -175,57 +149,13 @@ public final class GameSession {
     public Boat boat() { return boat; }
     public List<Fish> catches() { return List.copyOf(catches); }
 
-    public List<SpotView> spots() {
-        return activeSpots.stream().map(s -> new SpotView(s.id, s.x(), s.z(),
-            clamp(s.remaining / s.lifetime, 0f, 1f), s.locked)).toList();
-    }
+    public List<FishView> fish() { return ocean.fish(); }
 
     public List<HazardView> hazards() {
         return activeHazards.stream().map(Hazard::view).toList();
     }
 
-    public FishingView fishing() {
-        float progress = fishingState == FishingState.WAITING ? (biteWait > 0f ? clamp(biteElapsed / biteWait, 0f, 1f) : 0f)
-            : fishingState == FishingState.STRIKE ? 1f : 0f;
-        float challengeProgress = switch (hookedSpecies.minigame()) {
-            case HOLD -> clamp(reelElapsed / reelSeconds(), 0f, 1f);
-            case TIMING -> timingMarker();
-            default -> (float) challengePresses / Math.max(1, challengePressTarget());
-        };
-        return new FishingView(fishingState, progress, Math.max(0f, strikeRemaining), fishingSpotId,
-            hookedSpecies, fishingState == FishingState.STRIKE ? challengeProgress : 0f,
-            timingTargetStart(), timingTargetEnd(), needsRelease, challengePresses, challengePressTarget(),
-            requiredFishingKey(), challengeElapsed,
-            hookedSpecies.minigame() == Fish.Minigame.RHYTHM ? RHYTHM_BEATS : List.of(), rhythmTolerance());
-    }
-
-    private int challengePressTarget() {
-        return switch (hookedSpecies.minigame()) {
-            case MASH -> 10;
-            case ALTERNATE -> 8;
-            case RHYTHM -> RHYTHM_BEATS.size();
-            case HOLD -> 0;
-            default -> 1;
-        };
-    }
-
-    private char requiredFishingKey() {
-        return switch (hookedSpecies.minigame()) {
-            case RANDOM_KEY -> challengeKey;
-            case ALTERNATE -> challengePresses % 2 == 0 ? 'A' : 'D';
-            default -> ' ';
-        };
-    }
-
-    private float rhythmTolerance() { return .18f + rod.level() * .025f; }
-
-    private float reelSeconds() { return .65f - rod.level() * .06f; }
-    private float timingTargetStart() { return .38f - rod.level() * .035f; }
-    private float timingTargetEnd() { return .65f + rod.level() * .035f; }
-    private float timingMarker() {
-        float cycle = challengeElapsed % 2f;
-        return cycle <= 1f ? cycle : 2f - cycle;
-    }
+    public FishingView fishing() { return fishingLine.view(); }
 
     public List<UpgradeOffer> upgrades() {
         List<UpgradeOffer> offers = new ArrayList<>();
@@ -254,17 +184,31 @@ public final class GameSession {
         announce("Day " + dayNumber + ": bring home " + foodTarget() + " fish. Cheapest fish go home first; rarer surplus earns more.");
     }
 
-    /** Called once for a physical grounded jump, after the input code rejects held repeats. */
-    public boolean jump(float x, float z) {
-        if (phase != Phase.PLAYING || !Float.isFinite(x) || !Float.isFinite(z)) return false;
-        fisherman.setPosition(x, z, fisherman.inShade());
-        boolean helped = false;
-        for (Hazard hazard : activeHazards)
-            if (hazard instanceof WaveHazard wave) helped |= wave.jump(hazardContext);
-        return helped;
-    }
+    /** Jumping has no domain recovery effect. */
+    public boolean jump(float x, float z) { return false; }
+    public boolean jump() { return false; }
 
-    public boolean jump() { return jump(fisherman.x(), fisherman.z()); }
+    public boolean waveBraced() {
+        return phase == Phase.PLAYING && balanceSide() != 0 && hazardContext.waveBraced;
+    }
+    public void braceWave(boolean held) {
+        hazardContext.waveBraced = held && phase == Phase.PLAYING && balanceSide() != 0;
+        if (waveBraced()) {
+            clearFishing();
+            fisherman.setPosition(WaveHazard.BRACE_X, WaveHazard.BRACE_Z, true);
+        }
+    }
+    public float waveStrength() {
+        if (phase != Phase.PLAYING) return 0f;
+        for (Hazard hazard : activeHazards) if (hazard instanceof WaveHazard wave) return wave.waveStrength();
+        return 0f;
+    }
+    /** One frame of boat-relative held input; both/neither keys is neutral. */
+    public void tick(float dt, float x, float z, boolean shade, int balanceInput) {
+        hazardContext.balanceInput = balanceInput == -1 || balanceInput == 1 ? balanceInput : 0;
+        try { tick(dt, x, z, shade); }
+        finally { hazardContext.balanceInput = 0; }
+    }
 
     /** Large deltas are substepped so deadlines and waves behave consistently. */
     public void tick(float dt, boolean braced) {
@@ -272,9 +216,10 @@ public final class GameSession {
         advance(dt, braced);
     }
 
-    /** Production input supplies actual position and roof shade; wave response uses lateral position. */
+    /** Production input supplies actual position and roof shade; bracing uses the central cockpit. */
     public void tick(float dt, float playerX, float playerZ, boolean inShade) {
-        fisherman.setPosition(playerX, playerZ, inShade);
+        fisherman.setPosition(waveBraced() ? WaveHazard.BRACE_X : playerX,
+            waveBraced() ? WaveHazard.BRACE_Z : playerZ, waveBraced() || inShade);
         advance(dt, inShade);
     }
 
@@ -291,32 +236,27 @@ public final class GameSession {
     private void updateStep(float dt, boolean braced) {
         elapsed = Math.min(day().durationSeconds(), elapsed + dt);
         messageAge += dt;
-        dog.update(dt);
         // The roof blocks new exposure, but recovering accumulated heat requires
         // putting the line away and resting. Open-air passive cooling is unchanged.
-        if (!fisherman.inShade() || fishingState == FishingState.NONE)
+        if (!fisherman.inShade() || fishing().state() == FishingState.NONE)
             fisherman.heatStatus().cool(dt, fisherman.inShade(), boat.roof());
-        updateFishing(dt);
-
-        for (Spot spot : activeSpots) if (!spot.locked) spot.remaining -= dt;
-        activeSpots.removeIf(s -> s.remaining <= 0f && !s.locked);
-        spotCountdown -= dt;
-        if (activeSpots.size() < 3 && spotCountdown <= 0f) {
-            spawnRandomSpot();
-            spotCountdown = between(spotRandom, 1.2f, 2.4f);
-        }
-        if (!activeSpots.isEmpty()) {
-            Spot noticed = activeSpots.get(0);
-            dog.spot(noticed.id, noticed.x(), noticed.z());
-        }
+        ocean.update(dt);
+        String oldFeedback=fishing().feedback();
+        fishingLine.update(dt);
+        Fish landed=fishingLine.takeCatch();
+        if(landed!=null) {
+            catches.add(landed);
+            announce(landed.name()+" caught! "+landed.species().rarity()+"; PHP "+landed.saleValue()+" if surplus.");
+        } else if(!fishing().feedback().equals(oldFeedback)) announce(fishing().feedback());
 
         // Calls dispatch to LeakHazard, WaveHazard, or CrateHazard through the same base type.
         for (Hazard hazard : activeHazards) hazard.update(dt, hazardContext, braced);
         if (hazardContext.fatalReason() != null) failedBoatTilt = boatTilt();
         activeHazards.removeIf(Hazard::resolved);
-        if (!fisherman.gearAvailable() && fishingState != FishingState.NONE) clearFishing();
+        if (balanceSide() == 0) braceWave(false);
+        if (!fisherman.gearAvailable() && fishing().state() != FishingState.NONE) clearFishing();
         if (boat.flood() > 50f) boat.damageHull((boat.flood() - 50f) / 50f * 1.2f * dt);
-        if (heat() > 70f && !heatWarned) { dog.warn("You need shade now!"); heatWarned = true; }
+        if (heat() > 70f && !heatWarned) { announce("Heat stress: put the line away and rest under the canopy."); heatWarned = true; }
         if (heat() < 35f) heatWarned = false;
         if (hazardContext.fatalReason() != null) {
             fail(hazardContext.fatalReason());
@@ -354,193 +294,23 @@ public final class GameSession {
         }
     }
 
-    public boolean canReachSpot(int spotId, float x, float z) {
-        Spot spot = findSpot(spotId);
-        if (spot == null || !Float.isFinite(x) || !Float.isFinite(z)) return false;
-        float dx = spot.x() - x, dz = spot.z() - z;
-        return dx * dx + dz * dz <= CAST_RANGE * CAST_RANGE;
+    public boolean beginCast(float x,float z,boolean shade) {
+        if(phase!=Phase.PLAYING||waveBraced()||!gearAvailable())return false;
+        if(!fishingLine.begin(x,z))return false;
+        fisherman.setPosition(x,z,shade);return true;
     }
-
-    /** Production passes the current position before starting a cast, not last frame's location. */
-    public boolean startFishing(int spotId, float x, float z, boolean inShade) {
-        fisherman.setPosition(x, z, inShade);
-        return startFishing(spotId);
+    public boolean releaseCast(float dx,float dy,float dz,boolean clearWaterAim) {
+        if(phase!=Phase.PLAYING||waveBraced()||!gearAvailable()) {clearFishing();return false;}
+        boolean result=fishingLine.release(dx,dy,dz,clearWaterAim);
+        announce(fishing().feedback());return result;
     }
-
-    public boolean startFishing(int spotId) {
-        if (phase != Phase.PLAYING || fishingState != FishingState.NONE) return false;
-        if (!gearAvailable()) { announce("Retrieve your windblown rod before casting again."); return false; }
-        Spot spot = findSpot(spotId);
-        if (spot == null || spot.remaining <= 0f) return false;
-        if (!canReachSpot(spotId, fisherman.x(), fisherman.z())) {
-            announce("That shoal is too far away. Walk closer to the rail before casting.");
-            return false;
-        }
-        spot.locked = true;
-        fishingSpotId = spotId;
-        fishingState = FishingState.WAITING;
-        hookedSpecies = ocean.nextSpecies();
-        biteWait = ocean.biteWait(rod);
-        strikeDuration = switch (hookedSpecies.minigame()) {
-            case TAP -> ocean.strikeWindow(hookedSpecies, rod);
-            case HOLD, RANDOM_KEY -> 2f + rod.level() * .2f;
-            case TIMING -> 2.8f + rod.level() * .2f;
-            case MASH, ALTERNATE -> 3f + rod.level() * .2f;
-            case RHYTHM -> 3.1f;
-        };
-        biteElapsed = 0f;
-        strikeRemaining = challengeElapsed = reelElapsed = 0f;
-        challengePresses = 0;
-        challengeKey = hookedSpecies.minigame() == Fish.Minigame.RANDOM_KEY ? ocean.nextChallengeKey() : ' ';
-        reelStarted = needsRelease = false;
-        announce("Line cast. Wait for the fish's bite signal.");
-        updateFishing(0f); // A zero-delay bite starts its challenge immediately, with its full window.
-        return true;
-    }
-
-    /** Compatibility action for the Space-key challenges. */
-    public boolean attemptHook() { return pressFishingKey(' '); }
-
-    /** One discrete press, never a held-key repeat. Time advances only through tick. */
-    public boolean pressFishingKey(char key) {
-        if (phase != Phase.PLAYING || fishingState == FishingState.NONE) return false;
-        if (fishingState == FishingState.WAITING) {
-            clearFishing();
-            announce("Too early. Wait until the float dips and the HOOK signal appears.");
-            return false;
-        }
-        key = Character.toUpperCase(key);
-        switch (hookedSpecies.minigame()) {
-            case HOLD -> {
-                if (key == ' ' && !needsRelease) reelStarted = true;
-                return false; // Reeling lands the fish when a subsequent active tick fills the meter.
-            }
-            case TIMING -> {
-                if (key != ' ') return false;
-                if (timingMarker() < timingTargetStart() || timingMarker() > timingTargetEnd())
-                    return failFishing("The marker missed the green band. The trevally escaped.");
-            }
-            case MASH -> {
-                if (key != ' ') return false;
-                if (++challengePresses < challengePressTarget()) return false;
-            }
-            case RANDOM_KEY -> {
-                if (key != challengeKey) return failFishing("Wrong key! The anchovy slipped away.");
-                challengePresses++;
-            }
-            case ALTERNATE -> {
-                if (key != requiredFishingKey()) return failFishing("Follow A, D, A, D. The mackerel escaped.");
-                if (++challengePresses < challengePressTarget()) return false;
-            }
-            case RHYTHM -> {
-                if (key != ' ') return false;
-                float beatTime = RHYTHM_BEATS.get(challengePresses);
-                if (Math.abs(challengeElapsed - beatTime) > rhythmTolerance() + .0001f)
-                    return failFishing("Off beat! Tap SPACE as each bar reaches the target.");
-                if (++challengePresses < challengePressTarget()) return false;
-            }
-            case TAP -> { if (key != ' ') return false; }
-        }
-        landFish();
-        return true;
-    }
-
-    private boolean failFishing(String reason) {
-        clearFishing();
-        announce(reason);
-        return false;
-    }
-
-    /** Held controls never advance time. A bream requires a fresh press after its bite. */
-    public void setFishingHeld(boolean held) {
-        if (!held) {
-            needsRelease = false;
-            reelStarted = false;
-            reelElapsed = 0f;
-        } else if (!fishingHeld && fishingState == FishingState.STRIKE && !needsRelease) {
-            reelStarted = true;
-        }
-        fishingHeld = held;
-    }
-
-    private void landFish() {
-        Fish fish = new Fish(nextFishId++, hookedSpecies);
-        catches.add(fish);
-        int completedSpot = fishingSpotId;
-        clearFishing();
-        activeSpots.removeIf(s -> s.id == completedSpot);
-        announce(fish.name() + " caught! " + fish.species().rarity() + "; PHP " + fish.saleValue() + " if surplus.");
-    }
-
-    public boolean petDog(float x, float z) {
-        float dx = x - 2.35f, dz = z - 1.7f;
-        if (phase != Phase.PLAYING || fishingState != FishingState.NONE || dx*dx + dz*dz > 2.25f
-            || !Float.isFinite(x) || !Float.isFinite(z)) return false;
-        if (!dog.pet()) return false;
-        announce("You pet Bantay. His tail wags happily.");
-        return true;
-    }
-
+    public boolean attemptHook() {return phase==Phase.PLAYING&&fishingLine.hook();}
+    public void setFishingHeld(boolean held) {fishingLine.reel(held);}
     public void cancelFishing() {
-        if (fishingState == FishingState.NONE) return;
-        clearFishing();
-        announce("Line reeled in. You can respond to the boat's problems.");
+        if(fishing().state()==FishingState.NONE)return;
+        clearFishing();announce("Line put away. Hands free for the boat.");
     }
-
-    private void updateFishing(float dt) {
-        if (fishingState == FishingState.WAITING) {
-            biteElapsed += dt;
-            if (biteElapsed >= biteWait) {
-                fishingState = FishingState.STRIKE;
-                strikeRemaining = strikeDuration;
-                needsRelease = hookedSpecies.minigame() == Fish.Minigame.HOLD && fishingHeld;
-                announce(switch (hookedSpecies.minigame()) {
-                    case TAP -> "SPRAT! Tap SPACE now!";
-                    case HOLD -> "BREAM! Hold SPACE to fill the reel meter.";
-                    case TIMING -> "TREVALLY! Tap when the marker enters the green band.";
-                    case MASH -> "SARDINE! Tap SPACE 10 times before time runs out!";
-                    case RANDOM_KEY -> "ANCHOVY! Press " + challengeKey + " now!";
-                    case ALTERNATE -> "MACKEREL! Press A, D, A, D for 8 alternating taps!";
-                    case RHYTHM -> "SNAPPER! Tap SPACE as each of the 4 bars reaches the target!";
-                });
-            }
-        } else if (fishingState == FishingState.STRIKE) {
-            float activeTime = Math.min(dt, Math.max(0f, strikeRemaining));
-            challengeElapsed += activeTime;
-            if (hookedSpecies.minigame() == Fish.Minigame.HOLD && fishingHeld && reelStarted && !needsRelease) {
-                reelElapsed += activeTime;
-                if (reelElapsed >= reelSeconds()) {
-                    landFish();
-                    return;
-                }
-            }
-            if (hookedSpecies.minigame() == Fish.Minigame.RHYTHM
-                && challengeElapsed > RHYTHM_BEATS.get(challengePresses) + rhythmTolerance() + .0001f) {
-                failFishing("You missed a beat. Hit every incoming bar in sequence.");
-                return;
-            }
-            strikeRemaining -= dt;
-            if (strikeRemaining <= 0f) {
-                clearFishing();
-                announce("The fish slipped away. Try another cast.");
-            }
-        }
-    }
-
-    private void clearFishing() {
-        Spot spot = findSpot(fishingSpotId);
-        if (spot != null) spot.locked = false;
-        fishingState = FishingState.NONE;
-        fishingSpotId = -1;
-        biteWait = 0f;
-        biteElapsed = 0f;
-        strikeRemaining = 0f;
-        strikeDuration = 0f;
-        challengeElapsed = reelElapsed = 0f;
-        challengePresses = 0;
-        challengeKey = ' ';
-        fishingHeld = reelStarted = needsRelease = false;
-    }
+    private void clearFishing() {fishingLine.cancel();}
 
     public void patchLeak(int id, float dt) {
         if (!canWork(dt) || !toolAvailable(Tool.HAMMER)) return;
@@ -555,7 +325,7 @@ public final class GameSession {
 
     /** Attacking needs the available spear, free hands and a nearby rail. */
     public boolean spearShark(int id, float x, float z) {
-        if (phase != Phase.PLAYING || fishingState != FishingState.NONE || !toolAvailable(Tool.SPEAR)
+        if (phase != Phase.PLAYING || waveBraced() || fishing().state() != FishingState.NONE || !toolAvailable(Tool.SPEAR)
             || !Float.isFinite(x) || !Float.isFinite(z)) return false;
         for (Hazard hazard : activeHazards) {
             if (hazard.id() != id || !(hazard instanceof SharkHazard shark)) continue;
@@ -591,7 +361,7 @@ public final class GameSession {
     }
 
     private boolean canWork(float dt) {
-        return phase == Phase.PLAYING && fishingState == FishingState.NONE && validDuration(dt);
+        return phase == Phase.PLAYING && !waveBraced() && fishing().state() == FishingState.NONE && validDuration(dt);
     }
 
     /** Idempotent: repeated calls cannot sell the same fish twice. */
@@ -651,60 +421,25 @@ public final class GameSession {
 
     private void resetDay() {
         long dailySeed = seed ^ ((long) dayNumber * 0x9E3779B97F4A7C15L);
-        spotRandom = new Random(dailySeed ^ 0x51A7B00BL);
         eventRandom = new Random(dailySeed ^ 0xE7E47123L);
         windToolRandom = new Random(dailySeed ^ 0x7001B10FL);
-        ocean.reset(dailySeed ^ 0xF15A2026L);
+        ocean.reset(dailySeed ^ 0xF15A2026L,dayNumber);
         rainOffset = new Random(dailySeed ^ 0x2A1700L).nextFloat() * 60f;
         phase = Phase.STORY;
         elapsed = 0f;
         failedBoatTilt = 0f;
         boat.repairOvernight();
         fisherman.reset();
-        dog.reset();
         hazardContext.reset();
         introduced.clear();
         heatWarned = false;
         catches.clear();
-        activeSpots.clear();
         activeHazards.clear();
-        fishingState = FishingState.NONE;
-        fishingSpotId = -1;
-        biteWait = biteElapsed = strikeRemaining = strikeDuration = 0f;
-        challengeElapsed = reelElapsed = 0f;
-        challengePresses = 0;
-        challengeKey = ' ';
-        fishingHeld = reelStarted = needsRelease = false;
-        nextSpotId = 1;
+        clearFishing();fishingLine.takeCatch();
         nextHazardId = 1;
-        nextFishId = 1;
-        spotCountdown = 1.5f;
         hazardCountdown = 52f - dayNumber * 4f;
         settlement = null;
-        addSpot(0);
-        addSpot(4);
-        addSpot(7);
         announce(day().forecast());
-    }
-
-    private void spawnRandomSpot() {
-        List<Integer> free = new ArrayList<>();
-        for (int i = 0; i < SPOT_POSITIONS.length; i++) {
-            int position = i;
-            if (activeSpots.stream().noneMatch(s -> s.position == position)) free.add(i);
-        }
-        if (!free.isEmpty()) addSpot(free.get(spotRandom.nextInt(free.size())));
-    }
-
-    private void addSpot(int position) {
-        if (activeSpots.size() >= 3) return;
-        float life = between(spotRandom, 27f, 42f);
-        activeSpots.add(new Spot(nextSpotId++, position, life));
-    }
-
-    private Spot findSpot(int id) {
-        for (Spot spot : activeSpots) if (spot.id == id) return spot;
-        return null;
     }
 
     private void spawnHazard() {
@@ -754,15 +489,15 @@ public final class GameSession {
             case WAVE -> {
                 int side = eventRandom.nextBoolean() ? -1 : 1;
                 activeHazards.add(new WaveHazard(nextHazardId++, dayNumber, side));
-                announce("Wave! Move to the " + (side < 0 ? "PORT (left)" : "STARBOARD (right)") + " side and repeatedly jump with SPACE to push it down.");
+                announce("Wave! Hold E to grip both inside rails. Hold the indicated A or D against the rocking; release E to use tools.");
             }
             case CRATE -> {
                 activeHazards.add(new CrateHazard(nextHazardId++, boat.crate()));
                 announce("Catch crate loose! Select the hammer and hold LEFT CLICK or E by the crate before your fish wash away.");
             }
             case WIND -> {
-                float x = eventRandom.nextBoolean() ? -2.6f : 2.6f;
-                float z = eventRandom.nextBoolean() ? -2f : 1.8f;
+                float x = eventRandom.nextBoolean() ? -BoatDeck.GEAR_X : BoatDeck.GEAR_X;
+                float z = eventRandom.nextBoolean() ? BoatDeck.GEAR_Z : 2.4f;
                 List<Tool> tools = java.util.Arrays.stream(Tool.values()).filter(this::toolAvailable).toList();
                 if (tools.isEmpty()) return;
                 Tool tool = tools.get(windToolRandom.nextInt(tools.size()));
@@ -779,15 +514,6 @@ public final class GameSession {
             }
             case SHARK -> spawnSharkPack();
         }
-        dog.warn(switch (type) {
-            case LEAK -> "Water at a hull seam!";
-            case WAVE -> "Move to the indicated side and repeatedly jump to level the boat!";
-            case CRATE -> "Your catch crate is loose!";
-            case WIND -> "A strong gust is coming!";
-            case HEATWAVE -> "The sun is fierce; remember the roof shade!";
-            case TYPHOON -> "Heavy rain is coming aboard!";
-            case SHARK -> "Sharks are closing in! Each needs two spear hits.";
-        });
     }
 
     /** Small packs share the existing daily hazard cap; every shark owns its own timers/hits. */
@@ -818,6 +544,7 @@ public final class GameSession {
     private void fail(String reason) {
         clearFishing();
         phase = Phase.FAILED;
+        braceWave(false);
         announce(reason);
     }
 
@@ -992,21 +719,5 @@ public final class GameSession {
     private static float between(Random random, float min, float max) { return min + random.nextFloat() * (max - min); }
     private record Dawn(int day, int coins, Map<UpgradeId, Integer> levels, List<FamilyDay> familyHistory) {}
 
-    private static final class Spot {
-        final int id;
-        final int position;
-        final float lifetime;
-        float remaining;
-        boolean locked;
 
-        Spot(int id, int position, float lifetime) {
-            this.id = id;
-            this.position = position;
-            this.lifetime = lifetime;
-            remaining = lifetime;
-        }
-
-        float x() { return SPOT_POSITIONS[position][0]; }
-        float z() { return SPOT_POSITIONS[position][1]; }
-    }
 }

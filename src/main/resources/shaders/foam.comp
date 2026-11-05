@@ -1,0 +1,25 @@
+#version 430
+// Tidewater FoamTexture.js, MIT © 2026 DRG Software Solutions LLC.
+layout(local_size_x=8,local_size_y=8) in;
+layout(rgba16f,binding=0) uniform writeonly image2D foamOut;
+vec2 hash2(vec2 p) { return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453); }
+float worley(vec2 uv,float cells) {
+    vec2 p=uv*cells,ip=floor(p),fp=fract(p);float f1=8.0;
+    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++) { vec2 o=vec2(i,j),h=hash2(mod(ip+o,cells));f1=min(f1,length(o+h-fp)); }return f1;
+}
+float vnoise(vec2 uv,float cells) {
+    vec2 p=uv*cells,i=floor(p),f=fract(p),u=f*f*(3.0-2.0*f);
+    return mix(mix(hash2(mod(i,cells)).x,hash2(mod(i+vec2(1,0),cells)).x,u.x),mix(hash2(mod(i+vec2(0,1),cells)).x,hash2(mod(i+1.0,cells)).x,u.x),u.y);
+}
+float fbm(vec2 uv,float base,int oct) { float sum=0.0,a=.5,n=0.0;for(int i=0;i<oct;i++){sum+=vnoise(uv,base)*a;n+=a;a*=.5;base*=2.0;}return sum/n; }
+void main() {
+    ivec2 px=ivec2(gl_GlobalInvocationID.xy);vec2 uv=(vec2(px)+.5)/1024.0;
+    vec2 w1=(vec2(fbm(uv,3,4),fbm(uv+.43,3,4))-.5)*.14,wuv=uv+w1;
+    float dens=fbm(wuv,4,6);
+    float holeA=1.0-smoothstep(.12,.28,worley(wuv,7)+(fbm(uv,16,3)-.5)*.25);
+    float holeB=1.0-smoothstep(.16,.30,worley(wuv+.17,19)+(fbm(uv,32,2)-.5)*.3);
+    float holeC=1.0-smoothstep(.18,.32,worley(wuv+.61,47));
+    float holes=clamp(holeA*.9+holeB*.7+holeC*.45,0,1);
+    float bub=(1.0-smoothstep(.08,.24,worley(uv+.33,140)))*.8+(1.0-smoothstep(.05,.2,worley(uv+.71,260)))*.5;
+    imageStore(foamOut,px,vec4(clamp(dens*1.35-holes*.55+bub*.08,0,1),clamp(bub,0,1),fbm(uv,2,3),fbm(uv+w1*2.0,12,4)));
+}

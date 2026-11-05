@@ -1,0 +1,21 @@
+{
+  "license": "CC0-1.0",
+  "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "retrieved": "2026-11-02",
+  "donors": [
+    {
+      "title": "Wooden Hammer 01",
+      "creator": "James Ray Cock / Poly Haven",
+      "source": "https://polyhaven.com/a/wooden_hammer_01",
+      "download": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/wooden_hammer_01/wooden_hammer_01_2k.gltf",
+      "changes": "Axis and grip origin conversion; 2K maps converted to PNG; AO/roughness/metal channels repacked for the existing shader."
+    }
+  ],
+  "source_sha256": {
+    "hammer/wooden_hammer_01.bin": "06a8e9c61402fba101a538b7e30f87a76bbea45b65a0b4972789c56050660ec8",
+    "hammer/wooden_hammer_01_2k.gltf": "530c62f6cb5c04468ea9586942c13e60ca31de900014e7e9979a00d1c0c30b5e",
+    "hammer/textures/wooden_hammer_01_arm_2k.jpg": "4aafec316bdad58b9c9c9996d3387047a42d51c8e0102e2ca2fd15cbd6f3525c",
+    "hammer/textures/wooden_hammer_01_diff_2k.jpg": "1a2922fa64ff014dbfb91264c806aa4744bec9f04dfb429694164986565c366d",
+    "hammer/textures/wooden_hammer_01_nor_gl_2k.jpg": "67440a1d1cfe464422ae50cfa4ab5c4df9f65f153c70bc6e030c27a26a7d1b2d"
+  }
+}

@@ -29,6 +29,7 @@ class RepositoryHygieneTests(unittest.TestCase):
         self.assertTrue(package_codex.BASELINE_MANIFEST.is_file())
         self.assertEqual(package_codex.BASELINE_MANIFEST.relative_to(ROOT).as_posix(), "docs/reference/ORIGINAL_BUILD_MANIFEST.json")
         self.assertFalse(any("graphify-out" in path.relative_to(ROOT).parts or "build" in path.relative_to(ROOT).parts for path in files))
+        self.assertNotIn(ROOT / "fifth-tide.jar", files)
 
 
 if __name__ == "__main__":

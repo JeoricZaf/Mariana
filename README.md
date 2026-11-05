@@ -4,9 +4,24 @@ Fifth Tide is a Java/LibGDX first-person fishing game and OOP class project set 
 
 ## Start the game
 
-Install Java 17 or newer and keep `fifth-tide.jar` beside the `lib/` folder.
-On Windows, run `play.bat`; on macOS or Linux, run `sh play.sh`.
-A desktop display with OpenGL support is required; Java is not bundled.
+For development on Windows, double-click `play.bat` to build and start the current source with an isolated playtest save. Install a Java 17+ JDK and Python 3.9+ first.
+
+Open **Options** on the title screen or **Settings** while paused. F1 also opens settings.
+Use mouse buttons, or Tab/arrow keys and Enter; Escape cancels. Changes stay pending
+until **Apply**. Display changes require **Keep display** within 15 seconds or revert.
+Preferences survive restart separately from the voyage. M, V and F11 share the same
+mute, steady-camera and display settings (and can be rebound).
+
+Graphics, sound, mouse bindings and comfort controls are available. Anti-aliasing
+and texture quality are marked **\*** and require a relaunch. The default High preset
+preserves the existing appearance, including Normal ocean mesh detail and 4x MSAA.
+See [settings details and presets](docs/DEVELOPMENT.md#settings) for hardware limits,
+preference storage, graphics controls and isolated verification.
+
+For a downloaded CI distribution, keep `fifth-tide.jar` beside `lib/` and run `play.bat` on Windows or `sh play.sh` on macOS or Linux.
+A desktop display with OpenGL 4.3 compute shader support is required for the spectral
+ocean; Java is not bundled. This backend is verified on the available Intel Arc
+Windows device. macOS OpenGL (maximum 4.1) cannot run this backend.
 
 ## Build and test
 
@@ -16,7 +31,7 @@ From the repository root, install a Java 17+ JDK and Python 3.9+, then run:
 python tools/build.py --test
 ```
 
-Use `python3` where appropriate. The build uses bundled libraries and does not require a network connection. It rebuilds the root JAR and runs the custom test suite. Gradle is optional; `gradle verifyGame` or `gradle check` runs the suite, but `gradle test` alone does not.
+Use `python3` where appropriate. This builds under `build/dev/` and runs the custom test suite without changing the root JAR. The build uses bundled libraries and needs no network. Gradle is optional; `gradle verifyGame` or `gradle check` runs the suite, but `gradle test` alone does not.
 
 ## Repository map
 
@@ -32,13 +47,15 @@ Use `python3` where appropriate. The build uses bundled libraries and does not r
 1. Read [Development](docs/DEVELOPMENT.md) for architecture, contracts, and verification guidance. Coding agents should start with [AGENTS.md](AGENTS.md).
 2. Keep gameplay and persistence logic in the model; input, rendering, and the HUD should use the appropriate domain operations and views. Add regression coverage for changed rules or bugs.
 3. Run `python tools/build.py --test` for game changes. Use the [playtest checklist](docs/PLAYTEST.md) for behavior requiring human observation; automated smoke checks do not establish normal-input behavior or game balance.
-4. For manual testing, use an isolated save rather than a personal campaign:
+4. After each source change, double-click `play.bat` on Windows. On macOS or Linux, run:
 
    ```sh
-   sh play.sh --save-dir ./build/dev-save --screenshots ./build/dev-captures
+   python tools/playtest.py
    ```
 
-   On Windows, use `play.bat` with the same arguments. The default save is `~/.fifth-tide/save.properties`; preserve [save compatibility](docs/DEVELOPMENT.md#save-compatibility) when changing persistence.
+   The command keeps a separate save in `build/playtest-save/` and leaves the root JAR untouched. Close the game before running it again to continue that playtest save. The normal launchers use `~/.fifth-tide/save.properties` by default; preserve [save compatibility](docs/DEVELOPMENT.md#save-compatibility) when changing persistence.
+
+GitHub Actions runs the checks on pushes and pull requests. Download the developer ZIP from a successful run's **Artifacts** section; it contains a freshly built JAR and `lib/`.
 
 Documentation-only changes do not require rebuilding the JAR. See the development guide for hygiene checks and packaging.
 
@@ -50,4 +67,6 @@ The repository includes a shared Graphify code graph. To query or refresh it on 
 
 - [Backlog](docs/BACKLOG.md) and [verification evidence](docs/VERIFICATION.md)
 - [OOP guide](docs/OOP_GUIDE.md) and [proposal alignment](docs/PROPOSAL_ALIGNMENT.md)
-- [Third-party notices](THIRD_PARTY_NOTICES.md) and [font license](src/main/resources/assets/FONT_LICENSE.txt)
+- [Third-party notices](THIRD_PARTY_NOTICES.md) and [Alegreya font license](src/main/resources/assets/ALEGREYA_LICENSE.txt)
+
+Developer diagnostics: [Developer mode](docs/DEBUGGING.md) (isolated builds, scripts and evidence).

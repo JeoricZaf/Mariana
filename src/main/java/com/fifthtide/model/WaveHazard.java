@@ -1,70 +1,63 @@
 package com.fifthtide.model;
 
-/** A lateral emergency: reach the raised side and repeatedly jump to drive it down. */
+/** Boat-relative balance: incoming/raised side -1 = port (A), +1 = starboard (D).
+ * The downhill rocking direction is the opposite side, independent of camera yaw. */
 public final class WaveHazard extends Hazard {
-    public static final float DURATION = 52f;
-    public static final float CAPSIZE_DEGREES = 90f;
-    private static final float WARNING = 3.5f;
-    private static final int RECOVERY_JUMPS = 10;
-    public static final float ZONE_MIN_X = 2.4f, ZONE_MAX_X = 3.65f;
-    public static final float ZONE_MIN_Z = -6.9f, ZONE_MAX_Z = 6.9f;
-    /** Same long rail strip is used by the rule, world indicator and HUD. */
-    public static boolean inJumpZone(float x,float z,int side) {
-        return (side==-1||side==1)&&x*side>=ZONE_MIN_X&&x*side<=ZONE_MAX_X
-            &&z>=ZONE_MIN_Z&&z<=ZONE_MAX_Z;
-    }
-    private final int side;
-    private final int day;
-    private float remaining = DURATION;
-    private float tilt;
-    private float jumpCooldown;
-    private int recoveryJumps;
+    public static final float DURATION = 32f, CAPSIZE_DEGREES = 90f;
+    public static final float BRACE_X = 0f, BRACE_Z = 1.4f;
+    private static final float WARNING = 3.5f, HALF_CYCLE = 4.5f, RECOVERY_SECONDS = 10f;
+    private final int initialSide, day;
+    private float remaining = DURATION, danger, recovery;
 
     WaveHazard(int id, int day) { this(id, day, id % 2 == 0 ? -1 : 1); }
-    WaveHazard(int id, int day, int requiredSide) {
-        super(id, Type.WAVE, requiredSide < 0 ? -2.4f : 2.4f, -.5f);
+    WaveHazard(int id, int day, int side) {
+        super(id, Type.WAVE, 0f, BRACE_Z);
         this.day = day;
-        side = requiredSide < 0 ? -1 : 1;
+        initialSide = side < 0 ? -1 : 1;
     }
-
-    public int requiredSide() { return side; }
-    /** Normalized roll: a magnitude of one represents the 90-degree capsize limit. */
-    public float signedTilt() { return -side * tilt; }
-    @Override public float severity() { return tilt; }
-    @Override public float progress() { return Math.min(1f, (float) recoveryJumps / RECOVERY_JUMPS); }
+    private float rocking() {
+        return initialSide * (float)Math.cos(Math.max(0f, DURATION - remaining - WARNING) * Math.PI / HALF_CYCLE);
+    }
+    public int requiredSide() { return rocking() < 0 ? -1 : 1; }
+    public float waveStrength() { return Math.abs(rocking()); }
+    /** Renderer rotates by minus this value: the required side is raised. */
+    public float signedTilt() { return -rocking() * (.10f + danger * .90f) * Math.min(1f,(DURATION-remaining)/WARNING); }
+    @Override public float severity() { return danger; }
+    @Override public float progress() { return Math.min(1f, recovery / RECOVERY_SECONDS); }
     @Override public float timeRemaining() { return Math.max(0f, remaining); }
 
-    /** One grounded jump edge. Holding Space or rapid duplicate calls cannot repeat an impulse. */
-    boolean jump(HazardContext context) {
-        if (resolved() || remaining > DURATION - WARNING || jumpCooldown > 0f
-            || !inJumpZone(context.fisherman.x(),context.fisherman.z(),side)) return false;
-        jumpCooldown = .18f;
-        recoveryJumps++;
-        tilt = Math.max(0f, tilt - .045f);
-        return true;
-    }
-
-    @Override void update(float dt, HazardContext context, boolean ignoredBrace) {
+    @Override void update(float dt, HazardContext context, boolean ignoredShade) {
         if (resolved()) return;
-        remaining -= dt;
-        jumpCooldown = Math.max(0f, jumpCooldown - dt);
-        if (remaining > DURATION - WARNING) return;
-        boolean counterweight = inJumpZone(context.fisherman.x(),context.fisherman.z(),side);
-        float rate = (.0325f + day * .0015f) * (1f - context.dog.balanceAssist());
-        // Standing on the raised side buys time; only deliberate repeated jumps reduce roll.
-        tilt = Math.min(1f, tilt + dt * rate * (counterweight ? .78f : 1f));
-        if (recoveryJumps >= RECOVERY_JUMPS && tilt <= .06f) {
-            context.boat.addWater(2f);
-            context.announce("The boat is level. You and Bantay rode out the wave.");
-            resolve();
-        } else if (tilt >= 1f) {
-            context.fatal("The boat rolled vertical at 90 degrees. Reach the indicated side and repeatedly jump to push it down.");
-            resolve();
-        } else if (remaining <= 0f) {
-            context.boat.addWater(9f);
-            context.boat.damageHull(5f);
-            context.announce("The wave passed, but water came aboard. Select the bucket and hold LEFT CLICK to bail.");
-            resolve();
+        // Match production substeps even when a test/tool advances the hazard directly.
+        float left = dt;
+        while (left > .00001f && !resolved()) {
+            float step = Math.min(.05f, left);
+            left -= step;
+            remaining -= step;
+            if (remaining > DURATION - WARNING) continue;
+            boolean correct = context.waveBraced && context.balanceInput == requiredSide();
+            if (correct) {
+                recovery = Math.min(RECOVERY_SECONDS, recovery + step);
+                danger = Math.max(0f, danger - step * .10f);
+            } else {
+                recovery = Math.max(0f, recovery - step * .25f);
+                float wrong = context.waveBraced && context.balanceInput != 0 ? 1.5f : 1f;
+                // Retain the former 10% assistance as the boat's baseline stability.
+                danger = Math.min(1f, danger + step * (.04f + day * .002f) * wrong * .90f);
+            }
+            if (recovery >= RECOVERY_SECONDS && danger <= .06f) {
+                context.boat.addWater(2f);
+                context.announce("The boat is level. Release E to free your hands.");
+                resolve();
+            } else if (danger >= 1f) {
+                context.fatal("The boat capsized. Hold E to grip both inside rails, then hold the indicated A or D against the roll.");
+                resolve();
+            } else if (remaining <= 0f) {
+                context.boat.addWater(9f);
+                context.boat.damageHull(5f);
+                context.announce("The wave passed. Release E; use the bucket to clear the water.");
+                resolve();
+            }
         }
     }
 }

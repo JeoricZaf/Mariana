@@ -2,19 +2,19 @@
 
 These are evidence gaps and priorities, not permission to expand the game.
 See [playtest checklist](PLAYTEST.md); actual prior checks are in
-[verification](VERIFICATION.md). Current balance/controls live in the [README](../README.md).
+[verification](VERIFICATION.md). Current balance/controls live in [Development](DEVELOPMENT.md).
 
 ## First: normal-input casting
 
-The 28 October crash regression passed 96 rendering poses after its fix, but
-normal left-click aim/cast playtesting remains. Use an isolated save; verify
-first-frame casting and repeated casts through actual controls. Record a
-reproducible defect before changing source.
+The fish-driven loop needs a normal-input playtest with an isolated save. Verify
+charge/aim, visible approach/contact, hook timing, tension, hauling clearance and
+repeated casts from the measured floor. Automated renderer checks cannot establish
+realistic feel or comfortable controls. Record a reproducible defect before changes.
 
 ## Human campaign and clarity
 
-Complete five days with ordinary input. Exercise all seven fish challenges,
-tool loss/recovery, repeated wave jumps, heat, flooding, leaks, crates and shark
+Complete five days with ordinary input. Encounter all seven species in the shared fishing loop,
+tool loss/recovery, held E + A/D wave balance, heat, flooding, leaks, crates and shark
 packs. Record catches, shortages, purchases, retries, confusing prompts and
 camera comfort. Report survival separately from meeting every family target.
 Do not change multiple balance variables at once or undo adopted rules without

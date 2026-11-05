@@ -2,40 +2,41 @@ package com.fifthtide.model;
 
 /** Species share behavior, so they are data rather than artificial subclasses. */
 public record Fish(int id, Species species) {
-    /** Each species selects a small input rule, while catches share the same food and sale behavior. */
-    public enum Minigame { TAP, HOLD, TIMING, MASH, RANDOM_KEY, ALTERNATE, RHYTHM }
-
     public enum Species {
         // Keep these persisted names for existing schema-2 saves; new species are appended.
-        SMALL("Silver sprat", "Common", 1, 50, Minigame.TAP),
-        MEDIUM("Reef bream", "Uncommon", 1, 100, Minigame.HOLD),
-        LARGE("Golden trevally", "Rare", 1, 250, Minigame.TIMING),
-        SARDINE("Blue sardine", "Common", 1, 50, Minigame.MASH),
-        ANCHOVY("Striped anchovy", "Common", 1, 50, Minigame.RANDOM_KEY),
-        MACKEREL("Island mackerel", "Uncommon", 1, 100, Minigame.ALTERNATE),
-        SNAPPER("Coral snapper", "Uncommon", 1, 100, Minigame.RHYTHM);
+        SMALL("Silver sprat", "Common", 1, 50),
+        MEDIUM("Reef bream", "Uncommon", 1, 100),
+        LARGE("Golden trevally", "Rare", 1, 250),
+        SARDINE("Sardine / Tamban", "Common", 1, 50),
+        ANCHOVY("Striped anchovy", "Common", 1, 50),
+        MACKEREL("Mackerel / Alumahan", "Uncommon", 1, 100),
+        SNAPPER("Coral snapper", "Uncommon", 1, 100),
+        ROUND_SCAD("Round scad / Galunggong", "Common", 1, 50),
+        FLYING_FISH("Flying fish", "Uncommon", 1, 100),
+        TREVALLY("Trevally / Talakitok", "Rare", 1, 250),
+        TUNA("Tuna", "Rare", 1, 250);
+
+        public static java.util.List<Species> active() {
+            return java.util.List.of(SARDINE, ROUND_SCAD, MACKEREL, FLYING_FISH, TREVALLY, TUNA);
+        }
 
         private final String name;
         private final String rarity;
         private final int food;
         private final int price;
-        private final Minigame minigame;
 
-        Species(String name, String rarity, int food, int price, Minigame minigame) {
+        Species(String name, String rarity, int food, int price) {
             this.name = name;
             this.rarity = rarity;
             this.food = food;
             this.price = price;
-            this.minigame = minigame;
         }
 
         public String rarity() { return rarity; }
         public String displayName() { return name; }
         public int foodValue() { return food; }
         public int saleValue() { return price; }
-        public Minigame minigame() { return minigame; }
-        public float biteWaitMultiplier() { return this == SMALL ? .85f : this == LARGE ? 1.13f : 1f; }
-        public float hookWindowMultiplier() { return this == SMALL ? 1.08f : this == LARGE ? .90f : 1f; }
+        public float hookWindowMultiplier() { return this == SMALL ? 1.08f : this == LARGE || this == TREVALLY || this == TUNA ? .90f : 1f; }
     }
 
     public Fish {

@@ -3,9 +3,10 @@
 
 Run the canonical build/test first when game code has changed:
     python3 tools/build.py --test
+    python3 tools/build.py --root
     python3 tools/package_codex.py
 
-The original game-only package.py remains unchanged.
+The game-only package.py also uses the distribution launcher.
 """
 from pathlib import Path
 import argparse
@@ -18,13 +19,14 @@ TOP_FILES = [
     "AGENTS.md", ".gitignore", ".graphifyignore",
     "README.md", "THIRD_PARTY_NOTICES.md", "DEPENDENCIES.json",
     "build.gradle", "settings.gradle",
-    "play.sh", "play.command", "play.bat", "fifth-tide.jar",
+    "play.sh", "play.command", "play.bat",
 ]
 DIRECTORIES = [
     "src", "lib", "tools", "docs", "third-party-licenses",
     "third-party-sources", "previews",
+    "assets/source/realistic", "assets/source/viewmodels", "assets/source/fish",
 ]
-EXCLUDED_DIRS = {"__pycache__", ".git", "node_modules", ".gradle"}
+EXCLUDED_DIRS = {"__pycache__", ".git", "node_modules", ".gradle", "tmp"}
 EXCLUDED_SUFFIXES = {".pyc", ".class", ".tmp"}
 BASELINE_MANIFEST = ROOT / "docs/reference/ORIGINAL_BUILD_MANIFEST.json"
 
@@ -63,11 +65,18 @@ def main():
         default=ROOT.parent / "output/Fifth_Tide_Codex_Kickoff.zip",
         help="Archive destination; defaults to ../output/Fifth_Tide_Codex_Kickoff.zip",
     )
+    parser.add_argument("--jar", type=Path, help="Use an isolated built JAR instead of the root distribution JAR")
     args = parser.parse_args()
     archive = args.output.expanduser().resolve()
     files = collect_files()
-    if archive in {path.resolve() for path in files}:
+    jar = (args.jar or ROOT / "fifth-tide.jar").resolve()
+    if not jar.is_file() or jar.is_symlink():
+        raise SystemExit("Build the distribution JAR first: python tools/build.py --root")
+    if archive in {path.resolve() for path in files} | {jar}:
         raise SystemExit("Archive destination cannot overwrite a packaged input.")
+    packaged = {path.relative_to(ROOT).as_posix(): path for path in files}
+    packaged["fifth-tide.jar"] = jar
+    packaged["play.bat"] = ROOT / "tools/distribution/play.bat"
     baseline = json.loads(BASELINE_MANIFEST.read_text(encoding="utf-8"))
     manifest = {
         "title": "Fifth Tide",
@@ -82,17 +91,15 @@ def main():
         "agent_instructions": "AGENTS.md",
         "baseline_manifest": BASELINE_MANIFEST.relative_to(ROOT).as_posix(),
         "baseline_jar_sha256": baseline["jar_sha256"],
-        "jar_sha256": sha256(ROOT / "fifth-tide.jar"),
-        "files": {
-            path.relative_to(ROOT).as_posix(): sha256(path) for path in files
-        },
+        "jar_sha256": sha256(jar),
+        "files": {name: sha256(path) for name, path in packaged.items()},
     }
     manifest_bytes = (json.dumps(manifest, indent=2) + "\n").encode("utf-8")
     (ROOT / "BUILD_MANIFEST.json").write_bytes(manifest_bytes)
     archive.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as output:
-        for path in files:
-            output.write(path, "Fifth_Tide/" + path.relative_to(ROOT).as_posix())
+        for name, path in packaged.items():
+            output.write(path, "Fifth_Tide/" + name)
         output.writestr("Fifth_Tide/BUILD_MANIFEST.json", manifest_bytes)
     with zipfile.ZipFile(archive) as result:
         bad = result.testzip()
@@ -109,7 +116,7 @@ def main():
     print(json.dumps({
         "archive": str(archive),
         "bytes": archive.stat().st_size,
-        "files": len(files) + 1,
+        "files": len(packaged) + 1,
         "jar_sha256": manifest["jar_sha256"],
         "manifest_hashes_verified": len(files),
         "zip_integrity": "passed",

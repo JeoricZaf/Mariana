@@ -2,6 +2,10 @@ package com.fifthtide.render;
 
 import com.badlogic.gdx.Gdx;
 import com.fifthtide.model.WaveHazard;
+import com.fifthtide.model.BoatDeck;
+import com.fifthtide.model.FishView;
+import com.fifthtide.model.Fish;
+import com.fifthtide.model.FishingLine;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Camera;
 import com.badlogic.gdx.graphics.GL20;
@@ -40,6 +44,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,27 +52,31 @@ import java.util.Random;
 import java.util.function.Consumer;
 
 /**
- * Original, entirely procedural 3D presentation for Fifth Tide.
+ * Offline-authored assets and procedural environmental presentation for Fifth Tide.
  *
  * Models and meshes are built once. Simulation enters only through SceneState;
  * no gameplay decisions, random outcomes, or resource ownership live here.
  */
 public final class WorldRenderer implements Disposable {
     private static final long VERTICES = VertexAttributes.Usage.Position | VertexAttributes.Usage.Normal;
-    private static final int RAIN_LIMIT = 850, WEATHER_SEGMENTS = 3200;
+    private static final float SWIMMING_FISH_SCALE=1.2f;
+    private static final int RAIN_LIMIT = 850, WEATHER_SEGMENTS = RAIN_LIMIT;
 
     private final List<Model> ownedModels = new ArrayList<>();
+    private final RealisticAssets assets = new RealisticAssets();
+    private final Viewmodel viewmodel;
+    private ToolIcons toolIcons;
     private final List<ModelInstance> scenery = new ArrayList<>();
     private final Map<MeshPart,WeatherSurfaces> weatherSurfaces = new java.util.IdentityHashMap<>();
     private final List<WeatherSurfaces.Placed> weatherObstacles = new ArrayList<>();
-    private final WindPaths windPaths = new WindPaths();
-    private final Vector3[] windPoints = new Vector3[240];
-    private final BoundingBox weatherBoatBounds = new BoundingBox();
+
     private WeatherSurfaces.Index weatherIndex;
     private float typhoonFog;
+    private boolean skinnedWeather;
     private final ModelBatch batch = new ModelBatch(new DefaultShaderProvider() {
         @Override protected Shader createShader(Renderable renderable) {
-            return new DefaultShader(renderable,config) {
+            var settings=renderable.material.id.startsWith("real-")?RealisticAssets.shaderConfig():config;
+            return new DefaultShader(renderable,settings) {
                 @Override public void begin(Camera camera, RenderContext context) {
                     super.begin(camera,context);
                     // DefaultShader encodes fog range in this component. Override its
@@ -83,30 +92,81 @@ public final class WorldRenderer implements Disposable {
     private final PointLight porchLight = new PointLight();
     private final ColorAttribute ambient = new ColorAttribute(ColorAttribute.AmbientLight, Color.WHITE);
     private final ColorAttribute fog = new ColorAttribute(ColorAttribute.Fog, Color.WHITE);
-    private final Mesh skyMesh, oceanMesh, rainMesh;
-    private final ShaderProgram skyShader, oceanShader, rainShader;
+    private final Mesh skyMesh, horizonMesh, rainMesh;
+    private Mesh oceanMesh;
+    private final ShaderProgram skyShader, oceanShader, hullWaterShader, rainShader;
+    private final SpectralOcean ocean;
+    private final OceanMaterial waterMaterial;
+    private final WaterWake wake;
+    private WaterCaustics caustics;
+    private com.fifthtide.model.GameSettings quality=new com.fifthtide.model.GameSettings();
+    private final WorldTarget worldTarget=new WorldTarget();
+    private int causticFrame;
+    private final WaterCoast coast;
+    private final WaterBreakers breakers;
     private final float[] rainVertices = new float[WEATHER_SEGMENTS * 6 * 7];
     private final float[] rainSeeds = new float[RAIN_LIMIT * 4];
     private final Vector3 sunDirection = new Vector3();
     private final Vector3 rodTip = new Vector3();
     private final Vector3 lineStart = new Vector3(), lineEnd = new Vector3();
     private final Matrix4 rodTransform = new Matrix4();
-    private final Matrix4 boatTransform = new Matrix4(), localTransform = new Matrix4();
+    private final Matrix4 boatTransform = new Matrix4(), inverseBoatTransform = new Matrix4(), localTransform = new Matrix4();
+    private boolean steadyView;
     private final PerspectiveCamera renderCamera = new PerspectiveCamera();
     private final ModelInstance boat;
     private float seaRoughness = -1, previousSeaTime, boatHeel;
+    private float waterWarning,waterActive;
+    private int waterSide;
     private final Vector3 temporary = new Vector3();
 
-    private final ModelInstance[] rods = new ModelInstance[3], caughtFish = new ModelInstance[7];
+    private final ModelInstance[] rods = new ModelInstance[3];
+    private final Map<Fish.Species,ModelInstance> caughtFish=new EnumMap<>(Fish.Species.class);
+    private final Map<Fish.Species,ModelInstance> lowFish=new EnumMap<>(Fish.Species.class);
+    private final Map<Fish.Species,Float> fishNoseOffsets=new EnumMap<>(Fish.Species.class);
+    private final ModelInstance[] crateContents=new ModelInstance[5];
+    private final Fish.Species[] crateContentSpecies=new Fish.Species[5];
     private final RodFlex[] rodFlex = new RodFlex[3];
     private float rodTension, rodBend, rodSway;
-    private final ModelInstance workingHand, hammer, spear, shark, sharkTail;
-    private final ModelInstance crate, spotRing, selectedRing, rippleRing, sparkle;
-    private final ModelInstance puddle, warningRing, floodPlane, floodRipple, line, bobber, wave, foam;
-    private final ModelInstance dogBody, dogHead, dogTail, dogSignal, equipmentBag, bucket, balanceMarker;
-    private final BlendingAttribute floodBlend;
+    private final ModelInstance hammer, spear, shark, sharkTail;
+    private final ModelInstance crate;
+    private final ModelInstance warningRing, floodPlane, line, bobber, bait;
+    private final ModelInstance alertSignal, equipmentBag, bucket;
+
+    private final Map<Mesh,float[]> floodVertices=new java.util.IdentityHashMap<>();
+    private final Map<Mesh,float[]> floodOriginalVertices=new java.util.IdentityHashMap<>();
+    private final HullWaterMotion hullWaterMotion=new HullWaterMotion();
+    private final HullRipples hullRipples=new HullRipples();
+    private final BucketCycle bucketCycle=new BucketCycle();
+    private final WaterFlows flows;
     private int width = 1280, height = 720;
     private boolean disposed;
+    public record WaterSample(String name, float x, float z, float height) { }
+    public record Diagnostics(long frame, float time, List<Float> matrix, List<WaterSample> samples,
+                              List<Float> cameraPosition, List<Float> cameraDirection,
+                              Boolean castClear, List<Float> castOrigin, List<Float> castDirection, List<Float> castEnd) {
+        public Diagnostics {
+            matrix=List.copyOf(matrix);samples=List.copyOf(samples);
+            cameraPosition=List.copyOf(cameraPosition);cameraDirection=List.copyOf(cameraDirection);
+            if(castOrigin!=null)castOrigin=List.copyOf(castOrigin);
+            if(castDirection!=null)castDirection=List.copyOf(castDirection);
+            if(castEnd!=null)castEnd=List.copyOf(castEnd);
+        }
+    }
+    private boolean debugEnabled, debugSpatial, debugWater, debugFishing;
+    private DebugWorldOverlay debugOverlay;
+    private Diagnostics diagnostics;
+    private long debugFrame;
+    private Boolean lastCastClear;
+    private List<Float> lastCastEnd;
+    private List<Float> lastCastOrigin, lastCastDirection;
+    private float sampleLeft, sampleRight, sampleStern, sampleBow, sampleCenter;
+
+    public void setDebugEnabled(boolean enabled) { debugEnabled=enabled; if(!enabled) diagnostics=null; }
+    public void setDebugOverlays(boolean spatial, boolean water, boolean fishing) {
+        debugSpatial=spatial; debugWater=water; debugFishing=fishing;
+    }
+    public Diagnostics diagnostics() { return diagnostics; }
+    private static List<Float> vector(Vector3 v) { return List.of(v.x,v.y,v.z); }
 
     private final Material hullBlue = matte("hull", "284c56");
     private final Material hullShadow = matte("hull-shadow", "16343e");
@@ -128,17 +188,28 @@ public final class WorldRenderer implements Disposable {
     private final Material lamp = emissive("lamplight", "ffda8b", 0.65f);
 
     public WorldRenderer() {
+        if(!org.lwjgl.opengl.GL.getCapabilities().OpenGL43)
+            throw new IllegalStateException("Fifth Tide's spectral water requires OpenGL 4.3 compute shader support.");
+        coast = new WaterCoast();
+        ocean = new SpectralOcean(coast);
+        waterMaterial = new OceanMaterial();
+        wake = new WaterWake();
+        caustics = new WaterCaustics();
+        breakers = new WaterBreakers(coast);
         skyShader = shader("sky");
         oceanShader = shader("ocean");
+        hullWaterShader = shader("hullwater");
         rainShader = shader("rain");
+        flows = new WaterFlows();
         skyMesh = new Mesh(true, 4, 6, new VertexAttribute(VertexAttributes.Usage.Position, 2, "a_position"));
         skyMesh.setVertices(new float[]{-1,-1, 1,-1, 1,1, -1,1});
         skyMesh.setIndices(new short[]{0,1,2, 2,3,0});
         oceanMesh = buildOceanMesh();
+        horizonMesh = buildHorizonMesh();
         rainMesh = new Mesh(false, WEATHER_SEGMENTS * 6, 0,
                 new VertexAttribute(VertexAttributes.Usage.Position, 3, "a_position"),
                 new VertexAttribute(VertexAttributes.Usage.ColorUnpacked, 4, "a_color"));
-        for (int i=0;i<windPoints.length;i++) windPoints[i]=new Vector3();
+
         Random random = new Random(41873);
         for (int i=0; i<rainSeeds.length; i++) rainSeeds[i] = random.nextFloat();
 
@@ -148,51 +219,61 @@ public final class WorldRenderer implements Disposable {
         porchLight.set(1f,.65f,.28f,0,3.65f,2.9f,8f);
         environment.add(porchLight);
 
-        boat = instance(buildBoat());
-        scenery.add(instance(buildIslands()));
-        crate = instance(buildCrate());
+        boat = instance(keep(BoatAsset.load()));
+        scenery.add(instance(keep(assets.load("islands"))));
+        crate = instance(keep(assets.load("crate")));
         for(int level=0;level<3;level++) {
-            rods[level]=instance(buildRod(level));
+            rods[level]=instance(keep(assets.load("rod-"+level)));
             rodFlex[level]=new RodFlex(rods[level].model);
         }
-        for(int species=0;species<caughtFish.length;species++) caughtFish[species]=instance(buildCaughtFish(species));
-        workingHand=instance(buildWorkingHand());
-        hammer=instance(buildHammer());
-        spear=instance(buildSpear());
-        shark=instance(buildShark());
-        sharkTail=instance(buildSharkTail());
-        dogBody = instance(buildDogBody());
-        dogHead = instance(buildDogHead());
-        dogTail = instance(buildDogTail());
-        dogSignal = instance(buildAlertSignal());
-        equipmentBag = instance(buildEquipmentBag());
-        bucket = instance(buildBucket());
-        balanceMarker = instance(buildBalanceMarker());
-        spotRing = instance(buildRing(emissive("fish-ripple", "b7e7d4", .60f), .83f, .88f));
-        selectedRing = instance(buildRing(emissive("locked-ripple", "ffd789", .72f), .83f, .91f));
-        rippleRing = instance(buildRing(transparent("ripple", "cce9dc", .38f), .98f, 1.005f));
+        for(Fish.Species species:Fish.Species.active()) {
+            ModelInstance model=instance(keep(assets.load(RealisticAssets.fishName(species))));
+            caughtFish.put(species,model);
+            lowFish.put(species,instance(keep(assets.load(RealisticAssets.lowFishName(species)))));
+            fishNoseOffsets.put(species,-model.calculateBoundingBox(new BoundingBox()).min.z*SWIMMING_FISH_SCALE);
+        }
+        viewmodel=new Viewmodel(instance(keep(assets.load("tool-motion"))));
+        hammer=instance(keep(assets.load("hammer")));
+        spear=instance(keep(assets.load("spear")));
+        shark=instance(keep(assets.load("shark")));
+        sharkTail=instance(keep(assets.load("shark-tail")));
+        alertSignal = instance(buildAlertSignal());
+        equipmentBag = instance(keep(assets.load("equipment-bag")));
+        bucket = instance(keep(assets.load("bucket")));
+        for(Mesh mesh:bucket.model.meshes) {
+            int stride=mesh.getVertexSize()/4;
+            int uv=mesh.getVertexAttribute(VertexAttributes.Usage.TextureCoordinates).offset/4;
+            float[] data=new float[mesh.getNumVertices()*stride];mesh.getVertices(data);
+            // Planar base UVs avoid a pinched radial reflection at the fan's centre.
+            for(int i=0;i<data.length;i+=stride)if(data[i+1]<-.26f&&Math.abs(data[i+4])>.95f) {
+                data[i+uv]=.5f+data[i]/.44f;data[i+uv+1]=.5f+data[i+2]/.44f;
+            }
+            mesh.setVertices(data);
+        }
         warningRing = instance(buildRing(emissive("warning", "f6bc69", .60f), .80f, .91f));
-        sparkle = instance(buildSparkle());
-        puddle = instance(buildDisc(transparent("leak-water", "6caeb2", .51f)));
         Material floodMaterial = transparent("deck-water", "598a96", .2f);
         floodMaterial.set(ColorAttribute.createSpecular(.45f,.60f,.65f,1),FloatAttribute.createShininess(28),
                 ColorAttribute.createEmissive(.055f,.15f,.19f,1));
         floodPlane = instance(buildFlood(floodMaterial));
-        Material floodFoam=transparent("flood-ripple","b8dbd8",.40f);
-        floodFoam.set(ColorAttribute.createEmissive(.23f,.35f,.35f,1));
-        floodRipple = instance(buildRing(floodFoam,.94f,1));
-        floodBlend = floodPlane.materials.first().get(BlendingAttribute.class, BlendingAttribute.Type);
+
         Shapes lineShapes = new Shapes();
         lineShapes.beam(matte("fishing-line", "dce0c9"),0,-.5f,0,0,.5f,0,.008f,5);
         line = instance(keep(lineShapes.end()));
+        Shapes baitShapes=new Shapes();
+        baitShapes.beam(metal,0,.025f,0,0,-.020f,0,.004f,5);
+        baitShapes.beam(metal,0,-.020f,0,.014f,-.028f,0,.004f,5);
+        baitShapes.beam(metal,.014f,-.028f,0,.024f,-.012f,0,.004f,5);
+        baitShapes.sphere(orange,0,0,0,.022f,.026f,.042f,6);
+        bait=instance(keep(baitShapes.end()));
         Shapes floatShapes = new Shapes();
         floatShapes.sphere(orange,0,.03f,0,.10f,.13f,.10f,8);
         floatShapes.beam(cream,0,.08f,0,0,.31f,0,.014f,5);
         bobber = instance(keep(floatShapes.end()));
-        wave = instance(buildWave());
-        Shapes foamShapes = new Shapes();
-        foamShapes.sphere(transparent("sea-spray", "d2e8e3", .68f),0,0,0,.15f,.29f,.15f,5);
-        foam = instance(keep(foamShapes.end()));
+        toolIcons=new ToolIcons(rods[0].model,rods[1].model,rods[2].model,bucket.model,hammer.model,spear.model);
+    }
+
+    public com.badlogic.gdx.graphics.g2d.TextureRegion toolIcon(int tool,int rodLevel) {
+        return toolIcons.get(tool,rodLevel);
     }
 
     public void resize(int width, int height) {
@@ -200,40 +281,93 @@ public final class WorldRenderer implements Disposable {
         this.height = Math.max(1,height);
     }
 
+    public void configure(com.fifthtide.model.GameSettings next) {
+        if(quality.get(com.fifthtide.model.GameSettings.Key.CAUSTICS)!=next.get(com.fifthtide.model.GameSettings.Key.CAUSTICS)) {
+            caustics.dispose();int level=next.get(com.fifthtide.model.GameSettings.Key.CAUSTICS);
+            caustics=level==2?new WaterCaustics():new WaterCaustics(80,40);
+        }
+        quality=next;setWaterLod(WaterLod.values()[next.get(com.fifthtide.model.GameSettings.Key.WATER)]);
+        java.util.Set<com.badlogic.gdx.graphics.Texture> textures=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for(Model model:ownedModels)for(Material material:model.materials)for(var attr:material)if(attr instanceof com.badlogic.gdx.graphics.g3d.attributes.TextureAttribute t)textures.add(t.textureDescription.texture);
+        for(var texture:textures)texture.setAnisotropicFilter(next.get(com.fifthtide.model.GameSettings.Key.ANISOTROPY));
+        flows.configure(next);
+    }
     public void render(PerspectiveCamera gameplayCamera, SceneState state, float dt) {
+        if(disposed)return;
+        boolean scaled=worldTarget.begin(quality),rendered=false;
+        try {renderWorld(gameplayCamera,state,dt);rendered=true;}
+        finally {if(scaled){if(rendered)worldTarget.end();else worldTarget.abort();}}
+    }
+    private void renderWorld(PerspectiveCamera gameplayCamera, SceneState state, float dt) {
         if (disposed) return;
         typhoonFog=MathUtils.clamp(state.fogAmount,0,1);
         float storm = MathUtils.clamp(Math.max(state.storm,state.rain*.65f),0,1);
-        float targetRoughness = MathUtils.clamp(Math.max(storm,Math.max(state.waveWarning*.85f,state.waveImpact)),0,1);
+        skinnedWeather=state.rain>.03f||state.wind>.03f||state.storm>.7f;
+        float targetRoughness = MathUtils.clamp(Math.max(storm,Math.max(state.balanceSide!=0?1f:0f,state.waveImpact)),0,1);
         float seaDt = MathUtils.clamp(state.time-previousSeaTime,0,.1f);
         previousSeaTime = state.time;
         if(seaRoughness<0)seaRoughness=targetRoughness;
         seaRoughness = MathUtils.lerp(seaRoughness,targetRoughness,1-(float)Math.exp(-seaDt*.65f));
+        ocean.update(state.time,seaDt,seaRoughness);
+        if(state.balanceSide!=0){waterWarning=state.waveWarning;waterSide=state.balanceSide;}
+        waterActive=MathUtils.lerp(waterActive,state.balanceSide!=0?1:0,1-(float)Math.exp(-seaDt*2));
+        float hullAverage=(ocean.height(-4,0)+ocean.height(4,0)+ocean.height(0,6.5f)+ocean.height(0,-6.5f))*.25f;
+        wake.update(state,seaDt,ocean.height(0,0)-hullAverage);
         // Lean away from the marked counterweight side; unwind smoothly after the threat resolves.
-        boatHeel=MathUtils.lerp(boatHeel,-MathUtils.clamp(state.boatTilt,-1,1)*WaveHazard.CAPSIZE_DEGREES,1-(float)Math.exp(-seaDt*7));
+        boatHeel=state.balanceSide!=0 ? -MathUtils.clamp(state.boatTilt,-1,1)*WaveHazard.CAPSIZE_DEGREES
+                : MathUtils.lerp(boatHeel,-MathUtils.clamp(state.boatTilt,-1,1)*WaveHazard.CAPSIZE_DEGREES,1-(float)Math.exp(-seaDt*7));
         updateBoatPresentation(gameplayCamera,state);
-        float pull=state.fishOnLine ? .60f+MathUtils.clamp(state.hookedSpecies,0,2)*.12f
-                +state.reelEffort*.12f+MathUtils.sin(state.time*7.2f)*.075f+MathUtils.sin(state.time*11.3f)*.04f : 0;
+        float[] boatMatrix=boatTransform.val;
+        hullWaterMotion.advance(seaDt,boatMatrix[Matrix4.M10]/Math.max(.1f,boatMatrix[Matrix4.M11]),
+                boatMatrix[Matrix4.M12]/Math.max(.1f,boatMatrix[Matrix4.M11]));
+        hullRipples.advance(seaDt,state.flood);
+        bucketCycle.advance(seaDt,state.bailing&&state.flood>0);
+        float pull=state.fishOnLine?MathUtils.clamp(state.lineTension,0,1):state.bite?.18f:0;
         float landing=MathUtils.sin(MathUtils.clamp(state.reelKick,0,1)*MathUtils.PI);
         rodTension=MathUtils.lerp(rodTension,Math.max(pull,landing*.85f),1-(float)Math.exp(-seaDt*12f));
         rodBend=rodTension*.70f;
         rodSway=rodTension*MathUtils.sin(state.time*8.6f)*.045f;
-        rodFlex[MathUtils.clamp(state.rodLevel,0,2)].apply(rodBend,rodSway);
-        // The held rod mesh deforms; static scene meshes retain their cached BVHs.
-        for (Node node:rods[MathUtils.clamp(state.rodLevel,0,2)].nodes) invalidateSurfaces(node);
+        RodFlex flex=rodFlex[MathUtils.clamp(state.rodLevel,0,2)];
+        // Static parts and reel retain their BVHs; only the flexible blank/guide meshes move.
+        if(flex.apply(rodBend,rodSway))weatherSurfaces.keySet().removeIf(part -> flex.meshes.contains(part.mesh));
         PerspectiveCamera camera = renderCamera;
+        viewmodel.update(camera,state,seaDt,bucketCycle.phase(),boatTransform);
+        viewmodel.obstruction(WeatherSurfaces.firstHit(castObstacles,camera.position,
+                new Vector3(camera.position).mulAdd(camera.direction,.85f),.07f,null));
         ModelInstance rod=rods[MathUtils.clamp(state.rodLevel,0,2)];
-        boolean showBucket=state.selectedToolAvailable&&(state.bailing||"BUCKET".equals(state.equippedTool));
-        boolean showSpear=state.selectedToolAvailable&&(state.spearEquipped||"SPEAR".equals(state.equippedTool));
-        boolean showHammer=state.selectedToolAvailable&&"HAMMER".equals(state.equippedTool);
-        boolean showRod=state.rodVisible&&state.selectedToolAvailable&&"ROD".equals(state.equippedTool);
+        boolean freeHands=state.braceAmount<.5f;
+        boolean showBucket=freeHands&&state.selectedToolAvailable&&"BUCKET".equals(viewmodel.tool());
+        boolean showSpear=freeHands&&state.selectedToolAvailable&&"SPEAR".equals(viewmodel.tool());
+        boolean showHammer=freeHands&&state.selectedToolAvailable&&"HAMMER".equals(viewmodel.tool());
+        boolean showRod=freeHands&&state.rodVisible&&state.selectedToolAvailable&&"ROD".equals(viewmodel.tool());
+        boolean bucketAction=showBucket&&state.bailing&&state.flood>.0001f;
+        if(showBucket) {
+            viewmodel.place(bucket);
+            if(bucketAction) {
+                float phase=bucketCycle.phase();
+                float side=state.playerX<0?-1:1;
+                float lift=BucketCycle.ramp(phase,.20f,.36f)*(1-BucketCycle.ramp(phase,.96f,1));
+                float reach=BucketCycle.ramp(phase,.38f,.52f)*(1-BucketCycle.ramp(phase,.84f,.94f));
+                float tip=BucketCycle.ramp(phase,.52f,.66f)*(1-BucketCycle.ramp(phase,.72f,.82f));
+                // One boat-relative grip path owns the action, including clearance and the return.
+                float gripX=MathUtils.lerp(MathUtils.clamp(state.playerX+side*.12f,-.42f,.42f),side*1.65f,reach);
+                float scoopHeight=Math.max(1.20f,FloodSurface.height(state.flood,state.time,0,state.playerX,state.playerZ)+.441f);
+                float pourLower=BucketCycle.ramp(phase,.52f,.60f)*(1-BucketCycle.ramp(phase,.74f,.84f));
+                bucket.transform.set(boatTransform).translate(gripX,MathUtils.lerp(scoopHeight,1.94f,lift)-.18f*pourLower,state.playerZ+.25f+.15f*reach)
+                    .rotate(Vector3.Y,-side*65).translate(-.025f,-.584f,0);
+                float dip=85*(1-BucketCycle.ramp(phase,.05f,.28f));
+                bucket.getNode("body").rotation.set(Vector3.X,-dip-105*tip);
+                bucket.calculateTransforms();
+            } else {bucket.getNode("body").rotation.idt();bucket.calculateTransforms();}
+        }
         float progress = MathUtils.clamp(state.dayProgress,0,1);
         float flash = MathUtils.clamp(state.lightning,0,1);
         float heat = presentationHeat(state)*(1-storm*.70f);
         float sunAngle=.055f+progress*(MathUtils.PI-.11f);
         sunDirection.set(MathUtils.cos(sunAngle),MathUtils.sin(sunAngle),-.35f).nor();
         float daylight=.40f+.60f*MathUtils.sin(sunAngle);
-        float warmth=1-MathUtils.sin(sunAngle);
+        float solarFade=MathUtils.clamp((sunDirection.y-.08f)/.57f,0,1);
+        float warmth=1-solarFade*solarFade*(3-2*solarFade);
         ambient.color.set(.53f-storm*.30f+flash*.25f+heat*.07f,.58f-storm*.31f+flash*.25f+heat*.025f,.58f-storm*.25f+flash*.25f-heat*.035f,1);
         sunlight.set(1.02f-storm*.84f+flash*.55f+heat*.10f,.88f-storm*.66f+flash*.58f+heat*.035f,.66f-storm*.37f+flash*.65f-heat*.06f,
                 -sunDirection.x,-sunDirection.y,-sunDirection.z);
@@ -242,11 +376,13 @@ public final class WorldRenderer implements Disposable {
         sunlight.color.mul(daylight,daylight,daylight,1);
         porchLight.intensity=.65f+storm*2.25f+warmth*.75f;
         fog.color.set(.75f-storm*.41f,.79f-storm*.37f,.74f-storm*.28f,1);
+        fog.color.lerp(new Color(.98f,.59f,.33f,1),warmth*(1-storm)*.45f);
         fog.color.lerp(new Color(.43f,.51f,.53f,1),typhoonFog);
+        if(storm<.995f&&quality.get(com.fifthtide.model.GameSettings.Key.CAUSTICS)>0&&(quality.get(com.fifthtide.model.GameSettings.Key.CAUSTICS)==2||causticFrame++%2==0))caustics.update(ocean,sunDirection);
 
-        // Resize/input dimensions are logical; Retina framebuffers contain more pixels.
-        HdpiUtils.glViewport(0,0,width,height);
+        // WorldTarget established the actual bound target's physical pixel viewport.
         Gdx.gl.glClearColor(.31f,.41f,.46f,1);
+        Gdx.gl.glDepthMask(true);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT|GL20.GL_DEPTH_BUFFER_BIT);
         Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
         Gdx.gl.glDepthMask(false);
@@ -260,56 +396,64 @@ public final class WorldRenderer implements Disposable {
         Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);
         Gdx.gl.glDepthMask(true);
         Gdx.gl.glDepthFunc(GL20.GL_LEQUAL);
-        oceanShader.bind();
-        oceanShader.setUniformMatrix("u_projectionView",camera.combined);
-        common(oceanShader,camera,state,storm);
-        oceanShader.setUniformf("u_roughness",seaRoughness);
-        oceanMesh.render(oceanShader,GL20.GL_TRIANGLES);
 
         weatherObstacles.clear();
         batch.begin(camera);
-        boat.transform.set(boatTransform);
+        // The source's +Z bow faces the old scene's -Z bow. Keep the shared
+        // motion transform for the boat and every other on-boat object.
+        boat.transform.set(boatTransform).rotate(Vector3.Y,180);
         renderSurface(boat);
-        boat.calculateBoundingBox(weatherBoatBounds).mul(boatTransform);
+
         for (ModelInstance object : scenery) renderSurface(object);
         drawCrate(state);
-        drawDog(state);
         drawEquipment(state);
-        drawSpots(state);
+        castObstacles.clear();castObstacles.addAll(weatherObstacles);
+        drawFish(state);
         drawLeaks(state);
         drawSharks(state);
-        if (state.flood > .01f) {
+        // Bailing is a world-space action: retain boat/bucket depth for liquid occlusion.
+        if(bucketAction)batch.render(bucket,environment);
+        if (state.flood > .0001f) {
             float flooding = MathUtils.clamp(state.flood,0,1);
-            // Deck is y=1; rail tops are y=1.95. Full flooding visibly overtops the rails.
-            float waterHeight=1.015f+flooding*1.02f+MathUtils.sin(state.time*1.6f)*flooding*.018f;
-            floodBlend.opacity = .38f+flooding*.42f;
-            floodPlane.transform.setToTranslation(0,waterHeight,0);
-            renderOnBoat(floodPlane);
-            for(int i=0;i<15;i++) {
-                float x=(i%3-1)*2.8f,z=-6+(i/3)*2.8f;
-                if(Math.abs(x)<1.8f&&z>3.2f)continue;
-                float radius=.18f+((state.time*.27f+i*.37f)%1)*.6f;
-                floodRipple.transform.setToTranslation(x,waterHeight+.012f,z).scale(radius,1,radius*.65f);
-                renderOnBoat(floodRipple,false);
+
+            for(Mesh mesh:floodPlane.model.meshes) {
+                float[] vertices=floodVertices.computeIfAbsent(mesh,m->{float[] v=new float[m.getNumVertices()*m.getVertexSize()/4];m.getVertices(v);return v;});
+                float[] original=floodOriginalVertices.computeIfAbsent(mesh,m->vertices.clone());
+                int stride=mesh.getVertexSize()/4;
+                for(int i=0;i<vertices.length;i+=stride) {
+                    float radius=FloodSurface.poolRadius(flooding);
+                    float z=1.4f+(original[i+2]-1.4f)*radius;
+                    vertices[i+2]=z;
+                    float end=(original[i+2]-.25f)/4.25f;
+                    float round=(float)Math.sqrt(Math.max(.0004f,1-end*end));
+                    float section=MathUtils.lerp(round,1,MathUtils.clamp(flooding*2,0,1));
+                    vertices[i]=original[i]*FloodSurface.halfWidth(z,flooding)*radius*section;
+                    float slosh=hullWaterMotion.slopeX()*vertices[i]+hullWaterMotion.slopeZ()*(z-1.4f);
+                    slosh=MathUtils.clamp(slosh,-.025f,.025f)*Math.min(1,flooding*12);
+                    float disturbance=hullRipples.height(vertices[i],z);
+                    vertices[i+1]=Math.max(.7001f,FloodSurface.height(flooding,state.time,0,vertices[i],z)+slosh+disturbance);
+                    float dx=(hullRipples.height(vertices[i]+.025f,z)-hullRipples.height(vertices[i]-.025f,z))/.05f;
+                    float dz=(hullRipples.height(vertices[i],z+.025f)-hullRipples.height(vertices[i],z-.025f))/.05f;
+                    temporary.set(-dx-hullWaterMotion.slopeX(),1,-dz-hullWaterMotion.slopeZ()).nor();
+                    vertices[i+3]=temporary.x;vertices[i+4]=temporary.y;vertices[i+5]=temporary.z;
+                }
+                mesh.setVertices(vertices);
             }
+            for(Node node:floodPlane.nodes)invalidateSurfaces(node);
+
         }
-        drawWave(state);
 
         if (!state.cinematic && showRod) {
-            float bob = state.cameraBob;
-            rodTransform.set(camera.view).inv();
-            rodTransform.translate(.34f,-.43f+MathUtils.sin(state.time*5f)*bob*.018f-state.workAmount*.45f-state.petAmount*.35f,-.64f);
-            rodTransform.rotate(Vector3.X,MathUtils.sin(state.castKick*MathUtils.PI)*-32f+MathUtils.sin(state.reelKick*MathUtils.PI)*26f);
-            rodTransform.rotate(Vector3.X,-state.braceAmount*28f + (state.fishing ? -4f+MathUtils.sin(state.time*3f)*1.3f : 0));
-            rodTransform.rotate(Vector3.X,rodTension*12f);
-            rodTransform.rotate(Vector3.Z,MathUtils.sin(state.time*.8f)*.5f-state.braceAmount*15f);
-            rodTransform.rotate(Vector3.Z,rodTension*MathUtils.sin(state.time*5.3f)*1.8f);
-            rod.transform.set(rodTransform);
+            viewmodel.place(rod);
+            rodTransform.set(rod.transform);
             rodTip.set(.10f+rodSway,.65f-rodBend,-1.97f).mul(rodTransform);
-            if (state.fishing && state.spots != null) {
-                for (SceneState.SpotVisual spot : state.spots) if (spot.id == state.targetSpotId) {
-                    Vector3 end = temporary.set(spot.x,seaHeight(spot.x,spot.z,state.time)+.23f,spot.z);
-                    if(state.castKick>0)end.lerp(rodTip,state.castKick);
+            if (state.fishing) {
+                    float flight=MathUtils.clamp(state.castFlight,0,1);
+                    float lift=state.fishOnLine?retrievalLift(state.baitX,state.baitZ,state.time):0;
+                    float biteDip=state.bite?.04f:0;
+                    Vector3 end = temporary.set(state.baitX,seaHeight(state.baitX,state.baitZ,state.time)+lift+.32f-biteDip,state.baitZ);
+                    end.lerp(rodTip,1-flight);
+                    end.y+=MathUtils.sin(flight*MathUtils.PI)*2f;
                     // Loose while waiting; pulled straight as the fish loads the rod.
                     lineStart.set(rodTip);
                     for(int segment=1;segment<=5;segment++) {
@@ -319,43 +463,97 @@ public final class WorldRenderer implements Disposable {
                         if(placeBeam(line,lineStart,lineEnd))renderSurface(line);
                         lineStart.set(lineEnd);
                     }
-                    bobber.transform.setToTranslation(end);
+                    // The line attaches to the stem; the float body straddles the sampled interface.
+                    bobber.transform.setToTranslation(end.x,end.y-.31f,end.z);
                     renderSurface(bobber);
-                    break;
-                }
+                    lineEnd.set(end.x,end.y-.32f+biteDip-FishingLine.BAIT_DEPTH,end.z);
+                    bait.transform.setToTranslation(lineEnd);
+                    batch.render(bait,environment);
+                    lineStart.set(end).add(0,-.31f,0);
+                    // The submerged leader does not obstruct rain; the five air-line segments do.
+                    if(placeBeam(line,lineStart,lineEnd))batch.render(line,environment);
             }
         }
         batch.end();
 
+        worldTarget.occlude(camera);
+
+        flows.prepare(state,seaDt,bucketCycle.phase(),showBucket,bucket,boatTransform,hullWaterMotion,hullRipples,
+            weatherObstacles,(x,z)->seaHeight(x,z,state.time),wake,camera);
+
+        // The water sees the opaque hull / islands through depth and color, before weather and held tools.
+        oceanShader.bind();
+        waterMaterial.capture(oceanShader);
+        oceanShader.setUniformMatrix("u_projectionView",camera.combined);
+        oceanShader.setUniformMatrix("u_invProjectionView",camera.invProjectionView);
+        common(oceanShader,camera,state,storm);
+        flows.bindImpacts(oceanShader,false);
+        ocean.bind(oceanShader);
+        wake.bind(oceanShader);
+        caustics.bind(oceanShader);
+        coast.bind(oceanShader);
+        oceanShader.setUniformf("u_waterLod",waterLod.near,waterLod.far);
+        oceanShader.setUniformf("u_roughness",seaRoughness);
+        oceanShader.setUniformf("u_windSpeed",OceanSpectrum.wind(seaRoughness));
+        oceanShader.setUniformf("u_wave",waterWarning,(float)waterSide,waterActive);
+        oceanShader.setUniformi("u_hull",0);
+        oceanShader.setUniformMatrix("u_hullTransform",boatTransform);
+        oceanShader.setUniformMatrix("u_inverseHullTransform",inverseBoatTransform.set(boatTransform).inv());
+        Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);Gdx.gl.glDepthMask(true);Gdx.gl.glDisable(GL20.GL_BLEND);Gdx.gl.glDisable(GL20.GL_CULL_FACE);
+        // Extend only the sea to its horizon, retaining the gameplay/opaque camera's far plane.
+        org.lwjgl.opengl.GL32.glEnable(org.lwjgl.opengl.GL32.GL_DEPTH_CLAMP);
+        oceanMesh.render(oceanShader,GL20.GL_TRIANGLES);
+        horizonMesh.render(oceanShader,GL20.GL_TRIANGLES);
+        org.lwjgl.opengl.GL32.glDisable(org.lwjgl.opengl.GL32.GL_DEPTH_CLAMP);
+        if(quality.get(com.fifthtide.model.GameSettings.Key.EFFECTS)>0)breakers.draw(camera,state,sunDirection,seaRoughness,storm,ocean,waterMaterial.foamTexture(),quality.get(com.fifthtide.model.GameSettings.Key.EFFECTS)==2);
+
+        if(state.flood>.0001f) {
+            // Resolve the opaque scene plus exterior sea: interior refraction must see the floor,
+            // but must never sample the hull-water surface that is currently being drawn.
+            hullWaterShader.bind();
+            waterMaterial.capture(hullWaterShader);
+            hullWaterShader.setUniformMatrix("u_projectionView",camera.combined);
+            hullWaterShader.setUniformMatrix("u_invProjectionView",camera.invProjectionView);
+            hullWaterShader.setUniformMatrix("u_hullTransform",boatTransform);
+            common(hullWaterShader,camera,state,storm);
+            flows.bindImpacts(hullWaterShader,true);
+            ocean.bindDerivatives(hullWaterShader);wake.bind(hullWaterShader);caustics.bind(hullWaterShader);coast.bind(hullWaterShader);
+            hullWaterShader.setUniformf("u_roughness",seaRoughness);
+            hullWaterShader.setUniformf("u_windSpeed",OceanSpectrum.wind(seaRoughness));
+            hullWaterShader.setUniformf("u_wave",waterWarning,(float)waterSide,waterActive);
+            hullWaterShader.setUniformi("u_hull",1);
+            Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);Gdx.gl.glDepthMask(true);Gdx.gl.glDisable(GL20.GL_BLEND);Gdx.gl.glDisable(GL20.GL_CULL_FACE);
+            for(Mesh mesh:floodPlane.model.meshes)mesh.render(hullWaterShader,GL20.GL_TRIANGLES);
+        }
+        if(bucketAction) {
+            hullWaterShader.bind();waterMaterial.capture(hullWaterShader);
+            hullWaterShader.setUniformMatrix("u_projectionView",camera.combined);
+            hullWaterShader.setUniformMatrix("u_invProjectionView",camera.invProjectionView);
+            hullWaterShader.setUniformMatrix("u_hullTransform",localTransform.idt());
+            common(hullWaterShader,camera,state,storm);
+            ocean.bindDerivatives(hullWaterShader);caustics.bind(hullWaterShader);coast.bind(hullWaterShader);
+            hullWaterShader.setUniformf("u_roughness",seaRoughness);
+            hullWaterShader.setUniformf("u_windSpeed",OceanSpectrum.wind(seaRoughness));
+            hullWaterShader.setUniformi("u_hull",1);hullWaterShader.setUniformi("u_flowCount",0);
+            flows.drawBucket(hullWaterShader);
+        }
+        flows.draw(camera,state,sunDirection,waterMaterial);
+
         List<ModelInstance> foreground=new ArrayList<>();
         if (!state.cinematic && (showRod || showBucket || showHammer || showSpear
-                || state.workAmount>0 || state.petAmount>0 || state.catchAmount>0)) {
+                || state.workAmount>0 || state.catchAmount>0)) {
 
-            if(showBucket) {
-                float scoop=state.bailing?MathUtils.sin(state.time*5.6f):0;
-                bucket.transform.set(camera.view).inv().translate(.39f,-.64f+Math.max(0,scoop)*.13f,-.83f);
-                bucket.transform.rotate(Vector3.X,-9f-Math.max(0,scoop)*47f);
-                bucket.transform.rotate(Vector3.Z,9f);
+            if(showBucket&&!bucketAction) {
                 foreground.add(bucket);
             } else if (showHammer) {
-                float swing=state.workAmount*MathUtils.sin(state.time*11f);
-                hammer.transform.set(camera.view).inv().translate(.37f,-.45f,-.70f);
-                hammer.transform.rotate(Vector3.X,-12f-swing*35f).rotate(Vector3.Z,12f);
+                viewmodel.place(hammer);
                 foreground.add(hammer);
             } else if (showSpear) {
-                float thrust=MathUtils.sin(MathUtils.clamp(state.spearKick,0,1)*MathUtils.PI);
-                spear.transform.set(camera.view).inv().translate(.34f-thrust*.13f,-.39f+thrust*.12f,-.48f-thrust*.72f);
-                spear.transform.rotate(Vector3.X,-thrust*6f);
+                viewmodel.place(spear);
                 foreground.add(spear);
             } else if(showRod)foreground.add(rod);
-            if(state.workAmount>0||state.petAmount>0) {
-                float pet=state.petAmount>0?1:0;
-                workingHand.transform.set(camera.view).inv().translate(-.19f,-.40f-MathUtils.sin(state.time*8f)*.06f,-.72f-pet*.15f);
-                workingHand.transform.rotate(Vector3.X,pet*25f+MathUtils.sin(state.time*8f)*9f);
-                foreground.add(workingHand);
-            }
-            if(state.catchAmount>0) {
-                ModelInstance fish=caughtFish[MathUtils.clamp(state.catchSpecies,0,caughtFish.length-1)];
+            if(state.catchAmount>0&&!state.fishing) {
+                ModelInstance fish=caughtFish.get(state.catchSpecies);
                 float lift=MathUtils.sin(MathUtils.clamp((1-state.catchAmount)*3f,0,1)*MathUtils.PI)*.22f;
                 fish.transform.set(camera.view).inv().translate(-.22f,-.18f+lift,-1.05f);
                 fish.transform.rotate(Vector3.Y,90+MathUtils.sin(state.time*15f)*12f);
@@ -365,10 +563,9 @@ public final class WorldRenderer implements Disposable {
 
         }
         for (ModelInstance object:foreground) collectSurface(object);
+        if(bucketAction)collectSurface(bucket);
         weatherIndex=new WeatherSurfaces.Index(weatherObstacles);
-        if (state.rain>.03f) drawWeather(camera,state,state.rain,false);
-        float wind=Math.max(state.wind,state.storm>.7f?.6f:0);
-        if (wind>.03f) drawWeather(camera,state,wind,true);
+        if (state.rain>.03f) drawRain(camera,state,state.rain);
         if (!foreground.isEmpty()) {
             // Keep the existing comfortable held-tool depth layer after weather collision collection.
             Gdx.gl.glClear(GL20.GL_DEPTH_BUFFER_BIT);
@@ -378,29 +575,46 @@ public final class WorldRenderer implements Disposable {
         }
         Gdx.gl.glDepthMask(true);
         Gdx.gl.glDisable(GL20.GL_CULL_FACE);
+        if(debugEnabled) {
+            List<Float> matrix=new ArrayList<>(16);
+            for(float value:boatTransform.val) matrix.add(value);
+            diagnostics=new Diagnostics(++debugFrame,state.time,List.copyOf(matrix),List.of(
+                new WaterSample("left",-4,0,sampleLeft), new WaterSample("right",4,0,sampleRight),
+                new WaterSample("stern",0,6.5f,sampleStern), new WaterSample("bow",0,-6.5f,sampleBow),
+                new WaterSample("center",0,0,sampleCenter)),vector(renderCamera.position),
+                vector(renderCamera.direction),lastCastClear,lastCastOrigin,lastCastDirection,lastCastEnd);
+            if(debugSpatial||debugWater||debugFishing) {
+                if(debugOverlay==null)debugOverlay=new DebugWorldOverlay();
+                debugOverlay.draw(renderCamera,boatTransform,state,diagnostics,debugSpatial,debugWater,debugFishing);
+            }
+        }
     }
 
     private float seaHeight(float x, float z, float time) {
-        return OceanSwell.height(x,z,time,seaRoughness);
+        return ocean.height(x,z)+wake.height(x,z)+WaterHazard.height(x,z,waterWarning,waterSide)*waterActive;
     }
 
     private void updateBoatPresentation(PerspectiveCamera source, SceneState state) {
-        // Broad samples and a small phase lag suggest inertia rather than following every ripple.
+        // Broad same-frame samples follow the swell without reacting to every short ripple.
         // Only this render camera moves: input, range checks, collision and saves use source.
-        float t = state.time-.45f;
+        float t = state.time;
         float left=seaHeight(-4,0,t), right=seaHeight(4,0,t);
         float stern=seaHeight(0,6.5f,t), bow=seaHeight(0,-6.5f,t);
+        if(debugEnabled) {
+            sampleLeft=left; sampleRight=right; sampleStern=stern; sampleBow=bow;
+            sampleCenter=seaHeight(0,0,t);
+        }
         float heave=(left+right+stern+bow)*.25f+.13f;
         float roll=MathUtils.atan2(right-left,8)*MathUtils.radiansToDegrees;
         float pitch=-MathUtils.atan2(stern-bow,13)*MathUtils.radiansToDegrees;
-        float swellMotion=1+seaRoughness*2f+MathUtils.clamp(state.waveWarning,0,1)*.9f;
-        roll=MathUtils.clamp(roll*swellMotion,-10,10);
-        pitch=MathUtils.clamp(pitch*swellMotion,-6,6);
-        heave*=1+seaRoughness*.8f+MathUtils.clamp(state.waveWarning,0,1)*.45f;
+        roll=MathUtils.clamp(roll,-10,10);
+        pitch=MathUtils.clamp(pitch,-6,6);
         // Steady camera suppresses ambient rocking and keeps the horizon level; hazard banking remains visible.
         float motion=state.steadyCamera&&!state.cinematic?0:1;
-        boatTransform.idt().translate(0,heave*motion,0)
-                .rotate(Vector3.Z,MathUtils.clamp(roll*motion*(1-Math.abs(state.boatTilt))+boatHeel,-WaveHazard.CAPSIZE_DEGREES,WaveHazard.CAPSIZE_DEGREES)).rotate(Vector3.X,pitch*motion);
+        // Imported floats span y=.13..67: their .40 centre is the model's physical waterline.
+        // Shift the complete presentation (including feet/props), retaining deck-local domain coordinates.
+        boatTransform.idt().translate(0,BoatDeck.DRAFT+heave*motion,0)
+                .rotate(Vector3.Z,MathUtils.clamp(roll*motion*(state.balanceSide!=0?0:1-Math.abs(state.boatTilt))+boatHeel,-WaveHazard.CAPSIZE_DEGREES,WaveHazard.CAPSIZE_DEGREES)).rotate(Vector3.X,pitch*motion);
         renderCamera.fieldOfView=source.fieldOfView;
         renderCamera.viewportWidth=source.viewportWidth;
         renderCamera.viewportHeight=source.viewportHeight;
@@ -409,14 +623,52 @@ public final class WorldRenderer implements Disposable {
         renderCamera.position.set(source.position);
         renderCamera.direction.set(source.direction);
         renderCamera.up.set(source.up);
+        steadyView=state.steadyCamera;
         if(!state.cinematic) {
-            // Feet follow the deck; eye height and view remain upright in world space.
-            renderCamera.position.set(source.position.x,1f,source.position.z).mul(boatTransform);
-            renderCamera.position.y+=source.position.y-1f;
-            renderCamera.up.set(Vector3.Y);
+            worldEye(source,renderCamera.position);
+            worldViewDirection(source,renderCamera.direction);
+            if(!steadyView)renderCamera.up.rot(boatTransform).nor();
         }
         renderCamera.update();
         porchLight.position.set(0,3.65f,2.9f).mul(boatTransform);
+    }
+
+    private Vector3 worldEye(PerspectiveCamera source,Vector3 out) {
+        if(!steadyView)return out.set(source.position).mul(boatTransform);
+        out.set(source.position.x,BoatDeck.FLOOR_Y,source.position.z).mul(boatTransform);
+        return out.add(0,source.position.y-BoatDeck.FLOOR_Y,0);
+    }
+
+    /** Convert deck-local mouse look to the world-space direction actually rendered. */
+    public Vector3 worldViewDirection(PerspectiveCamera source,Vector3 out) {
+        out.set(source.direction);
+        return steadyView?out:out.rot(boatTransform).nor();
+    }
+
+    private final List<WeatherSurfaces.Placed> castObstacles=new java.util.ArrayList<>();
+    /** The first water intersection must be unobstructed by measured boat/prop triangles. */
+    public boolean clearCastAim(PerspectiveCamera source) {
+        Vector3 eye=worldEye(source,new Vector3());
+        Vector3 view=worldViewDirection(source,new Vector3());
+        if(debugEnabled){lastCastOrigin=vector(eye);lastCastDirection=vector(view);}
+        if(view.y>=-.035f) { if(debugEnabled){lastCastClear=false;lastCastEnd=null;} return false; }
+        Vector3 end=new Vector3();
+        for(float t=.2f;t<=65;t+=.2f) {
+            end.set(eye).mulAdd(view,t);
+            if(end.y<=seaHeight(end.x,end.z,previousSeaTime)) {
+                boolean clear=WeatherSurfaces.firstHit(castObstacles,eye,end,.012f,null)<0;
+                if(debugEnabled){lastCastClear=clear;lastCastEnd=vector(end);}
+                return clear;
+            }
+        }
+        if(debugEnabled){lastCastClear=false;lastCastEnd=null;}
+        return false;
+    }
+
+    /** Input-side projection only: use the same eye and water as the rendered aim cone. */
+    public void aimAtWater(PerspectiveCamera source,float x,float z,float aboveSurface,Vector3 direction) {
+        worldEye(source,direction);
+        direction.scl(-1).add(x,seaHeight(x,z,previousSeaTime)+aboveSurface,z).nor();
     }
 
     private void renderSurface(ModelInstance object) {
@@ -430,8 +682,10 @@ public final class WorldRenderer implements Disposable {
 
     private void collectSurface(Node node, Matrix4 transform) {
         for (NodePart part:node.parts) if(part.enabled) {
-            weatherObstacles.add(new WeatherSurfaces.Placed(weatherSurfaces.computeIfAbsent(
-                    part.meshPart,WeatherSurfaces::from),new Matrix4(transform).mul(node.globalTransform)));
+            if(part.bones!=null&&!skinnedWeather)continue;
+            WeatherSurfaces surface=part.bones==null?weatherSurfaces.computeIfAbsent(part.meshPart,WeatherSurfaces::from)
+                    :WeatherSurfaces.from(part.meshPart,part.bones);
+            weatherObstacles.add(new WeatherSurfaces.Placed(surface,new Matrix4(transform).mul(node.globalTransform)));
         }
         for (Node child:node.getChildren()) collectSurface(child,transform);
     }
@@ -452,11 +706,13 @@ public final class WorldRenderer implements Disposable {
     }
 
     private void common(ShaderProgram shader, PerspectiveCamera camera, SceneState s, float storm) {
+        if(shader.hasUniform("u_reflectionSteps"))shader.setUniformi("u_reflectionSteps",new int[]{0,12,24}[quality.get(com.fifthtide.model.GameSettings.Key.REFLECTIONS)]);
+        if(shader.hasUniform("u_causticsEnabled"))shader.setUniformi("u_causticsEnabled",quality.get(com.fifthtide.model.GameSettings.Key.CAUSTICS)>0?1:0);
         shader.setUniformf("u_cameraPosition",camera.position);
         shader.setUniformf("u_sunDirection",sunDirection);
         shader.setUniformf("u_time",s.time);
         shader.setUniformf("u_storm",storm);
-        shader.setUniformf("u_dayProgress",MathUtils.clamp(s.dayProgress,0,1));
+        if(shader.hasUniform("u_dayProgress"))shader.setUniformf("u_dayProgress",MathUtils.clamp(s.dayProgress,0,1));
         shader.setUniformf("u_lightning",MathUtils.clamp(s.lightning,0,1));
         shader.setUniformf("u_heat",presentationHeat(s));
         shader.setUniformf("u_fogAmount",typhoonFog);
@@ -466,94 +722,69 @@ public final class WorldRenderer implements Disposable {
         return MathUtils.clamp(s.heatwave ? Math.max(.55f,s.heat) : s.heat*.38f,0,1);
     }
 
-    private void drawDog(SceneState s) {
-        float breath=MathUtils.sin(s.time*2.6f)*.008f;
-        float lean=MathUtils.clamp(s.boatTilt,-1,1)*-7f;
-        dogBody.transform.setToTranslation(2.35f,1.012f+breath,1.7f).rotate(Vector3.Z,lean);
-        renderOnBoat(dogBody);
-        dogHead.transform.setToTranslation(2.35f,1.882f+breath,1.36f);
-        dogHead.transform.rotate(Vector3.Y,MathUtils.clamp(s.dogLookAngle,-78,78)+MathUtils.sin(s.time*.63f)*5f);
-        dogHead.transform.rotate(Vector3.Z,lean*.5f+(s.petAmount>0?MathUtils.sin(s.time*9f)*9f:s.dogAlert?MathUtils.sin(s.time*7.0f)*3f:0));
-        renderOnBoat(dogHead);
-        dogTail.transform.setToTranslation(2.35f,1.622f+breath,2.07f);
-        dogTail.transform.rotate(Vector3.Y,MathUtils.sin(s.time*((s.dogAlert||s.petAmount>0)?14f:5.2f))*((s.dogAlert||s.petAmount>0)?48f:24f));
-        dogTail.transform.rotate(Vector3.Z,lean);
-        renderOnBoat(dogTail);
-        if(s.dogAlert) {
-            dogSignal.transform.setToTranslation(2.35f,2.47f+MathUtils.sin(s.time*5f)*.05f,1.48f);
-            renderOnBoat(dogSignal,false);
-        }
-    }
-
     private void drawEquipment(SceneState s) {
-        float x=s.gearLoose?s.gearX:-3.0f, z=s.gearLoose?s.gearZ:.4f;
-        equipmentBag.transform.setToTranslation(x,1.035f,z).rotate(Vector3.Y,s.gearLoose?18f+MathUtils.sin(s.time*2.5f)*7f:-12f);
+        if(!s.gearLoose)return;
+        float x=s.gearX,z=s.gearZ;
+        equipmentBag.transform.setToTranslation(x,BoatDeck.FLOOR_Y,z).rotate(Vector3.Y,18f).scale(.4f,.4f,.4f);
         if(s.gearLoose)equipmentBag.transform.rotate(Vector3.Z,MathUtils.sin(s.time*5.3f)*5f);
         renderOnBoat(equipmentBag);
         if(s.gearLoose) {
             float pulse=.72f+MathUtils.sin(s.time*4f)*.045f;
-            warningRing.transform.setToTranslation(x,1.045f,z).scale(pulse,1,pulse);
+            warningRing.transform.setToTranslation(x,BoatDeck.FLOOR_Y+.01f,z).scale(pulse*.3f,1,pulse*.3f);
             renderOnBoat(warningRing,false);
-            dogSignal.transform.setToTranslation(x,1.90f+MathUtils.sin(s.time*4f)*.04f,z);
-            renderOnBoat(dogSignal,false);
+            alertSignal.transform.setToTranslation(x,1.90f+MathUtils.sin(s.time*4f)*.04f,z);
+            renderOnBoat(alertSignal,false);
         }
     }
 
     private void drawCrate(SceneState s) {
-        float shake = s.crateLoose ? MathUtils.sin(s.time*4.7f)*.12f : 0;
-        crate.transform.setToTranslation(2.7f+shake,1.025f,4.5f);
-        crate.transform.rotate(Vector3.Y,s.crateLoose ? MathUtils.sin(s.time*2.3f)*7f : -6f);
+        float shake = s.crateLoose ? MathUtils.sin(s.time*4.7f)*.025f : 0;
+        crate.transform.setToTranslation(BoatDeck.CRATE_X+shake,BoatDeck.FLOOR_Y,BoatDeck.CRATE_Z).scale(.55f,.55f,.55f);
         renderOnBoat(crate);
+        for(int i=0;i<Math.min(crateContents.length,s.crateFish.size());i++) {
+            Fish.Species species=s.crateFish.get(i);
+            if(crateContentSpecies[i]!=species) {
+                crateContents[i]=new ModelInstance(caughtFish.get(species).model);
+                crateContentSpecies[i]=species;
+            }
+            ModelInstance fish=crateContents[i];
+            float size=species==Fish.Species.TUNA?.42f:.5f;
+            fish.transform.setToTranslation(BoatDeck.CRATE_X+shake+((i%3)-1)*.14f,
+                BoatDeck.FLOOR_Y+.10f+(i/3)*.035f,BoatDeck.CRATE_Z+(i/3==0?-.12f:.12f))
+                .rotate(Vector3.Y,i%2==0?8f:-8f).scale(size,size,size);
+            renderOnBoat(fish);
+        }
         if (s.crateLoose) {
-            warningRing.transform.setToTranslation(2.7f,1.035f,4.5f).scale(1.1f,1,1.1f);
+            warningRing.transform.setToTranslation(BoatDeck.CRATE_X,BoatDeck.FLOOR_Y+.01f,BoatDeck.CRATE_Z).scale(.4f,1,.4f);
             renderOnBoat(warningRing,false);
         }
     }
 
-    private void drawSpots(SceneState s) {
-        if (s.spots == null) return;
-        for (SceneState.SpotVisual p : s.spots) {
-            float distance=Vector3.dst(p.x,0,p.z,renderCamera.position.x,0,renderCamera.position.z);
-            float visibility=1-typhoonFog*MathUtils.clamp(.43f+distance*.040f,.43f,.96f);
-            if(visibility<.09f&&p.id!=s.targetSpotId)continue;
-            float phase = s.time*1.8f+p.id*1.61f;
-            float scale = (1f+MathUtils.sin(phase)*.08f)*(.68f+visibility*.32f);
-            float y = seaHeight(p.x,p.z,s.time)+.32f;
-            ModelInstance ring = p.id==s.targetSpotId ? selectedRing : spotRing;
-            ring.transform.setToTranslation(p.x,y,p.z).scale(scale,1,scale);
-            batch.render(ring,environment);
-            rippleRing.transform.setToTranslation(p.x,y-.005f,p.z).scale(scale*1.45f,1,scale*1.45f);
-            batch.render(rippleRing,environment);
-            int sparkleCount=Math.max(1,(int)(8*visibility));
-            for (int k=0;k<sparkleCount;k++) {
-                float angle = k*MathUtils.PI2/8f+phase*.20f;
-                float brightness = .5f+.5f*MathUtils.sin(phase*1.7f+k*2.13f);
-                float radius = .48f+(k%3)*.18f;
-                float sy = y+.13f+brightness*.54f;
-                float size = (.42f+brightness*.72f)*visibility;
-                sparkle.transform.setToTranslation(p.x+MathUtils.cos(angle)*radius,sy,p.z+MathUtils.sin(angle)*radius);
-                sparkle.transform.rotate(Vector3.Y,phase*34f+k*40f).scale(size,size,size);
-                batch.render(sparkle,environment);
-            }
+    private void drawFish(SceneState s) {
+        for(FishView fish:s.fish) {
+            float y=seaHeight(fish.x(),fish.z(),s.time)-FishingLine.BAIT_DEPTH;
+            if(fish.activity()==FishView.Activity.HOOKED)y+=retrievalLift(fish.x(),fish.z(),s.time);
+            float heading=fish.heading()+MathUtils.sin(s.time*8+fish.id())*3f;
+            float nose=fishNoseOffsets.get(fish.species());
+            ModelInstance model=(RealisticAssets.detailedFish(fish.activity())?caughtFish:lowFish).get(fish.species());
+            // Near-surface fish periodically break the interface; refraction uses the real mesh below it.
+            model.transform.setToTranslation(fish.x()-MathUtils.sinDeg(heading)*nose,
+                y,fish.z()+MathUtils.cosDeg(heading)*nose)
+                .rotate(Vector3.Y,-heading).scale(SWIMMING_FISH_SCALE,SWIMMING_FISH_SCALE,SWIMMING_FISH_SCALE);
+            batch.render(model,environment);
         }
+    }
+    private float retrievalLift(float x,float z,float time) {
+        Vector3 local=new Vector3(x,seaHeight(x,z,time),z).mul(new Matrix4(boatTransform).inv());
+        return BoatDeck.retrievalLift(local.x,local.z);
     }
 
     private void drawLeaks(SceneState s) {
         if (s.leaks == null) return;
         for (SceneState.LeakVisual leak : s.leaks) {
             float severity = MathUtils.clamp(leak.severity,0,1);
-            float radius = .48f+severity*.44f;
-            puddle.transform.setToTranslation(leak.x,1.018f,leak.z).scale(radius,1,radius*1.30f);
-            renderOnBoat(puddle,false);
-            warningRing.transform.setToTranslation(leak.x,1.033f,leak.z).scale(.49f,1,.49f);
+            warningRing.transform.setToTranslation(leak.x,1.10f,leak.z).scale(.18f,1,.18f);
             renderOnBoat(warningRing,false);
-            for (int k=0;k<5;k++) {
-                float f = fract(s.time*(1.2f+severity*.5f)+k*.2f);
-                float inward = leak.x>0 ? -1f : 1f;
-                foam.transform.setToTranslation(leak.x+inward*f*.42f,1.09f+MathUtils.sin(f*MathUtils.PI)*.30f,leak.z+(k-2)*.07f);
-                foam.transform.scale(.38f,.36f,.38f);
-                renderOnBoat(foam,false);
-            }
         }
     }
 
@@ -569,87 +800,22 @@ public final class WorldRenderer implements Disposable {
             float x=hazard.x+side*(.55f-approach*.20f);
             float z=hazard.z+MathUtils.sin(phase*.9f)*.22f;
             float y=seaHeight(x,z,s.time)+.12f;
-            shark.transform.setToTranslation(x,y,z).rotate(Vector3.Y,facing).scale(2.3f,2.3f,2.3f);
+            shark.transform.setToTranslation(x,y,z).rotate(Vector3.Y,facing).scale(1.1f,1.1f,1.1f);
             renderSurface(shark);
             sharkTail.transform.set(shark.transform).translate(0,0,.83f).rotate(Vector3.Y,MathUtils.sin(phase*7f)*22f);
             renderSurface(sharkTail);
-            float pulse=1.55f+MathUtils.sin(s.time*5f)*.065f;
+            float pulse=.85f+MathUtils.sin(s.time*5f)*.035f;
             warningRing.transform.setToTranslation(x,y+.12f,z).rotate(Vector3.Y,facing).scale(pulse,1,pulse*1.35f);
             batch.render(warningRing,environment);
-            dogSignal.transform.setToTranslation(x,y+2.35f+MathUtils.sin(s.time*5f)*.05f,z);
-            batch.render(dogSignal,environment);
+            alertSignal.transform.setToTranslation(x,y+1.2f+MathUtils.sin(s.time*5f)*.05f,z);
+            batch.render(alertSignal,environment);
         }
     }
 
-    private void drawWave(SceneState s) {
-        float warning = MathUtils.clamp(s.waveWarning,0,1);
-        float impact = MathUtils.clamp(s.waveImpact,0,1);
-        float side=s.balanceSide<0?-1:1;
-        if (warning > .01f) {
-            wave.transform.setToTranslation(side*(13f-warning*6f),-.1f,-1f);
-            if(side<0)wave.transform.rotate(Vector3.Y,180);
-            wave.transform.scale(1,.45f+warning*.85f,1);
-            batch.render(wave,environment);
-            if(s.balanceSide!=0) {
-                balanceMarker.transform.setToTranslation(side*(WaveHazard.ZONE_MIN_X+WaveHazard.ZONE_MAX_X)*.5f,1.035f,0);
-                renderOnBoat(balanceMarker,false);
-            }
-        }
-        if (impact > .01f) {
-            for (int k=0;k<48;k++) {
-                float seed = rainSeeds[k*4];
-                float phase = fract(s.time*.65f+seed*3f);
-                float x = side*(4.05f-phase*(1.7f+impact*1.4f));
-                float y = 1.2f+MathUtils.sin(phase*MathUtils.PI)*(1.1f+impact*2.1f);
-                float z = (rainSeeds[k*4+1]-.5f)*13.5f;
-                foam.transform.setToTranslation(x,y,z).scale(.55f+impact,.8f+impact*1.4f,.55f+impact);
-                foam.transform.rotate(Vector3.Z,-phase*80f);
-                batch.render(foam,environment);
-            }
-        }
-    }
-
-    private void drawWeather(PerspectiveCamera camera, SceneState s, float intensity, boolean wind) {
+    private void drawRain(PerspectiveCamera camera, SceneState s, float intensity) {
         int offset=0;
-        Vector3 start=new Vector3(),end=new Vector3(),upstream=new Vector3(),sideA=new Vector3(),sideB=new Vector3(),fall=new Vector3(-intensity*.58f,-1,.12f);
-        if (wind) {
-            int count=Math.min(72,(int)(intensity*72));
-            for (int i=0;i<count;i++) {
-                int seed=i*4;
-                float z=MathUtils.lerp(weatherBoatBounds.min.z-10,weatherBoatBounds.max.z+10,rainSeeds[seed+1]);
-                float y=MathUtils.lerp(Math.max(2.7f,weatherBoatBounds.min.y+.3f),weatherBoatBounds.max.y+9,rainSeeds[seed+2]);
-                float dz=z-MathUtils.clamp(z,weatherBoatBounds.min.z,weatherBoatBounds.max.z);
-                float dy=y-MathUtils.clamp(y,weatherBoatBounds.min.y,weatherBoatBounds.max.y);
-                float reach=(float)Math.sqrt(Math.max(0,14.7f*14.7f-dz*dz-dy*dy));
-                start.set(weatherBoatBounds.min.x-reach,y,z);
-                float span=weatherBoatBounds.max.x-weatherBoatBounds.min.x+reach*2;
-                float life=fract(rainSeeds[seed]+s.time*(.12f+intensity*.08f));
-                float head=life*span, length=2.6f+rainSeeds[seed+3]*1.2f;
-                int points=windPaths.build(windPoints,weatherIndex,weatherBoatBounds,start,head+length,s.time,
-                        rainSeeds[seed+3],p -> seaHeight(p.x,p.z,s.time));
-                float fade=MathUtils.clamp(life*10,0,1)*MathUtils.clamp((1-life)*10,0,1);
-                int curved=windPaths.curve(windPoints,points,head,length,weatherIndex);
-                Vector3[] curve=windPaths.curve;
-                float total=0;
-                for(int j=1;j<curved;j++)total+=curve[j-1].dst(curve[j]);
-                float travelled=0;
-                upstream.setZero();
-                for (int j=1;j<curved;j++) {
-                    start.set(curve[j-1]);end.set(curve[j]);
-                    float next=travelled+start.dst(end);
-                    float wa=.09f*MathUtils.sin(MathUtils.PI*travelled/total);
-                    float wb=.09f*MathUtils.sin(MathUtils.PI*next/total);
-                    if(j==1)upstream.set(end).sub(start).crs(temporary.set(camera.position).sub(start)).nor();
-                    sideA.set(upstream).scl(wa);
-                    sideB.set(curve[Math.min(curved-1,j+1)]).sub(curve[j-1]).crs(temporary.set(camera.position).sub(end)).nor();
-                    if(sideB.dot(upstream)<0)sideB.scl(-1);
-                    upstream.set(sideB);sideB.scl(wb);
-                    offset=weatherQuad(offset,start,end,sideA,sideB,.22f*intensity*fade,.22f*intensity*fade);
-                    travelled=next;
-                }
-            }
-        } else {
-            int count=Math.min(RAIN_LIMIT,(int)(intensity*RAIN_LIMIT));
+        Vector3 start=new Vector3(),end=new Vector3(),upstream=new Vector3(),fall=new Vector3(-intensity*.58f,-1,.12f);
+            int count=Math.min(RAIN_LIMIT,(int)(intensity*RAIN_LIMIT))*(quality.get(com.fifthtide.model.GameSettings.Key.WEATHER)+1)/3;
             for (int i=0;i<count;i++) {
                 int seed=i*4;
                 float y=.3f+fract(rainSeeds[seed+2]-s.time*(9f+intensity*15f)/24f)*24f;
@@ -662,8 +828,8 @@ public final class WorldRenderer implements Disposable {
                 float visible=(35-y)/(35-y+length);
                 if (contact>=0 && contact<=visible) continue;
                 if (contact>=0) end.set(upstream).lerp(end,Math.max(visible,contact-.0001f));
-                if (start.y<seaHeight(start.x,start.z,s.time)+.08f) continue;
-                int samples=Math.max(1,(int)Math.ceil(start.dst(end)/.05f));
+                if (start.y<ocean.maximumHeight+3.5f&&start.y<seaHeight(start.x,start.z,s.time)+.08f) continue;
+                int samples=end.y>ocean.maximumHeight+3.5f?0:Math.max(1,(int)Math.ceil(start.dst(end)/.05f));
                 for (int j=1;j<=samples;j++) {
                     temporary.set(start).lerp(end,j/(float)samples);
                     if (temporary.y<seaHeight(temporary.x,temporary.z,s.time)+.08f) {
@@ -672,7 +838,6 @@ public final class WorldRenderer implements Disposable {
                 }
                 offset=weatherRibbon(camera,offset,start,end,.025f,.08f*intensity,.22f*intensity);
             }
-        }
         rainMesh.setVertices(rainVertices,0,offset);
         Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);
         Gdx.gl.glDepthMask(false);
@@ -973,132 +1138,6 @@ public final class WorldRenderer implements Disposable {
         return keep(b.end());
     }
 
-    private Model buildEquipmentBag() {
-        Shapes b=new Shapes();
-        Material canvas=matte("gear-canvas","596f67");
-        Material seam=matte("gear-seam","344d4e");
-        b.box(seam,.61f,.15f,.44f,0,.10f,0);
-        b.sphere(canvas,0,.24f,0,.70f,.39f,.48f,8);
-        for(int side:new int[]{-1,1}) {
-            b.box(orange,.050f,.025f,.44f,side*.21f,.39f,0);
-            b.box(orange,.050f,.28f,.022f,side*.21f,.25f,-.235f);
-            b.box(orange,.050f,.28f,.022f,side*.21f,.25f,.235f);
-        }
-        b.beam(rope,-.14f,.39f,0,-.12f,.55f,0,.024f,6);
-        b.beam(rope,-.12f,.55f,0,.12f,.55f,0,.024f,6);
-        b.beam(rope,.12f,.55f,0,.14f,.39f,0,.024f,6);
-        b.box(brass,.045f,.035f,.065f,0,.427f,-.04f);
-        b.beam(woodDark,-.49f,.16f,-.32f,.17f,.40f,.20f,.025f,7);
-        b.beam(brass,.17f,.40f,.20f,.57f,.54f,.49f,.011f,6);
-        b.sphere(darkMetal,-.20f,.28f,-.10f,.13f,.15f,.10f,7);
-        return keep(b.end());
-    }
-
-    private Model buildBucket() {
-        Shapes b=new Shapes();
-        Material steel=metal("bucket-steel","a2b4b1",25f);
-        Material inside=matte("bucket-inside","4b6268");
-        Material water=metal("bucket-water","679fa5",48f);
-        Material sleeve=matte("bucket-jacket","2f535f");
-        Material glove=matte("bucket-glove","bd956b");
-        for(int j=0;j<14;j++) {
-            float a=j*MathUtils.PI2/14,c=(j+1)*MathUtils.PI2/14;
-            Vector3 at=new Vector3(MathUtils.cos(a)*.215f,.35f,MathUtils.sin(a)*.215f);
-            Vector3 ct=new Vector3(MathUtils.cos(c)*.215f,.35f,MathUtils.sin(c)*.215f);
-            Vector3 ab=new Vector3(MathUtils.cos(a)*.165f,0,MathUtils.sin(a)*.165f);
-            Vector3 cb=new Vector3(MathUtils.cos(c)*.165f,0,MathUtils.sin(c)*.165f);
-            b.quad(steel,ab,cb,ct,at);
-            b.beam(creamShade,at.x,at.y,at.z,ct.x,ct.y,ct.z,.013f,5);
-            b.triangle(inside,new Vector3(0,.01f,0),ab,cb);
-            b.triangle(water,new Vector3(0,.25f,0),new Vector3(MathUtils.cos(a)*.195f,.25f,MathUtils.sin(a)*.195f),
-                    new Vector3(MathUtils.cos(c)*.195f,.25f,MathUtils.sin(c)*.195f));
-        }
-        b.beam(darkMetal,-.213f,.29f,0,-.16f,.58f,0,.012f,6);
-        b.beam(darkMetal,-.16f,.58f,0,.16f,.58f,0,.012f,6);
-        b.beam(darkMetal,.16f,.58f,0,.213f,.29f,0,.012f,6);
-        b.beam(woodDark,-.05f,.58f,0,.08f,.58f,0,.025f,7);
-        b.sphere(glove,.06f,.575f,.015f,.15f,.13f,.18f,7);
-        b.beam(sleeve,.09f,.56f,.10f,.60f,-.24f,1.20f,.084f,7);
-        return keep(b.end());
-    }
-
-    private Model buildBalanceMarker() {
-        Shapes b=new Shapes();
-        Material gold=emissive("balance-position","ffd383",.85f);
-        Material fill=transparent("balance-zone","ffd383",.16f);
-        float width=WaveHazard.ZONE_MAX_X-WaveHazard.ZONE_MIN_X;
-        float length=WaveHazard.ZONE_MAX_Z-WaveHazard.ZONE_MIN_Z;
-        b.box(fill,width,.008f,length,0,0,0);
-        for(int sign:new int[]{-1,1}) {
-            b.box(gold,.07f,.014f,length,sign*width*.5f,.008f,0);
-            b.box(gold,width,.014f,.07f,0,.008f,sign*length*.5f);
-        }
-        // Large repeated upward chevrons read as a jump strip along the whole railing.
-        for(float z=-5.4f;z<=5.5f;z+=2.7f) {
-            b.beam(gold,-.35f,.018f,z+.24f,0,.018f,z-.24f,.055f,5);
-            b.beam(gold,0,.018f,z-.24f,.35f,.018f,z+.24f,.055f,5);
-        }
-        return keep(b.end());
-    }
-
-    private Model buildCrate() {
-        Shapes b=new Shapes();
-        b.box(woodDark,1.10f,.10f,1.20f,0,.05f,0);
-        for(int k=0;k<3;k++) {
-            float y=.17f+k*.21f;
-            b.box(wood,1.10f,.17f,.08f,0,y,-.57f);
-            b.box(woodLight,1.10f,.17f,.08f,0,y,.57f);
-            b.box(woodLight,.08f,.17f,1.12f,-.51f,y,0);
-            b.box(wood,.08f,.17f,1.12f,.51f,y,0);
-        }
-        for(int x : new int[]{-1,1}) for(int z : new int[]{-1,1}) b.box(woodDark,.09f,.73f,.09f,x*.50f,.36f,z*.54f);
-        b.box(creamShade,.86f,.06f,.95f,0,.30f,0);
-        Material fishSilver=metal("catch-silver","b1c5bd",35f);
-        Material fishBack=matte("catch-back","446c70");
-        for(int k=0;k<5;k++) {
-            float x=-.31f+(k%3)*.29f, z=-.27f+(k/3)*.48f;
-            b.sphere(fishSilver,x,.39f,z,.18f,.12f,.46f,7);
-            b.sphere(fishBack,x,.43f,z-.025f,.12f,.07f,.31f,6);
-            b.triangle(fishBack,new Vector3(x,.39f,z+.16f),new Vector3(x-.12f,.39f,z+.30f),new Vector3(x+.12f,.39f,z+.30f));
-        }
-        b.beam(rope,-.47f,.72f,-.54f,.47f,.72f,.54f,.021f,5);
-        b.beam(rope,.47f,.72f,-.54f,-.47f,.72f,.54f,.021f,5);
-        return keep(b.end());
-    }
-
-    private Model buildRod(int level) {
-        Shapes b=new Shapes();
-        Material sleeve=matte("fisherman-jacket","2f535f");
-        Material glove=matte("weathered-glove","bd956b");
-        b.beam(sleeve,.13f,-.17f,.49f,.015f,-.01f,.04f,.087f,7);
-        b.sphere(glove,.01f,.015f,-.035f,.17f,.15f,.24f,7);
-        Material shaft=level==0?woodDark:level==1?hullBlue:darkMetal;
-        Material trim=level==2?brass:level==1?metal:woodLight;
-        b.beam(shaft,0,-.06f,.12f,.025f,.06f,-.30f,level==2?.045f:.033f,9);
-        if(level>0) {
-            for(int ring=0;ring<5+level*2;ring++)
-                b.beam(trim,0,-.045f+ring*.012f,.08f-ring*.045f,.008f,-.03f+ring*.012f,.055f-ring*.045f,.041f,8);
-            b.sphere(trim,-.10f,-.045f,-.18f,.22f,.20f,.15f,10);
-            b.box(level==2?orange:cream,.075f,.08f,.16f,.025f,.08f,-.34f);
-        }
-        // Enough sections for a continuous flexing arc, retaining the existing materials/taper.
-        for(int section=0;section<12;section++) {
-            float a=section/12f,c=(section+1)/12f;
-            Material finish=a<.35f?(level==0?brass:shaft):a<.75f?(level==2?brass:hullShadow):orange;
-            b.beam(finish,.025f+a*.075f,.06f+a*.59f,-.30f-a*1.67f,
-                    .025f+c*.075f,.06f+c*.59f,-.30f-c*1.67f,MathUtils.lerp(.020f+level*.003f,.006f,a),7);
-        }
-        b.beam(brass,-.075f,-.045f,-.18f,.075f,-.045f,-.18f,.078f,10);
-        b.beam(darkMetal,-.09f,-.045f,-.18f,-.13f,-.12f,-.18f,.016f,6);
-        b.beam(woodDark,-.13f,-.12f,-.18f,-.20f,-.12f,-.18f,.025f,7);
-        for(int k=0;k<4;k++) {
-            float t=(k+1)/4f;
-            b.beam(brass,.026f+t*.075f,.06f+t*.59f,-.3f-t*1.67f,.063f+t*.075f,.07f+t*.59f,-.3f-t*1.67f,.010f,5);
-        }
-        return keep(b.end());
-    }
-
-    /** Bend the existing shaft and guides together; grip/hand stay rigid. No models are rebuilt per frame. */
     private static final class RodFlex {
         private final List<Mesh> meshes = new ArrayList<>();
         private final List<float[]> rest = new ArrayList<>(), deformed = new ArrayList<>();
@@ -1107,11 +1146,16 @@ public final class WorldRenderer implements Disposable {
             for(Mesh mesh:model.meshes) {
                 float[] vertices=new float[mesh.getNumVertices()*mesh.getVertexSize()/4];
                 mesh.getVertices(vertices);
+                int stride=mesh.getVertexSize()/4;
+                int position=mesh.getVertexAttribute(VertexAttributes.Usage.Position).offset/4;
+                boolean flexible=false;
+                for(int i=position+2;i<vertices.length;i+=stride)if(vertices[i]<-.30f){flexible=true;break;}
+                if(!flexible)continue;
                 meshes.add(mesh);rest.add(vertices);deformed.add(vertices.clone());
             }
         }
-        void apply(float bend,float sway) {
-            if(bend==lastBend&&sway==lastSway)return;
+        boolean apply(float bend,float sway) {
+            if(bend==lastBend&&sway==lastSway)return false;
             lastBend=bend;lastSway=sway;
             for(int m=0;m<meshes.size();m++) {
                 Mesh mesh=meshes.get(m);
@@ -1130,159 +1174,8 @@ public final class WorldRenderer implements Disposable {
                 }
                 mesh.setVertices(target);
             }
+            return true;
         }
-    }
-
-    private Model buildWorkingHand() {
-        Shapes b=new Shapes();
-        Material sleeve=matte("working-sleeve","2f535f"),skin=matte("working-hand","bd956b");
-        b.beam(sleeve,-.30f,-.30f,.65f,0,0,.05f,.085f,7);
-        b.sphere(skin,0,.02f,-.035f,.16f,.10f,.24f,8);
-        for(int i=0;i<4;i++)b.beam(skin,-.055f+i*.035f,.02f,-.10f,-.055f+i*.035f,.01f,-.23f,.018f,6);
-        return keep(b.end());
-    }
-
-    private Model buildHammer() {
-        Shapes b=new Shapes();
-        Material sleeve=matte("hammer-sleeve","2f535f"),skin=matte("hammer-hand","bd956b");
-        b.beam(woodDark,0,-.16f,.15f,0,.40f,-.11f,.038f,8);
-        b.beam(woodLight,.008f,-.10f,.12f,.008f,.38f,-.10f,.023f,7);
-        b.box(metal,.35f,.17f,.18f,0,.43f,-.13f);
-        b.box(darkMetal,.055f,.19f,.20f,-.18f,.43f,-.13f);
-        b.beam(metal,.15f,.43f,-.13f,.24f,.35f,-.13f,.033f,6);
-        b.beam(sleeve,.24f,-.25f,.60f,.02f,-.07f,.10f,.085f,7);
-        b.sphere(skin,.012f,-.065f,.085f,.17f,.15f,.22f,8);
-        return keep(b.end());
-    }
-
-    private Model buildSpear() {
-        Shapes b=new Shapes();
-        Material sleeve=matte("spear-sleeve","2f535f"), skin=matte("spear-hand","bd956b");
-        b.beam(woodDark,0,-.02f,.65f,0,.16f,-1.66f,.031f,8);
-        b.beam(woodLight,0,.04f,-.18f,0,.13f,-1.35f,.026f,8);
-        for(int ring=0;ring<6;ring++) b.beam(rope,0,.025f+ring*.002f,.05f-ring*.035f,0,.027f+ring*.002f,.035f-ring*.035f,.036f,7);
-        b.beam(metal,0,.15f,-1.53f,0,.17f,-1.78f,.036f,8);
-        Vector3 point=new Vector3(0,.21f,-2.12f);
-        Vector3 left=new Vector3(-.075f,.18f,-1.76f), right=new Vector3(.075f,.18f,-1.76f);
-        Vector3 top=new Vector3(0,.23f,-1.76f), bottom=new Vector3(0,.13f,-1.76f);
-        b.triangle(metal,left,top,point);b.triangle(creamShade,top,right,point);
-        b.triangle(metal,right,bottom,point);b.triangle(darkMetal,bottom,left,point);
-        b.beam(sleeve,.24f,-.18f,.64f,.035f,0,.09f,.086f,7);
-        b.sphere(skin,.015f,.015f,.015f,.17f,.15f,.24f,8);
-        return keep(b.end());
-    }
-
-    private Model buildShark() {
-        Shapes b=new Shapes();
-        Material back=matte("shark-back","647f88"), belly=matte("shark-belly","b9c9c4");
-        Material fin=matte("shark-fin","48636d"), eye=matte("shark-eye","182b30");
-        b.sphere(back,0,0,0,.68f,.48f,1.96f,10);
-        b.sphere(belly,0,-.105f,-.22f,.58f,.24f,1.65f,9);
-        b.sphere(back,0,.015f,-.80f,.52f,.32f,.69f,9);
-        b.sphere(belly,0,-.10f,-.85f,.43f,.15f,.57f,8);
-        Vector3 dorsalTip=new Vector3(0,.89f,.18f);
-        Vector3 dorsalFront=new Vector3(0,.17f,-.38f), dorsalRear=new Vector3(0,.17f,.55f);
-        Vector3 dorsalLeft=new Vector3(-.075f,.17f,.04f), dorsalRight=new Vector3(.075f,.17f,.04f);
-        b.triangle(fin,dorsalFront,dorsalLeft,dorsalTip);b.triangle(fin,dorsalLeft,dorsalRear,dorsalTip);
-        b.triangle(back,dorsalRear,dorsalRight,dorsalTip);b.triangle(back,dorsalRight,dorsalFront,dorsalTip);
-        for(int side:new int[]{-1,1}) {
-            b.triangle(fin,new Vector3(side*.23f,-.02f,-.38f),new Vector3(side*.99f,-.035f,.30f),new Vector3(side*.24f,-.04f,.37f));
-            b.triangle(back,new Vector3(side*.17f,-.02f,.48f),new Vector3(side*.48f,-.06f,.79f),new Vector3(side*.13f,-.035f,.79f));
-            b.sphere(eye,side*.218f,.10f,-.82f,.045f,.045f,.045f,6);
-            b.sphere(cream,side*.224f,.113f,-.832f,.012f,.012f,.012f,5);
-            for(int gill=0;gill<3;gill++)
-                b.beam(fin,side*.30f,.075f,-.50f+gill*.075f,side*.31f,-.045f,-.46f+gill*.075f,.008f,4);
-        }
-        b.beam(eye,-.17f,-.055f,-1.035f,.17f,-.055f,-1.035f,.011f,5);
-        return keep(b.end());
-    }
-
-    private Model buildSharkTail() {
-        Shapes b=new Shapes();
-        Material tail=matte("shark-tail","48636d");
-        b.sphere(tail,0,0,.10f,.25f,.23f,.59f,8);
-        b.triangle(tail,new Vector3(0,0,.27f),new Vector3(0,.66f,.82f),new Vector3(0,.15f,.66f));
-        b.triangle(tail,new Vector3(0,0,.27f),new Vector3(0,.15f,.66f),new Vector3(0,-.43f,.73f));
-        return keep(b.end());
-    }
-
-    private Model buildCaughtFish(int species) {
-        Shapes b=new Shapes();
-        // Stable species order matches SceneState.catchSpecies; size is a silhouette choice,
-        // not a function of enum ordinal or rarity. All seven assets are built once.
-        String[] bodyColors={"cbd5d0","70bfb3","d9b457","84b8d9","c0d4bf","6dabc4","d98575"};
-        String[] finColors={"657d8a","356c75","96713a","35658d","567967","355b6b","984b50"};
-        float[] profile=switch(species) {
-            case 1 -> new float[]{.54f,.145f,.20f}; // deep reef bream
-            case 2 -> new float[]{.66f,.18f,.225f}; // golden trevally
-            case 3 -> new float[]{.47f,.10f,.12f};  // blue sardine
-            case 4 -> new float[]{.45f,.075f,.085f};// slender anchovy
-            case 5 -> new float[]{.65f,.125f,.16f}; // long mackerel
-            case 6 -> new float[]{.56f,.16f,.24f};  // tall red snapper
-            default -> new float[]{.42f,.11f,.1375f};
-        };
-        float length=profile[0],width=profile[1],height=profile[2];
-        Material body=metal("fish-body-"+species,bodyColors[species],35f);
-        Material fin=matte("fish-fin-"+species,finColors[species]);
-        Material belly=matte("fish-belly-"+species,species==6?"efc2a1":species==2?"efdab1":"dce1d3");
-        b.sphere(body,0,0,0,width,height,length,10);
-        b.sphere(belly,0,-height*.13f,-length*.02f,width*.89f,height*.65f,length*.88f,9);
-        // Vertical forked tails and dorsal fins remain readable in the side-on catch pose.
-        fishFin(b,fin,new Vector3(0,0,length*.39f),new Vector3(0,height*.72f,length*.76f),new Vector3(0,0,length*.60f));
-        fishFin(b,fin,new Vector3(0,0,length*.39f),new Vector3(0,0,length*.60f),new Vector3(0,-height*.64f,length*.76f));
-        fishFin(b,fin,new Vector3(0,height*.43f,-length*.19f),new Vector3(0,height*.86f,-length*.02f),new Vector3(0,height*.41f,length*.24f));
-        for(int side:new int[]{-1,1}) {
-            b.sphere(darkMetal,side*width*.36f,height*.19f,-length*.32f,.025f,.025f,.025f,6);
-            b.sphere(cream,side*width*.40f,height*.22f,-length*.325f,.008f,.008f,.008f,5);
-            fishFin(b,fin,new Vector3(side*width*.40f,0,-length*.18f),new Vector3(side*width*.72f,-height*.30f,length*.07f),new Vector3(side*width*.35f,-height*.20f,0));
-            if(species==3) { // Sardine's dark flank dots distinguish it from silver sprat.
-                for(int dot=0;dot<4;dot++) b.sphere(fin,side*width*.46f,height*.12f,-length*.12f+dot*length*.09f,.012f,.012f,.015f,5);
-            } else if(species==4) {
-                Material stripe=matte("anchovy-stripe-"+side,"d5bc68");
-                b.beam(stripe,side*width*.40f,0,-length*.29f,side*width*.40f,0,length*.29f,.007f,5);
-            } else if(species==5) {
-                for(int stripe=0;stripe<5;stripe++) {
-                    float z=-length*.21f+stripe*length*.10f;
-                    b.beam(fin,side*width*.37f,height*.30f,z,side*width*.48f,0,z+length*.065f,.009f,5);
-                }
-            }
-        }
-        if(species==6) { // Snapper's spiny dorsal outline is visible even in dim weather.
-            for(int spike=0;spike<5;spike++) {
-                float z=-length*.25f+spike*length*.09f;
-                fishFin(b,fin,new Vector3(0,height*.43f,z),new Vector3(0,height*.77f,z+length*.035f),new Vector3(0,height*.43f,z+length*.09f));
-            }
-        }
-        return keep(b.end());
-    }
-
-    private static void fishFin(Shapes b,Material material,Vector3 a,Vector3 c,Vector3 d) {
-        b.triangle(material,a,c,d);
-        b.triangle(material,d,c,a);
-    }
-
-    private Model buildIslands() {
-        Shapes b=new Shapes();
-        Material[] colors={matte("coast-near","45656a"),matte("coast-mid","637c7c"),matte("coast-far","7d9190")};
-        Random random=new Random(2705);
-        float[][] islands={{-122,-184,70,24},{146,-237,94,32},{-255,43,88,29},{229,132,62,22},{-44,330,132,38}};
-        for(int index=0;index<islands.length;index++) {
-            float[] island=islands[index];
-            int n=12;
-            Vector3[] perimeter=new Vector3[n];
-            for(int k=0;k<n;k++) {
-                float a=k*MathUtils.PI2/n;
-                float r=island[2]*(.68f+random.nextFloat()*.32f);
-                perimeter[k]=new Vector3(island[0]+MathUtils.cos(a)*r,-.45f,island[1]+MathUtils.sin(a)*r*.42f);
-            }
-            Vector3 peak=new Vector3(island[0]-island[2]*.13f,island[3],island[1]);
-            for(int k=0;k<n;k++) b.triangle(colors[(index+k)%3],perimeter[k],perimeter[(k+1)%n],peak);
-            for(int k=0;k<4;k++) {
-                float x=island[0]+(random.nextFloat()-.5f)*island[2];
-                b.cone(colors[(index+1)%3],x,island[3]*.35f,island[1]-island[2]*.12f,18f,18f+random.nextFloat()*15f,15f,5);
-            }
-        }
-        return keep(b.end());
     }
 
     private Model buildRing(Material material,float inner,float outer) {
@@ -1320,35 +1213,30 @@ public final class WorldRenderer implements Disposable {
 
     private Model buildFlood(Material material) {
         Shapes b=new Shapes();
-        // Match the whole deck footprint, including the pointed bow and stern/cabin area.
-        float[][] edge={{0,-8.48f},{4.02f,-7.12f},{4.02f,6.72f},{3.35f,7.82f},
-                {-3.35f,7.82f},{-4.02f,6.72f},{-4.02f,-7.12f}};
-        for(int i=0;i<edge.length;i++) {
-            float[] a=edge[i],c=edge[(i+1)%edge.length];
-            b.triangle(material,new Vector3(0,0,0),new Vector3(a[0],0,a[1]),new Vector3(c[0],0,c[1]));
+        for(int iz=0;iz<68;iz++) for(int ix=0;ix<16;ix++) {
+            float z=FloodSurface.MIN_Z+iz*.125f, x=-1+ix*.125f;
+            b.quad(material,new Vector3(x,0,z),new Vector3(x,0,z+.125f),
+                new Vector3(x+.125f,0,z+.125f),new Vector3(x+.125f,0,z));
         }
         return keep(b.end());
     }
 
-    private Model buildWave() {
-        Shapes b=new Shapes();
-        Material sea=matte("warning-swell","43767d");
-        Material white=emissive("warning-foam","b1d4d1",.10f);
-        float[][] profile={{-2.2f,0},{-1.1f,.12f},{-.35f,.65f},{.15f,1.65f},{.55f,1.46f},{1.2f,.43f},{2.7f,0}};
-        for(int k=0;k<profile.length-1;k++) {
-            float[] a=profile[k],c=profile[k+1];
-            for(int j=0;j<12;j++) {
-                float z=-12+j*2f;
-                float h=.92f+MathUtils.sin(j*1.7f)*.10f;
-                b.quad(k==3?white:sea,new Vector3(a[0],a[1]*h,z),new Vector3(c[0],c[1]*h,z),
-                        new Vector3(c[0],c[1]*h,z+2),new Vector3(a[0],a[1]*h,z+2));
-            }
-        }
-        return keep(b.end());
+    private WaterLod waterLod = WaterLod.NORMAL;
+
+    public void setWaterLod(WaterLod detail) {
+        if (detail == null) throw new IllegalArgumentException("Water detail is required");
+        if (waterLod == detail) return;
+        WaterLod previous = waterLod;
+        waterLod = detail;
+        Mesh replacement;
+        try { replacement = buildOceanMesh(); }
+        catch (RuntimeException e) { waterLod = previous; throw e; }
+        oceanMesh.dispose();
+        oceanMesh = replacement;
     }
 
     private Mesh buildOceanMesh() {
-        int n=144;
+        int n=waterLod.segments;
         int side=n+1;
         float[] vertices=new float[side*side*3];
         short[] indices=new short[n*n*6];
@@ -1356,7 +1244,7 @@ public final class WorldRenderer implements Disposable {
         for(int z=0;z<=n;z++) for(int x=0;x<=n;x++) {
             float u=x/(float)n*2-1, w=z/(float)n*2-1;
             vertices[v++]=Math.signum(u)*(float)Math.pow(Math.abs(u),2.35f)*700f;
-            vertices[v++]=-.1f;
+            vertices[v++]=Math.max(.03f,700f*2.35f*(float)Math.pow(Math.max(Math.abs(u),Math.abs(w)),1.35f)*2/n);
             vertices[v++]=Math.signum(w)*(float)Math.pow(Math.abs(w),2.35f)*700f;
         }
         int t=0;
@@ -1368,6 +1256,17 @@ public final class WorldRenderer implements Disposable {
         Mesh mesh=new Mesh(true,side*side,indices.length,new VertexAttribute(VertexAttributes.Usage.Position,3,"a_position"));
         mesh.setVertices(vertices);mesh.setIndices(indices);
         return mesh;
+    }
+
+    private Mesh buildHorizonMesh() {
+        float[] vertices=new float[16*3];short[] indices=new short[24];int v=0,t=0;
+        float[][] quads={{-20000,-20000,20000,-700},{-20000,700,20000,20000},{-20000,-700,-700,700},{700,-700,20000,700}};
+        for(int i=0;i<4;i++) {
+            float[] q=quads[i];float[] p={q[0],q[1],q[2],q[1],q[2],q[3],q[0],q[3]};
+            for(int j=0;j<4;j++){vertices[v++]=p[j*2];vertices[v++]=200;vertices[v++]=p[j*2+1];}
+            short a=(short)(i*4);for(int index:new int[]{0,1,2,2,3,0})indices[t++]=(short)(a+index);
+        }
+        Mesh mesh=new Mesh(true,16,24,new VertexAttribute(VertexAttributes.Usage.Position,3,"a_position"));mesh.setVertices(vertices);mesh.setIndices(indices);return mesh;
     }
 
     private boolean placeBeam(ModelInstance object,Vector3 from,Vector3 to) {
@@ -1382,7 +1281,11 @@ public final class WorldRenderer implements Disposable {
     }
 
     private static ShaderProgram shader(String name) {
-        ShaderProgram program=new ShaderProgram(Gdx.files.internal("shaders/"+name+".vert"),Gdx.files.internal("shaders/"+name+".frag"));
+        String vertex=Gdx.files.internal("shaders/"+name+".vert").readString(),fragment=Gdx.files.internal("shaders/"+(name.equals("hullwater")?"ocean":name)+".frag").readString();
+        if(name.equals("ocean")||name.equals("hullwater")){String shore=Gdx.files.internal("shaders/coast.glsl").readString();vertex=vertex.replace("#include coast.glsl",shore);fragment=fragment.replace("#include coast.glsl",shore);}
+        if(name.equals("sky")||name.equals("ocean")||name.equals("hullwater"))
+            fragment=fragment.replace("#include atmosphere.glsl",Gdx.files.internal("shaders/atmosphere.glsl").readString());
+        ShaderProgram program=new ShaderProgram(vertex,fragment);
         if(!program.isCompiled()) {
             String log=program.getLog();program.dispose();
             throw new IllegalStateException("Cannot compile the "+name+" renderer: "+log);
@@ -1396,6 +1299,7 @@ public final class WorldRenderer implements Disposable {
     private static Material matte(String name,String hex) {
         return new Material(name,ColorAttribute.createDiffuse(Color.valueOf(hex)),IntAttribute.createCullFace(GL20.GL_NONE));
     }
+
     private static Material metal(String name,String hex,float shine) {
         return new Material(name,ColorAttribute.createDiffuse(Color.valueOf(hex)),ColorAttribute.createSpecular(.24f,.26f,.25f,1),FloatAttribute.createShininess(shine),IntAttribute.createCullFace(GL20.GL_NONE));
     }
@@ -1410,10 +1314,14 @@ public final class WorldRenderer implements Disposable {
     @Override public void dispose() {
         if(disposed)return;
         disposed=true;
+        if(debugOverlay!=null)debugOverlay.dispose();
         batch.dispose();
-        skyMesh.dispose();oceanMesh.dispose();rainMesh.dispose();
-        skyShader.dispose();oceanShader.dispose();rainShader.dispose();
+        skyMesh.dispose();oceanMesh.dispose();horizonMesh.dispose();rainMesh.dispose();
+        skyShader.dispose();oceanShader.dispose();hullWaterShader.dispose();rainShader.dispose();
+        worldTarget.dispose();flows.dispose();ocean.dispose();waterMaterial.dispose();wake.dispose();caustics.dispose();breakers.dispose();coast.dispose();
+        toolIcons.dispose();
         for(Model model:ownedModels)model.dispose();
+        assets.dispose();
         ownedModels.clear();scenery.clear();
     }
 
