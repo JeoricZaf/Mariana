@@ -103,10 +103,7 @@ void main() {
             *(.65+.35*noise((u_hull==1?v_lag:v_world.xz)*55.0-u_time*1.8));
     }
     coverage=u_hull==1?sat(flowFoam):sat(coverage+wake.w+flowFoam);
-    vec2 fuv=v_lag*.09;vec4 pat=texture(u_foamPattern,fuv),pat2=texture(u_foamPattern,mat2(.8,.6,-.6,.8)*fuv*2.37+vec2(.31,.77));
-    float pattern=pat.x*.62+pat2.x*.38,thresh=1.05-coverage*1.1,soft=.06+footprint*.1;
-    float foam=mix(smoothstep(thresh-soft,thresh+soft,pattern)*(pat.y*.25+.8),coverage*.85,smoothstep(.15,1.2,footprint));
-    if(u_hull==1)foam=coverage*smoothstep(.25,.70,noise(v_lag*90.0-u_time*2.0));
+    float foam=u_hull==1?coverage*smoothstep(.25,.70,noise(v_lag*90.0-u_time*2.0)):0.0;
     float NdV=max(dot(N,V),.0001),F=fresnel(NdV,1.333);
     float mss=.003+u_windSpeed*.00512,unresolved=sat(log2(110.0/(PI/footprint))/9.0);
     float alpha2=.035*.035+mss*2.0*unresolved*rough*rough+foam*.2;
