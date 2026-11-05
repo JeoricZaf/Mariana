@@ -29,7 +29,9 @@ class DebugModeIntegration(unittest.TestCase):
         result = subprocess.run(['java', '-Duser.home=' + str(self.home), *args],
                                 cwd=ROOT, capture_output=True, text=True, timeout=timeout)
         self.assertEqual(self.before, hashlib.sha256(self.sentinel.read_bytes()).hexdigest())
-        self.assertEqual([self.sentinel], [p for p in self.home.rglob('*') if p.is_file()])
+        # LWJGL may cache native libraries in this test-owned home.
+        self.assertEqual([self.sentinel], [p for p in self.home.rglob('*')
+                                           if p.is_file() and '.lwjgl' not in p.relative_to(self.home).parts])
         return result
 
     def script(self, name='rough', steps=180):

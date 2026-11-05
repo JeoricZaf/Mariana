@@ -24,9 +24,9 @@ TOP_FILES = [
 DIRECTORIES = [
     "src", "lib", "tools", "docs", "third-party-licenses",
     "third-party-sources", "previews",
-    "assets/source/realistic", "assets/source/viewmodels",
+    "assets/source/realistic", "assets/source/viewmodels", "assets/source/fish",
 ]
-EXCLUDED_DIRS = {"__pycache__", ".git", "node_modules", ".gradle"}
+EXCLUDED_DIRS = {"__pycache__", ".git", "node_modules", ".gradle", "tmp"}
 EXCLUDED_SUFFIXES = {".pyc", ".class", ".tmp"}
 BASELINE_MANIFEST = ROOT / "docs/reference/ORIGINAL_BUILD_MANIFEST.json"
 
@@ -65,17 +65,17 @@ def main():
         default=ROOT.parent / "output/Fifth_Tide_Codex_Kickoff.zip",
         help="Archive destination; defaults to ../output/Fifth_Tide_Codex_Kickoff.zip",
     )
+    parser.add_argument("--jar", type=Path, help="Use an isolated built JAR instead of the root distribution JAR")
     args = parser.parse_args()
     archive = args.output.expanduser().resolve()
     files = collect_files()
-    jar = ROOT / "fifth-tide.jar"
+    jar = (args.jar or ROOT / "fifth-tide.jar").resolve()
     if not jar.is_file() or jar.is_symlink():
         raise SystemExit("Build the distribution JAR first: python tools/build.py --root")
-    files.append(jar)
-    files.sort()
-    if archive in {path.resolve() for path in files}:
+    if archive in {path.resolve() for path in files} | {jar}:
         raise SystemExit("Archive destination cannot overwrite a packaged input.")
     packaged = {path.relative_to(ROOT).as_posix(): path for path in files}
+    packaged["fifth-tide.jar"] = jar
     packaged["play.bat"] = ROOT / "tools/distribution/play.bat"
     baseline = json.loads(BASELINE_MANIFEST.read_text(encoding="utf-8"))
     manifest = {
@@ -91,7 +91,7 @@ def main():
         "agent_instructions": "AGENTS.md",
         "baseline_manifest": BASELINE_MANIFEST.relative_to(ROOT).as_posix(),
         "baseline_jar_sha256": baseline["jar_sha256"],
-        "jar_sha256": sha256(ROOT / "fifth-tide.jar"),
+        "jar_sha256": sha256(jar),
         "files": {name: sha256(path) for name, path in packaged.items()},
     }
     manifest_bytes = (json.dumps(manifest, indent=2) + "\n").encode("utf-8")
@@ -116,7 +116,7 @@ def main():
     print(json.dumps({
         "archive": str(archive),
         "bytes": archive.stat().st_size,
-        "files": len(files) + 1,
+        "files": len(packaged) + 1,
         "jar_sha256": manifest["jar_sha256"],
         "manifest_hashes_verified": len(files),
         "zip_integrity": "passed",
