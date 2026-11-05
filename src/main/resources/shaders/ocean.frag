@@ -38,26 +38,9 @@ float fresnel(float c,float eta) {
     float g=sqrt(g2),a=(g-c)/(g+c),b=(c*(g+c)-1.0)/(c*(g-c)+1.0);
     return .5*a*a*(b*b+1.0);
 }
+#include atmosphere.glsl
 vec3 sky(vec3 rd) {
-    float h=max(rd.y,0.0),dusk=smoothstep(.60,1.0,u_dayProgress);
-    float warmth=max(1.0-smoothstep(0.0,.27,u_dayProgress),dusk);
-    vec3 zenith=mix(vec3(.25,.52,.68),vec3(.21,.27,.43),dusk);
-    vec3 horizon=mix(vec3(.86,.83,.70),vec3(.95,.59,.38),warmth);
-    zenith=mix(zenith,vec3(.075,.12,.17),u_storm);horizon=mix(horizon,vec3(.34,.42,.46),u_storm);
-    vec3 col=mix(horizon,zenith,pow(h,.4));
-    float sun=max(dot(rd,u_sunDirection),0.0);vec3 sunlight=mix(vec3(1,.83,.5),vec3(1,.53,.28),warmth);
-    col+=sunlight*(pow(sun,18.0)*.20+pow(sun,180.0)*.24)*(1.0-u_storm);
-    vec2 uv=rd.xz/(max(rd.y,.025)+.24)*1.7+vec2(u_time*.008,u_time*.003);
-    float cover=smoothstep(mix(.54,.28,u_storm),mix(.77,.65,u_storm),fbm(uv))*smoothstep(-.04,.12,rd.y);
-    vec3 cloud=mix(mix(vec3(.57,.66,.69),vec3(.12,.19,.24),u_storm),mix(vec3(.99,.94,.80),vec3(.4,.47,.5),u_storm),smoothstep(.27,.75,fbm(uv*1.53+vec2(4.8,-2.1))));
-    cloud+=sunlight*pow(sun,10.0)*.18*(1.0-u_storm);
-    col=mix(col,cloud,cover*.94);col=mix(col,horizon,exp(-abs(rd.y)*22.0)*.30);
-    float heatHaze=u_heat*(1.0-u_storm*.8);
-    col=mix(col,col*vec3(1.10,1.035,.88)+vec3(.018,.008,0),heatHaze*.58);
-    col=mix(col,vec3(.89,.78,.59),exp(-abs(rd.y)*13.0)*heatHaze*.21);
-    col=mix(col,vec3(.43,.51,.53),u_fogAmount*(.42+exp(-abs(rd.y)*4.0)*.48));
-    col+=vec3(.58,.67,.76)*u_lightning*.72;
-    return pow(max(col,vec3(0)),vec3(2.2))*1.6;
+    return pow(max(atmosphere(rd),vec3(0)),vec3(2.2))*1.6;
 }
 vec3 worldAt(vec2 uv,float depth) { vec4 p=u_invProjectionView*vec4(uv*2.0-1.0,depth*2.0-1.0,1);return p.xyz/p.w; }
 vec2 screenAt(vec3 p) { vec4 q=u_projectionView*vec4(p,1);return q.xy/q.w*.5+.5; }

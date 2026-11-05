@@ -1,0 +1,124 @@
+{
+  "species_id": "SARDINE",
+  "contract_version": "v1",
+  "exporter_version": "fish-g3dj-v1",
+  "status": "ready_for_review",
+  "paths": {
+    "editable_source": "assets/source/fish/sardine/source/sardine.blend",
+    "runtime_model": "assets/source/fish/sardine/staged/fish-sardine.g3dj",
+    "textures": {
+      "source": [
+        "assets/source/fish/sardine/textures/sardine-detail-color.png",
+        "assets/source/fish/sardine/textures/sardine-detail-surface.png",
+        "assets/source/fish/sardine/textures/sardine-detail-normal.png",
+        "assets/source/fish/sardine/textures/sardine-fin-color.png",
+        "assets/source/fish/sardine/textures/sardine-fin-surface.png",
+        "assets/source/fish/sardine/textures/sardine-fin-normal.png",
+        "assets/source/fish/sardine/textures/sardine-skin-color.png",
+        "assets/source/fish/sardine/textures/sardine-skin-surface.png",
+        "assets/source/fish/sardine/textures/sardine-skin-normal.png"
+      ],
+      "staged": [
+        "assets/source/fish/sardine/staged/sardine-detail-color.png",
+        "assets/source/fish/sardine/staged/sardine-detail-surface.png",
+        "assets/source/fish/sardine/staged/sardine-detail-normal.png",
+        "assets/source/fish/sardine/staged/sardine-fin-color.png",
+        "assets/source/fish/sardine/staged/sardine-fin-surface.png",
+        "assets/source/fish/sardine/staged/sardine-fin-normal.png",
+        "assets/source/fish/sardine/staged/sardine-skin-color.png",
+        "assets/source/fish/sardine/staged/sardine-skin-surface.png",
+        "assets/source/fish/sardine/staged/sardine-skin-normal.png"
+      ]
+    },
+    "scripts": [
+      "assets/source/fish/sardine/scripts/build_sardine.py",
+      "assets/source/fish/sardine/scripts/validate_sardine.py",
+      "assets/source/fish/sardine/scripts/validate_source.py"
+    ],
+    "originals": [],
+    "provenance": "assets/source/fish/sardine/provenance.md",
+    "logs": [
+      "assets/source/fish/sardine/logs/build.log",
+      "assets/source/fish/sardine/logs/export.log",
+      "assets/source/fish/sardine/logs/source-validation.log",
+      "assets/source/fish/sardine/logs/validation.log",
+      "assets/source/fish/sardine/logs/validation.json"
+    ],
+    "renders": [
+      "assets/source/fish/sardine/renders/sardine-side.png",
+      "assets/source/fish/sardine/renders/sardine-three-quarter.png"
+    ]
+  },
+  "provenance": {
+    "creator": "Original procedural authoring for Fifth Tide, 2026-11-05",
+    "canonical_url": null,
+    "license": "Original project asset; no third-party license or standalone license asserted",
+    "modifications": "No external work modified",
+    "attribution": "Original geometry and textures created for Fifth Tide",
+    "restrictions": "Redistribution governed by the project owner's repository terms",
+    "originals": [],
+    "visual_references": []
+  },
+  "metrics": {
+    "triangles": 2908,
+    "vertices": 1777,
+    "materials": {
+      "count": 3,
+      "ids": ["real-sardine-detail", "real-sardine-fin", "real-sardine-skin"]
+    },
+    "textures": {
+      "sardine-detail-color.png": {"dimensions": [256, 64], "channels": "RGBA; sRGB base color"},
+      "sardine-detail-surface.png": {"dimensions": [256, 64], "channels": "RGBA; linear R roughness, G metalness, B ambient occlusion"},
+      "sardine-detail-normal.png": {"dimensions": [256, 64], "channels": "RGBA; linear OpenGL tangent normal, positive green"},
+      "sardine-fin-color.png": {"dimensions": [512, 512], "channels": "RGBA; sRGB base color"},
+      "sardine-fin-surface.png": {"dimensions": [256, 256], "channels": "RGBA; linear R roughness, G metalness, B ambient occlusion"},
+      "sardine-fin-normal.png": {"dimensions": [256, 256], "channels": "RGBA; linear OpenGL tangent normal, positive green"},
+      "sardine-skin-color.png": {"dimensions": [1024, 512], "channels": "RGBA; sRGB base color"},
+      "sardine-skin-surface.png": {"dimensions": [512, 256], "channels": "RGBA; linear R roughness, G metalness, B ambient occlusion"},
+      "sardine-skin-normal.png": {"dimensions": [512, 256], "channels": "RGBA; linear OpenGL tangent normal, positive green"}
+    },
+    "bounds_runtime_m": {
+      "min": [-0.04, -0.043, -0.188],
+      "max": [0.04, 0.057, 0.19]
+    },
+    "axes": "Blender +Y nose, +Z up; runtime -Z nose, +Y up, X lateral",
+    "transforms": "Exporter applies each visible mesh object's world transform; no global size correction. Body and fins are centred at origin; small eye spheres retain object translations in source.",
+    "nose_anchor_runtime_m": [0, 0, -0.188],
+    "intended_length_m": 0.38,
+    "measured_length_m": 0.378,
+    "exceptions": []
+  },
+  "commands": [
+    {
+      "command": "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 1 --python assets/source/fish/sardine/scripts/build_sardine.py",
+      "exit_status": 0,
+      "output_log": "assets/source/fish/sardine/logs/build.log"
+    },
+    {
+      "command": "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 1 assets/source/fish/sardine/source/sardine.blend --python assets/source/fish/sardine/scripts/validate_source.py",
+      "exit_status": 0,
+      "output_log": "assets/source/fish/sardine/logs/source-validation.log"
+    },
+    {
+      "command": "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 1 --python assets/source/fish/snapshot-v1/export_fish.py -- --blend assets/source/fish/sardine/source/sardine.blend --out assets/source/fish/sardine/staged/fish-sardine.g3dj --id fish-sardine",
+      "exit_status": 0,
+      "output_log": "assets/source/fish/sardine/logs/export.log"
+    },
+    {
+      "command": "python assets/source/fish/sardine/scripts/validate_sardine.py",
+      "exit_status": 0,
+      "output_log": "assets/source/fish/sardine/logs/validation.log"
+    }
+  ],
+  "inspected_renders": [
+    "assets/source/fish/sardine/renders/sardine-side.png",
+    "assets/source/fish/sardine/renders/sardine-three-quarter.png"
+  ],
+  "limitations": [
+    "Static authored swim pose; no rig or animation clips",
+    "Biologically plausible tamban/sardine, not an exact taxonomy claim",
+    "Game runtime and GPU shader appearance not verified; review renders use Blender Cycles",
+    "Blender emitted a nonfatal thumbnail-cache write warning while saving the source"
+  ],
+  "unresolved_dependencies": []
+}

@@ -5,6 +5,9 @@ import java.util.Random;
 /** Seeded, bounded living populations. The line attracts these same fish, never a catch roll. */
 public final class Ocean {
     private final java.util.List<Swimmer> swimmers=new java.util.ArrayList<>();
+    private static final Fish.Species[] ACTIVE=Fish.Species.active().toArray(Fish.Species[]::new);
+    private static final int[] WEIGHTS={50,40,22,18,12,8};
+    private int day=1;
     private float time,renewal;
     private int nextId;
     public java.util.List<FishView> fish() { return swimmers.stream().map(Swimmer::view).toList(); }
@@ -22,7 +25,10 @@ public final class Ocean {
     }
     private Random random;
     Ocean(long seed) { reset(seed); }
-    void reset(long seed) {
+    void reset(long seed) { reset(seed,1); }
+    void reset(long seed,int day) {
+        if(day<1||day>5)throw new IllegalArgumentException("Invalid fishing day");
+        this.day=day;
         random = new Random(seed);swimmers.clear();time=renewal=0;nextId=1;
         int[] sizes={8,6,5,3,1,1};
         for(int group=0;group<sizes.length;group++)spawn(group,sizes[group]);
@@ -57,14 +63,12 @@ public final class Ocean {
     }
 
     Fish.Species nextSpecies() {
-        float chance = random.nextFloat();
-        // Preserve the overall common/uncommon/rare odds, sharing each tier evenly.
-        if (chance < .16f) return Fish.Species.SMALL;
-        if (chance < .32f) return Fish.Species.SARDINE;
-        if (chance < .48f) return Fish.Species.ANCHOVY;
-        if (chance < .61f) return Fish.Species.MEDIUM;
-        if (chance < .74f) return Fish.Species.MACKEREL;
-        return chance < .87f ? Fish.Species.SNAPPER : Fish.Species.LARGE;
+        int available=day==1?2:day==2?4:day==3?5:6;
+        int total=0;
+        for(int i=0;i<available;i++)total+=WEIGHTS[i];
+        int draw=random.nextInt(total);
+        for(int i=0;i<available;i++)if((draw-=WEIGHTS[i])<0)return ACTIVE[i];
+        throw new AssertionError("Species weights");
     }
 
 }

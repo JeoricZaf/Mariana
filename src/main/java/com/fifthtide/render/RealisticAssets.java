@@ -9,6 +9,8 @@ import com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader;
 import com.badlogic.gdx.graphics.g3d.shaders.DefaultShader;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.JsonReader;
+import com.fifthtide.model.Fish;
+import com.fifthtide.model.FishView;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -16,8 +18,28 @@ import java.util.Map;
 final class RealisticAssets implements Disposable {
     static final String DIRECTORY="models/realistic/";
     static final String[] NAMES={"bucket","hammer","spear","rod-0","rod-1","rod-2",
-        "crate","equipment-bag","fish-0","fish-1","fish-2",
-        "fish-3","fish-4","fish-5","fish-6","shark","shark-tail","islands"};
+        "crate","equipment-bag","fish-sardine","fish-round-scad","fish-mackerel",
+        "fish-trevally","fish-flying-fish","fish-tuna",
+        "fish-sardine-low","fish-round-scad-low","fish-mackerel-low",
+        "fish-trevally-low","fish-flying-fish-low","fish-tuna-low","shark","shark-tail","islands"};
+    static String fishName(Fish.Species species) {
+        return switch(species) {
+            case SARDINE -> "fish-sardine";
+            case ROUND_SCAD -> "fish-round-scad";
+            case MACKEREL -> "fish-mackerel";
+            case FLYING_FISH -> "fish-flying-fish";
+            case TREVALLY -> "fish-trevally";
+            case TUNA -> "fish-tuna";
+            default -> throw new IllegalArgumentException("Legacy fish has no active model: "+species);
+        };
+    }
+    static String lowFishName(Fish.Species species) { return fishName(species)+"-low"; }
+    static boolean detailedFish(FishView.Activity activity) {
+        return switch(activity) {
+            case SWIMMING, APPROACHING -> false;
+            case BITING, HOOKED -> true;
+        };
+    }
     private final Map<String,Texture> textures=new LinkedHashMap<>();
 
     Model load(String name) {

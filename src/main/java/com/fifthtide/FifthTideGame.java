@@ -191,7 +191,7 @@ public final class FifthTideGame extends ApplicationAdapter {
         } else {
             scene.day=1;scene.storm=.12f;scene.dayProgress=.26f;scene.flood=0;
             scene.rain=0;scene.wind=0;scene.heat=0;scene.heatwave=false;scene.boatTilt=0;scene.balanceSide=0;scene.bailing=false;
-            scene.fish=List.of();scene.leaks.clear();scene.sharks.clear();scene.waveWarning=0;scene.crateLoose=false;
+            scene.fish=List.of();scene.crateFish=List.of();scene.leaks.clear();scene.sharks.clear();scene.waveWarning=0;scene.crateLoose=false;
         }
         boolean inWorld=!title&&session!=null&&session.phase()==GameSession.Phase.PLAYING;
         updateCamera(!inWorld);
@@ -215,7 +215,7 @@ public final class FifthTideGame extends ApplicationAdapter {
         scene.cameraBob=steadyCamera?0:(float)Math.sin(walkTime)*.015f;
         scene.steadyCamera=steadyCamera;
         scene.castKick=castKick;scene.reelKick=reelKick;scene.workAmount=workAmount;scene.catchAmount=MathUtils.clamp((catchFlash-1.2f)/1.8f,0,1);
-        scene.catchSpecies=latestFish==null?0:latestFish.species().ordinal();
+        scene.catchSpecies=latestFish==null?Fish.Species.SARDINE:latestFish.species();
         if(preferences.on(FLASHING))scene.lightning=0;
         if(debug)world.setDebugOverlays(debugController.overlay("spatial"),debugController.overlay("water"),debugController.overlay("fishing"));
         world.render(camera,scene,dt);
@@ -605,6 +605,8 @@ public final class FifthTideGame extends ApplicationAdapter {
         scene.leaks.clear();scene.sharks.clear();scene.waveWarning=0;scene.crateLoose=false;scene.crateProgress=0;
         scene.playerX=playerX;scene.playerZ=playerZ;
         scene.fish=session.fish();
+        scene.crateFish=session.catches().stream().map(Fish::species)
+            .filter(Fish.Species.active()::contains).limit(5).toList();
         for(HazardView hazard:session.hazards()) {
             if(hazard.type()==Hazard.Type.SHARK) {
                 scene.sharks.add(new SceneState.SharkVisual(hazard.x(),hazard.z(),hazard.progress(),hazard.timeRemaining()));
@@ -819,7 +821,8 @@ public final class FifthTideGame extends ApplicationAdapter {
     }
     private Color fishColor(Fish.Species species) {
         return switch(species) {case SMALL->PAPER;case MEDIUM->TEAL;case LARGE->GOLD;
-            case SARDINE->SARDINE_BLUE;case ANCHOVY->ANCHOVY_SILVER;case MACKEREL->MACKEREL_BLUE;case SNAPPER->RED;};
+            case SARDINE->SARDINE_BLUE;case ANCHOVY->ANCHOVY_SILVER;case MACKEREL->MACKEREL_BLUE;case SNAPPER->RED;
+            case ROUND_SCAD->ANCHOVY_SILVER;case FLYING_FISH->TEAL;case TREVALLY->GOLD;case TUNA->MACKEREL_BLUE;};
     }
 
     private void drawWeatherEffects() {
@@ -1095,7 +1098,7 @@ public final class FifthTideGame extends ApplicationAdapter {
             boolean presentation=smokeHeatCaptured&&smokeWindCaptured&&smokeRainCaptured
                 &&smokeCatchCaptured&&smokeNoonCaptured&&smokeSunsetCaptured&&smokeRodCaptured==2
                 &&smokeSharkCaptured&&smokeSpearCaptured&&smokeSharkRepelled
-                &&smokeFishCaptured.size()==Fish.Species.values().length&&smokeCaughtSpecies.size()==Fish.Species.values().length;
+                &&smokeFishCaptured.containsAll(Fish.Species.active())&&smokeCaughtSpecies.containsAll(Fish.Species.active());
             smokeEvents.add("Presentation coverage "+(presentation?"PASS":"FAIL")+": heat="+smokeHeatCaptured
                 +", wind="+smokeWindCaptured+", rain="+smokeRainCaptured+", catch="+smokeCatchCaptured
                 +", noon/sunset="+smokeNoonCaptured+"/"+smokeSunsetCaptured+", rod="+smokeRodCaptured

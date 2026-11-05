@@ -28,7 +28,10 @@ final class OceanMaterial implements Disposable {
             framebuffer=glGenFramebuffers();glBindFramebuffer(GL_DRAW_FRAMEBUFFER,framebuffer);
             glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,color,0);
             glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER,GL_DEPTH_STENCIL_ATTACHMENT,GL_TEXTURE_2D,depth,0);
-            if(glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)throw new IllegalStateException("Water scene resolve framebuffer incomplete");
+            int status=glCheckFramebufferStatus(GL_DRAW_FRAMEBUFFER);
+            if(status!=GL_FRAMEBUFFER_COMPLETE)throw new IllegalStateException("Water scene resolve framebuffer incomplete: status=0x"
+                +Integer.toHexString(status)+", size="+w+"x"+h+", source read="+read+", draw="+draw
+                +", GL error=0x"+Integer.toHexString(glGetError()));
         }
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER,framebuffer);glBindFramebuffer(GL_READ_FRAMEBUFFER,read);
         glBlitFramebuffer(0,0,w,h,0,0,w,h,GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT,GL_NEAREST);

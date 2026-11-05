@@ -61,7 +61,7 @@ public final class GameSessionTests {
         run("menu resume cannot become a held fishing action", GameSessionTests::heldInputGate);
         run("five distinct days and valid progression data", GameSessionTests::dayConfiguration);
         run("state guards and immutable presentation snapshots", GameSessionTests::stateAndSnapshots);
-        run("all seven species retain their aggregate rarity chances", GameSessionTests::sevenSpeciesDistribution);
+        run("six active fish unlock cumulatively by day with seeded encounters", GameSessionTests::sixSpeciesDistribution);
         run("family fish reserved before surplus sale", GameSessionTests::familyReservation);
         run("whole-fish allocation preserves maximum surplus value", GameSessionTests::optimalFamilyReservation);
         run("insufficient physical food cannot be replaced by money", GameSessionTests::foodShortage);
@@ -92,7 +92,7 @@ public final class GameSessionTests {
         run("midday save restores dawn rather than duplicating catches", GameSessionTests::middaySave);
         run("shop save preserves purchases and prevents duplicate sales", GameSessionTests::shopSave);
         run("victory persists and cannot reopen completed days", GameSessionTests::victorySave);
-        run("seven-species shop and victory saves retain purchases and cannot resell", GameSessionTests::sevenSpeciesSave);
+        run("legacy seven-species shop and victory saves retain purchases and cannot resell", GameSessionTests::sevenSpeciesSave);
         run("shortfall history saves and shapes later story", GameSessionTests::shortfallSave);
         run("all five days remain reachable with no income", GameSessionTests::shortfallCampaign);
         run("fatal heat retries dawn without changing family history", GameSessionTests::fatalHeatRetry);
@@ -185,6 +185,8 @@ public final class GameSessionTests {
         check(!line.hook(),"Extra hooks cannot duplicate ownership");
         float start=line.view().distance();
         line.reel(true);line.update(.2f);check(line.view().distance()<start&&line.view().tension()>.3f,"Reeling pulls fish and loads line");
+        line.reel(false);line.update(.05f);
+        check(ocean.find(id).view().activity()==FishView.Activity.HOOKED,"Releasing the reel keeps the fish hooked and detailed");
         for(int i=0;i<600&&line.view().state()==FishingState.HOOKED;i++) {
             line.reel(line.view().tension()<.65f);ocean.update(.05f);line.update(.05f);
         }
@@ -551,27 +553,32 @@ public final class GameSessionTests {
 
 
 
-    private static void sevenSpeciesDistribution() {
-        check(Fish.Species.values().length == 7, "Seven distinct catch species");
-        Ocean ocean = new Ocean(52461), same = new Ocean(52461);
-        EnumMap<Fish.Species, Integer> counts = new EnumMap<>(Fish.Species.class);
-        for (int i = 0; i < 100000; i++) {
-            Fish.Species species = ocean.nextSpecies();
-            check(species == same.nextSpecies(), "Encounter selection stays deterministic");
-            counts.merge(species, 1, Integer::sum);
+    private static void sixSpeciesDistribution() {
+        Fish.Species[] active={Fish.Species.SARDINE,Fish.Species.ROUND_SCAD,Fish.Species.MACKEREL,
+            Fish.Species.FLYING_FISH,Fish.Species.TREVALLY,Fish.Species.TUNA};
+        int[] firstDay={1,1,2,2,3,4};
+        check(Fish.Species.active().size()==6, "Exactly six active fish");
+        for(int day=1;day<=5;day++) {
+            GameSession stage=new GameSession(52461);
+            stage.startPracticeDay(day);
+            for(FishView fish:stage.fish()) {
+                int index=Fish.Species.active().indexOf(fish.species());
+                check(index>=0&&firstDay[index]<=day,"Session day eligibility");
+            }
+            Ocean ocean=new Ocean(52461),same=new Ocean(52461);
+            ocean.reset(52461,day);same.reset(52461,day);
+            EnumMap<Fish.Species,Integer> counts=new EnumMap<>(Fish.Species.class);
+            for(int i=0;i<10000;i++) {
+                Fish.Species species=ocean.nextSpecies();
+                check(species==same.nextSpecies(), "Seeded encounters match on Day "+day);
+                counts.merge(species,1,Integer::sum);
+            }
+            for(int i=0;i<active.length;i++)
+                check((counts.getOrDefault(active[i],0)>0)==(day>=firstDay[i]),active[i]+" eligibility on Day "+day);
+            check(counts.getOrDefault(Fish.Species.SARDINE,0)+counts.getOrDefault(Fish.Species.ROUND_SCAD,0)>5000,
+                "Common fish remain available for food on Day "+day);
+            check(counts.keySet().stream().allMatch(Fish.Species.active()::contains),"No legacy fish spawns");
         }
-        int common = 0, uncommon = 0, rare = 0;
-        for (Fish.Species species : Fish.Species.values()) {
-            check(counts.getOrDefault(species, 0) > 10000, species + " appears in ordinary random encounters");
-            check(species.foodValue() == 1, "Every species is one physical family fish");
-            if (species.saleValue() == 50) common += counts.get(species);
-            else if (species.saleValue() == 100) uncommon += counts.get(species);
-            else if (species.saleValue() == 250) rare += counts.get(species);
-            else throw new AssertionError("Unexpected rarity price for " + species);
-        }
-        equal(common / 100000f, .48f, .01f, "Common aggregate chance stays 48 percent");
-        equal(uncommon / 100000f, .39f, .01f, "Uncommon aggregate chance stays 39 percent");
-        equal(rare / 100000f, .13f, .01f, "Rare chance stays 13 percent");
     }
 
 
@@ -1135,11 +1142,13 @@ public final class GameSessionTests {
     private static void shopRules() {
         GameSession game = successfulFirstDay(8);
         int starting = game.coins();
-        check(starting >= 1700, "Autoplayer earned test upgrade budget");
         check(game.buyUpgrade(UpgradeId.ROD), "First rod upgrade");
         check(game.coins() == starting - 600, "First level charged once");
+        game.beginNextDay();
+        playDay(game,true);game.settle();
+        int dayTwoMoney=game.coins();
         check(game.buyUpgrade(UpgradeId.ROD), "Second rod upgrade");
-        check(game.coins() == starting - 1700 && game.upgradeLevel(UpgradeId.ROD) == 2, "Second level price");
+        check(game.coins() == dayTwoMoney - 1100 && game.upgradeLevel(UpgradeId.ROD) == 2, "Second level price");
         int remaining = game.coins();
         check(!game.buyUpgrade(UpgradeId.ROD) && game.coins() == remaining, "Max level cannot charge again");
         game.beginNextDay();
@@ -1150,6 +1159,8 @@ public final class GameSessionTests {
     private static void retryCheckpoint() {
         GameSession game = successfulFirstDay(9);
         check(game.buyUpgrade(UpgradeId.HULL), "Buy before next dawn");
+        game.beginNextDay();
+        playDay(game,true);game.settle();
         check(game.buyUpgrade(UpgradeId.ROD), "Second equipment component");
         game.beginNextDay();
         int dawnMoney = game.coins();
@@ -1161,13 +1172,13 @@ public final class GameSessionTests {
         game.tick(.1f, false);
         check(game.phase() == GameSession.Phase.FAILED, "Flooding sinks boat");
         game.retryDay();
-        check(game.dayNumber() == 2, "Previous day is not replayed");
+        check(game.dayNumber() == 3, "Previous day is not replayed");
         check(game.coins() == dawnMoney && game.catchCount() == 0, "No retry profits or wallet loss");
         check(game.upgradeLevel(UpgradeId.HULL) == 1 && game.upgradeLevel(UpgradeId.ROD) == 1,
             "Purchased gear persists");
         check(game.fish().equals(dawnSpots), "Same dawn restored");
         equal(game.timeRemaining(), 180f, .001f, "Full day timer restored");
-        check(game.family().history().size() == 1, "Failed current day does not duplicate earlier family result");
+        check(game.family().history().size() == 2, "Failed current day does not duplicate earlier family result");
     }
 
     private static void deterministicRetry() {
@@ -1280,7 +1291,7 @@ public final class GameSessionTests {
                 try (InputStream in = Files.newInputStream(file)) { data.load(in); }
                 int day = victory ? 5 : 1, required = day * 5;
                 List<Fish> reserved = new ArrayList<>(), sold = new ArrayList<>();
-                Fish.Species[] species = Fish.Species.values();
+                Fish.Species[] species = java.util.Arrays.copyOf(Fish.Species.values(),7);
                 Fish.Species[] common = {Fish.Species.SMALL, Fish.Species.SARDINE, Fish.Species.ANCHOVY};
                 for (int i = 0; i < required; i++) reserved.add(new Fish(i + 1, common[i % common.length]));
                 for (int i = 0; i < species.length; i++) sold.add(new Fish(required + i + 1, species[i]));

@@ -1,0 +1,109 @@
+{
+  "species_id": "TREVALLY",
+  "contract_version": "v1",
+  "exporter_version": "fish-g3dj-v1",
+  "status": "ready_for_review",
+  "paths": {
+    "editable_source": "assets/source/fish/trevally/source/trevally.blend",
+    "runtime_model": "assets/source/fish/trevally/staged/fish-trevally.g3dj",
+    "source_textures": [
+      "assets/source/fish/trevally/textures/trevally-eye-color.png",
+      "assets/source/fish/trevally/textures/trevally-eye-surface.png",
+      "assets/source/fish/trevally/textures/trevally-eye-normal.png",
+      "assets/source/fish/trevally/textures/trevally-fin-color.png",
+      "assets/source/fish/trevally/textures/trevally-fin-surface.png",
+      "assets/source/fish/trevally/textures/trevally-fin-normal.png",
+      "assets/source/fish/trevally/textures/trevally-skin-color.png",
+      "assets/source/fish/trevally/textures/trevally-skin-surface.png",
+      "assets/source/fish/trevally/textures/trevally-skin-normal.png"
+    ],
+    "runtime_textures": [
+      "assets/source/fish/trevally/staged/trevally-eye-color.png",
+      "assets/source/fish/trevally/staged/trevally-eye-surface.png",
+      "assets/source/fish/trevally/staged/trevally-eye-normal.png",
+      "assets/source/fish/trevally/staged/trevally-fin-color.png",
+      "assets/source/fish/trevally/staged/trevally-fin-surface.png",
+      "assets/source/fish/trevally/staged/trevally-fin-normal.png",
+      "assets/source/fish/trevally/staged/trevally-skin-color.png",
+      "assets/source/fish/trevally/staged/trevally-skin-surface.png",
+      "assets/source/fish/trevally/staged/trevally-skin-normal.png"
+    ],
+    "scripts": [
+      "assets/source/fish/trevally/scripts/build_trevally.py",
+      "assets/source/fish/trevally/scripts/validate_trevally.py"
+    ],
+    "originals": [],
+    "provenance": "assets/source/fish/trevally/provenance.md",
+    "logs": [
+      "assets/source/fish/trevally/logs/build.log",
+      "assets/source/fish/trevally/logs/export.log",
+      "assets/source/fish/trevally/logs/validate.log",
+      "assets/source/fish/trevally/logs/validate.json"
+    ],
+    "renders": [
+      "assets/source/fish/trevally/renders/side.png",
+      "assets/source/fish/trevally/renders/three-quarter.png",
+      "assets/source/fish/trevally/renders/top.png"
+    ]
+  },
+  "provenance": {
+    "creator": "OpenAI Codex for Fifth Tide",
+    "canonical_url": null,
+    "license": "Original project-owned asset; no third-party license",
+    "notice": "No downloaded mesh, scan, image, or texture incorporated",
+    "modifications": "Original procedural geometry and maps, authored in stock Blender 5.2",
+    "attribution": "No third-party attribution required",
+    "restrictions": "Project owner controls final redistribution license",
+    "visual_references": []
+  },
+  "metrics": {
+    "triangles": 4184,
+    "vertices": 2467,
+    "materials": ["real-trevally-eye", "real-trevally-fin", "real-trevally-skin"],
+    "textures": {
+      "trevally-eye-color.png": {"dimensions_px": [256, 256], "channels": "sRGB RGB base color"},
+      "trevally-eye-surface.png": {"dimensions_px": [256, 256], "channels": "linear R roughness, G metalness, B ambient occlusion"},
+      "trevally-eye-normal.png": {"dimensions_px": [256, 256], "channels": "linear tangent-space RGB, OpenGL positive green"},
+      "trevally-fin-color.png": {"dimensions_px": [512, 512], "channels": "sRGB RGB base color"},
+      "trevally-fin-surface.png": {"dimensions_px": [256, 256], "channels": "linear R roughness, G metalness, B ambient occlusion"},
+      "trevally-fin-normal.png": {"dimensions_px": [256, 256], "channels": "linear tangent-space RGB, OpenGL positive green"},
+      "trevally-skin-color.png": {"dimensions_px": [512, 512], "channels": "sRGB RGB base color"},
+      "trevally-skin-surface.png": {"dimensions_px": [256, 256], "channels": "linear R roughness, G metalness, B ambient occlusion"},
+      "trevally-skin-normal.png": {"dimensions_px": [256, 256], "channels": "linear tangent-space RGB, OpenGL positive green"}
+    },
+    "bounds_runtime_m": {"min": [-0.165483, -0.218, -0.333], "max": [0.165483, 0.225, 0.34]},
+    "axes": "Runtime X lateral, Y up, -Z nose forward; Blender X lateral, +Y nose forward, +Z up",
+    "transforms": "Mesh transforms baked by snapshot exporter; no global scale correction",
+    "nose_anchor_runtime_m": [0, -0.025, -0.333],
+    "intended_length_m": 0.66,
+    "measured_length_m": 0.673,
+    "exceptions": []
+  },
+  "commands": [
+    {
+      "command": "& 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 1 --python assets/source/fish/trevally/scripts/build_trevally.py",
+      "exit_status": 0,
+      "output_log": "assets/source/fish/trevally/logs/build.log"
+    },
+    {
+      "command": "& 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 1 --python assets/source/fish/snapshot-v1/export_fish.py -- --blend assets/source/fish/trevally/source/trevally.blend --out assets/source/fish/trevally/staged/fish-trevally.g3dj --id fish-trevally",
+      "exit_status": 0,
+      "output_log": "assets/source/fish/trevally/logs/export.log"
+    },
+    {
+      "command": "python assets/source/fish/trevally/scripts/validate_trevally.py",
+      "exit_status": 0,
+      "output_log": "assets/source/fish/trevally/logs/validate.log"
+    }
+  ],
+  "inspected_renders": [
+    {"path": "assets/source/fish/trevally/renders/side.png", "finding": "Deep compressed body, steep brow, forked tail, blue-gray back, pale silver belly, swept pectoral and gill seam visible"},
+    {"path": "assets/source/fish/trevally/renders/three-quarter.png", "finding": "Body thickness, opaque fin thickness, eye and mouth remain legible"},
+    {"path": "assets/source/fish/trevally/renders/top.png", "finding": "Dark dorsal gradient and swept paired pectorals visible"}
+  ],
+  "limitations": [
+    "Stylized trevally-like form; no exact taxonomy claim",
+    "Blender render inspected; no in-game or GPU verification performed"
+  ],
+  "unresolved_dependencies": []
+}

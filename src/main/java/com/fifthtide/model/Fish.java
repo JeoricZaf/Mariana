@@ -7,10 +7,18 @@ public record Fish(int id, Species species) {
         SMALL("Silver sprat", "Common", 1, 50),
         MEDIUM("Reef bream", "Uncommon", 1, 100),
         LARGE("Golden trevally", "Rare", 1, 250),
-        SARDINE("Blue sardine", "Common", 1, 50),
+        SARDINE("Sardine / Tamban", "Common", 1, 50),
         ANCHOVY("Striped anchovy", "Common", 1, 50),
-        MACKEREL("Island mackerel", "Uncommon", 1, 100),
-        SNAPPER("Coral snapper", "Uncommon", 1, 100);
+        MACKEREL("Mackerel / Alumahan", "Uncommon", 1, 100),
+        SNAPPER("Coral snapper", "Uncommon", 1, 100),
+        ROUND_SCAD("Round scad / Galunggong", "Common", 1, 50),
+        FLYING_FISH("Flying fish", "Uncommon", 1, 100),
+        TREVALLY("Trevally / Talakitok", "Rare", 1, 250),
+        TUNA("Tuna", "Rare", 1, 250);
+
+        public static java.util.List<Species> active() {
+            return java.util.List.of(SARDINE, ROUND_SCAD, MACKEREL, FLYING_FISH, TREVALLY, TUNA);
+        }
 
         private final String name;
         private final String rarity;
@@ -28,7 +36,7 @@ public record Fish(int id, Species species) {
         public String displayName() { return name; }
         public int foodValue() { return food; }
         public int saleValue() { return price; }
-        public float hookWindowMultiplier() { return this == SMALL ? 1.08f : this == LARGE ? .90f : 1f; }
+        public float hookWindowMultiplier() { return this == SMALL ? 1.08f : this == LARGE || this == TREVALLY || this == TUNA ? .90f : 1f; }
     }
 
     public Fish {
