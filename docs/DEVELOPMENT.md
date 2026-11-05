@@ -246,11 +246,12 @@ Logical input/HUD coordinates remain independent of native backbuffer pixels.
 The presets below control only presentation. Changing any preset-controlled value
 that no longer matches a preset displays Custom. Default/reset is High.
 
-| Graphics control | Low | Medium | High (existing appearance) |
+| Graphics control | Low | Medium | High (default) |
 | --- | --- | --- | --- |
 | Anti-aliasing * | Off | 4x | 4x |
 | World render scale | 67% | 100% | 100% |
 | AMD FSR 1 | Off | Off | Off |
+| Ambient occlusion | Off | Low: half resolution, 16 samples | High: full resolution, 32 samples |
 | Anisotropy | 1x | 4x | 4x |
 | Texture quality * | Half | Full | Full |
 | Ocean mesh | Low | Normal | Normal |
@@ -271,7 +272,7 @@ limits shrink with their gutters. These two options show requested next-launch
 values; the rest applies without recreating the complete world.
 
 World scaling uses a separate depth/color framebuffer and resolves MSAA before
-presentation. FSR Off preserves linear SCALE presentation; Off at 100% retains
+presentation. With AO also Off, FSR Off preserves linear SCALE presentation; Off at 100% retains
 the direct rendering path and releases cached upscale targets. AMD FSR 1 offers
 Ultra Quality (1.3x), Quality (1.5x), Balanced (1.7x), and Performance (2x).
 When enabled it overrides SCALE, floors each physical backbuffer dimension divided
@@ -288,6 +289,17 @@ FSR uses the game's existing display-oriented RGBA8 colors without gamma changes
 It adds no temporal anti-aliasing: fine lines, rain, foam and existing sky dither
 can shimmer or sharpen. No performance improvement or visual score is implied.
 It requires the same OpenGL 4.3 context as the ocean, without AMD-only extensions.
+Ambient occlusion defaults to High, applies immediately, and uses the world target
+even at native resolution. It reconstructs view-space geometry from resolved opaque
+depth using the presentation camera, before any water capture, rain or held-tool
+foreground. A deterministic .5 m hemisphere with .02 m bias, depth-aware filtering
+and a 35% darkening limit shades nearby opaque contacts. Water captures that shaded
+scene; sky, water, rain, foreground tools and HUD have no separate AO pass. Low
+samples at half world resolution; High samples at full world resolution, before
+scaling/FSR. Off releases AO targets. AO setup/pass failure logs once, keeps the
+original scene that frame, and disables only AO until renderer recreation. Opaque
+depth stays intact, including MSAA. SSAO cannot see offscreen/hidden geometry and
+High adds GPU work; there is no temporal accumulation.
 Fluid has its own lower-resolution depth/thickness/normal filtering
 and full-target opaque-depth rejection. Reflections retain environment fallback;
 disabled caustics uses neutral illumination. The fixed spectral simulation, wake,
@@ -318,7 +330,9 @@ Settings checks (isolated files and hidden OpenGL 4.3 windows):
 python tools/build.py --test
 java -ea -cp 'build/dev/build/test-classes;build/dev/fifth-tide.jar;lib/*' com.fifthtide.SettingsGpuChecks
 java -ea -cp 'build/dev/build/test-classes;build/dev/fifth-tide.jar;lib/*' com.fifthtide.render.TextureQualityGpuChecks
-java -ea -Dfsr.samples=4 -cp 'build/dev/build/test-classes;build/dev/fifth-tide.jar;lib/*' com.fifthtide.render.FsrGpuChecks
+java -ea '-Dfsr.samples=4' -cp 'build/dev/build/test-classes;build/dev/fifth-tide.jar;lib/*' com.fifthtide.render.FsrGpuChecks
+java -ea '-Dao.samples=4' -cp 'build/dev/build/test-classes;build/dev/fifth-tide.jar;lib/*' com.fifthtide.render.AoGpuChecks
+java -ea '-Dao.samples=4' -cp 'build/dev/build/test-classes;build/dev/fifth-tide.jar;lib/*' com.fifthtide.render.AoWorldChecks
 ```
 
 `SettingsGpuChecks` uses instrumented input, not physical desktop events. It checks
@@ -334,6 +348,12 @@ None of these fixtures establishes human comfort or normal physical-input play.
 separate framebuffer/viewport/fullscreen-state restoration, odd resize, Off/native,
 shader-failure fallback and repeated disposal. Repeat with `-Dfsr.samples=0` for
 single-sample coverage; it measures no FPS or visual-quality score.
+`AoGpuChecks` checks flat/background preservation, contact darkening, unchanged
+depth, GL state, both tiers/all FSR presets, scaling, odd resize, Off/disposal, and
+forced AO setup/pass failure with FSR still usable. Repeat with `-Dao.samples=0`.
+`AoWorldChecks` captures fixed deck/support and storm/tool views at Off/Low/High,
+with synchronous median/p95 timings after warmup. It accepts `-Dao.output=...`,
+`-Dao.samples=0/4`, `-Dao.fsr=0..4` and `-Dao.scale=50/67/75/100`.
 
 ## Save compatibility
 

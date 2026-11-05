@@ -19,7 +19,7 @@ public final class FsrGpuChecks extends ApplicationAdapter {
         int w=Gdx.graphics.getBackBufferWidth(),h=Gdx.graphics.getBackBufferHeight();
         int read=glGenFramebuffers();
         for(int preset=0;preset<=4;preset++){
-            GameSettings settings=new GameSettings().with(GameSettings.Key.FSR,preset).with(GameSettings.Key.SCALE,preset==0?67:50);
+            GameSettings settings=new GameSettings().with(GameSettings.Key.AMBIENT_OCCLUSION,0).with(GameSettings.Key.FSR,preset).with(GameSettings.Key.SCALE,preset==0?67:50);
             glBindFramebuffer(GL_DRAW_FRAMEBUFFER,0);glBindFramebuffer(GL_READ_FRAMEBUFFER,read);glViewport(3,5,w-7,h-9);
             check(target.begin(settings),"Expected scaled target for preset "+preset);
             int[] vp=new int[4];glGetIntegerv(GL_VIEWPORT,vp);
@@ -42,7 +42,7 @@ public final class FsrGpuChecks extends ApplicationAdapter {
             reset();check(glGetError()==GL_NO_ERROR,"GPU error after preset "+preset);
         }
         glDeleteFramebuffers(read);
-        check(!target.begin(new GameSettings()),"Off/native bypasses target");
+        check(!target.begin(new GameSettings().with(GameSettings.Key.AMBIENT_OCCLUSION,0)),"Off/native bypasses target");
         if(frame++==0){Gdx.graphics.setWindowedMode(803,451);return;}
         presentationFailure();setupFailure();target.dispose();target.dispose();
         check(glGetError()==GL_NO_ERROR,"GPU error after disposal");
@@ -55,7 +55,7 @@ public final class FsrGpuChecks extends ApplicationAdapter {
     }
     private static void presentationFailure(){
         WorldTarget broken=new WorldTarget();
-        GameSettings active=new GameSettings().with(GameSettings.Key.FSR,2);
+        GameSettings active=new GameSettings().with(GameSettings.Key.AMBIENT_OCCLUSION,0).with(GameSettings.Key.FSR,2);
         try {
             check(broken.begin(active),"Late-failure target setup");
             int world=glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
@@ -83,7 +83,7 @@ public final class FsrGpuChecks extends ApplicationAdapter {
             try{return method.invoke(original,args);}catch(java.lang.reflect.InvocationTargetException e){throw e.getCause();}
         });
         try {
-            GameSettings active=new GameSettings().with(GameSettings.Key.FSR,2).with(GameSettings.Key.SCALE,50);
+            GameSettings active=new GameSettings().with(GameSettings.Key.AMBIENT_OCCLUSION,0).with(GameSettings.Key.FSR,2).with(GameSettings.Key.SCALE,50);
             check(!broken.begin(active)&&broken.failed(),"Bad second shader falls back before world render");
             check(glGetInteger(GL_READ_FRAMEBUFFER_BINDING)==0&&glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING)==0,"Setup failure restores FBOs");
             int[] vp=new int[4];glGetIntegerv(GL_VIEWPORT,vp);

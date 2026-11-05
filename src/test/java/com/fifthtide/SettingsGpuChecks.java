@@ -41,7 +41,7 @@ public final class SettingsGpuChecks extends ApplicationAdapter {
         try{
             var edit=edit();
             if(frame<3){edit.draft(new GameSettings().preset(frame).with(FOV,frame==0?60:100));call("applySettings");check(edit.confirmed().equals(store.load()),"Apply persisted all values");}
-            if(frame==3){edit.draft(edit.confirmed().with(GameSettings.Key.MASTER,20));call("closeSettings");check(((GameSettings)field("preferences")).get(GameSettings.Key.MASTER)==100,"Cancel restored draft");call("openSettings");}
+            if(frame==3){edit.draft(edit.confirmed().with(GameSettings.Key.MASTER,20).with(AMBIENT_OCCLUSION,0));call("closeSettings");check(((GameSettings)field("preferences")).get(GameSettings.Key.MASTER)==100&&((GameSettings)field("preferences")).get(AMBIENT_OCCLUSION)==2,"Cancel restored audio and AO draft");call("openSettings");}
             if(frame==4){var d=edit.confirmed().display();edit.draft(edit.confirmed().withDisplay(new GameSettings.Display(false,960,540,d.monitor(),0)));call("applySettings");check(edit.trial(),"Resolution enters confirmation");check(store.load().display().width()==1440,"Trial does not persist display");}
             if(frame==5){call("revertSettings");check(!edit.trial()&&Gdx.graphics.getWidth()==1440,"Revert restores confirmed dimensions");}
             if(frame==6){edit.draft(edit.confirmed().withDisplay(new GameSettings.Display(false,1024,768,0,0)));call("applySettings");call("keepSettings");check(store.load().display().width()==1024,"Keep confirms and persists dimensions");}
@@ -80,7 +80,7 @@ public final class SettingsGpuChecks extends ApplicationAdapter {
                 for(String name:new String[]{"session","paused","playerX","playerZ","equippedTool"}){var f=FifthTideGame.class.getDeclaredField(name);f.setAccessible(true);switch(name){case "session"->f.set(game,attempt);case "paused"->f.setBoolean(game,false);case "playerX"->f.setFloat(game,.35f);case "playerZ"->f.setFloat(game,.4f);case "equippedTool"->f.set(game,Tool.BUCKET);}}
             }
             if(frame==44||frame==46)inputKey=Input.Keys.Z;
-            if(frame==47){call("openSettings");edit.draft(edit.confirmed().with(FSR,0));call("applySettings");check(store.load().get(FSR)==0,"FSR Off persisted");call("closeSettings");}
+            if(frame==47){call("openSettings");edit.draft(edit.confirmed().with(FSR,0).with(AMBIENT_OCCLUSION,1));call("applySettings");check(store.load().get(FSR)==0&&store.load().get(AMBIENT_OCCLUSION)==1&&!edit.trial(),"FSR Off and AO Low persisted without display trial");call("closeSettings");}
             Gdx.input=proxyInput;game.render();Gdx.input=actualInput;
             if(frame==20||frame==21||frame==23||frame==34||frame==43||frame==47){
                 var hud=field("hud");var vf=hud.getClass().getDeclaredField("viewport");vf.setAccessible(true);var vp=(com.badlogic.gdx.utils.viewport.Viewport)vf.get(hud);
@@ -108,5 +108,5 @@ public final class SettingsGpuChecks extends ApplicationAdapter {
     }
     @Override public void resize(int w,int h){if(game!=null)game.resize(w,h);}
     @Override public void dispose(){if(game!=null)game.dispose();if(actualInput!=null)Gdx.input=actualInput;}
-    public static void main(String[] args){var c=new Lwjgl3ApplicationConfiguration();c.setWindowedMode(1280,720);c.setInitialVisible(false);c.disableAudio(true);c.useVsync(false);c.setForegroundFPS(0);c.setBackBufferConfig(8,8,8,8,24,8,Integer.getInteger("settings.samples",4));new Lwjgl3Application(new SettingsGpuChecks(),c);}
+    public static void main(String[] args){var c=new Lwjgl3ApplicationConfiguration();c.setOpenGLEmulation(Lwjgl3ApplicationConfiguration.GLEmulation.GL30,4,3);c.setWindowedMode(1280,720);c.setInitialVisible(false);c.disableAudio(true);c.useVsync(false);c.setForegroundFPS(0);c.setBackBufferConfig(8,8,8,8,24,8,Integer.getInteger("settings.samples",4));new Lwjgl3Application(new SettingsGpuChecks(),c);}
 }

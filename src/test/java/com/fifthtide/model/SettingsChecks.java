@@ -10,6 +10,18 @@ public final class SettingsChecks {
     private static void check(boolean v,String text){if(!v)throw new AssertionError(text);}
     public static void verify() throws Exception {
         GameSettings defaults=new GameSettings();
+        check(defaults.get(AMBIENT_OCCLUSION)==2,"AO defaults High");
+        for(int tier=0;tier<3;tier++){
+            var s=defaults.preset(tier);
+            check(s.get(AMBIENT_OCCLUSION)==tier,"AO follows graphics tier");
+            check(GameSettings.from(s.properties()).equals(s),"AO survives preference round trip");
+        }
+        check(defaults.with(AMBIENT_OCCLUSION,0).preset().equals("Custom"),"AO participates in preset identity");
+        for(String value:new String[]{"-1","3","NaN"}){
+            Properties p=new Properties();p.setProperty("AMBIENT_OCCLUSION",value);
+            check(GameSettings.from(p).get(AMBIENT_OCCLUSION)==2,"Invalid AO defaults High");
+        }
+        check(GameSettings.from(new Properties()).get(AMBIENT_OCCLUSION)==2,"Old preferences default AO High");
         check(defaults.preset().equals("High")&&defaults.get(MSAA)==4&&defaults.get(SCALE)==100&&defaults.get(WATER)==1,"Current visual defaults retained");
         check(defaults.get(SENSITIVITY)==13&&defaults.get(FOV)==75&&!defaults.on(GameSettings.Key.MUTE),"Current input/audio defaults retained");
         for(int i=0;i<3;i++)check(defaults.preset(i).preset().equals(new String[]{"Low","Medium","High"}[i]),"Preset coherent");
@@ -26,6 +38,8 @@ public final class SettingsChecks {
         check(defaults.with(GameSettings.Key.MASTER,50).with(AMBIENCE,40).gain(true,false)==.2f,"Ambience gain independent");
         check(defaults.gain(false,true)==0&&defaults.with(GameSettings.Key.MUTE,1).gain(true,false)==0,"Forced and persisted mute respected");
         var edit=new SettingsEdit(defaults);edit.draft(defaults.preset(0));check(edit.confirmed().equals(defaults),"Pending values do not mutate confirmed state");edit.cancel();check(edit.draft().equals(defaults),"Cancel restores all uncommitted values");
+        edit.draft(defaults.with(AMBIENT_OCCLUSION,1));check(!edit.displayChanged(),"AO applies without a display trial");edit.cancel();check(edit.draft().get(AMBIENT_OCCLUSION)==2,"Cancel restores AO");
+        edit.draft(defaults.with(AMBIENT_OCCLUSION,0));edit.confirm();check(edit.confirmed().get(AMBIENT_OCCLUSION)==0,"Apply confirms AO");edit=new SettingsEdit(defaults);
         edit.draft(defaults.preset(0));edit.confirm();check(edit.confirmed().preset().equals("Low"),"Apply confirms draft");edit.reset();check(edit.draft().equals(defaults)&&edit.confirmed().preset().equals("Low"),"Reset is pending");edit.cancel();
         edit.draft(edit.draft().withDisplay(new GameSettings.Display(true,1920,1080,0,60)));check(edit.displayChanged(),"Disruptive display changes detected");edit.trial(100);check(!edit.expired(100+SettingsEdit.TRIAL_NANOS-1)&&edit.expired(100+SettingsEdit.TRIAL_NANOS),"Display timeout uses real time");edit.cancel();check(!edit.trial()&&!edit.displayChanged(),"Cancel resets display trial");
         Path root=Files.createTempDirectory("fifth-tide-settings-");

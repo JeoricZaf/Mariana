@@ -9,6 +9,7 @@ public final class GameSettings {
         VSYNC("VSync",1,"Off","On"), FPS("Frame limit",60,0,30,60,90,120,144,240),
         MSAA("Anti-aliasing *",4,0,2,4,8), SCALE("World render scale",100,50,67,75,100),
         FSR("AMD FSR 1",0,"Off","Ultra Quality","Quality","Balanced","Performance"),
+        AMBIENT_OCCLUSION("Ambient occlusion",2,"Off","Low","High"),
         ANISOTROPY("Anisotropy",4,1,2,4,8,16), TEXTURES("Texture quality *",2,"Quarter","Half","Full"),
         WATER("Ocean mesh detail",1,"Low","Normal","High"),
         REFLECTIONS("Water reflections",2,"Sky only","Low","High"),
@@ -55,7 +56,7 @@ public final class GameSettings {
         FsrPreset(double divisor){this.divisor=divisor;}
         public int pixels(int output){return Math.max(1,(int)Math.floor(Math.max(1,output)/divisor));}
     }
-    private static final Set<Key> GRAPHICS=EnumSet.of(Key.MSAA,Key.SCALE,Key.FSR,Key.ANISOTROPY,Key.TEXTURES,Key.WATER,Key.REFLECTIONS,Key.CAUSTICS,Key.FLUID,Key.WEATHER,Key.EFFECTS);
+    private static final Set<Key> GRAPHICS=EnumSet.of(Key.MSAA,Key.SCALE,Key.FSR,Key.AMBIENT_OCCLUSION,Key.ANISOTROPY,Key.TEXTURES,Key.WATER,Key.REFLECTIONS,Key.CAUSTICS,Key.FLUID,Key.WEATHER,Key.EFFECTS);
     private final EnumMap<Key,Integer> values;
     private final EnumMap<Action,Integer> bindings;
     private final Display display;
