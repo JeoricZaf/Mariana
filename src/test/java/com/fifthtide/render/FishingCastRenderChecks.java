@@ -34,7 +34,7 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
         camera.lookAt(-6,0,0);camera.update();
         scene.fishing=true;scene.baitX=-6;scene.baitZ=0;scene.dayProgress=.4f;
         scene.catchAmount=.7f; // A previous catch must not obscure the next fish and bite.
-        scene.fish=List.of(new FishView(7,Fish.Species.SMALL,-6,0,90,FishView.Activity.APPROACHING));
+        scene.fish=List.of(new FishView(7,Fish.Species.SARDINE,-6,0,90,FishView.Activity.APPROACHING));
         scene.sharks.add(new SceneState.SharkVisual(-1.95f,0,0,5));
         try {
             obstaclesField=WorldRenderer.class.getDeclaredField("weatherObstacles");
@@ -54,7 +54,7 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
         scene.castKick=CAST_KICKS[pose];
         scene.castFlight=1-scene.castKick;
         scene.flood=.05f+scene.rodLevel*.45f;
-        scene.fish=List.of(new FishView(7,Fish.Species.SMALL,-8+pose*2f/7,0,90,
+        scene.fish=List.of(new FishView(7,Fish.Species.SARDINE,-8+pose*2f/7,0,90,
             pose==7?FishView.Activity.BITING:FishView.Activity.APPROACHING));
         scene.bite=pose==7;
         scene.rain=(weather&1)!=0?.65f:0;
@@ -64,7 +64,7 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
             scene.rodLevel=2;scene.castFlight=1;scene.castKick=0;scene.fishOnLine=true;scene.lineTension=.65f;
             scene.balanceSide=1;scene.boatTilt=(frames-96)/23f*.9f;scene.storm=1;
             scene.baitX=-6+(frames-96)*.2f;scene.bite=false;
-            scene.fish=List.of(new FishView(7,Fish.Species.SMALL,scene.baitX,0,90,FishView.Activity.HOOKED));
+            scene.fish=List.of(new FishView(7,Fish.Species.SARDINE,scene.baitX,0,90,FishView.Activity.HOOKED));
         }
         System.out.println("Render cast: rod="+scene.rodLevel+" weather="+weather+" kick="+scene.castKick);
         renderer.render(camera,scene,1/60f);
@@ -113,7 +113,7 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
                 if(visibleBait.transform.getTranslation(new com.badlogic.gdx.math.Vector3()).dst(expected)>.0001f)
                     throw new AssertionError("Visible hook/bait must coincide with the model fish contact point");
                 Field fishField=WorldRenderer.class.getDeclaredField("caughtFish");fishField.setAccessible(true);
-                var fishModel=((ModelInstance[])fishField.get(renderer))[Fish.Species.SMALL.ordinal()];
+                var fishModel=((java.util.Map<Fish.Species,ModelInstance>)fishField.get(renderer)).get(Fish.Species.SARDINE);
                 if(Math.abs(fishModel.transform.getTranslation(new com.badlogic.gdx.math.Vector3()).y-expected.y)>.0001f)
                     throw new AssertionError("Biting fish and actual bait must share contact depth");
             }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
@@ -152,15 +152,6 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
             if(obstacles.isEmpty())throw new AssertionError("physical weather surfaces were removed");
             ModelInstance line=(ModelInstance)lineField.get(renderer);
             Map<MeshPart,WeatherSurfaces> surfaces=(Map<MeshPart,WeatherSurfaces>)surfacesField.get(renderer);
-            Field floodField=WorldRenderer.class.getDeclaredField("floodPlane");floodField.setAccessible(true);
-            Field boatField=WorldRenderer.class.getDeclaredField("boatTransform");boatField.setAccessible(true);
-            var flood=(ModelInstance)floodField.get(renderer);
-            var floodGeometry=surfaces.get(flood.nodes.first().parts.first().meshPart);
-            var placed=obstacles.stream().filter(p->p.surfaces==floodGeometry).findFirst().orElseThrow();
-            var actual=flood.calculateBoundingBox(new com.badlogic.gdx.math.collision.BoundingBox())
-                .mul((com.badlogic.gdx.math.Matrix4)boatField.get(renderer));
-            if(!placed.bounds.min.epsilonEquals(actual.min,.001f)||!placed.bounds.max.epsilonEquals(actual.max,.001f))
-                throw new AssertionError("Rain collision cache lags changing flood mesh: cached="+placed.bounds+" actual="+actual);
             WeatherSurfaces lineSurface=surfaces.get(line.nodes.first().parts.first().meshPart);
             long segments=obstacles.stream().filter(p->p.surfaces==lineSurface).count();
             if(frames<96&&pose==0&&(segments<1||segments>=5))

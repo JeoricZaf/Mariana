@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx;
 import com.fifthtide.model.WaveHazard;
 import com.fifthtide.model.BoatDeck;
 import com.fifthtide.model.FishView;
+import com.fifthtide.model.Fish;
 import com.fifthtide.model.FishingLine;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Camera;
@@ -43,6 +44,7 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -117,8 +119,12 @@ public final class WorldRenderer implements Disposable {
     private int waterSide;
     private final Vector3 temporary = new Vector3();
 
-    private final ModelInstance[] rods = new ModelInstance[3], caughtFish = new ModelInstance[7];
-    private final float[] fishNoseOffsets=new float[caughtFish.length];
+    private final ModelInstance[] rods = new ModelInstance[3];
+    private final Map<Fish.Species,ModelInstance> caughtFish=new EnumMap<>(Fish.Species.class);
+    private final Map<Fish.Species,ModelInstance> lowFish=new EnumMap<>(Fish.Species.class);
+    private final Map<Fish.Species,Float> fishNoseOffsets=new EnumMap<>(Fish.Species.class);
+    private final ModelInstance[] crateContents=new ModelInstance[5];
+    private final Fish.Species[] crateContentSpecies=new Fish.Species[5];
     private final RodFlex[] rodFlex = new RodFlex[3];
     private float rodTension, rodBend, rodSway;
     private final ModelInstance hammer, spear, shark, sharkTail;
@@ -220,9 +226,11 @@ public final class WorldRenderer implements Disposable {
             rods[level]=instance(keep(assets.load("rod-"+level)));
             rodFlex[level]=new RodFlex(rods[level].model);
         }
-        for(int species=0;species<caughtFish.length;species++) {
-            caughtFish[species]=instance(keep(assets.load("fish-"+species)));
-            fishNoseOffsets[species]=-caughtFish[species].calculateBoundingBox(new BoundingBox()).min.z*SWIMMING_FISH_SCALE;
+        for(Fish.Species species:Fish.Species.active()) {
+            ModelInstance model=instance(keep(assets.load(RealisticAssets.fishName(species))));
+            caughtFish.put(species,model);
+            lowFish.put(species,instance(keep(assets.load(RealisticAssets.lowFishName(species)))));
+            fishNoseOffsets.put(species,-model.calculateBoundingBox(new BoundingBox()).min.z*SWIMMING_FISH_SCALE);
         }
         viewmodel=new Viewmodel(instance(keep(assets.load("tool-motion"))));
         hammer=instance(keep(assets.load("hammer")));
@@ -358,7 +366,8 @@ public final class WorldRenderer implements Disposable {
         float sunAngle=.055f+progress*(MathUtils.PI-.11f);
         sunDirection.set(MathUtils.cos(sunAngle),MathUtils.sin(sunAngle),-.35f).nor();
         float daylight=.40f+.60f*MathUtils.sin(sunAngle);
-        float warmth=1-MathUtils.sin(sunAngle);
+        float solarFade=MathUtils.clamp((sunDirection.y-.08f)/.57f,0,1);
+        float warmth=1-solarFade*solarFade*(3-2*solarFade);
         ambient.color.set(.53f-storm*.30f+flash*.25f+heat*.07f,.58f-storm*.31f+flash*.25f+heat*.025f,.58f-storm*.25f+flash*.25f-heat*.035f,1);
         sunlight.set(1.02f-storm*.84f+flash*.55f+heat*.10f,.88f-storm*.66f+flash*.58f+heat*.035f,.66f-storm*.37f+flash*.65f-heat*.06f,
                 -sunDirection.x,-sunDirection.y,-sunDirection.z);
@@ -367,6 +376,7 @@ public final class WorldRenderer implements Disposable {
         sunlight.color.mul(daylight,daylight,daylight,1);
         porchLight.intensity=.65f+storm*2.25f+warmth*.75f;
         fog.color.set(.75f-storm*.41f,.79f-storm*.37f,.74f-storm*.28f,1);
+        fog.color.lerp(new Color(.98f,.59f,.33f,1),warmth*(1-storm)*.45f);
         fog.color.lerp(new Color(.43f,.51f,.53f,1),typhoonFog);
         if(storm<.995f&&quality.get(com.fifthtide.model.GameSettings.Key.CAUSTICS)>0&&(quality.get(com.fifthtide.model.GameSettings.Key.CAUSTICS)==2||causticFrame++%2==0))caustics.update(ocean,sunDirection);
 
@@ -543,7 +553,7 @@ public final class WorldRenderer implements Disposable {
                 foreground.add(spear);
             } else if(showRod)foreground.add(rod);
             if(state.catchAmount>0&&!state.fishing) {
-                ModelInstance fish=caughtFish[MathUtils.clamp(state.catchSpecies,0,caughtFish.length-1)];
+                ModelInstance fish=caughtFish.get(state.catchSpecies);
                 float lift=MathUtils.sin(MathUtils.clamp((1-state.catchAmount)*3f,0,1)*MathUtils.PI)*.22f;
                 fish.transform.set(camera.view).inv().translate(-.22f,-.18f+lift,-1.05f);
                 fish.transform.rotate(Vector3.Y,90+MathUtils.sin(state.time*15f)*12f);
@@ -702,7 +712,7 @@ public final class WorldRenderer implements Disposable {
         shader.setUniformf("u_sunDirection",sunDirection);
         shader.setUniformf("u_time",s.time);
         shader.setUniformf("u_storm",storm);
-        shader.setUniformf("u_dayProgress",MathUtils.clamp(s.dayProgress,0,1));
+        if(shader.hasUniform("u_dayProgress"))shader.setUniformf("u_dayProgress",MathUtils.clamp(s.dayProgress,0,1));
         shader.setUniformf("u_lightning",MathUtils.clamp(s.lightning,0,1));
         shader.setUniformf("u_heat",presentationHeat(s));
         shader.setUniformf("u_fogAmount",typhoonFog);
@@ -731,6 +741,19 @@ public final class WorldRenderer implements Disposable {
         float shake = s.crateLoose ? MathUtils.sin(s.time*4.7f)*.025f : 0;
         crate.transform.setToTranslation(BoatDeck.CRATE_X+shake,BoatDeck.FLOOR_Y,BoatDeck.CRATE_Z).scale(.55f,.55f,.55f);
         renderOnBoat(crate);
+        for(int i=0;i<Math.min(crateContents.length,s.crateFish.size());i++) {
+            Fish.Species species=s.crateFish.get(i);
+            if(crateContentSpecies[i]!=species) {
+                crateContents[i]=new ModelInstance(caughtFish.get(species).model);
+                crateContentSpecies[i]=species;
+            }
+            ModelInstance fish=crateContents[i];
+            float size=species==Fish.Species.TUNA?.42f:.5f;
+            fish.transform.setToTranslation(BoatDeck.CRATE_X+shake+((i%3)-1)*.14f,
+                BoatDeck.FLOOR_Y+.10f+(i/3)*.035f,BoatDeck.CRATE_Z+(i/3==0?-.12f:.12f))
+                .rotate(Vector3.Y,i%2==0?8f:-8f).scale(size,size,size);
+            renderOnBoat(fish);
+        }
         if (s.crateLoose) {
             warningRing.transform.setToTranslation(BoatDeck.CRATE_X,BoatDeck.FLOOR_Y+.01f,BoatDeck.CRATE_Z).scale(.4f,1,.4f);
             renderOnBoat(warningRing,false);
@@ -742,8 +765,8 @@ public final class WorldRenderer implements Disposable {
             float y=seaHeight(fish.x(),fish.z(),s.time)-FishingLine.BAIT_DEPTH;
             if(fish.activity()==FishView.Activity.HOOKED)y+=retrievalLift(fish.x(),fish.z(),s.time);
             float heading=fish.heading()+MathUtils.sin(s.time*8+fish.id())*3f;
-            float nose=fishNoseOffsets[fish.species().ordinal()];
-            ModelInstance model=caughtFish[fish.species().ordinal()];
+            float nose=fishNoseOffsets.get(fish.species());
+            ModelInstance model=(RealisticAssets.detailedFish(fish.activity())?caughtFish:lowFish).get(fish.species());
             // Near-surface fish periodically break the interface; refraction uses the real mesh below it.
             model.transform.setToTranslation(fish.x()-MathUtils.sinDeg(heading)*nose,
                 y,fish.z()+MathUtils.cosDeg(heading)*nose)
@@ -1260,6 +1283,8 @@ public final class WorldRenderer implements Disposable {
     private static ShaderProgram shader(String name) {
         String vertex=Gdx.files.internal("shaders/"+name+".vert").readString(),fragment=Gdx.files.internal("shaders/"+(name.equals("hullwater")?"ocean":name)+".frag").readString();
         if(name.equals("ocean")||name.equals("hullwater")){String shore=Gdx.files.internal("shaders/coast.glsl").readString();vertex=vertex.replace("#include coast.glsl",shore);fragment=fragment.replace("#include coast.glsl",shore);}
+        if(name.equals("sky")||name.equals("ocean")||name.equals("hullwater"))
+            fragment=fragment.replace("#include atmosphere.glsl",Gdx.files.internal("shaders/atmosphere.glsl").readString());
         ShaderProgram program=new ShaderProgram(vertex,fragment);
         if(!program.isCompiled()) {
             String log=program.getLog();program.dispose();

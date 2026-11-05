@@ -1,0 +1,119 @@
+{
+  "species_id": "ROUND_SCAD",
+  "contract_version": "v1",
+  "exporter_version": "fish-g3dj-v1",
+  "status": "ready_for_review",
+  "paths": {
+    "editable_source": "assets/source/fish/round-scad/source/round-scad.blend",
+    "runtime_model": "assets/source/fish/round-scad/staged/fish-round-scad.g3dj",
+    "source_textures": [
+      "assets/source/fish/round-scad/textures/round-scad-skin-color.png",
+      "assets/source/fish/round-scad/textures/round-scad-skin-surface.png",
+      "assets/source/fish/round-scad/textures/round-scad-skin-normal.png",
+      "assets/source/fish/round-scad/textures/round-scad-fin-color.png",
+      "assets/source/fish/round-scad/textures/round-scad-fin-surface.png",
+      "assets/source/fish/round-scad/textures/round-scad-fin-normal.png",
+      "assets/source/fish/round-scad/textures/round-scad-detail-color.png",
+      "assets/source/fish/round-scad/textures/round-scad-detail-surface.png",
+      "assets/source/fish/round-scad/textures/round-scad-detail-normal.png"
+    ],
+    "staged_textures": [
+      "assets/source/fish/round-scad/staged/round-scad-skin-color.png",
+      "assets/source/fish/round-scad/staged/round-scad-skin-surface.png",
+      "assets/source/fish/round-scad/staged/round-scad-skin-normal.png",
+      "assets/source/fish/round-scad/staged/round-scad-fin-color.png",
+      "assets/source/fish/round-scad/staged/round-scad-fin-surface.png",
+      "assets/source/fish/round-scad/staged/round-scad-fin-normal.png",
+      "assets/source/fish/round-scad/staged/round-scad-detail-color.png",
+      "assets/source/fish/round-scad/staged/round-scad-detail-surface.png",
+      "assets/source/fish/round-scad/staged/round-scad-detail-normal.png"
+    ],
+    "scripts": [
+      "assets/source/fish/round-scad/scripts/make_textures.py",
+      "assets/source/fish/round-scad/scripts/build_round_scad.py",
+      "assets/source/fish/round-scad/scripts/validate_export.py"
+    ],
+    "originals": [],
+    "provenance": "assets/source/fish/round-scad/PROVENANCE.md",
+    "logs": [
+      "assets/source/fish/round-scad/logs/textures.log",
+      "assets/source/fish/round-scad/logs/build.log",
+      "assets/source/fish/round-scad/logs/export.log",
+      "assets/source/fish/round-scad/logs/validation.log",
+      "assets/source/fish/round-scad/logs/validation.json"
+    ],
+    "renders": [
+      "assets/source/fish/round-scad/renders/quarter.png",
+      "assets/source/fish/round-scad/renders/side.png",
+      "assets/source/fish/round-scad/renders/top.png"
+    ]
+  },
+  "provenance": {
+    "creator": "Fifth Tide project asset authoring (Codex-assisted original work)",
+    "canonical_url": null,
+    "license": "Original project work; repository owner controls redistribution terms",
+    "modifications": "Original procedural body, fins, scutes, head details, UVs, maps, and preview scene",
+    "attribution": "No third-party asset attribution required",
+    "restrictions": "No external licensed original was incorporated",
+    "originals": [],
+    "visual_references": []
+  },
+  "metrics": {
+    "triangles": 5268,
+    "vertices": 4213,
+    "materials": ["real-round-scad-detail", "real-round-scad-fin", "real-round-scad-skin"],
+    "textures": {
+      "round-scad-skin-color.png": {"dimensions": [1024, 512], "channels": "sRGB RGB"},
+      "round-scad-skin-surface.png": {"dimensions": [512, 512], "channels": "linear RGB: R roughness, G metalness, B occlusion"},
+      "round-scad-skin-normal.png": {"dimensions": [512, 512], "channels": "linear RGB: OpenGL tangent normal, positive green convention"},
+      "round-scad-fin-color.png": {"dimensions": [512, 512], "channels": "sRGB RGB"},
+      "round-scad-fin-surface.png": {"dimensions": [512, 512], "channels": "linear RGB: R roughness, G metalness, B occlusion"},
+      "round-scad-fin-normal.png": {"dimensions": [512, 512], "channels": "linear RGB: OpenGL tangent normal, positive green convention"},
+      "round-scad-detail-color.png": {"dimensions": [512, 512], "channels": "sRGB RGB"},
+      "round-scad-detail-surface.png": {"dimensions": [512, 512], "channels": "linear RGB: R roughness, G metalness, B occlusion"},
+      "round-scad-detail-normal.png": {"dimensions": [512, 512], "channels": "linear RGB: OpenGL tangent normal, positive green convention"}
+    },
+    "bounds_runtime_m": {
+      "min": [-0.083, -0.082, -0.239],
+      "max": [0.083, 0.094, 0.24]
+    },
+    "axes": "Blender X lateral, +Y nose, +Z up; runtime X lateral, +Y up, -Z nose",
+    "transforms": "All visible mesh objects export with identity object transforms; exporter maps Blender axes to runtime metres",
+    "nose_anchor_runtime_m": [0, 0, -0.239],
+    "intended_length_m": 0.48,
+    "measured_length_m": 0.479,
+    "exceptions": []
+  },
+  "commands": [
+    {
+      "command": "python assets/source/fish/round-scad/scripts/make_textures.py",
+      "exit_status": 0,
+      "output_log": "assets/source/fish/round-scad/logs/textures.log"
+    },
+    {
+      "command": "& 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 1 --python assets/source/fish/round-scad/scripts/build_round_scad.py",
+      "exit_status": 0,
+      "output_log": "assets/source/fish/round-scad/logs/build.log"
+    },
+    {
+      "command": "& 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' --background --factory-startup --disable-autoexec --threads 2 --python-exit-code 1 --python assets/source/fish/snapshot-v1/export_fish.py -- --blend assets/source/fish/round-scad/source/round-scad.blend --out assets/source/fish/round-scad/staged/fish-round-scad.g3dj --id fish-round-scad",
+      "exit_status": 0,
+      "output_log": "assets/source/fish/round-scad/logs/export.log"
+    },
+    {
+      "command": "python assets/source/fish/round-scad/scripts/validate_export.py",
+      "exit_status": 0,
+      "output_log": "assets/source/fish/round-scad/logs/validation.log"
+    }
+  ],
+  "inspected_renders": [
+    {"path": "assets/source/fish/round-scad/renders/side.png", "observation": "Long, deep scad silhouette; two dorsal regions, deep tail fork, curved lateral line and raised scutes visible"},
+    {"path": "assets/source/fish/round-scad/renders/quarter.png", "observation": "Blunt pointed head, gill arc, eyes, pectoral fin and silver-blue flank visible"},
+    {"path": "assets/source/fish/round-scad/renders/top.png", "observation": "Blue-green back and paired pectoral fins visible; body centered on axis"}
+  ],
+  "limitations": [
+    "Original stylized game model, not an exact taxonomic reconstruction",
+    "Preview renders use Blender Cycles; runtime game/GPU appearance was not checked"
+  ],
+  "unresolved_dependencies": []
+}

@@ -6,11 +6,13 @@ import java.util.List;
 /** A presentation snapshot. The renderer never mutates the game simulation. */
 public final class SceneState {
     public List<com.fifthtide.model.FishView> fish = List.of();
+    public List<com.fifthtide.model.Fish.Species> crateFish = List.of();
     public float baitX,baitZ,castFlight=1,lineTension;
     public boolean bite;
     public float rain, wind, castKick, reelKick, workAmount, catchAmount;
     public float playerX,playerZ;
-    public int rodLevel, catchSpecies;
+    public int rodLevel;
+    public com.fifthtide.model.Fish.Species catchSpecies=com.fifthtide.model.Fish.Species.SARDINE;
     public float time, storm, dayProgress, flood, waveWarning, waveImpact, lightning;
     public int day = 1;
     public boolean fishing;

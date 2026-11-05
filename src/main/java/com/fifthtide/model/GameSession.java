@@ -423,7 +423,7 @@ public final class GameSession {
         long dailySeed = seed ^ ((long) dayNumber * 0x9E3779B97F4A7C15L);
         eventRandom = new Random(dailySeed ^ 0xE7E47123L);
         windToolRandom = new Random(dailySeed ^ 0x7001B10FL);
-        ocean.reset(dailySeed ^ 0xF15A2026L);
+        ocean.reset(dailySeed ^ 0xF15A2026L,dayNumber);
         rainOffset = new Random(dailySeed ^ 0x2A1700L).nextFloat() * 60f;
         phase = Phase.STORY;
         elapsed = 0f;

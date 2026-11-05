@@ -7,3 +7,12 @@ Hammer axes, pivot, texture format and surface channel packing were converted fo
 
 License: https://creativecommons.org/publicdomain/zero/1.0/
 Legal text bundled at META-INF/licenses/boat-wood-CC0.txt.
+
+## Fish sources
+
+The sardine, round scad, Indian-mackerel-like alumahan, trevally, flying fish,
+and yellowfin-like tuna models and textures are original Fifth Tide assets
+authored with OpenAI Codex assistance. No third-party model or image is
+incorporated into these six fish. The project owner controls their redistribution
+terms. Editable Blender sources, species-specific provenance, and the fish-only
+export command are under `assets/source/fish/` in the developer package.
