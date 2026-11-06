@@ -328,8 +328,7 @@ public final class WorldRenderer implements Disposable {
         rodBend=rodTension*.70f;
         rodSway=rodTension*MathUtils.sin(state.time*8.6f)*.045f;
         RodFlex flex=rodFlex[MathUtils.clamp(state.rodLevel,0,2)];
-        // Static parts and reel retain their BVHs; only the flexible blank/guide meshes move.
-        if(flex.apply(rodBend,rodSway))weatherSurfaces.keySet().removeIf(part -> flex.meshes.contains(part.mesh));
+        flex.apply(rodBend,rodSway);
         PerspectiveCamera camera = renderCamera;
         viewmodel.update(camera,state,seaDt,bucketCycle.phase(),boatTransform);
         viewmodel.obstruction(WeatherSurfaces.firstHit(castObstacles,camera.position,
@@ -562,7 +561,13 @@ public final class WorldRenderer implements Disposable {
             }
 
         }
-        for (ModelInstance object:foreground) collectSurface(object);
+        for (ModelInstance object:foreground) {
+            if(object==rod) {
+                // The rod only enters the rain index, whose sweeps need the hit time without a normal.
+                flex.refitWeather();
+                collectSurface(rod,flex);
+            } else collectSurface(object);
+        }
         if(bucketAction)collectSurface(bucket);
         weatherIndex=new WeatherSurfaces.Index(weatherObstacles);
         if (state.rain>.03f) drawRain(camera,state,state.rain);
@@ -677,17 +682,25 @@ public final class WorldRenderer implements Disposable {
     }
 
     private void collectSurface(ModelInstance object) {
-        for (Node node:object.nodes) collectSurface(node,object.transform);
+        collectSurface(object,null);
     }
 
-    private void collectSurface(Node node, Matrix4 transform) {
+    private void collectSurface(ModelInstance object,RodFlex flex) {
+        for (Node node:object.nodes) collectSurface(node,object.transform,flex);
+    }
+
+    private void collectSurface(Node node,Matrix4 transform,RodFlex flex) {
         for (NodePart part:node.parts) if(part.enabled) {
             if(part.bones!=null&&!skinnedWeather)continue;
-            WeatherSurfaces surface=part.bones==null?weatherSurfaces.computeIfAbsent(part.meshPart,WeatherSurfaces::from)
-                    :WeatherSurfaces.from(part.meshPart,part.bones);
+            WeatherSurfaces surface;
+            if(part.bones!=null)surface=WeatherSurfaces.from(part.meshPart,part.bones);
+            else {
+                surface=flex==null?null:flex.weather(part.meshPart);
+                if(surface==null)surface=weatherSurfaces.computeIfAbsent(part.meshPart,WeatherSurfaces::from);
+            }
             weatherObstacles.add(new WeatherSurfaces.Placed(surface,new Matrix4(transform).mul(node.globalTransform)));
         }
-        for (Node child:node.getChildren()) collectSurface(child,transform);
+        for (Node child:node.getChildren()) collectSurface(child,transform,flex);
     }
 
     private void invalidateSurfaces(Node node) {
@@ -1141,6 +1154,8 @@ public final class WorldRenderer implements Disposable {
     private static final class RodFlex {
         private final List<Mesh> meshes = new ArrayList<>();
         private final List<float[]> rest = new ArrayList<>(), deformed = new ArrayList<>();
+        private final Map<MeshPart,WeatherSurfaces.Refittable> collisionSurfaces=new java.util.IdentityHashMap<>();
+        private boolean weatherDirty;
         private float lastBend=Float.NaN,lastSway=Float.NaN;
         RodFlex(Model model) {
             for(Mesh mesh:model.meshes) {
@@ -1154,9 +1169,10 @@ public final class WorldRenderer implements Disposable {
                 meshes.add(mesh);rest.add(vertices);deformed.add(vertices.clone());
             }
         }
-        boolean apply(float bend,float sway) {
-            if(bend==lastBend&&sway==lastSway)return false;
+        void apply(float bend,float sway) {
+            if(bend==lastBend&&sway==lastSway)return;
             lastBend=bend;lastSway=sway;
+            weatherDirty=true;
             for(int m=0;m<meshes.size();m++) {
                 Mesh mesh=meshes.get(m);
                 float[] source=rest.get(m),target=deformed.get(m);
@@ -1174,7 +1190,23 @@ public final class WorldRenderer implements Disposable {
                 }
                 mesh.setVertices(target);
             }
-            return true;
+        }
+
+        void refitWeather() {
+            if(!weatherDirty)return;
+            for(WeatherSurfaces.Refittable collision:collisionSurfaces.values())collision.refit();
+            weatherDirty=false;
+        }
+
+        WeatherSurfaces weather(MeshPart part) {
+            WeatherSurfaces.Refittable collision=collisionSurfaces.get(part);
+            if(collision==null) {
+                int mesh=meshes.indexOf(part.mesh);
+                if(mesh<0)return null;
+                collision=new WeatherSurfaces.Refittable(part,deformed.get(mesh));
+                collisionSurfaces.put(part,collision);
+            }
+            return collision.surface;
         }
     }
 
