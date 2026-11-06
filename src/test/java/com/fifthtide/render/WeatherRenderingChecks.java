@@ -16,6 +16,7 @@ public final class WeatherRenderingChecks extends ApplicationAdapter {
     private int frame;
 
     @Override public void create() {
+        verifyRefit();
         renderer = new WorldRenderer();
         renderer.resize(960, 540);
         camera = new PerspectiveCamera(70, 960, 540);
@@ -27,6 +28,32 @@ public final class WeatherRenderingChecks extends ApplicationAdapter {
             field.setAccessible(true);
             weatherMesh = (Mesh) field.get(renderer);
         } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+    }
+
+    private static void verifyRefit() {
+        var mesh=new Mesh(false,6,9,com.badlogic.gdx.graphics.VertexAttribute.Position());
+        float[] vertices={0,2,0, 0,2,2, 2,2,0, 0,3,0, 0,3,2, 2,3,0};
+        try {
+            mesh.setVertices(vertices);
+            mesh.setIndices(new short[]{3,4,5, 0,1,2, 3,4,5});
+            var part=new com.badlogic.gdx.graphics.g3d.model.MeshPart("refit",mesh,3,6,com.badlogic.gdx.graphics.GL20.GL_TRIANGLES);
+            var pose=new com.badlogic.gdx.math.Matrix4().scale(2,1,.5f);
+            var refit=new WeatherSurfaces.Refittable(part,vertices);
+            for(int i=0;i<vertices.length;i+=3)vertices[i]+=4;
+            mesh.setVertices(vertices);
+            refit.refit();
+            var updated=new WeatherSurfaces.Placed(refit.surface,pose);
+            var rebuilt=new WeatherSurfaces.Placed(WeatherSurfaces.from(part),pose);
+            var start=new com.badlogic.gdx.math.Vector3(8.1f,8,.1f);
+            var end=new com.badlogic.gdx.math.Vector3(8.1f,0,.1f);
+            float hit=updated.hit(start,end,.04f,null);
+            if(hit<=0||hit!=rebuilt.hit(start,end,.04f,null))
+                throw new AssertionError("Refit missed the moved triangles or changed the first rain contact");
+            start.x=end.x=.1f;
+            if(updated.hit(start,end,.04f,null)>=0)
+                throw new AssertionError("Refit retained a stale rain contact");
+        } finally {mesh.dispose();}
+        System.out.println("PASS refit preserves swept rain contact with moved indexed geometry");
     }
 
     @Override public void render() {
