@@ -13,30 +13,16 @@
 - Never test against a personal campaign. Use `--save-dir` under `build/`.
   Do not restart a player's game or overwrite a running game's JAR.
 
-## Mandatory navigation: Graphify first, not Graphify only
+## Navigation
 
-1. For initial code discovery or a codebase question, first run
-   `.\tools\graphify.cmd query "<specific question>" --budget 1500` on Windows,
-   or `python tools/graphify.py query "<question>" --budget 1500` elsewhere, when
-   `graphify-out/graph.json` exists. Use `explain` for a focused concept and
-   `path` for relationships. See the development guide for one-time setup.
-2. Read relevant source returned by the query; source inspection and tests remain
-   necessary. Narrow an insufficient query before broad repository search.
-3. If the graph is missing/stale and Graphify is available, on Windows use
-   `.\tools\graphify.cmd update .`; elsewhere use `python tools/graphify.py update .`.
-   Windows launcher avoids PATH and `py`.
-   If unavailable, failing, or still insufficient, state the limitation and use
-   targeted file search; preference alone is not grounds to bypass Graphify.
-   Do not install tools, call paid/semantic extraction or alter user-wide hooks
-   merely to navigate this repository.
-4. After code edits or file moves/deletions, run the platform update command; check that
-   results reference existing files. Use `--force` only for an understood,
-   intentional shrink after checking the normal rebuild's refusal.
-5. Never read raw graph/cache JSON or the whole `GRAPH_REPORT.md` by default.
-   Use a generated wiki's index for broad navigation if present; reserve the
-   full report for architecture reviews or insufficient scoped results.
-6. Include Graphify refreshes in the code commit they describe; do not make
-   standalone routine `build:` commits for graph updates.
+- Use Graphify for broad navigation, relationships, dependency tracing, or when
+  requested; prefer targeted search for focused tasks. See the development guide
+  for commands. Inspect source and tests; the graph is not a substitute.
+- Refresh the graph after code changes only when Graphify was used or requested.
+  Do not install tools, run paid extraction or alter hooks merely to navigate.
+  Use `--force` only for an understood intentional shrink.
+- Include Graphify refreshes in the code commit they describe; do not make
+  standalone routine `build:` commits for graph updates.
 
 ## Documentation: read only what the task needs
 
@@ -70,8 +56,8 @@
 
 - Game changes: `python tools/build.py --test` (`python3` where appropriate).
   Installed Gradle's `verifyGame`/`check` runs the custom suite; `test` alone does not.
-- Hygiene/packaging: `python -m unittest discover -s tools -p 'test_*.py'`, link
-  checks, and `python tools/package_codex.py --output build/Fifth_Tide_Developer.zip`.
+- Hygiene/packaging: run the headless checks in the development guide, link checks,
+  and `python tools/package_codex.py --output build/Fifth_Tide_Developer.zip`.
   Do not rebuild the root JAR for documentation-only work; use a disposable copy
   if fresh compilation is needed. Never report skipped checks as passing.
 - Keep AGENTS.md within 100 lines/6,000 characters. Store enduring facts once in
