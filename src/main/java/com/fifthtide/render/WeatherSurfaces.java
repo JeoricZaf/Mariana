@@ -37,8 +37,8 @@ final class WeatherSurfaces {
     static WeatherSurfaces from(MeshPart part,Matrix4[] bones) {
         Mesh mesh=part.mesh;
         float[] vertices=new float[mesh.getNumVertices()*mesh.getVertexSize()/4];
-        short[] indices=new short[mesh.getNumIndices()];
-        mesh.getVertices(vertices); if(indices.length>0)mesh.getIndices(indices);
+        short[] indices=meshIndices(mesh);
+        mesh.getVertices(vertices);
         int stride=mesh.getVertexSize()/4,position=mesh.getVertexAttribute(VertexAttributes.Usage.Position).offset/4;
         if(bones!=null) {
             Vector3 rest=new Vector3(),deformed=new Vector3(),sample=new Vector3();
@@ -55,13 +55,67 @@ final class WeatherSurfaces {
         for(int i=part.offset;i<part.offset+part.size;i+=3) {
             Vector3[] p=new Vector3[3];
             for(int j=0;j<3;j++) {
-                int o=(indices.length==0?i+j:indices[i+j]&0xffff)*stride+position;
+                int o=vertexIndex(indices,i+j)*stride+position;
                 p[j]=new Vector3(vertices[o],vertices[o+1],vertices[o+2]);
             }
             triangles.add(new Triangle(p[0],p[1],p[2]));
         }
         return new WeatherSurfaces(triangles);
     }
+    private static short[] meshIndices(Mesh mesh) {
+        short[] indices=new short[mesh.getNumIndices()];
+        if(indices.length>0)mesh.getIndices(indices);
+        return indices;
+    }
+
+    private static int vertexIndex(short[] indices,int element) {
+        return indices.length==0?element:indices[element]&0xffff;
+    }
+
+    /** A rigid mesh part with fixed topology and a render-thread-owned vertex buffer. */
+    static final class Refittable {
+        final WeatherSurfaces surface;
+        private final float[] vertices;
+        private final Vector3[] positions;
+        private final int stride,position;
+
+        Refittable(MeshPart part,float[] vertices) {
+            Mesh mesh=part.mesh;
+            this.vertices=vertices;
+            stride=mesh.getVertexSize()/4;
+            position=mesh.getVertexAttribute(VertexAttributes.Usage.Position).offset/4;
+            positions=new Vector3[mesh.getNumVertices()];
+            for(int i=0;i<positions.length;i++)positions[i]=new Vector3();
+            updatePositions();
+            short[] indices=meshIndices(mesh);
+            List<Triangle> triangles=new ArrayList<>(part.size/3);
+            for(int i=part.offset;i<part.offset+part.size;i+=3)
+                triangles.add(new Triangle(positions[vertexIndex(indices,i)],
+                    positions[vertexIndex(indices,i+1)],positions[vertexIndex(indices,i+2)]));
+            surface=new WeatherSurfaces(triangles);
+        }
+
+        void refit() {
+            updatePositions();
+            surface.refitBounds();
+        }
+
+        private void updatePositions() {
+            for(int i=0,offset=position;i<positions.length;i++,offset+=stride)
+                positions[i].set(vertices[offset],vertices[offset+1],vertices[offset+2]);
+        }
+    }
+
+    private void refitBounds() {
+        bounds.inf();
+        if(triangle!=null)bounds.ext(triangle.a).ext(triangle.b).ext(triangle.c);
+        else if(left!=null) {
+            left.refitBounds();
+            right.refitBounds();
+            bounds.ext(left.bounds).ext(right.bounds);
+        }
+    }
+
     private float hit(Placed placed,float radius,Vector3 normal) {
         if(entry(bounds,placed.localStart,placed.localDelta,placed.margin)<0)return -1;
         if(triangle!=null) {

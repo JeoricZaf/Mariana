@@ -24,6 +24,12 @@
 /assets/source/material-studies/*.log
 /assets/source/material-studies/*.blend1
 
+# Local fish pipeline outputs; promoted runtime assets live elsewhere.
+/assets/source/fish/*/logs/
+/assets/source/fish/*/renders/
+/assets/source/fish/*/staged/
+/assets/source/fish/snapshot-v1/
+
 # Local Gradle and Python caches.
 .gradle/
 __pycache__/

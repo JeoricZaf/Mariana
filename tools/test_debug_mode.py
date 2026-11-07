@@ -1,6 +1,7 @@
 """Real isolated-JAR developer-mode acceptance checks (requires OpenGL 4.3)."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import struct
 import subprocess
@@ -94,7 +95,7 @@ class DebugModeIntegration(unittest.TestCase):
             self.assertIn('error', result.stderr.lower())
 
     def test_renderer(self):
-        cp = str(WORK / 'work/build/test-classes') + ';' + str(JAR) + ';' + str(ROOT / 'lib/*')
+        cp = os.pathsep.join(map(str, (WORK / 'work/build/test-classes', JAR, ROOT / 'lib/*')))
         result = self.run_java('-ea', '-cp', cp, 'com.fifthtide.render.DebugRenderChecks')
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         self.assertIn('PASS', result.stdout)
