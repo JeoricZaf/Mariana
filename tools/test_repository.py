@@ -1,4 +1,4 @@
-"""Repository hygiene checks; run: python -m unittest discover -s tools -p 'test_*.py'."""
+"""Repository hygiene checks; see docs/DEVELOPMENT.md for tooling checks."""
 from pathlib import Path
 import unittest
 

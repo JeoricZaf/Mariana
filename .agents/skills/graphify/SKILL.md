@@ -5,7 +5,7 @@ description: Query and maintain Fifth Tide's shared code graph.
 
 # Graphify in Fifth Tide
 
-Use for codebase discovery and relationship questions. From the repository root,
+Follow `AGENTS.md` for when to use and refresh the graph. From the repository root,
 on Windows run `.\tools\graphify.cmd query "<question>" --budget 1500`; on other
 platforms run `python tools/graphify.py query "<question>" --budget 1500`. The
 Windows launcher avoids the WindowsApps Python alias and `py` discovery. Use
@@ -16,7 +16,7 @@ running `python tools/graphify.py setup`: it downloads packages into the ignored
 project-local environment. See `docs/DEVELOPMENT.md` for prerequisites and usage.
 If setup is unavailable, say so and use targeted source search instead.
 
-After code edits, run `.\tools\graphify.cmd update .` on Windows or
+When a refresh is required, run `.\tools\graphify.cmd update .` on Windows or
 `python tools/graphify.py update .` elsewhere and review the shared
 `graphify-out/graph.json` diff. Do not install global hooks, run semantic/paid
 extraction, overwrite a smaller graph with `--force`, or commit caches without

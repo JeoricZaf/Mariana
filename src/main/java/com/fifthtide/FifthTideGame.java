@@ -171,6 +171,8 @@ public final class FifthTideGame extends ApplicationAdapter {
         }
     }
     private void renderFrame() {
+        // Fullscreen transitions can temporarily remove the drawable surface.
+        if(Gdx.graphics.getBackBufferWidth()<=0||Gdx.graphics.getBackBufferHeight()<=0)return;
         frame++;
         bindingInputConsumed=settingsMenu.consumeInput();
         if(help&&settingsEdit.trial()&&settingsEdit.expired(System.nanoTime()))revertSettings();
@@ -243,6 +245,9 @@ public final class FifthTideGame extends ApplicationAdapter {
             hud.hudPanel(310,23,660,44,.98f);hud.centered("body",toast,640,51,13,PAPER);
         }
         if(debug)drawDebug();
+        int cursorMode=cursorCaptured?GLFW.GLFW_CURSOR_DISABLED:Gdx.graphics.isFullscreen()?GLFW.GLFW_CURSOR_HIDDEN:GLFW.GLFW_CURSOR_NORMAL;
+        if(GLFW.glfwGetInputMode(windowHandle(),GLFW.GLFW_CURSOR)!=cursorMode)
+            GLFW.glfwSetInputMode(windowHandle(),GLFW.GLFW_CURSOR,cursorMode);
         hud.end();
         if(debug)evidence.remember(debugSnapshot());
         if(debug && (debugCapture || (scriptRunner!=null && scriptRunner.captureReady()))) {

@@ -33,9 +33,9 @@ ignored local environments. If neither works, report the exact error; do not
 disable the sandbox or install packages without permission. The local runtime
 is not part of the repository and must be recreated on another checkout.
 
-After code changes or file moves/deletions, run the platform update command above
-and review the graph output alongside the
-code change. Pull the latest graph before updating; resolve graph conflicts by
+When a refresh is required by [AGENTS.md](../AGENTS.md), run the platform update
+command above and review the graph output alongside the code change. Pull the latest
+graph before updating; resolve graph conflicts by
 regenerating from the merged source, not by guessing at JSON. Avoid `--force`
 unless an intentional graph shrink is understood. Local caches and manifests
 are ignored, so the first update in a new checkout can take longer. Do not run
@@ -46,14 +46,14 @@ The developer ZIP excludes the graph, so clone the repository for the shared cop
 
 ## Workflow
 
-1. Inspect Git state and preserve existing work. Agents follow [AGENTS.md](../AGENTS.md)
-   and use Graphify before source discovery; there is no mandatory handoff-reading chain.
+1. Inspect Git state and preserve existing work. Agents follow [AGENTS.md](../AGENTS.md);
+   there is no mandatory handoff-reading chain.
 2. Reproduce the specific issue. Keep changes within the requested scope and add
    regression coverage for changed rules or reproducible bugs.
 3. For game changes, run `python tools/build.py --test`. It compiles main/test
    Java with `--release 17`, copies resources, builds under `build/dev/` and runs the
    custom assertion-based suite, including CPU weather geometry checks.
-4. For hygiene/packaging, run `python -m unittest discover -s tools -p 'test_*.py'`.
+4. For hygiene/packaging, run the headless tooling checks below.
    Documentation-only work need not rebuild/replace the root JAR. A disposable
    extracted package can establish a fresh compile without touching that binary.
 5. Launch normal play only when needed and with an isolated save:
@@ -74,6 +74,22 @@ tracks that binary: update it together with the generated distribution manifest
 when packaging a code change. CI builds the distribution in its own checkout.
 Asset generation is optional: its script requires NumPy/Pillow and uses font
 sources in tools/fonts/alegreya. Normal builds consume committed assets unchanged.
+
+### Tooling checks
+
+Run the same headless checks as CI (use `python3` where appropriate):
+
+```sh
+python -m unittest discover -s tools -p 'test_repository.py'
+python -m unittest discover -s tools -p 'test_graphify.py'
+python -m unittest discover -s tools -p 'test_boat_materials.py'
+python -m unittest discover -s tools -p 'test_build_workflow.py'
+python -m unittest discover -s tools/asset_pipeline -p 'test_*.py'
+```
+
+For developer-mode changes, also run `python -m unittest -v tools.test_debug_mode`
+with an OpenGL 4.3 display and the isolated JAR and test classes prepared as in
+[DEBUGGING.md](DEBUGGING.md). These graphical checks are not part of CI.
 
 The realistic held tools, fish, shark and props are authored offline in
 Blender. Their packed source, regeneration command and material format are in
@@ -420,7 +436,7 @@ resources, guides, compact historical archive, notices, upstream sources, launch
 and the root JAR. It verifies ZIP inventory/CRC and every distribution hash,
 and refreshes BUILD_MANIFEST.json. Graphify data and build/test outputs are
 excluded. `tools/package.py` is the game-only exporter.
-The explicit `--root` build replaces the ignored root JAR; close any game using it
+The explicit `--root` build replaces the tracked root JAR; close any game using it
 first. Packaging refreshes the tracked manifest; review it before committing. GitHub Actions runs
 these steps in a clean checkout and uploads the ZIP after successful checks. Its
 tooling checks exclude graphical developer-mode checks, which require an OpenGL

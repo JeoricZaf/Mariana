@@ -113,7 +113,7 @@ the author's Python; it downloads nothing and is not a build/runtime dependency.
 
    ```sh
    python tools/build.py --test --output-dir build/verification/<unique-run>/isolated
-   python -m unittest discover -s tools -p 'test_*.py'
+   python -m unittest discover -s tools -p 'test_boat_materials.py'
    ```
 
    Windows GPU/package check (no screenshots, input or saves):
