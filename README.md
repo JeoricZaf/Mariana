@@ -59,9 +59,9 @@ GitHub Actions runs the checks on pushes and pull requests. Download the develop
 
 Documentation-only changes do not require rebuilding the JAR. See the development guide for hygiene checks and packaging.
 
-## Shared code graph
+## Local code graph
 
-The repository includes a shared Graphify code graph. To query or refresh it on a new device, run `python tools/graphify.py setup` once, then use `python tools/graphify.py query "your question"`. Setup requires Python 3.10+ and internet access; see the [Graphify workflow](docs/DEVELOPMENT.md#shared-code-graph) for details.
+The repository includes Graphify guidance and tools. To create a local code graph, run `python tools/graphify.py setup` once, then `python tools/graphify.py update .` and `python tools/graphify.py query "your question"`. Setup requires Python 3.10+ and internet access; see the [Graphify workflow](docs/DEVELOPMENT.md#local-code-graph) for details.
 
 ## Further documentation
 

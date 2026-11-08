@@ -499,10 +499,10 @@
   },
   "provenance": {
     "supplier": "Project owner supplied this local directory",
-    "source_statement": "See byte-preserved originals/README.md; it describes an independent visual reconstruction from a Sketchfab reference, not the seller original mesh or textures.",
+    "source_statement": "On November 2, 2026, the project owner confirmed that the boat is their original asset, created directly on their laptop, and that its authorship is verified.",
     "reference_as_supplied": "https://sketchfab.com/3d-models/philippine-fishing-boat-e940864d97f7466b9c1a61faae86c94e",
     "license": null,
-    "license_status": "No explicit license or redistribution permission found in supplied README or scripts. Owner supply is not proof of third-party rights. No license is inferred."
+    "license_status": "The boat model belongs to the project owner. Authorship was confirmed by the project owner on November 2, 2026. This record does not grant a public license or redistribution rights."
   },
   "supplied_scripts_executed": false
 }

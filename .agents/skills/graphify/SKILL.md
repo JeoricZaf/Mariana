@@ -1,6 +1,6 @@
 ---
 name: graphify
-description: Query and maintain Fifth Tide's shared code graph.
+description: Query and maintain a local code graph for Fifth Tide.
 ---
 
 # Graphify in Fifth Tide
@@ -16,9 +16,9 @@ running `python tools/graphify.py setup`: it downloads packages into the ignored
 project-local environment. See `docs/DEVELOPMENT.md` for prerequisites and usage.
 If setup is unavailable, say so and use targeted source search instead.
 
-When a refresh is required, run `.\tools\graphify.cmd update .` on Windows or
-`python tools/graphify.py update .` elsewhere and review the shared
-`graphify-out/graph.json` diff. Do not install global hooks, run semantic/paid
+Generate or refresh the local graph with `.\tools\graphify.cmd update .` on Windows
+or `python tools/graphify.py update .` elsewhere. Output is ignored by Git.
+Do not install global hooks, run semantic/paid
 extraction, overwrite a smaller graph with `--force`, or commit caches without
 explicit authorization. Graphify may not discover this skill in every agent;
 `AGENTS.md` contains the canonical repository instructions.

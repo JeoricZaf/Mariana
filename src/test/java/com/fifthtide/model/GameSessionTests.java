@@ -85,6 +85,7 @@ public final class GameSessionTests {
         run("boat components improve their own systems", GameSessionTests::componentUpgrades);
         run("sunset shortage continues and records family consequences", GameSessionTests::sunsetFailure);
         run("village movement respects the shore, footprints and landing", GameSessionTests::villageWalking);
+        run("foreshore meets sea level continuously and preserves land height", GameSessionTests::foreshoreHeight);
         run("village stop retains day and shop purchases on reload", GameSessionTests::villageCheckpoint);
         run("live settlement receipt groups fish and reconciles", GameSessionTests::homecomingReceipt);
         run("settlement is idempotent and completed days cannot replay", GameSessionTests::completedDayRules);
@@ -1126,6 +1127,16 @@ public final class GameSessionTests {
         check(game.dayNumber() == 1 && game.phase() == GameSession.Phase.SHOP, "Completed poor day cannot be erased by retry");
         game.beginNextDay();
         check(game.dayNumber() == 2 && game.familyStory().contains("0 of 5"), "Later story acknowledges shortage");
+    }
+
+    private static void foreshoreHeight() {
+        float d = VillageLayout.FORESHORE_WIDTH, z = 0;
+        float cusp = .12f * (float)(.6 * Math.sin(.7) + .4 * Math.sin(2.1));
+        check(Math.abs(d - 4.1f) < .00001f, "Foreshore is 4.1 metres wide");
+        check(Math.abs(VillageLayout.foreshoreHeight(d, z) - cusp + .13f) < .00001f, "Base meets sea level beneath cusp");
+        check(Math.abs(VillageLayout.foreshoreHeight(6.9999f, z) - VillageLayout.foreshoreHeight(7.0001f, z)) < .0002f, "Continuous at underwater slope transition");
+        check(Math.abs(VillageLayout.ground(VillageLayout.shoreX(z) - 2, z) - .39f) < .00001f, "Land ground retains its inland slope");
+        check(VillageLayout.foreshoreHeight(-2, z) == VillageLayout.ground(VillageLayout.shoreX(z) - 2, z), "Land height is unchanged");
     }
 
     private static void villageWalking() {
