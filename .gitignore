@@ -5,11 +5,8 @@
 /output/
 /out/
 
-# Share the core graph outputs, not local caches or manifests.
-/graphify-out/*
-!/graphify-out/graph.json
-!/graphify-out/graph.html
-!/graphify-out/GRAPH_REPORT.md
+# Graphs and Graphify environments are local to each checkout.
+/graphify-out/
 /.graphify-venv/
 /.graphify-runtime/
 
