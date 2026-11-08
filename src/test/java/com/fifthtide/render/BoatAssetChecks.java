@@ -37,6 +37,27 @@ public final class BoatAssetChecks {
         if (count != 11 || images.size() != 1) throw new AssertionError("Texture slots/unique images: " + count + "/" + images.size());
         if (!files.classpath("META-INF/licenses/boat-wood-CC0.txt").exists()
                 || !file.sibling("TEXTURE_SOURCES.md").exists()) throw new AssertionError("Missing boat texture notices");
+        // The imported outrigger floats must clear the beach even below their neutral waterline.
+        var mooring=com.fifthtide.model.VillageLayout.MOORING;
+        var pose=new com.badlogic.gdx.math.Matrix4().translate(mooring.x(),com.fifthtide.model.BoatDeck.DRAFT,mooring.z())
+            .rotate(Vector3.Y,com.fifthtide.model.VillageLayout.MOORING_YAW+180);
+        for(int mesh:new int[]{119,153}) {
+            float[] vertices=data.meshes.get(mesh).vertices;
+            for(int i=0;i<vertices.length;i+=8) {
+                var p=new Vector3(vertices[i],vertices[i+1],vertices[i+2]).mul(pose);
+                float sand=com.fifthtide.model.VillageLayout.foreshoreHeight(p.x-com.fifthtide.model.VillageLayout.shoreX(p.z),p.z);
+                if(p.y-sand<.12f)throw new AssertionError("Moored float lacks rocking clearance above sand: "+p);
+                for(var post:com.fifthtide.model.VillageLayout.SHED_POSTS)
+                    if(Math.abs(p.x-post.x())<post.width()/2+.23f&&Math.abs(p.z-post.z())<post.length()/2+.23f)
+                        throw new AssertionError("Moored float intersects shed post: "+p);
+                if(p.x<3.2f&&p.z>-.59f&&p.z<.79f)throw new AssertionError("Moored float intersects work platform: "+p);
+            }
+        }
+        var departure=com.fifthtide.model.VillageLayout.DEPARTURE;
+        if(!com.fifthtide.model.VillageLayout.walkable(departure.x(),departure.z())
+                ||!departure.near(new com.fifthtide.model.VillageLayout.Point(departure.x()-.5f,departure.z()),com.fifthtide.model.VillageLayout.REACH))
+            throw new AssertionError("Departure interaction must remain reachable from land");
+        System.out.println("PASS moored floats clear sand, shed posts and work platform; departure remains reachable");
         var hull=data.meshes.get(103);
         Ray ray=new Ray();Vector3 hit=new Vector3();
         for(float z=FloodSurface.MIN_Z;z<=FloodSurface.MAX_Z;z+=.125f)for(float f:new float[]{0,.3f,.6f,1}) {

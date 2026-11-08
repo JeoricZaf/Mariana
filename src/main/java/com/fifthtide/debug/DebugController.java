@@ -27,6 +27,7 @@ public final class DebugController {
     public GameSession cycleScenario() { return reset(DebugScenario.values()[(scenario.ordinal() + 1) % DebugScenario.values().length]); }
     public DebugScenario scenario() { return scenario; }
     public GameSession session() { return session; }
+    public boolean finishDay() { return session.finishPracticeDay(); }
     public DebugClock clock() { return clock; }
     public boolean overlay(Overlay name) { return overlays.getOrDefault(name, false); }
     public boolean overlay(String name) { return overlay(Overlay.parse(name)); }

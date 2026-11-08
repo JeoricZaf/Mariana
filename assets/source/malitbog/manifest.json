@@ -1,0 +1,1082 @@
+{
+  "asset_id": "village",
+  "blender": {
+    "build_hash": "9e2066aef7ef",
+    "version": "5.2.1 LTS"
+  },
+  "coordinates": {
+    "mapping": [
+      "y",
+      "z",
+      "x"
+    ],
+    "metres_per_blender_unit": 1.0,
+    "runtime": "LibGDX: +Z bow, +Y up",
+    "source": "Blender: +X bow, +Z up",
+    "transforms": "World/parent transforms and evaluated modifiers baked into static vertices; normals inverse-transposed; mirrored winding corrected",
+    "uv": "u, 1-v; quantized to 1/4096 (max error 1/8192)"
+  },
+  "files": {
+    "runtime/textures/0038a43b67cc56ed6b03ff5aeebdd87aab899c5564b2d214af77c0e152431f2e.png": "0038a43b67cc56ed6b03ff5aeebdd87aab899c5564b2d214af77c0e152431f2e",
+    "runtime/textures/015d99cb15ed7dfed3ac67e8250ff990968ef6f14a5bce28bbf12e983841fd25.png": "015d99cb15ed7dfed3ac67e8250ff990968ef6f14a5bce28bbf12e983841fd25",
+    "runtime/textures/0a9f24b03cc8f7fa3ac0b76f205b329d2b95cda152607c98ad8fce91518fcf62.png": "0a9f24b03cc8f7fa3ac0b76f205b329d2b95cda152607c98ad8fce91518fcf62",
+    "runtime/textures/2d5880db99bf5295f6bad097b9744c330bd8ec2f86b7ea2c50fd13b564d1ae19.png": "2d5880db99bf5295f6bad097b9744c330bd8ec2f86b7ea2c50fd13b564d1ae19",
+    "runtime/textures/6320df95d07958d84436651d36472b3299846f1e8306de9a991e19055c46107b.png": "6320df95d07958d84436651d36472b3299846f1e8306de9a991e19055c46107b",
+    "runtime/textures/77a33370a899149999af524b4787f6986d5e8e24de6f56d8471c37bf8a47ef6e.png": "77a33370a899149999af524b4787f6986d5e8e24de6f56d8471c37bf8a47ef6e",
+    "runtime/textures/8a3d862f01f153669ca84c2582822d9a349ebdf6e9fa878783f5e48469aca2ad.png": "8a3d862f01f153669ca84c2582822d9a349ebdf6e9fa878783f5e48469aca2ad",
+    "runtime/textures/8e1ab67620d109be8d4ee05fc74e92e798ca9e80b34ee40a8385e59f08628b8e.png": "8e1ab67620d109be8d4ee05fc74e92e798ca9e80b34ee40a8385e59f08628b8e",
+    "runtime/textures/c1feaedcaaeae0c650635fe4f7a8990b8447db9843710d58af1b22c0edb91bf1.png": "c1feaedcaaeae0c650635fe4f7a8990b8447db9843710d58af1b22c0edb91bf1",
+    "runtime/textures/e33333c158fdf1f8774f174abcf052416d0bd962aca73f1adf048d4d48705ee0.png": "e33333c158fdf1f8774f174abcf052416d0bd962aca73f1adf048d4d48705ee0",
+    "runtime/textures/e4a3687c66e17bf348d9c7f4c011d398b41b54dc1e53f9525fed5ffaf57911ec.png": "e4a3687c66e17bf348d9c7f4c011d398b41b54dc1e53f9525fed5ffaf57911ec",
+    "runtime/textures/ec5c4dbfaae5d6ec7fdb10b66e40588b49af4873cf602f4c203b00b903997d14.png": "ec5c4dbfaae5d6ec7fdb10b66e40588b49af4873cf602f4c203b00b903997d14",
+    "runtime/village.g3dj": "8d315f7932fb8412879f37915592f7938c108406ab095e44751d18bd889df532",
+    "source/README.md": "78248b27e5d133da5e78ad8c81bc9b39e017e42d11fc866ce514479f2318f8da",
+    "source/asset.blend": "cebf005f6076489d9a14eb8e420ef34083ad4b3e23de4bda7bf05cdcddcff7ac",
+    "source/textures/amakan.png": "8a3d862f01f153669ca84c2582822d9a349ebdf6e9fa878783f5e48469aca2ad",
+    "source/textures/block.png": "c1feaedcaaeae0c650635fe4f7a8990b8447db9843710d58af1b22c0edb91bf1",
+    "source/textures/concrete.png": "8e1ab67620d109be8d4ee05fc74e92e798ca9e80b34ee40a8385e59f08628b8e",
+    "source/textures/earth.png": "2d5880db99bf5295f6bad097b9744c330bd8ec2f86b7ea2c50fd13b564d1ae19",
+    "source/textures/nipa.png": "e33333c158fdf1f8774f174abcf052416d0bd962aca73f1adf048d4d48705ee0",
+    "source/textures/painted-wood.png": "015d99cb15ed7dfed3ac67e8250ff990968ef6f14a5bce28bbf12e983841fd25",
+    "source/textures/pebbles.png": "6320df95d07958d84436651d36472b3299846f1e8306de9a991e19055c46107b",
+    "source/textures/rock.png": "e4a3687c66e17bf348d9c7f4c011d398b41b54dc1e53f9525fed5ffaf57911ec",
+    "source/textures/roof-painted.png": "ec5c4dbfaae5d6ec7fdb10b66e40588b49af4873cf602f4c203b00b903997d14",
+    "source/textures/roof-zinc.png": "0a9f24b03cc8f7fa3ac0b76f205b329d2b95cda152607c98ad8fce91518fcf62",
+    "source/textures/sand.png": "77a33370a899149999af524b4787f6986d5e8e24de6f56d8471c37bf8a47ef6e",
+    "source/textures/wood.png": "0038a43b67cc56ed6b03ff5aeebdd87aab899c5564b2d214af77c0e152431f2e"
+  },
+  "license_note": "Original Fifth Tide village meshes and generated diffuse textures. References only; no third-party model, image or geographic dataset is embedded. Project release review pending.",
+  "license_status": "unverified",
+  "limitations": [
+    "No game integration or OpenGL rendering verified.",
+    "Diffuse-only approximation; Principled PBR is not reproduced.",
+    "No animation, collision, walkable-deck definition or gameplay transforms exported.",
+    "Provenance README is attribution context, not a redistribution license."
+  ],
+  "materials": [
+    {
+      "id": "material_000",
+      "metallic": 0.0,
+      "name": "amakan",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.83
+    },
+    {
+      "id": "material_001",
+      "metallic": 0.0,
+      "name": "block",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.83
+    },
+    {
+      "id": "material_002",
+      "metallic": 0.0,
+      "name": "concrete",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.83
+    },
+    {
+      "id": "material_003",
+      "metallic": 0.0,
+      "name": "dark-recess",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.83
+    },
+    {
+      "id": "material_004",
+      "metallic": 0.0,
+      "name": "earth",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.83
+    },
+    {
+      "id": "material_005",
+      "metallic": 0.0,
+      "name": "faded-green",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.83
+    },
+    {
+      "id": "material_006",
+      "metallic": 0.0,
+      "name": "fibre",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.83
+    },
+    {
+      "id": "material_007",
+      "metallic": 0.0,
+      "name": "float",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.83
+    },
+    {
+      "id": "material_008",
+      "metallic": 0.0,
+      "name": "glass",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.83
+    },
+    {
+      "id": "material_009",
+      "metallic": 0.0,
+      "name": "lamp",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.83
+    },
+    {
+      "id": "material_010",
+      "metallic": 0.0,
+      "name": "leaf-green",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.83
+    },
+    {
+      "id": "material_011",
+      "metallic": 0.0,
+      "name": "leaf-light",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.83
+    },
+    {
+      "id": "material_012",
+      "metallic": 0.0,
+      "name": "leaf-shadow",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.83
+    },
+    {
+      "id": "material_013",
+      "metallic": 0.0,
+      "name": "linen",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.83
+    },
+    {
+      "id": "material_014",
+      "metallic": 0.0,
+      "name": "nipa",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.83
+    },
+    {
+      "id": "material_015",
+      "metallic": 0.0,
+      "name": "painted-wood",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.83
+    },
+    {
+      "id": "material_016",
+      "metallic": 0.0,
+      "name": "pebbles",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.83
+    },
+    {
+      "id": "material_017",
+      "metallic": 0.0,
+      "name": "rock",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.83
+    },
+    {
+      "id": "material_018",
+      "metallic": 0.25,
+      "name": "roof-painted",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.54
+    },
+    {
+      "id": "material_019",
+      "metallic": 0.25,
+      "name": "roof-zinc",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.54
+    },
+    {
+      "id": "material_020",
+      "metallic": 0.0,
+      "name": "rust-cloth",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.83
+    },
+    {
+      "id": "material_021",
+      "metallic": 0.0,
+      "name": "sand",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.83
+    },
+    {
+      "id": "material_022",
+      "metallic": 0.0,
+      "name": "trim",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.83
+    },
+    {
+      "id": "material_023",
+      "metallic": 0.0,
+      "name": "wood",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.83
+    }
+  ],
+  "objects": [
+    {
+      "modifiers": [],
+      "name": "Village amakan",
+      "nodes": [
+        "object_0000_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          3.1399999,
+          5.82516,
+          46.9799995
+        ],
+        "min": [
+          -20.6000004,
+          0.47,
+          -48.4099998
+        ],
+        "size": [
+          23.7400003,
+          5.35516,
+          95.3899993
+        ]
+      },
+      "source_collections": [
+        "Malitbog Village"
+      ],
+      "triangles": 124
+    },
+    {
+      "modifiers": [],
+      "name": "Village block",
+      "nodes": [
+        "object_0001_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          -6.9000001,
+          3.4367499,
+          -7.8699999
+        ],
+        "min": [
+          -20.6000004,
+          0.53675,
+          -28.6299992
+        ],
+        "size": [
+          13.7000003,
+          2.8999999,
+          20.7599993
+        ]
+      },
+      "source_collections": [
+        "Malitbog Village"
+      ],
+      "triangles": 48
+    },
+    {
+      "modifiers": [],
+      "name": "Village concrete",
+      "nodes": [
+        "object_0002_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          13.1824999,
+          5.3759098,
+          33.9850006
+        ],
+        "min": [
+          -20.1000004,
+          -0.84,
+          -36.1300011
+        ],
+        "size": [
+          33.2825003,
+          6.2159098,
+          70.1150017
+        ]
+      },
+      "source_collections": [
+        "Malitbog Village"
+      ],
+      "triangles": 422
+    },
+    {
+      "modifiers": [],
+      "name": "Village dark-recess",
+      "nodes": [
+        "object_0003_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          1.85,
+          6.3639798,
+          39.0015984
+        ],
+        "min": [
+          -28.803997,
+          0.9755,
+          -43.0008659
+        ],
+        "size": [
+          30.653997,
+          5.3884798,
+          82.0024643
+        ]
+      },
+      "source_collections": [
+        "Malitbog Village"
+      ],
+      "triangles": 696
+    },
+    {
+      "modifiers": [],
+      "name": "Village earth",
+      "nodes": [
+        "object_0004_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          -4.7256255,
+          19.4975204,
+          82.0
+        ],
+        "min": [
+          -106.0,
+          0.6496052,
+          -82.0
+        ],
+        "size": [
+          101.2743745,
+          18.8479152,
+          164.0
+        ]
+      },
+      "source_collections": [
+        "Malitbog Village"
+      ],
+      "triangles": 1204
+    },
+    {
+      "modifiers": [],
+      "name": "Village faded-green",
+      "nodes": [
+        "object_0005_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          -5.4650002,
+          3.825,
+          49.4110031
+        ],
+        "min": [
+          -16.7999992,
+          1.0405,
+          4.8144002
+        ],
+        "size": [
+          11.334999,
+          2.7845,
+          44.5966029
+        ]
+      },
+      "source_collections": [
+        "Malitbog Village"
+      ],
+      "triangles": 2160
+    },
+    {
+      "modifiers": [],
+      "name": "Village fibre",
+      "nodes": [
+        "object_0006_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          3.1638851,
+          10.7645779,
+          60.2180824
+        ],
+        "min": [
+          -33.2212906,
+          0.4754165,
+          -57.2208252
+        ],
+        "size": [
+          36.3851757,
+          10.2891614,
+          117.4389076
+        ]
+      },
+      "source_collections": [
+        "Malitbog Village"
+      ],
+      "triangles": 2884
+    },
+    {
+      "modifiers": [],
+      "name": "Village float",
+      "nodes": [
+        "object_0007_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          2.4720001,
+          2.934,
+          49.4545593
+        ],
+        "min": [
+          -13.2915001,
+          1.5,
+          -33.4631004
+        ],
+        "size": [
+          15.7635002,
+          1.434,
+          82.9176597
+        ]
+      },
+      "source_collections": [
+        "Malitbog Village"
+      ],
+      "triangles": 376
+    },
+    {
+      "modifiers": [],
+      "name": "Village glass",
+      "nodes": [
+        "object_0008_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          -6.8530002,
+          3.9249001,
+          22.1107998
+        ],
+        "min": [
+          -13.3690004,
+          2.35185,
+          -35.4252014
+        ],
+        "size": [
+          6.5160002,
+          1.5730501,
+          57.5360012
+        ]
+      },
+      "source_collections": [
+        "Malitbog Village"
+      ],
+      "triangles": 60
+    },
+    {
+      "modifiers": [],
+      "name": "Village lamp",
+      "nodes": [
+        "object_0009_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          -1.8889999,
+          3.46,
+          -4.8944325
+        ],
+        "min": [
+          -2.1110001,
+          3.27,
+          -5.1055675
+        ],
+        "size": [
+          0.2220002,
+          0.19,
+          0.211135
+        ]
+      },
+      "source_collections": [
+        "Malitbog Village"
+      ],
+      "triangles": 36
+    },
+    {
+      "modifiers": [],
+      "name": "Village leaf-green",
+      "nodes": [
+        "object_0010_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          -3.5831311,
+          17.247963,
+          76.4739151
+        ],
+        "min": [
+          -89.6008453,
+          2.255435,
+          -76.1334229
+        ],
+        "size": [
+          86.0177142,
+          14.992528,
+          152.607338
+        ]
+      },
+      "source_collections": [
+        "Malitbog Village"
+      ],
+      "triangles": 5112
+    },
+    {
+      "modifiers": [],
+      "name": "Village leaf-light",
+      "nodes": [
+        "object_0011_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          -3.4715478,
+          17.247963,
+          76.4801407
+        ],
+        "min": [
+          -89.5685196,
+          2.2774351,
+          -76.1622467
+        ],
+        "size": [
+          86.0969718,
+          14.9705279,
+          152.6423874
+        ]
+      },
+      "source_collections": [
+        "Malitbog Village"
+      ],
+      "triangles": 11152
+    },
+    {
+      "modifiers": [],
+      "name": "Village leaf-shadow",
+      "nodes": [
+        "object_0012_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          -3.7326798,
+          16.6086864,
+          75.1105499
+        ],
+        "min": [
+          -88.1877213,
+          0.99,
+          -74.7058105
+        ],
+        "size": [
+          84.4550415,
+          15.6186864,
+          149.8163604
+        ]
+      },
+      "source_collections": [
+        "Malitbog Village"
+      ],
+      "triangles": 3304
+    },
+    {
+      "modifiers": [],
+      "name": "Village linen",
+      "nodes": [
+        "object_0013_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          -15.0299997,
+          3.0085227,
+          26.1900005
+        ],
+        "min": [
+          -19.0,
+          2.2820907,
+          25.9960003
+        ],
+        "size": [
+          3.9700003,
+          0.726432,
+          0.1940002
+        ]
+      },
+      "source_collections": [
+        "Malitbog Village"
+      ],
+      "triangles": 8
+    },
+    {
+      "modifiers": [],
+      "name": "Village nipa",
+      "nodes": [
+        "object_0014_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          -11.3549995,
+          6.0486598,
+          -31.3099995
+        ],
+        "min": [
+          -18.6450005,
+          4.2379999,
+          -36.6899986
+        ],
+        "size": [
+          7.290001,
+          1.8106599,
+          5.3799991
+        ]
+      },
+      "source_collections": [
+        "Malitbog Village"
+      ],
+      "triangles": 972
+    },
+    {
+      "modifiers": [],
+      "name": "Village painted-wood",
+      "nodes": [
+        "object_0015_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          -2.0560541,
+          6.1531601,
+          42.2239609
+        ],
+        "min": [
+          -20.1000004,
+          0.6577,
+          -48.5659447
+        ],
+        "size": [
+          18.0439463,
+          5.4954601,
+          90.7899056
+        ]
+      },
+      "source_collections": [
+        "Malitbog Village"
+      ],
+      "triangles": 156
+    },
+    {
+      "modifiers": [],
+      "name": "Village pebbles",
+      "nodes": [
+        "object_0016_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          82.0,
+          0.4713973,
+          82.0
+        ],
+        "min": [
+          -7.4799509,
+          -62.5870361,
+          -82.0
+        ],
+        "size": [
+          89.4799509,
+          63.0584334,
+          164.0
+        ]
+      },
+      "source_collections": [
+        "Malitbog Village"
+      ],
+      "triangles": 2064
+    },
+    {
+      "modifiers": [],
+      "name": "Village rock",
+      "nodes": [
+        "object_0017_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          2.6735146,
+          1.9737232,
+          68.1833649
+        ],
+        "min": [
+          -31.5716877,
+          0.0360574,
+          -65.0324936
+        ],
+        "size": [
+          34.2452023,
+          1.9376658,
+          133.2158585
+        ]
+      },
+      "source_collections": [
+        "Malitbog Village"
+      ],
+      "triangles": 1386
+    },
+    {
+      "modifiers": [],
+      "name": "Village roof-painted",
+      "nodes": [
+        "object_0018_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          -5.355,
+          6.0746598,
+          29.6900005
+        ],
+        "min": [
+          -21.1450005,
+          3.6355,
+          -16.6900005
+        ],
+        "size": [
+          15.7900005,
+          2.4391598,
+          46.380001
+        ]
+      },
+      "source_collections": [
+        "Malitbog Village"
+      ],
+      "triangles": 1848
+    },
+    {
+      "modifiers": [],
+      "name": "Village roof-zinc",
+      "nodes": [
+        "object_0019_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          13.6300001,
+          6.4026599,
+          26.6900005
+        ],
+        "min": [
+          -20.6450005,
+          3.9967501,
+          -29.1900005
+        ],
+        "size": [
+          34.2750006,
+          2.4059098,
+          55.880001
+        ]
+      },
+      "source_collections": [
+        "Malitbog Village"
+      ],
+      "triangles": 5936
+    },
+    {
+      "modifiers": [],
+      "name": "Village rust-cloth",
+      "nodes": [
+        "object_0020_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          -13.9300003,
+          2.9184108,
+          26.1900005
+        ],
+        "min": [
+          -17.8999996,
+          2.3158827,
+          25.9960003
+        ],
+        "size": [
+          3.9699993,
+          0.6025281,
+          0.1940002
+        ]
+      },
+      "source_collections": [
+        "Malitbog Village"
+      ],
+      "triangles": 8
+    },
+    {
+      "modifiers": [],
+      "name": "Village sand",
+      "nodes": [
+        "object_0021_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          -1.4511909,
+          0.6803981,
+          82.0
+        ],
+        "min": [
+          -11.278636,
+          0.440604,
+          -82.0
+        ],
+        "size": [
+          9.8274451,
+          0.2397941,
+          164.0
+        ]
+      },
+      "source_collections": [
+        "Malitbog Village"
+      ],
+      "triangles": 172
+    },
+    {
+      "modifiers": [],
+      "name": "Village trim",
+      "nodes": [
+        "object_0022_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          1.903,
+          4.0050001,
+          42.277626
+        ],
+        "min": [
+          -17.5450001,
+          0.81291,
+          -48.6113091
+        ],
+        "size": [
+          19.4480001,
+          3.1920901,
+          90.8889351
+        ]
+      },
+      "source_collections": [
+        "Malitbog Village"
+      ],
+      "triangles": 1208
+    },
+    {
+      "modifiers": [],
+      "name": "Village wood",
+      "nodes": [
+        "object_0023_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          13.6949997,
+          11.1210852,
+          60.2099953
+        ],
+        "min": [
+          -33.2099991,
+          -1.04,
+          -57.2099991
+        ],
+        "size": [
+          46.9049988,
+          12.1610852,
+          117.4199944
+        ]
+      },
+      "source_collections": [
+        "Malitbog Village"
+      ],
+      "triangles": 4714
+    }
+  ],
+  "pipeline_sha256": {
+    "G3djProbe.java": "32150f2c4952f3da52deefcc44d96dad0a8d495b10d1aa9afa1fec361e52c17d",
+    "blender_export.py": "ab0e86e15cb3218de2bd6b159b8f9598403ed6d0c11a75549fcd26388b31fe02",
+    "pipeline.py": "ba5cc144eb123539b975437d82762ed95cd370f744fe45a36db1ae28840f2e2e"
+  },
+  "runtime_model": "runtime/village.g3dj",
+  "schema": 1,
+  "selection": {
+    "collections": [
+      {
+        "mesh_objects": 24,
+        "name": "Malitbog Village"
+      }
+    ],
+    "frame": 1,
+    "mesh_objects": 24
+  },
+  "source_bounds_m": {
+    "max": [
+      82.0,
+      82.0,
+      19.4975204
+    ],
+    "min": [
+      -82.0,
+      -106.0,
+      -62.5870361
+    ],
+    "size": [
+      164.0,
+      188.0,
+      82.0845565
+    ]
+  },
+  "source_sha256": "cebf005f6076489d9a14eb8e420ef34083ad4b3e23de4bda7bf05cdcddcff7ac",
+  "statistics": {
+    "bounds_m": {
+      "max": [
+        82.0,
+        19.4975204,
+        82.0
+      ],
+      "min": [
+        -106.0,
+        -62.5870361,
+        -82.0
+      ],
+      "size": [
+        188.0,
+        82.0845565,
+        164.0
+      ]
+    },
+    "materials": 24,
+    "meshes": 24,
+    "nodes": 24,
+    "textures": 12,
+    "triangles": 46050,
+    "vertices": 138150
+  },
+  "textures": [
+    {
+      "image": "amakan.png",
+      "runtime_path": "runtime/textures/8a3d862f01f153669ca84c2582822d9a349ebdf6e9fa878783f5e48469aca2ad.png",
+      "sha256": "8a3d862f01f153669ca84c2582822d9a349ebdf6e9fa878783f5e48469aca2ad",
+      "size_px": [
+        256,
+        256
+      ],
+      "source_path": "source/textures/amakan.png"
+    },
+    {
+      "image": "block.png",
+      "runtime_path": "runtime/textures/c1feaedcaaeae0c650635fe4f7a8990b8447db9843710d58af1b22c0edb91bf1.png",
+      "sha256": "c1feaedcaaeae0c650635fe4f7a8990b8447db9843710d58af1b22c0edb91bf1",
+      "size_px": [
+        256,
+        256
+      ],
+      "source_path": "source/textures/block.png"
+    },
+    {
+      "image": "concrete.png",
+      "runtime_path": "runtime/textures/8e1ab67620d109be8d4ee05fc74e92e798ca9e80b34ee40a8385e59f08628b8e.png",
+      "sha256": "8e1ab67620d109be8d4ee05fc74e92e798ca9e80b34ee40a8385e59f08628b8e",
+      "size_px": [
+        256,
+        256
+      ],
+      "source_path": "source/textures/concrete.png"
+    },
+    {
+      "image": "earth.png",
+      "runtime_path": "runtime/textures/2d5880db99bf5295f6bad097b9744c330bd8ec2f86b7ea2c50fd13b564d1ae19.png",
+      "sha256": "2d5880db99bf5295f6bad097b9744c330bd8ec2f86b7ea2c50fd13b564d1ae19",
+      "size_px": [
+        256,
+        256
+      ],
+      "source_path": "source/textures/earth.png"
+    },
+    {
+      "image": "nipa.png",
+      "runtime_path": "runtime/textures/e33333c158fdf1f8774f174abcf052416d0bd962aca73f1adf048d4d48705ee0.png",
+      "sha256": "e33333c158fdf1f8774f174abcf052416d0bd962aca73f1adf048d4d48705ee0",
+      "size_px": [
+        256,
+        256
+      ],
+      "source_path": "source/textures/nipa.png"
+    },
+    {
+      "image": "painted-wood.png",
+      "runtime_path": "runtime/textures/015d99cb15ed7dfed3ac67e8250ff990968ef6f14a5bce28bbf12e983841fd25.png",
+      "sha256": "015d99cb15ed7dfed3ac67e8250ff990968ef6f14a5bce28bbf12e983841fd25",
+      "size_px": [
+        256,
+        256
+      ],
+      "source_path": "source/textures/painted-wood.png"
+    },
+    {
+      "image": "pebbles.png",
+      "runtime_path": "runtime/textures/6320df95d07958d84436651d36472b3299846f1e8306de9a991e19055c46107b.png",
+      "sha256": "6320df95d07958d84436651d36472b3299846f1e8306de9a991e19055c46107b",
+      "size_px": [
+        256,
+        256
+      ],
+      "source_path": "source/textures/pebbles.png"
+    },
+    {
+      "image": "rock.png",
+      "runtime_path": "runtime/textures/e4a3687c66e17bf348d9c7f4c011d398b41b54dc1e53f9525fed5ffaf57911ec.png",
+      "sha256": "e4a3687c66e17bf348d9c7f4c011d398b41b54dc1e53f9525fed5ffaf57911ec",
+      "size_px": [
+        256,
+        256
+      ],
+      "source_path": "source/textures/rock.png"
+    },
+    {
+      "image": "roof-painted.png",
+      "runtime_path": "runtime/textures/ec5c4dbfaae5d6ec7fdb10b66e40588b49af4873cf602f4c203b00b903997d14.png",
+      "sha256": "ec5c4dbfaae5d6ec7fdb10b66e40588b49af4873cf602f4c203b00b903997d14",
+      "size_px": [
+        256,
+        256
+      ],
+      "source_path": "source/textures/roof-painted.png"
+    },
+    {
+      "image": "roof-zinc.png",
+      "runtime_path": "runtime/textures/0a9f24b03cc8f7fa3ac0b76f205b329d2b95cda152607c98ad8fce91518fcf62.png",
+      "sha256": "0a9f24b03cc8f7fa3ac0b76f205b329d2b95cda152607c98ad8fce91518fcf62",
+      "size_px": [
+        256,
+        256
+      ],
+      "source_path": "source/textures/roof-zinc.png"
+    },
+    {
+      "image": "sand.png",
+      "runtime_path": "runtime/textures/77a33370a899149999af524b4787f6986d5e8e24de6f56d8471c37bf8a47ef6e.png",
+      "sha256": "77a33370a899149999af524b4787f6986d5e8e24de6f56d8471c37bf8a47ef6e",
+      "size_px": [
+        256,
+        256
+      ],
+      "source_path": "source/textures/sand.png"
+    },
+    {
+      "image": "wood.png",
+      "runtime_path": "runtime/textures/0038a43b67cc56ed6b03ff5aeebdd87aab899c5564b2d214af77c0e152431f2e.png",
+      "sha256": "0038a43b67cc56ed6b03ff5aeebdd87aab899c5564b2d214af77c0e152431f2e",
+      "size_px": [
+        256,
+        256
+      ],
+      "source_path": "source/textures/wood.png"
+    }
+  ]
+}

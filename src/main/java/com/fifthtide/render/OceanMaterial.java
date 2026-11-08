@@ -37,7 +37,7 @@ final class OceanMaterial implements Disposable {
         glBlitFramebuffer(0,0,w,h,0,0,w,h,GL_COLOR_BUFFER_BIT|GL_DEPTH_BUFFER_BIT,GL_NEAREST);
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER,draw);glBindFramebuffer(GL_READ_FRAMEBUFFER,read);
         shader.bind();if(shader.hasUniform("u_resolution"))shader.setUniformf("u_resolution",(float)w,(float)h);
-        bind(shader,"u_sceneColor",color,6);bind(shader,"u_sceneDepth",depth,7);if(shader.hasUniform("u_foamPattern"))bind(shader,"u_foamPattern",foam,8);
+        bind(shader,"u_sceneColor",color,6);if(shader.hasUniform("u_sceneDepth"))bind(shader,"u_sceneDepth",depth,7);if(shader.hasUniform("u_foamPattern"))bind(shader,"u_foamPattern",foam,8);
         glActiveTexture(GL_TEXTURE0);
     }
     private int sceneTexture(int internal,int format,int type) {

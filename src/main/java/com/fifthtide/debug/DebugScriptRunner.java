@@ -25,6 +25,10 @@ public final class DebugScriptRunner {
             case SCENARIO -> {controller.reset(command.name());reset.run();complete();}
             case OVERLAY -> {controller.setOverlay(command.name(),command.enabled());complete();}
             case STEP -> {controller.clock().requestSteps(command.count());stepping=true;}
+            case SUNSET -> {
+                if(!controller.finishDay())throw new IllegalStateException("Sunset requires an active practice day");
+                complete();
+            }
             case CAPTURE -> capture=true;
             case QUIT -> {complete();writeResult(true,null);Gdx.app.exit();}
         }
