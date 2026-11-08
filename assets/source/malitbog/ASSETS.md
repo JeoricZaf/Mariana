@@ -1,10 +1,10 @@
 # Malitbog village asset inventory
 
-All dimensions and the collision layout are defined by the [shared metre plan](../../../src/main/resources/models/malitbog/layout.properties). The scene is exported as one model with 24 material batches and 44,502 triangles. It uses twelve original, tileable 256 × 256 RGB diffuse PNGs and twelve solid materials. The runtime asset adds about 26.7 MB of uncompressed deindexed G3DJ geometry. There are no animation, normal, roughness, or specular textures.
+All dimensions and the collision layout are defined by the [shared metre plan](../../../src/main/resources/models/malitbog/layout.properties). The scene is exported as one model with 24 material batches and 46,050 triangles. It uses twelve original, tileable 256 × 256 RGB diffuse PNGs and twelve solid materials. The runtime asset adds about 27.5 MB of uncompressed deindexed G3DJ geometry. There are no animation, normal, roughness, or specular textures.
 
 | Asset | Purpose | Triangles | Diffuse texture families | Origin |
 | --- | --- | ---: | --- | --- |
-| Shore and coastal strip | Sand, shingle, dirt and sloping water edge | 1,892 | sand, pebbles, earth | New |
+| Shore and coastal strip | Sand, shingle, dirt and sloping water edge | 3,440 | sand, pebbles, earth | New |
 | Shore stones and outcrops | Pebbles and rocky pockets at the water edge | 1,386 | rock | New |
 | Path and drainage | Walking route and landing aprons | 144 | concrete | New |
 | Plank house | CHB plinth, wood upper walls, GI roof | 1,578 | concrete, wood, roof-zinc | New |

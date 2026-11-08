@@ -23,6 +23,7 @@ varying vec3 v_surfaceNormal;
 const float PI=3.14159265359;
 const float sizes[4]=float[4](733.0,157.0,33.3,7.1);
 #include coast.glsl
+#include surf.glsl
 float sat(float x) { return clamp(x,0.0,1.0); }
 float hazard(vec2 p) {
     float q=p.x*(u_wave.y<0.0?-1.0:1.0)-(9.0-u_wave.x*9.0);
@@ -115,21 +116,7 @@ void main() {
     coverage=u_hull==1?sat(flowFoam):sat(coverage+wake.w+flowFoam);
     float foam=u_hull==1?coverage*smoothstep(.25,.70,noise(v_lag*90.0-u_time*2.0)):0.0;
     float turbid=u_hull==1?0.0:1.0-smoothstep(.5,6.0,seaDepth);
-    if(u_hull==0&&seaDepth<9.0) {
-        // Wrap the advected pattern a quarter cycle before the crest, while foam is absent.
-        vec4 breaker;float roller=coastProfile(v_lag,999.0,breaker).w,phase=coastPhase(v_lag)+.25;
-        float wave=floor(phase),age=fract(phase)-.25;
-        float surfLive=smoothstep(-.16,-.08,age)*(1.0-smoothstep(.45,.65,age));
-        float lace=exp(-max(age,0.0)*7.0)*smoothstep(0.0,.035,age)*smoothstep(.55,1.05,breaker.x);
-        float surf=min(.94,roller*1.35+lace*.65)*surfLive;
-        vec2 dir=textureLod(u_coast,clamp(v_lag/1400.0+.5,0.0,1.0),0.0).yz;dir/=max(length(dir),.001);
-        float wavelength=sqrt(clamp(seaDepth,.3,25.0)*9.81)*9.0;
-        // Phase supplies the travel-axis coordinate; retain position only along the crest.
-        vec2 fuv=(v_world.xz-dir*(dot(v_lag,dir)+age*wavelength))*.09+vec2(.37,.61)*wave;
-        vec4 pat=texture(u_foamPattern,fuv),pat2=texture(u_foamPattern,mat2(.8,.6,-.6,.8)*fuv*2.37+vec2(.31,.77));
-        float thresh=1.05-surf*1.1,soft=.14+footprint*.1;
-        foam=mix(max(roller*.92,smoothstep(thresh-soft,thresh+soft,pat.x*.62+pat2.x*.38)*(pat.y*.25+.8))*surfLive,surf*.85,smoothstep(.15,1.2,footprint));
-    }
+    if(u_hull==0&&seaDepth<9.0)foam=surfFoam(v_world.xz,v_lag);
     float NdV=max(dot(N,V),.0001),F=fresnel(NdV,1.333);
     float mss=.003+u_windSpeed*.00512,unresolved=sat(log2(110.0/(PI/footprint))/9.0);
     float alpha2=.035*.035+mss*2.0*unresolved*rough*rough+foam*.2;
@@ -181,17 +168,19 @@ void main() {
     vec3 sss=sun*vec3(.12,.55,.45)*.06*back*crest*smoothstep(0.0,.25,L.y);
     vec3 flatT=refract(-L,vec3(0,1,0),1.0/1.333);
     vec2 cauPos=ground.xz-flatT.xz/max(-flatT.y,.15)*depthV;
-    vec2 cf=texture(u_caustics,vec3(cauPos/7.1,0)).xy,cb=texture(u_caustics,vec3(cauPos/33.3,1)).xy;
+    vec2 cf=texture(u_caustics,vec3(cauPos/7.1,0),1.0).xy,cb=texture(u_caustics,vec3(cauPos/33.3,1),1.0).xy;
     float cau=u_causticsEnabled==0?1.0:mix(cf.x,cf.y,sat((depthV-1.2)/2.8))*mix(cb.x,cb.y,sat((depthV-3.0)/6.0));
-    scene*=max(.1,1.0+(cau-1.0)*.7*(1.0-u_storm)*(1.0-coverage)*exp(-depthV*.08));
-    vec3 transmitted=scene*exp(-sigT*path)+inSun+inAmb+sss+(sun*.06+amb)*vec3(.02,.2,.18)*turbid*smoothstep(.02,.12,depthV),foamCol=(sun*(NdL*.75+.25)/PI+amb*.95)*.85;
-    vec3 water=tone(mix(mix(transmitted,refl,F)+sunSpec,foamCol+sunSpec*.05,sat(foam)));
+    // Focal planes start at 1.2 m; unattenuated offshore caustics do not fit the thin shore film.
+    scene*=max(.1,1.0+(cau-1.0)*.7*(1.0-u_storm)*(1.0-coverage)*exp(-depthV*.08)*smoothstep(1.2,3.0,depthV)*(u_hull==1?1.0:attenuate(3,seaDepth)));
+    vec3 transmitted=scene*exp(-sigT*path)+inSun+inAmb+sss+(sun*.06+amb)*vec3(.02,.2,.18)*turbid*smoothstep(.02,.12,depthV),foamCol=(sun*(mix(max(L.y,0.0),NdL,smoothstep(.05,.35,depthV))*.75+.25)/PI+amb*.95)*.85;
+    // Resolve only the clear film to sand; foam keeps its broken edge at contact.
+    vec3 litFoam=tone(foamCol+sunSpec*.05*smoothstep(.05,.35,depthV));
+    vec3 water=mix(tone(mix(transmitted,refl,F)+sunSpec),litFoam,sat(foam));
+    if(u_hull==0&&depthV<.02)water=mix(mix(pow(shoreScene,vec3(1.0/2.2)),litFoam,sat(foam)),water,smoothstep(0.0,.02,depthV));
     float distanceV=length(v_world.xz-u_cameraPosition.xz);
     vec3 horizon=pow(sky(normalize(vec3(v_world.x-u_cameraPosition.x,.00001,v_world.z-u_cameraPosition.z)))/1.6,vec3(1.0/2.2));
     float fog=1.0-exp(-distanceV*(mix(.0016,.0145,u_storm*u_storm)+u_fogAmount*.14));
     water=mix(water,horizon,fog);water=mix(water,water*vec3(1.08,1.025,.89),u_heat*(1.0-u_storm)*.5);
     vec3 color=water+vec3(.25,.33,.39)*u_lightning;
-    // Resolve the vanishing film to sand, including reflection, foam and post-lighting.
-    if(u_hull==0&&depthV<.12)color=mix(pow(shoreScene,vec3(1.0/2.2)),color,smoothstep(0.0,.12,depthV));
     gl_FragColor=vec4(color,1);
 }

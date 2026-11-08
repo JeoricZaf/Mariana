@@ -29,9 +29,9 @@
     "runtime/textures/e33333c158fdf1f8774f174abcf052416d0bd962aca73f1adf048d4d48705ee0.png": "e33333c158fdf1f8774f174abcf052416d0bd962aca73f1adf048d4d48705ee0",
     "runtime/textures/e4a3687c66e17bf348d9c7f4c011d398b41b54dc1e53f9525fed5ffaf57911ec.png": "e4a3687c66e17bf348d9c7f4c011d398b41b54dc1e53f9525fed5ffaf57911ec",
     "runtime/textures/ec5c4dbfaae5d6ec7fdb10b66e40588b49af4873cf602f4c203b00b903997d14.png": "ec5c4dbfaae5d6ec7fdb10b66e40588b49af4873cf602f4c203b00b903997d14",
-    "runtime/village.g3dj": "3929c355f6ffe27b36f39ef43183fa39aa35eb222421f3ef6e41f6724f823cdb",
+    "runtime/village.g3dj": "8d315f7932fb8412879f37915592f7938c108406ab095e44751d18bd889df532",
     "source/README.md": "78248b27e5d133da5e78ad8c81bc9b39e017e42d11fc866ce514479f2318f8da",
-    "source/asset.blend": "180c441656e8bc07673723af1712ec884d9ff8a6d78b557ecc8e806559deac7d",
+    "source/asset.blend": "cebf005f6076489d9a14eb8e420ef34083ad4b3e23de4bda7bf05cdcddcff7ac",
     "source/textures/amakan.png": "8a3d862f01f153669ca84c2582822d9a349ebdf6e9fa878783f5e48469aca2ad",
     "source/textures/block.png": "c1feaedcaaeae0c650635fe4f7a8990b8447db9843710d58af1b22c0edb91bf1",
     "source/textures/concrete.png": "8e1ab67620d109be8d4ee05fc74e92e798ca9e80b34ee40a8385e59f08628b8e",
@@ -680,18 +680,18 @@
       ],
       "runtime_bounds_m": {
         "max": [
-          10.5,
+          82.0,
           0.4713973,
           82.0
         ],
         "min": [
           -7.4799509,
-          -1.8120362,
+          -62.5870361,
           -82.0
         ],
         "size": [
-          17.9799509,
-          2.2834335,
+          89.4799509,
+          63.0584334,
           164.0
         ]
       },
@@ -917,36 +917,36 @@
   "source_bounds_m": {
     "max": [
       82.0,
-      13.6949997,
+      82.0,
       19.4975204
     ],
     "min": [
       -82.0,
       -106.0,
-      -1.8120362
+      -62.5870361
     ],
     "size": [
       164.0,
-      119.6949997,
-      21.3095566
+      188.0,
+      82.0845565
     ]
   },
-  "source_sha256": "180c441656e8bc07673723af1712ec884d9ff8a6d78b557ecc8e806559deac7d",
+  "source_sha256": "cebf005f6076489d9a14eb8e420ef34083ad4b3e23de4bda7bf05cdcddcff7ac",
   "statistics": {
     "bounds_m": {
       "max": [
-        13.6949997,
+        82.0,
         19.4975204,
         82.0
       ],
       "min": [
         -106.0,
-        -1.8120362,
+        -62.5870361,
         -82.0
       ],
       "size": [
-        119.6949997,
-        21.3095566,
+        188.0,
+        82.0845565,
         164.0
       ]
     },
