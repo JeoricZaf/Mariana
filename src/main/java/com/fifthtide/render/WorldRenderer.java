@@ -406,7 +406,7 @@ public final class WorldRenderer implements Disposable {
         // WorldTarget established the actual bound target's physical pixel viewport.
         Gdx.gl.glClearColor(.31f,.41f,.46f,1);
         Gdx.gl.glDepthMask(true);
-        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT|GL20.GL_DEPTH_BUFFER_BIT);
+        Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT|GL20.GL_DEPTH_BUFFER_BIT|GL20.GL_STENCIL_BUFFER_BIT);
         Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
         Gdx.gl.glDepthMask(false);
         Gdx.gl.glDisable(GL20.GL_BLEND);
@@ -527,10 +527,13 @@ public final class WorldRenderer implements Disposable {
         Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);Gdx.gl.glDepthMask(true);Gdx.gl.glDisable(GL20.GL_BLEND);Gdx.gl.glDisable(GL20.GL_CULL_FACE);
         // Extend only the sea to its horizon, retaining the gameplay/opaque camera's far plane.
         org.lwjgl.opengl.GL32.glEnable(org.lwjgl.opengl.GL32.GL_DEPTH_CLAMP);
+        // Per-sample record of where the sea is visible, for the sand decal; survives MSAA unlike a depth resolve.
+        Gdx.gl.glEnable(GL20.GL_STENCIL_TEST);Gdx.gl.glStencilFunc(GL20.GL_ALWAYS,1,255);Gdx.gl.glStencilOp(GL20.GL_KEEP,GL20.GL_KEEP,GL20.GL_REPLACE);
         oceanMesh.render(oceanShader,GL20.GL_TRIANGLES);
         horizonMesh.render(oceanShader,GL20.GL_TRIANGLES);
+        Gdx.gl.glDisable(GL20.GL_STENCIL_TEST);
         org.lwjgl.opengl.GL32.glDisable(org.lwjgl.opengl.GL32.GL_DEPTH_CLAMP);
-        if(state.shore&&quality.get(com.fifthtide.model.GameSettings.Key.EFFECTS)>0)breakers.draw(camera,state,sunDirection,seaRoughness,storm,ocean,waterMaterial.foamTexture(),quality.get(com.fifthtide.model.GameSettings.Key.EFFECTS)==2);
+        if(state.shore&&quality.get(com.fifthtide.model.GameSettings.Key.EFFECTS)>0)breakers.draw(camera,state,sunDirection,seaRoughness,storm,ocean,waterMaterial,quality.get(com.fifthtide.model.GameSettings.Key.EFFECTS)==2);
 
         if(state.flood>.0001f) {
             // Resolve the opaque scene plus exterior sea: interior refraction must see the floor,
@@ -1368,6 +1371,7 @@ public final class WorldRenderer implements Disposable {
         if(name.equals("ocean")||name.equals("hullwater")){String shore=Gdx.files.internal("shaders/coast.glsl").readString();vertex=vertex.replace("#include coast.glsl",shore);fragment=fragment.replace("#include coast.glsl",shore);}
         if(name.equals("sky")||name.equals("ocean")||name.equals("hullwater"))
             fragment=fragment.replace("#include atmosphere.glsl",Gdx.files.internal("shaders/atmosphere.glsl").readString());
+        fragment=fragment.replace("#include surf.glsl",Gdx.files.internal("shaders/surf.glsl").readString());
         ShaderProgram program=new ShaderProgram(vertex,fragment);
         if(!program.isCompiled()) {
             String log=program.getLog();program.dispose();

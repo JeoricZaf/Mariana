@@ -182,7 +182,7 @@ def terrain(mesh):
     strips = [(-102, "earth"), (-80, "earth"), (-60, "earth"), (-43, "earth"),
               (-30, "earth"), (-21, "earth"), (-12, "earth"), (-7, "sand"),
               (-3.2, "pebbles"), (-1.1, "pebbles"), (0, "pebbles"), (.75, "pebbles"),
-              (1.5, "pebbles"), (2.6, "pebbles"), (3.6, "pebbles"), (4.1, "pebbles"), (4.6, "pebbles"), (5.3, "pebbles"), (6, "pebbles"), (7, "pebbles"), (8.5, None)]
+              (1.5, "pebbles"), (2.6, "pebbles"), (3.6, "pebbles"), (4.1, "pebbles"), (4.6, "pebbles"), (5.3, "pebbles"), (6, "pebbles"), (7, "pebbles"), (80, None)]
     rows = sorted(set([-82, 82] + [p[1] for p in PLAN["shore"]] + list(range(-80, 81, 2))))
     for a, b in zip(rows, rows[1:]):
         for (left, material), (right, _) in zip(strips, strips[1:]):
@@ -196,6 +196,8 @@ def terrain(mesh):
             mesh.face(material, (p, q, r), (0, 1, 0))
             mesh.face(material, (p, r, s), (0, 1, 0))
 
+    # Swash foam is depth-tested. Flat surfaces raised above the sand within 7 m of the shore
+    # need a matching quad at the same height in WaterBreakers.landDressingMesh, or they hide the foam.
     mesh.group = "Path and drainage"
     for z in range(-36, 34):
         def road(fraction, pz):
