@@ -146,22 +146,23 @@ rendered eye share it. Aiming uses that same presentation transform and sampled
 water; gameplay coordinates, aim-cone thresholds and reach limits stay unchanged.
 
 The anchored hull and fishing impulses drive a 512², .4 m wake grid with the
-deep-water `|k| tanh(|k| depth)` operator and absorbing edge. There is no engine,
-helm or moving boat in Fifth Tide, so propulsion/Kelvin wakes are not applicable.
+deep-water `|k| tanh(|k| depth)` operator and absorbing edge. Fishing has no
+engine or helm. The homecoming uses a moving presentation transform and an
+analytic foam trail during the crossing shots.
 The renderer resolves opaque color/depth (including MSAA), then shades water with
 dielectric Fresnel, sky/scene reflections, Snell refraction, absorption/scattering,
 GGX highlights, crest translucency, procedural foam and refracted caustic maps.
-The sea alone extends to 20 km using depth clamping; opaque/gameplay camera range
-stays unchanged. Reflections and marine haze use Fifth Tide's sky/cloud function.
+The sea surface extends to 20 km using depth clamping. Reflections and marine haze use Fifth Tide's sky/cloud function.
 
-The distant rocky silhouettes now have inferred submerged skirts for depth
-attenuation, shoaling/plunging/bore whitewater, ballistic lip sheets and impact
-spray. These are approximate coastal
-boundary conditions: Fifth Tide has no beach slope, sand or intertidal terrain
-on which Tidewater's wet/dry shallow-water swash solver could run. No beach is
-invented. No seabed, reef, swimming or underwater camera exists; underwater view
-compositing, volumetric shafts and seabed lighting are not applicable. Caustic
-focusing and optical attenuation apply to visible submerged hull surfaces.
+Sogod Bay is rendered in a separate far pass at chart scale, anchored to the
+offshore fishing ground or to Malitbog's landing. The gameplay camera still
+clips at 650 m. The village layout and shoreline share
+`src/main/resources/models/malitbog/layout.properties` with Blender authoring.
+The near-shore water uses inferred depth based on that shoreline, with shoaling
+and breakers confined to the landing scene. Offshore water retains the deep
+spectrum. The far terrain is schematic and the village is fictional. See
+[the reference sheet](../assets/source/malitbog/REFERENCE.md) for sources and
+the authoring coordinates.
 
 Build without touching the root JAR:
 
@@ -387,8 +388,10 @@ Never reprice a completed sale, resell a loaded catch or charge/refund a purchas
 again. Future shop costs use the current scale; old wallets are not rescaled.
 
 STORY/PLAYING/FAILED and unsettled sunset restore that day's STORY dawn,
-discarding the attempt. SHOP retains settlement/purchases; WON retains the
-ending. Fatal retry preserves earlier family history and restores dawn equipment.
+discarding the attempt. Sunset settlement is automatic. SHOP retains the
+settlement and purchases and resumes at the landing. WON retains the ending.
+Cinematic progress and village position are session-only. Fatal retry preserves
+earlier family history and restores dawn equipment.
 Schema 1 is intentionally rejected. Persisted SMALL/MEDIUM/LARGE species names
 remain valid; appended species names require a supporting binary. Older binaries
 may reject newer species, targets or economy 3. Keep explicit compatibility tests

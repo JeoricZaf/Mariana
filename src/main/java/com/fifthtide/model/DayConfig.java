@@ -8,7 +8,7 @@ public record DayConfig(int day, float durationSeconds, int foodTarget, String n
                         float minEventDelay, float maxEventDelay, int maxHazards) {
     private static final List<DayConfig> DAYS = List.of(
         new DayConfig(1, 180f, 5, "A quiet promise",
-            "It is five in the morning on the eastern Philippine coast. Your family waits on shore while you check the wooden bangka. Bring fish home first. Sell only what is left. The older fishers say these seasons have become harder to read; this week will test the boat and your judgment.",
+            "It is five in the morning on Sogod Bay, Southern Leyte. Your family waits on shore while you check the wooden bangka. Bring fish home first. Sell only what is left. The older fishers say these seasons have become harder to read; this week will test the boat and your judgment.",
             "Fair breaks, passing showers, and light gusts. Learn the shoals, bucket bailing at the rails, roof shade, and hull seams.", .12f, 52f, 66f, 1),
         new DayConfig(2, 180f, 10, "Changing winds",
             "Wind pulls at the harbour flags before sunrise. Check loose equipment and the rod. A poor evening does not end the voyage, but it leaves less money for improvements. Today, keep an eye on the deck and hold E and follow HOLD A / HOLD D when the boat begins to tilt.",

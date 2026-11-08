@@ -84,6 +84,9 @@ public final class GameSessionTests {
         run("crate response protects actual catches", GameSessionTests::crateBehavior);
         run("boat components improve their own systems", GameSessionTests::componentUpgrades);
         run("sunset shortage continues and records family consequences", GameSessionTests::sunsetFailure);
+        run("village movement respects the shore, footprints and landing", GameSessionTests::villageWalking);
+        run("village stop retains day and shop purchases on reload", GameSessionTests::villageCheckpoint);
+        run("live settlement receipt groups fish and reconciles", GameSessionTests::homecomingReceipt);
         run("settlement is idempotent and completed days cannot replay", GameSessionTests::completedDayRules);
         run("shop prices, limits, and dawn transfer", GameSessionTests::shopRules);
         run("sinking restores current dawn and purchased equipment", GameSessionTests::retryCheckpoint);
@@ -1114,8 +1117,8 @@ public final class GameSessionTests {
     private static void sunsetFailure() {
         GameSession game = new GameSession(6);
         playDay(game, false);
-        check(game.phase() == GameSession.Phase.DAY_END, "Survived until sunset");
-        Settlement result = game.settle();
+        check(game.phase() == GameSession.Phase.SHOP, "Sunset automatically settles a shortfall");
+        Settlement result = game.settlement();
         check(!result.success() && game.phase() == GameSession.Phase.SHOP, "Food shortage continues campaign");
         check(game.coins() == 0, "No sale without surplus");
         check(game.family().shortfallDays() == 1 && game.family().totalShortfall() == 5, "Shortfall permanently recorded");
@@ -1123,6 +1126,50 @@ public final class GameSessionTests {
         check(game.dayNumber() == 1 && game.phase() == GameSession.Phase.SHOP, "Completed poor day cannot be erased by retry");
         game.beginNextDay();
         check(game.dayNumber() == 2 && game.familyStory().contains("0 of 5"), "Later story acknowledges shortage");
+    }
+
+    private static void villageWalking() {
+        var landing = VillageLayout.LANDING;
+        check(VillageLayout.walkable(landing.x(), landing.z()), "Landing is walkable");
+        var shore = VillageLayout.move(landing, 100, 0);
+        check(shore.x() < 0 && shore.x() > landing.x(), "Walking reaches the shore but cannot enter water");
+        var house = VillageLayout.BUILDINGS.get(0);
+        var start = new VillageLayout.Point(house.x() + house.width()/2 + 1, house.z());
+        var moved = VillageLayout.move(start, -30, 0);
+        check(moved.x() > house.x()+house.width()/2, "Large move cannot tunnel through a house");
+        check(VillageLayout.walkable(VillageLayout.SHOP.x(), VillageLayout.SHOP.z()), "Shop is reachable");
+        check(VillageLayout.walkable(VillageLayout.DEPARTURE.x(), VillageLayout.DEPARTURE.z()), "Departure is reachable");
+    }
+
+    private static void villageCheckpoint() throws IOException {
+        GameSession game = successfulFirstDay(7);
+        var visitor = VillageLayout.enter(game);
+        check(visitor.equals(VillageLayout.LANDING), "New visitor starts at the landing");
+        VillageLayout.move(visitor, 0, -8);
+        check(game.dayNumber() == 1 && game.phase() == GameSession.Phase.SHOP, "Walking cannot advance the day");
+        UpgradeOffer affordable = game.upgrades().stream().filter(UpgradeOffer::affordable).findFirst().orElseThrow();
+        check(game.buyUpgrade(affordable.id()), "Existing shop purchases work");
+        Path file = Files.createTempFile("fifth-tide-homecoming-", ".properties");
+        try {
+            game.save(file);
+            GameSession restored = GameSession.load(file);
+            check(VillageLayout.enter(restored).equals(VillageLayout.LANDING), "Reload starts at landing");
+            check(restored.dayNumber() == 1 && restored.upgradeLevel(affordable.id()) == 1
+                && restored.coins() == game.coins(), "Village purchase and wallet survive reload");
+        } finally { Files.deleteIfExists(file); }
+    }
+
+    private static void homecomingReceipt() {
+        Settlement settlement = successfulFirstDay(7).settlement();
+        check(!settlement.soldFish().isEmpty(), "Receipt fixture earns surplus");
+        var receipt = Settlement.group(settlement.soldFish());
+        check(receipt.stream().mapToInt(Settlement.FishGroup::subtotal).sum() == settlement.saleIncome(),
+            "Live receipt reconciles to authoritative sale income");
+        check(receipt.stream().mapToInt(Settlement.FishGroup::quantity).sum() == settlement.soldFish().size(),
+            "Receipt accounts for every sold fish");
+        check(receipt.stream().map(Settlement.FishGroup::species).distinct().count() == receipt.size(),
+            "Receipt has one row per species");
+        check(Settlement.group(List.of()).isEmpty(), "No sales means no line items");
     }
 
     private static void completedDayRules() {
@@ -1199,7 +1246,9 @@ public final class GameSessionTests {
             check(game.dayNumber() == day, "Correct campaign day");
             playDay(game, true);
             int caught = game.catchCount();
-            Settlement result = game.settle();
+            Settlement result = game.settlement();
+            int settledBalance = game.coins();
+            check(game.settle() == result && game.coins() == settledBalance, "Sunset credits sale only once");
             check(result.foodReserved() == Math.min(caught, game.foodTarget()), "Actual fish delivered on day " + day);
             check(result.success() == (caught >= game.foodTarget()), "Success reflects actual food on day " + day);
             check(game.family().history().size() == day, "Every completed delivery recorded");
@@ -1456,7 +1505,9 @@ public final class GameSessionTests {
             game.tick(.05f, x, z, BoatDeck.shade(x,z), game.balanceSide());
         }
         check(ticks < 10000, "Day reaches a terminal phase");
-        check(game.phase() == GameSession.Phase.DAY_END, "Autoplayer survived day " + game.dayNumber()
+        GameSession.Phase settledPhase = game.practiceMode() || game.dayNumber() == 5
+            ? GameSession.Phase.WON : GameSession.Phase.SHOP;
+        check(game.phase() == settledPhase, "Autoplayer settled automatically on day " + game.dayNumber()
             + ": " + game.message());
     }
 

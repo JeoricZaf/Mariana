@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Set;
 
 public record DebugScript(List<Command> commands) {
-    public enum Action { SCENARIO, OVERLAY, STEP, CAPTURE, QUIT }
+    public enum Action { SCENARIO, OVERLAY, STEP, SUNSET, CAPTURE, QUIT }
     public record Command(Action action, String name, boolean enabled, int count) {}
     public DebugScript { commands = List.copyOf(commands); }
     public static DebugScript parse(Path path) throws IOException {
@@ -61,7 +61,7 @@ public record DebugScript(List<Command> commands) {
                             throw new IllegalArgumentException("count must be integer 1..600");
                         count = (int) value.asLong();
                     }
-                    case CAPTURE, QUIT -> fields(item, Set.of("action"));
+                    case SUNSET, CAPTURE, QUIT -> fields(item, Set.of("action"));
                 }
                 if (!action.name().toLowerCase(java.util.Locale.ROOT).equals(actionValue.asString())) throw new IllegalArgumentException("Invalid action spelling");
                 if (action == Action.QUIT && index != list.size - 1) throw new IllegalArgumentException("quit must be last");

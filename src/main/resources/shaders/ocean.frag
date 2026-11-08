@@ -6,6 +6,7 @@ uniform sampler2DArray u_derivatives;
 uniform sampler2D u_sceneColor,u_sceneDepth,u_foamPattern;
 uniform mat4 u_invProjectionView,u_projectionView;
 uniform mat4 u_hullTransform,u_inverseHullTransform;
+uniform float u_travelWake;
 uniform int u_hull;
 uniform vec2 u_resolution;
 uniform vec3 u_wave;
@@ -93,8 +94,17 @@ void main() {
     }
     N=normalize(N+V*max(-dot(N,V)+.03,0.0));
     float jac=(d.z+1.0)*(d.w+1.0);
+    float movingFoam=0.0;
+    if(u_hull==0&&u_travelWake>0.0) {
+        vec3 local=(u_inverseHullTransform*vec4(v_world,1.0)).xyz;
+        float aft=local.z-2.0;
+        float rim=abs(abs(local.x)-(.8+.22*aft));
+        movingFoam=u_travelWake*smoothstep(0.0,3.0,aft)*(1.0-smoothstep(9.0,29.0,aft))
+            *max(.95*(1.0-smoothstep(.18,1.4,rim)),.6*exp(-local.x*local.x*.6));
+    }
     float foamBias=.5+.16*(.2+u_roughness*.8)+.01*clamp(u_windSpeed-7.0,-5.0,12.0);
     float coverage=sat((v_foam+sat((foamBias-.15-jac)*2.0))*mix(.5,1.5,gust)+streak*.5);
+    coverage=max(coverage,movingFoam);
     coverage=max(coverage,smoothstep(1.0,1.7,hazardH)*(.65+noise(v_world.xz*3.0)*.35));
     float flowFoam=0.0;
     for(int i=0;i<u_flowCount;i++) {

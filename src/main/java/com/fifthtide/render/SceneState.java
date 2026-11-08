@@ -31,6 +31,8 @@ public final class SceneState {
     public boolean crateLoose;
     public float repairProgress;
     public boolean cinematic;
+    public boolean shore;
+    public float boatX, boatZ, boatYaw, travelWake;
     public boolean steadyCamera;
 
     // Optional presentation details. Defaults also support the core contract.

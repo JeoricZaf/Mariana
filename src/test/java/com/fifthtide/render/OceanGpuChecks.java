@@ -130,7 +130,11 @@ public final class OceanGpuChecks extends ApplicationAdapter {
     }
     private static void checkCoast() {
         WaterCoast coast=new WaterCoast();float[] points=new float[128];
-        for(int i=0;i<64;i++){double a=i*Math.PI*2/64;points[i*2]=-122+(float)Math.cos(a)*65;points[i*2+1]=-184+(float)Math.sin(a)*22;}
+        for(int i=0;i<64;i++) {
+            float z=-46+i*1.5f;
+            points[i*2]=com.fifthtide.model.VillageLayout.shoreX(z)+.6f+(i%8)*1.15f;
+            points[i*2+1]=z;
+        }
         String source="#version 430\nlayout(local_size_x=64)in;uniform float u_time;const float sizes[4]=float[4](733,157,33.3,7.1);\n"+
             Gdx.files.internal("shaders/coast.glsl").readString()+"\nlayout(std430,binding=0)readonly buffer P{vec2 p[];};layout(std430,binding=1)buffer R{vec4 r[];};void main(){uint i=gl_GlobalInvocationID.x;r[i]=coastWave(p[i]);}";
         int program=SpectralOcean.computeSource(source),input=glGenBuffers(),output=glGenBuffers();
@@ -141,12 +145,15 @@ public final class OceanGpuChecks extends ApplicationAdapter {
         }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
         glUniform1i(glGetUniformLocation(program,"u_coast"),0);glUniform1f(glGetUniformLocation(program,"u_time"),7.5f);glUniform1f(glGetUniformLocation(program,"u_roughness"),.7f);
         glDispatchCompute(1,1,1);glMemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT);float[] result=new float[256];glGetBufferSubData(GL_SHADER_STORAGE_BUFFER,0,result);
-        float error=0;
+        float error=0, movement=0;
         for(int i=0;i<64;i++) {
+            movement=Math.max(movement,Math.abs(result[i*4+1]));
             coast.sample(points[i*2],points[i*2+1],7.5f,.7f);
             float[] expected={coast.dx,coast.dy,coast.dz};for(int j=0;j<3;j++){if(!Float.isFinite(result[i*4+j]))throw new AssertionError("invalid coast");error=Math.max(error,Math.abs(result[i*4+j]-expected[j]));}
         }
-        if(error>.02)throw new AssertionError("coast CPU/GPU discrepancy "+error);
+        if(error>.02||movement<.005f)throw new AssertionError("coast CPU/GPU error "+error+", shore motion "+movement);
+        coast.nearShore=false;
+        if(coast.depth(0,0)!=500)throw new AssertionError("offshore scene must use deep water");
         glUseProgram(0);glDeleteProgram(program);glDeleteBuffers(input);glDeleteBuffers(output);coast.dispose();System.out.println("PASS coast CPU/GPU displacement max error="+error);
     }
     public static void main(String[] args) {

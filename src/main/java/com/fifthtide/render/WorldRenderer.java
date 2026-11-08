@@ -1,6 +1,7 @@
 package com.fifthtide.render;
 
 import com.badlogic.gdx.Gdx;
+import com.fifthtide.model.VillageLayout;
 import com.fifthtide.model.WaveHazard;
 import com.fifthtide.model.BoatDeck;
 import com.fifthtide.model.FishView;
@@ -29,6 +30,7 @@ import com.badlogic.gdx.graphics.g3d.utils.DefaultShaderProvider;
 import com.badlogic.gdx.graphics.g3d.utils.RenderContext;
 import com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
+import com.badlogic.gdx.graphics.g3d.attributes.DepthTestAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.FloatAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.IntAttribute;
 import com.badlogic.gdx.graphics.g3d.environment.DirectionalLight;
@@ -60,13 +62,15 @@ import java.util.function.Consumer;
 public final class WorldRenderer implements Disposable {
     private static final long VERTICES = VertexAttributes.Usage.Position | VertexAttributes.Usage.Normal;
     private static final float SWIMMING_FISH_SCALE=1.2f;
+    private static final float FISHING_GROUND_X = 2706, FISHING_GROUND_Z = 597;
     private static final int RAIN_LIMIT = 850, WEATHER_SEGMENTS = RAIN_LIMIT;
 
     private final List<Model> ownedModels = new ArrayList<>();
     private final RealisticAssets assets = new RealisticAssets();
     private final Viewmodel viewmodel;
     private ToolIcons toolIcons;
-    private final List<ModelInstance> scenery = new ArrayList<>();
+    private final ModelInstance bay;
+    private final PerspectiveCamera bayCamera = new PerspectiveCamera();
     private final Map<MeshPart,WeatherSurfaces> weatherSurfaces = new java.util.IdentityHashMap<>();
     private final List<WeatherSurfaces.Placed> weatherObstacles = new ArrayList<>();
 
@@ -81,16 +85,20 @@ public final class WorldRenderer implements Disposable {
                     super.begin(camera,context);
                     // DefaultShader encodes fog range in this component. Override its
                     // density without clipping geometry or changing gameplay targeting.
-                    float density = 1.1881f/(camera.far*camera.far)+typhoonFog*typhoonFog*.006f;
+                    float clearAir = camera==bayCamera ? 1.4e-9f : 1.1881f/(camera.far*camera.far);
+                    float density = clearAir+typhoonFog*typhoonFog*.006f;
                     set(u_cameraPosition,camera.position.x,camera.position.y,camera.position.z,density);
                 }
             };
         }
     });
     private final Environment environment = new Environment();
+    private final Environment bayEnvironment = new Environment();
     private final DirectionalLight sunlight = new DirectionalLight();
     private final PointLight porchLight = new PointLight();
+    private final PointLight shedLight = new PointLight();
     private final ColorAttribute ambient = new ColorAttribute(ColorAttribute.AmbientLight, Color.WHITE);
+    private final ColorAttribute bayAmbient = new ColorAttribute(ColorAttribute.AmbientLight, Color.WHITE);
     private final ColorAttribute fog = new ColorAttribute(ColorAttribute.Fog, Color.WHITE);
     private final Mesh skyMesh, horizonMesh, rainMesh;
     private Mesh oceanMesh;
@@ -98,6 +106,7 @@ public final class WorldRenderer implements Disposable {
     private final SpectralOcean ocean;
     private final OceanMaterial waterMaterial;
     private final WaterWake wake;
+    private final ModelInstance village;
     private WaterCaustics caustics;
     private com.fifthtide.model.GameSettings quality=new com.fifthtide.model.GameSettings();
     private final WorldTarget worldTarget=new WorldTarget();
@@ -216,11 +225,20 @@ public final class WorldRenderer implements Disposable {
         environment.set(ambient);
         environment.set(fog);
         environment.add(sunlight);
+        bayEnvironment.set(bayAmbient);
+        bayEnvironment.set(fog);
+        // The model shader owns depth state, so put the far band on the pass itself.
+        bayEnvironment.set(new DepthTestAttribute(GL20.GL_LEQUAL,.99994f,.999995f,true));
+        bayEnvironment.add(sunlight);
         porchLight.set(1f,.65f,.28f,0,3.65f,2.9f,8f);
         environment.add(porchLight);
+        var lampPosition=VillageLayout.SHED_LIGHT;
+        shedLight.set(1f,.68f,.36f,lampPosition.x(),lampPosition.y(),lampPosition.z(),0);
+        environment.add(shedLight);
 
         boat = instance(keep(BoatAsset.load()));
-        scenery.add(instance(keep(assets.load("islands"))));
+        bay=instance(keep(assets.loadPath("models/realistic/islands-sogod-bay.g3dj")));
+        village=instance(keep(assets.loadPath("models/malitbog/village.g3dj")));
         crate = instance(keep(assets.load("crate")));
         for(int level=0;level<3;level++) {
             rods[level]=instance(keep(assets.load("rod-"+level)));
@@ -301,6 +319,7 @@ public final class WorldRenderer implements Disposable {
     private void renderWorld(PerspectiveCamera gameplayCamera, SceneState state, float dt) {
         if (disposed) return;
         typhoonFog=MathUtils.clamp(state.fogAmount,0,1);
+        coast.nearShore=state.shore;
         float storm = MathUtils.clamp(Math.max(state.storm,state.rain*.65f),0,1);
         skinnedWeather=state.rain>.03f||state.wind>.03f||state.storm>.7f;
         float targetRoughness = MathUtils.clamp(Math.max(storm,Math.max(state.balanceSide!=0?1f:0f,state.waveImpact)),0,1);
@@ -374,6 +393,11 @@ public final class WorldRenderer implements Disposable {
         sunlight.color.mul(1,.94f-warmth*.18f,.92f-warmth*.30f,1);
         sunlight.color.mul(daylight,daylight,daylight,1);
         porchLight.intensity=.65f+storm*2.25f+warmth*.75f;
+        shedLight.intensity=state.shore?13f:0;
+        if(state.shore) {
+            // The sky still sets dusk and storm color. Diffuse fill keeps unlit paths readable.
+            ambient.color.add(.13f,.14f,.16f,0);
+        }
         fog.color.set(.75f-storm*.41f,.79f-storm*.37f,.74f-storm*.28f,1);
         fog.color.lerp(new Color(.98f,.59f,.33f,1),warmth*(1-storm)*.45f);
         fog.color.lerp(new Color(.43f,.51f,.53f,1),typhoonFog);
@@ -396,14 +420,15 @@ public final class WorldRenderer implements Disposable {
         Gdx.gl.glDepthMask(true);
         Gdx.gl.glDepthFunc(GL20.GL_LEQUAL);
 
+        bayAmbient.color.set(ambient.color).add(.13f,.17f,.20f,0);
+        drawBay(camera,state.shore);
         weatherObstacles.clear();
         batch.begin(camera);
         // The source's +Z bow faces the old scene's -Z bow. Keep the shared
         // motion transform for the boat and every other on-boat object.
         boat.transform.set(boatTransform).rotate(Vector3.Y,180);
         renderSurface(boat);
-
-        for (ModelInstance object : scenery) renderSurface(object);
+        if(state.shore)renderSurface(village);
         drawCrate(state);
         drawEquipment(state);
         castObstacles.clear();castObstacles.addAll(weatherObstacles);
@@ -496,6 +521,7 @@ public final class WorldRenderer implements Disposable {
         oceanShader.setUniformf("u_windSpeed",OceanSpectrum.wind(seaRoughness));
         oceanShader.setUniformf("u_wave",waterWarning,(float)waterSide,waterActive);
         oceanShader.setUniformi("u_hull",0);
+        oceanShader.setUniformf("u_travelWake",state.travelWake);
         oceanShader.setUniformMatrix("u_hullTransform",boatTransform);
         oceanShader.setUniformMatrix("u_inverseHullTransform",inverseBoatTransform.set(boatTransform).inv());
         Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);Gdx.gl.glDepthMask(true);Gdx.gl.glDisable(GL20.GL_BLEND);Gdx.gl.glDisable(GL20.GL_CULL_FACE);
@@ -504,7 +530,7 @@ public final class WorldRenderer implements Disposable {
         oceanMesh.render(oceanShader,GL20.GL_TRIANGLES);
         horizonMesh.render(oceanShader,GL20.GL_TRIANGLES);
         org.lwjgl.opengl.GL32.glDisable(org.lwjgl.opengl.GL32.GL_DEPTH_CLAMP);
-        if(quality.get(com.fifthtide.model.GameSettings.Key.EFFECTS)>0)breakers.draw(camera,state,sunDirection,seaRoughness,storm,ocean,waterMaterial.foamTexture(),quality.get(com.fifthtide.model.GameSettings.Key.EFFECTS)==2);
+        if(state.shore&&quality.get(com.fifthtide.model.GameSettings.Key.EFFECTS)>0)breakers.draw(camera,state,sunDirection,seaRoughness,storm,ocean,waterMaterial.foamTexture(),quality.get(com.fifthtide.model.GameSettings.Key.EFFECTS)==2);
 
         if(state.flood>.0001f) {
             // Resolve the opaque scene plus exterior sea: interior refraction must see the floor,
@@ -603,8 +629,10 @@ public final class WorldRenderer implements Disposable {
         // Broad same-frame samples follow the swell without reacting to every short ripple.
         // Only this render camera moves: input, range checks, collision and saves use source.
         float t = state.time;
-        float left=seaHeight(-4,0,t), right=seaHeight(4,0,t);
-        float stern=seaHeight(0,6.5f,t), bow=seaHeight(0,-6.5f,t);
+        float sin=MathUtils.sinDeg(state.boatYaw), cos=MathUtils.cosDeg(state.boatYaw);
+        float x=state.boatX, z=state.boatZ;
+        float left=seaHeight(x-4*cos,z+4*sin,t), right=seaHeight(x+4*cos,z-4*sin,t);
+        float stern=seaHeight(x+6.5f*sin,z+6.5f*cos,t), bow=seaHeight(x-6.5f*sin,z-6.5f*cos,t);
         if(debugEnabled) {
             sampleLeft=left; sampleRight=right; sampleStern=stern; sampleBow=bow;
             sampleCenter=seaHeight(0,0,t);
@@ -618,7 +646,8 @@ public final class WorldRenderer implements Disposable {
         float motion=state.steadyCamera&&!state.cinematic?0:1;
         // Imported floats span y=.13..67: their .40 centre is the model's physical waterline.
         // Shift the complete presentation (including feet/props), retaining deck-local domain coordinates.
-        boatTransform.idt().translate(0,BoatDeck.DRAFT+heave*motion,0)
+        if(state.shore&&state.travelWake==0)motion*=.2f;
+        boatTransform.idt().translate(x,BoatDeck.DRAFT+heave*motion,z).rotate(Vector3.Y,state.boatYaw)
                 .rotate(Vector3.Z,MathUtils.clamp(roll*motion*(state.balanceSide!=0?0:1-Math.abs(state.boatTilt))+boatHeel,-WaveHazard.CAPSIZE_DEGREES,WaveHazard.CAPSIZE_DEGREES)).rotate(Vector3.X,pitch*motion);
         renderCamera.fieldOfView=source.fieldOfView;
         renderCamera.viewportWidth=source.viewportWidth;
@@ -674,6 +703,28 @@ public final class WorldRenderer implements Disposable {
     public void aimAtWater(PerspectiveCamera source,float x,float z,float aboveSurface,Vector3 direction) {
         worldEye(source,direction);
         direction.scl(-1).add(x,seaHeight(x,z,previousSeaTime)+aboveSurface,z).nor();
+    }
+
+    private void drawBay(PerspectiveCamera localCamera, boolean atLanding) {
+        // Model coordinates retain the chart scale. Only the far pass sees the
+        // chart origin and an extended far plane, leaving deck aiming unchanged.
+        bayCamera.fieldOfView=localCamera.fieldOfView;
+        bayCamera.viewportWidth=localCamera.viewportWidth;
+        bayCamera.viewportHeight=localCamera.viewportHeight;
+        bayCamera.near=25;
+        bayCamera.far=68000;
+        bayCamera.position.set(localCamera.position);
+        if(!atLanding)bayCamera.position.add(FISHING_GROUND_X,0,FISHING_GROUND_Z);
+        bayCamera.direction.set(localCamera.direction);
+        bayCamera.up.set(localCamera.up);
+        bayCamera.update();
+        try {
+            batch.begin(bayCamera);
+            batch.render(bay,bayEnvironment);
+            batch.end();
+        } finally {
+            org.lwjgl.opengl.GL11.glDepthRange(0,1);
+        }
     }
 
     private void renderSurface(ModelInstance object) {
@@ -1354,7 +1405,7 @@ public final class WorldRenderer implements Disposable {
         toolIcons.dispose();
         for(Model model:ownedModels)model.dispose();
         assets.dispose();
-        ownedModels.clear();scenery.clear();
+        ownedModels.clear();
     }
 
     /** Small mesh construction helper: geometry sharing by material keeps draw calls modest. */
