@@ -132,7 +132,7 @@ public final class OceanGpuChecks extends ApplicationAdapter {
         WaterCoast coast=new WaterCoast();float[] points=new float[128];
         for(int i=0;i<64;i++) {
             float z=-46+i*1.5f;
-            points[i*2]=com.fifthtide.model.VillageLayout.shoreX(z)+.6f+(i%8)*1.15f;
+            points[i*2]=com.fifthtide.model.VillageLayout.shoreX(z)+com.fifthtide.model.VillageLayout.FORESHORE_WIDTH+.6f+(i%8)*1.15f;
             points[i*2+1]=z;
         }
         String source="#version 430\nlayout(local_size_x=64)in;uniform float u_time;const float sizes[4]=float[4](733,157,33.3,7.1);\n"+

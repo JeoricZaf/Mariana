@@ -29,7 +29,8 @@ vec4 coastProfile(vec2 p,float phaseOverride,out vec4 breaker) {
     float db=pow(A*3.556/.78,.8),b=(db-d)/(db*.5),Ash=A*pow(10.0/clamp(d,.35,10.0),.25);
     float power=mix(1.0,3.0,smoothstep(-2.5,0.0,b)),mean=1.0/sqrt((power+.25)*3.14159265359),peak=1.0+smoothstep(-1.0,.3,b)*.22;
     float yc=Ash*2.0*(1.0-mean)*peak,yt=Ash*-2.0*mean*peak,H=yc-yt,wBore=smoothstep(.85,1.35,b);
-    float Hb=min(H*.6,max(d,0.0)*.75)*(smoothstep(0.0,.3,d)*.7+.3),ycB=mix(yc,yt*.6+Hb,wBore),ytB=mix(yt,yt*.6,wBore);
+    // Set-down cannot exceed half the local depth, or the shallows drain below the sand.
+    float setDown=max(yt*.6,-max(d,0.0)*.5),Hb=min(H*.6,max(d,0.0)*.75)*(smoothstep(0.0,.3,d)*.7+.3),ycB=mix(yc,setDown+Hb,wBore),ytB=mix(yt,setDown,wBore);
     float Xi=H*.8,Xc=(Xi-Hb*.55)*wBore*smoothstep(.03,.3,Hb),Wt=mix(H*mix(.25,.55,smoothstep(.1,.9,b)),Hb*.6+.08,wBore);
     float lam=sqrt(clamp(d,.3,25.0)*9.81)*9.0,phi=u-smoothstep(-3.0,0.0,b)*.55*(1.0-cos(u*6.28318530718))/6.28318530718;
     float yPre=Ash*2.0*(pow(max((cos(phi*6.28318530718)+1.0)*.5,0.0),power)-mean)*peak;

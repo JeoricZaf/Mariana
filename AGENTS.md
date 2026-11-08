@@ -21,8 +21,7 @@
 - Refresh the graph after code changes only when Graphify was used or requested.
   Do not install tools, run paid extraction or alter hooks merely to navigate.
   Use `--force` only for an understood intentional shrink.
-- Include Graphify refreshes in the code commit they describe; do not make
-  standalone routine `build:` commits for graph updates.
+- Generate a local graph when needed; Graphify output is not committed.
 
 ## Documentation: read only what the task needs
 
@@ -66,8 +65,8 @@
 - New reports, logs, screenshots, saves and packages belong under ignored
   `build/verification/<date>-<topic>/` or external task storage. Update an active
   guide only when enduring facts change; hand off actual results in the response.
-- Share the graph JSON, HTML and report; other Graphify outputs and the local
-  environment are ignored. The graph is AST-only, not a game dependency or a substitute for
+- Graphify output and its local environment are ignored. The graph is AST-only,
+  not a game dependency or a substitute for
   source. `.graphifyignore` excludes guides, dependencies and generated output.
 - `docs/archive/` preserves prior evidence in an opt-in ZIP. Do not expand it in
   the source tree or create historical bundles for routine tasks. Preserve the

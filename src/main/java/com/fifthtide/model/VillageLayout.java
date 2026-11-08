@@ -25,6 +25,8 @@ public final class VillageLayout {
 
     private static final Properties PLAN = loadPlan();
     private static final float[] GROUND = numbers(PLAN.getProperty("ground"), 4);
+    private static final float[] FORESHORE = numbers(PLAN.getProperty("foreshore"), 4);
+    public static final float FORESHORE_WIDTH = (GROUND[0] + .13f) / FORESHORE[0];
 
     public static final Point LANDING = point(PLAN.getProperty("landing"));
     public static final Point SHOP = point(PLAN.getProperty("shop"));
@@ -99,6 +101,16 @@ public final class VillageLayout {
 
     public static float ground(float x, float z) {
         return GROUND[0] + Math.min(GROUND[2], Math.max(0, shoreX(z) - x) * GROUND[1]);
+    }
+
+    /** Terrain height at distance d from the beach lip, positive toward the bay. */
+    public static float foreshoreHeight(float d, float z) {
+        if (d <= 0) return ground(shoreX(z) + d, z);
+        // Stays gentle below sea level so cusps can move the waterline instead of being pinned at a slope break.
+        float base = GROUND[0] - FORESHORE[0] * Math.min(d, FORESHORE[3]) - FORESHORE[1] * Math.max(0, d - FORESHORE[3]);
+        float cusp = FORESHORE[2] * (float)(.6 * Math.sin(z * .33 + .7) + .4 * Math.sin(z * .47 + 2.1));
+        float t = Math.min(1, d / 1.5f);
+        return base + cusp * t * t * (3 - 2 * t);
     }
 
     public static boolean walkable(float x, float z) {

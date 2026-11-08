@@ -12,6 +12,9 @@ final class WaterCoast implements Disposable {
     private static final float[] FLOOR={0,.05f,.25f,.5f};
     private final float[] data=new float[N*N*4];
     private static final float EXTENT=1400;
+    // Depth past the waterline is SHALLOW+SLOPE*n+CURVE*n*n; DEEP_N is where it reaches the 26 m shoaling limit.
+    private static final float SHALLOW=.08f,SLOPE=.06f,CURVE=.006f;
+    private static final float DEEP_N=(float)((-SLOPE+Math.sqrt(SLOPE*SLOPE+4*CURVE*(26-SHALLOW)))/(2*CURVE));
     final int texture=glGenTextures();
     private final int deepTexture=glGenTextures();
     boolean nearShore=true;
@@ -28,8 +31,9 @@ final class WaterCoast implements Disposable {
             int count=Math.max(1,(int)Math.ceil(length/1.5f));
             for(int i=0;i<count;i++) {
                 float t=i/(float)count;
-                stationList.add(a.x()+ex*t);
-                stationList.add(a.z()+ez*t);
+                // Shore vertices run toward +Z, so (ez,-ex) points seaward (+X).
+                stationList.add(a.x()+ex*t+VillageLayout.FORESHORE_WIDTH*ez/length);
+                stationList.add(a.z()+ez*t-VillageLayout.FORESHORE_WIDTH*ex/length);
                 stationList.add(ez/length);
                 stationList.add(-ex/length);
             }
@@ -58,19 +62,24 @@ final class WaterCoast implements Disposable {
                         }
                     }
                 }
-                // The visible beach is shallow, then the bay falls away quickly.
+                // Keep the foreshore shallow, with valid wave directions all the way to the lip.
                 boolean inland=px<=edge;
-                float depth=inland?.08f:Math.min(500,.08f+nearest*.66f+nearest*nearest*.018f);
+                float n=Math.max(0,nearest-VillageLayout.FORESHORE_WIDTH);
+                float depth=inland?SHALLOW:Math.min(500,SHALLOW+n*SLOPE+n*n*CURVE);
                 depth+=(500-depth)*endFade;
                 int p=(z*N+x)*4;
                 data[p]=depth;
                 data[p+1]=inland?0:nx;
                 data[p+2]=inland?0:nz;
-                data[p+3]=(float)(2*(Math.sqrt(26/9.81)-Math.sqrt(Math.min(depth,26)/9.81))/.66);
+                data[p+3]=depth>=26?0:arrival(DEEP_N)-arrival(inland?0:n);
             }
         }
         upload(texture,N,data);
         upload(deepTexture,1,new float[]{500,0,0,0});
+    }
+    /** Antiderivative of 1/sqrt(g*depth(n)), so phase speed matches the wavelength coastProfile assumes. */
+    private static float arrival(float n) {
+        return (float)(Math.log(2*Math.sqrt(CURVE*(SHALLOW+n*SLOPE+n*n*CURVE))+2*CURVE*n+SLOPE)/Math.sqrt(9.81*CURVE));
     }
     private static void upload(int texture,int size,float[] field) {
         glBindTexture(GL_TEXTURE_2D,texture);
@@ -106,7 +115,7 @@ final class WaterCoast implements Disposable {
         float db=(float)Math.pow(A*3.556/.78,.8),b=(db-d)/(db*.5f),ash=A*(float)Math.pow(10/Math.max(.35f,Math.min(10,d)),.25);
         float power=1+2*smooth(-2.5f,0,b),mean=1/(float)Math.sqrt((power+.25)*Math.PI),peak=1+smooth(-1,.3f,b)*.22f;
         float yc=ash*2*(1-mean)*peak,yt=-ash*2*mean*peak,H=yc-yt,bore=smooth(.85f,1.35f,b);
-        float Hb=Math.min(H*.6f,Math.max(d,0)*.75f)*(smooth(0,.3f,d)*.7f+.3f),ycB=yc*(1-bore)+(yt*.6f+Hb)*bore,ytB=yt*(1-bore)+yt*.6f*bore;
+        float setDown=Math.max(yt*.6f,-Math.max(d,0)*.5f),Hb=Math.min(H*.6f,Math.max(d,0)*.75f)*(smooth(0,.3f,d)*.7f+.3f),ycB=yc*(1-bore)+(setDown+Hb)*bore,ytB=yt*(1-bore)+setDown*bore;
         float Xi=H*.8f,Xc=(Xi-Hb*.55f)*bore*smooth(.03f,.3f,Hb),Wt=H*(.25f+.30f*smooth(.1f,.9f,b))*(1-bore)+(Hb*.6f+.08f)*bore;
         float lam=(float)Math.sqrt(Math.max(.3f,Math.min(25,d))*9.81)*9,phi=u-smooth(-3,0,b)*.55f*(1-(float)Math.cos(u*Math.PI*2))/(float)(Math.PI*2);
         float yPre=ash*2*((float)Math.pow(Math.max(((float)Math.cos(phi*Math.PI*2)+1)*.5f,0),power)-mean)*peak;

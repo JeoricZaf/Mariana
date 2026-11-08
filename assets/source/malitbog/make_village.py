@@ -165,9 +165,14 @@ def ground(x, z):
 
 
 def grade(x, z):
-    distance = shore_x(z) - x
-    if distance < 0:
-        return .28 + distance * .85
+    distance = x - shore_x(z)
+    if distance > 0:
+        shore_y = PLAN["ground"][0][0]
+        slope, underwater_slope, amplitude, slope_break = PLAN["foreshore"][0]
+        base = shore_y - slope * min(distance, slope_break) - underwater_slope * max(0, distance - slope_break)
+        cusp = amplitude * (.6 * math.sin(z * .33 + .7) + .4 * math.sin(z * .47 + 2.1))
+        t = max(0, min(1, distance / 1.5))
+        return base + cusp * t * t * (3 - 2 * t)
     foothill = max(0, -29 - x)
     return ground(x, z) + foothill * (.09 + .048 * math.sin(z * .045)) + foothill**1.45 * .016
 
@@ -176,7 +181,8 @@ def terrain(mesh):
     mesh.group = "Shore and coastal strip"
     strips = [(-102, "earth"), (-80, "earth"), (-60, "earth"), (-43, "earth"),
               (-30, "earth"), (-21, "earth"), (-12, "earth"), (-7, "sand"),
-              (-3.2, "pebbles"), (-1.1, "pebbles"), (0, "pebbles"), (2.3, None)]
+              (-3.2, "pebbles"), (-1.1, "pebbles"), (0, "pebbles"), (.75, "pebbles"),
+              (1.5, "pebbles"), (2.6, "pebbles"), (3.6, "pebbles"), (4.1, "pebbles"), (4.6, "pebbles"), (5.3, "pebbles"), (6, "pebbles"), (7, "pebbles"), (8.5, None)]
     rows = sorted(set([-82, 82] + [p[1] for p in PLAN["shore"]] + list(range(-80, 81, 2))))
     for a, b in zip(rows, rows[1:]):
         for (left, material), (right, _) in zip(strips, strips[1:]):
@@ -410,7 +416,7 @@ def boathouse(mesh):
     gabled_roof(mesh, centre_x, centre_z, x1-x0+1.26, z1-z0+1.32, eave, 1.73, "roof-zinc")
 
     mesh.group = "Boathouse bench and gear"
-    # This narrow work platform is over water on the south side of the shed.
+    # This narrow work platform is above the foreshore on the south side of the shed.
     # It clears the existing 7.74 m beam and the shore-side walking route.
     for i in range(15):
         mesh.box("wood", (.15+i*.205, .42, .10), (.20, .10, 1.38))

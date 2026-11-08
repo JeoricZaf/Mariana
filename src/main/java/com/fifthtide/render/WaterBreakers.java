@@ -1,28 +1,37 @@
 package com.fifthtide.render;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.Mesh;
 import com.badlogic.gdx.graphics.PerspectiveCamera;
+import com.badlogic.gdx.graphics.VertexAttribute;
+import com.badlogic.gdx.graphics.VertexAttributes;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
+import com.fifthtide.model.VillageLayout;
 import static org.lwjgl.opengl.GL43.*;
 
-/** Tidewater's crest transects, ballistic overhanging curtains and impact spray on the existing coasts. */
+/** Tidewater's crest transects, ballistic overhanging curtains and impact spray, plus swash on the beach. */
 final class WaterBreakers implements Disposable {
     private final WaterCoast coast;
     private final int compute,stations=glGenBuffers(),crests=glGenBuffers(),vao=glGenVertexArrays(),count;
-    private final ShaderProgram draw;
+    private final ShaderProgram draw,swash;
+    private final Mesh beach=beachMesh();
     WaterBreakers(WaterCoast coast) {
         this.coast=coast;count=coast.stations.length/4;
-        String source=Gdx.files.internal("shaders/breakers.comp").readString().replace("#include coast.glsl",Gdx.files.internal("shaders/coast.glsl").readString());
+        String shore=Gdx.files.internal("shaders/coast.glsl").readString();
+        String source=Gdx.files.internal("shaders/breakers.comp").readString().replace("#include coast.glsl",shore);
         compute=SpectralOcean.computeSource(source);
         draw=new ShaderProgram(Gdx.files.internal("shaders/breakers.vert"),Gdx.files.internal("shaders/breakers.frag"));
         if(!draw.isCompiled())throw new IllegalStateException(draw.getLog());
+        swash=new ShaderProgram(Gdx.files.internal("shaders/swash.vert").readString().replace("#include coast.glsl",shore),Gdx.files.internal("shaders/swash.frag").readString().replace("#include coast.glsl",shore));
+        if(!swash.isCompiled())throw new IllegalStateException(swash.getLog());
         glBindBuffer(GL_SHADER_STORAGE_BUFFER,stations);glBufferData(GL_SHADER_STORAGE_BUFFER,coast.stations,GL_STATIC_DRAW);
         glBindBuffer(GL_SHADER_STORAGE_BUFFER,crests);glBufferData(GL_SHADER_STORAGE_BUFFER,count*6L*16,GL_DYNAMIC_COPY);glBindBuffer(GL_SHADER_STORAGE_BUFFER,0);
     }
     void draw(PerspectiveCamera camera,SceneState scene,Vector3 sun,float roughness,float storm,SpectralOcean ocean,int foamTexture,boolean spray) {
         int old=glGetInteger(GL_CURRENT_PROGRAM),oldVao=glGetInteger(GL_VERTEX_ARRAY_BINDING);
+        drawSwash(camera,scene,sun,roughness,storm,foamTexture);
         glBindBufferBase(GL_SHADER_STORAGE_BUFFER,0,stations);glBindBufferBase(GL_SHADER_STORAGE_BUFFER,1,crests);
         glUseProgram(compute);glUniform1i(glGetUniformLocation(compute,"u_count"),count);
         glUniform1f(glGetUniformLocation(compute,"u_time"),scene.time);glUniform1f(glGetUniformLocation(compute,"u_roughness"),roughness);
@@ -38,5 +47,35 @@ final class WaterBreakers implements Disposable {
         if(spray){glEnable(GL_PROGRAM_POINT_SIZE);draw.setUniformi("u_spray",1);glDrawArrays(GL_POINTS,0,count*24);glDisable(GL_PROGRAM_POINT_SIZE);}
         glDisable(GL_BLEND);glDepthMask(true);glBindVertexArray(oldVao);glActiveTexture(GL_TEXTURE0);glUseProgram(old);
     }
-    @Override public void dispose(){glDeleteProgram(compute);draw.dispose();glDeleteBuffers(stations);glDeleteBuffers(crests);glDeleteVertexArrays(vao);}
+    private void drawSwash(PerspectiveCamera camera,SceneState scene,Vector3 sun,float roughness,float storm,int foamTexture) {
+        swash.bind();swash.setUniformMatrix("u_projectionView",camera.combined);swash.setUniformf("u_cameraPosition",camera.position);swash.setUniformf("u_sunDirection",sun);
+        swash.setUniformf("u_time",scene.time);swash.setUniformf("u_storm",storm);swash.setUniformf("u_roughness",roughness);swash.setUniformf("u_dayProgress",scene.dayProgress);
+        glActiveTexture(GL_TEXTURE0+8);glBindTexture(GL_TEXTURE_2D,foamTexture);swash.setUniformi("u_pattern",8);
+        glActiveTexture(GL_TEXTURE0+11);glBindTexture(GL_TEXTURE_2D,coast.texture);swash.setUniformi("u_coast",11);glActiveTexture(GL_TEXTURE0);
+        glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glDisable(GL_CULL_FACE);glEnable(GL_DEPTH_TEST);glDepthMask(false);
+        beach.render(swash,GL_TRIANGLES);
+        glDisable(GL_BLEND);glDepthMask(true);
+    }
+    /** Follows make_village.py's terrain strips from the submerged shelf across the beach lip. */
+    private static Mesh beachMesh() {
+        float[] across={8.5f,7,6,5.3f,4.6f,4.1f,3.6f,3.1f,2.6f,2.0f,1.5f,1.1f,.75f,.35f,0,-.4f,-1.1f,-2.2f,-3.2f,-4.5f,-6,-8};
+        int rows=165,w=across.length,v=0,t=0;
+        float[] vertices=new float[rows*w*6];short[] indices=new short[(rows-1)*(w-1)*6];
+        for(int r=0;r<rows;r++) {
+            float z=r-82,shore=VillageLayout.shoreX(z);
+            for(float d:across) {
+                float x=shore+d;
+                vertices[v++]=x;vertices[v++]=VillageLayout.foreshoreHeight(d,z)+.03f;vertices[v++]=z;
+                vertices[v++]=shore+VillageLayout.FORESHORE_WIDTH+.6f;vertices[v++]=z;vertices[v++]=d;
+            }
+        }
+        for(int r=0;r<rows-1;r++)for(int c=0;c<w-1;c++) {
+            short a=(short)(r*w+c),b=(short)(a+1),e=(short)(a+w),f=(short)(e+1);
+            indices[t++]=a;indices[t++]=e;indices[t++]=b;indices[t++]=b;indices[t++]=e;indices[t++]=f;
+        }
+        Mesh mesh=new Mesh(true,rows*w,indices.length,new VertexAttribute(VertexAttributes.Usage.Position,3,"a_position"),new VertexAttribute(VertexAttributes.Usage.Generic,2,"a_shore"),new VertexAttribute(VertexAttributes.Usage.Generic,1,"a_dist"));
+        mesh.setVertices(vertices);mesh.setIndices(indices);
+        return mesh;
+    }
+    @Override public void dispose(){glDeleteProgram(compute);draw.dispose();swash.dispose();beach.dispose();glDeleteBuffers(stations);glDeleteBuffers(crests);glDeleteVertexArrays(vao);}
 }

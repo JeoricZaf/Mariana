@@ -1,8 +1,8 @@
 {
   "asset_id": "village",
   "blender": {
-    "build_hash": "e13b728c6880",
-    "version": "5.2.3 LTS"
+    "build_hash": "9e2066aef7ef",
+    "version": "5.2.1 LTS"
   },
   "coordinates": {
     "mapping": [
@@ -29,9 +29,9 @@
     "runtime/textures/e33333c158fdf1f8774f174abcf052416d0bd962aca73f1adf048d4d48705ee0.png": "e33333c158fdf1f8774f174abcf052416d0bd962aca73f1adf048d4d48705ee0",
     "runtime/textures/e4a3687c66e17bf348d9c7f4c011d398b41b54dc1e53f9525fed5ffaf57911ec.png": "e4a3687c66e17bf348d9c7f4c011d398b41b54dc1e53f9525fed5ffaf57911ec",
     "runtime/textures/ec5c4dbfaae5d6ec7fdb10b66e40588b49af4873cf602f4c203b00b903997d14.png": "ec5c4dbfaae5d6ec7fdb10b66e40588b49af4873cf602f4c203b00b903997d14",
-    "runtime/village.g3dj": "7df7382f6f5d0c30e8761b7864fffd0a390f3136ef282dcb7ce1da5b486b77db",
+    "runtime/village.g3dj": "3929c355f6ffe27b36f39ef43183fa39aa35eb222421f3ef6e41f6724f823cdb",
     "source/README.md": "78248b27e5d133da5e78ad8c81bc9b39e017e42d11fc866ce514479f2318f8da",
-    "source/asset.blend": "ba79bfd335363a688d8f99ccdfc2ed792e11e16bdc2bbe3f1dd89d254da821c6",
+    "source/asset.blend": "180c441656e8bc07673723af1712ec884d9ff8a6d78b557ecc8e806559deac7d",
     "source/textures/amakan.png": "8a3d862f01f153669ca84c2582822d9a349ebdf6e9fa878783f5e48469aca2ad",
     "source/textures/block.png": "c1feaedcaaeae0c650635fe4f7a8990b8447db9843710d58af1b22c0edb91bf1",
     "source/textures/concrete.png": "8e1ab67620d109be8d4ee05fc74e92e798ca9e80b34ee40a8385e59f08628b8e",
@@ -680,25 +680,25 @@
       ],
       "runtime_bounds_m": {
         "max": [
-          4.3000002,
+          10.5,
           0.4713973,
           82.0
         ],
         "min": [
           -7.4799509,
-          -1.675,
+          -1.8120362,
           -82.0
         ],
         "size": [
-          11.7799511,
-          2.1463973,
+          17.9799509,
+          2.2834335,
           164.0
         ]
       },
       "source_collections": [
         "Malitbog Village"
       ],
-      "triangles": 516
+      "triangles": 2064
     },
     {
       "modifiers": [],
@@ -714,12 +714,12 @@
         ],
         "min": [
           -31.5716877,
-          -0.445,
+          0.0360574,
           -65.0324936
         ],
         "size": [
           34.2452023,
-          2.4187232,
+          1.9376658,
           133.2158585
         ]
       },
@@ -898,9 +898,9 @@
     }
   ],
   "pipeline_sha256": {
-    "G3djProbe.java": "7be8c6d2cfb17f30bfdeb63fdb206d00b5eba31e65b3e33750250247f46b76d0",
-    "blender_export.py": "097e599d4a6c4d78905487624faac53cebbced888a6c37c04805fbeaf083a0d2",
-    "pipeline.py": "650bf341e4be6547834836ab2e4c2482b467065e5b711c2b5c58ac0dd7ef47b5"
+    "G3djProbe.java": "32150f2c4952f3da52deefcc44d96dad0a8d495b10d1aa9afa1fec361e52c17d",
+    "blender_export.py": "ab0e86e15cb3218de2bd6b159b8f9598403ed6d0c11a75549fcd26388b31fe02",
+    "pipeline.py": "ba5cc144eb123539b975437d82762ed95cd370f744fe45a36db1ae28840f2e2e"
   },
   "runtime_model": "runtime/village.g3dj",
   "schema": 1,
@@ -923,15 +923,15 @@
     "min": [
       -82.0,
       -106.0,
-      -1.675
+      -1.8120362
     ],
     "size": [
       164.0,
       119.6949997,
-      21.1725204
+      21.3095566
     ]
   },
-  "source_sha256": "ba79bfd335363a688d8f99ccdfc2ed792e11e16bdc2bbe3f1dd89d254da821c6",
+  "source_sha256": "180c441656e8bc07673723af1712ec884d9ff8a6d78b557ecc8e806559deac7d",
   "statistics": {
     "bounds_m": {
       "max": [
@@ -941,12 +941,12 @@
       ],
       "min": [
         -106.0,
-        -1.675,
+        -1.8120362,
         -82.0
       ],
       "size": [
         119.6949997,
-        21.1725204,
+        21.3095566,
         164.0
       ]
     },
@@ -954,8 +954,8 @@
     "meshes": 24,
     "nodes": 24,
     "textures": 12,
-    "triangles": 44502,
-    "vertices": 133506
+    "triangles": 46050,
+    "vertices": 138150
   },
   "textures": [
     {
