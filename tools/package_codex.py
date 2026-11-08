@@ -25,6 +25,7 @@ DIRECTORIES = [
     "src", "lib", "tools", "docs", "third-party-licenses",
     "third-party-sources", "previews",
     "assets/source/realistic", "assets/source/viewmodels", "assets/source/fish",
+    "assets/source/malitbog",
 ]
 EXCLUDED_DIRS = {"__pycache__", ".git", "node_modules", ".gradle", "tmp"}
 EXCLUDED_SUFFIXES = {".pyc", ".class", ".tmp"}

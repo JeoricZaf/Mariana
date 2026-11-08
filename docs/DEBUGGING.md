@@ -23,6 +23,7 @@ There is no listener or network control service.
 | F6 / F7 / F8 | Toggle spatial / water / fishing overlays independently |
 | F9 | Capture PNG and structured state |
 | F10 | Toggle input telemetry (off initially) |
+| End | End the active practice day and run the live settlement and homecoming |
 | F1 / Escape | Existing help / pause |
 | F11 / F12 | Existing fullscreen / screenshot |
 
@@ -56,7 +57,7 @@ python -m unittest -v tools.test_debug_mode
 ```
 
 The input is one UTF-8 JSON object, version 1, at most 64 KiB and 128 commands.
-Only the fields shown above are supported. Scenario names are calm/rough/fishing;
+Only the fields shown above are supported. The fieldless `sunset` action ends an active practice day. Scenario names are calm/rough/fishing;
 overlay names are spatial/water/fishing. `step.count` is an integer 1–600.
 `capture` and `quit` take no extra fields; a final quit is required.
 Unknown fields, malformed input and invalid options fail before window creation.

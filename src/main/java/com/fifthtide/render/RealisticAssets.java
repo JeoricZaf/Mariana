@@ -43,7 +43,11 @@ final class RealisticAssets implements Disposable {
     private final Map<String,Texture> textures=new LinkedHashMap<>();
 
     Model load(String name) {
-        Model model=new G3dModelLoader(new JsonReader()).loadModel(Gdx.files.internal(DIRECTORY+name+".g3dj"),
+        return loadPath(DIRECTORY+name+".g3dj");
+    }
+
+    Model loadPath(String path) {
+        Model model=new G3dModelLoader(new JsonReader()).loadModel(Gdx.files.internal(path),
             filename -> textures.computeIfAbsent(filename,key -> {
                 Texture texture=TextureSettings.load(key);
                 texture.setFilter(Texture.TextureFilter.MipMapLinearLinear,Texture.TextureFilter.Linear);

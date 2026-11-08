@@ -1,4 +1,4 @@
-// Tidewater ShoreWaves / WaterSurface profile adapted to Fifth Tide's distant rocky coasts.
+// Tidewater ShoreWaves / WaterSurface profile adapted to Fifth Tide's the Malitbog shoreline.
 uniform sampler2D u_coast;
 uniform float u_roughness;
 float coastDepth(vec2 p) { return textureLod(u_coast,clamp(p/1400.0+.5,0.0,1.0),0.0).x; }
@@ -29,7 +29,8 @@ vec4 coastProfile(vec2 p,float phaseOverride,out vec4 breaker) {
     float db=pow(A*3.556/.78,.8),b=(db-d)/(db*.5),Ash=A*pow(10.0/clamp(d,.35,10.0),.25);
     float power=mix(1.0,3.0,smoothstep(-2.5,0.0,b)),mean=1.0/sqrt((power+.25)*3.14159265359),peak=1.0+smoothstep(-1.0,.3,b)*.22;
     float yc=Ash*2.0*(1.0-mean)*peak,yt=Ash*-2.0*mean*peak,H=yc-yt,wBore=smoothstep(.85,1.35,b);
-    float Hb=min(H*.6,max(d,0.0)*.75)*(smoothstep(0.0,.3,d)*.7+.3),ycB=mix(yc,yt*.6+Hb,wBore),ytB=mix(yt,yt*.6,wBore);
+    // Set-down cannot exceed half the local depth, or the shallows drain below the sand.
+    float setDown=max(yt*.6,-max(d,0.0)*.5),Hb=min(H*.6,max(d,0.0)*.75)*(smoothstep(0.0,.3,d)*.7+.3),ycB=mix(yc,setDown+Hb,wBore),ytB=mix(yt,setDown,wBore);
     float Xi=H*.8,Xc=(Xi-Hb*.55)*wBore*smoothstep(.03,.3,Hb),Wt=mix(H*mix(.25,.55,smoothstep(.1,.9,b)),Hb*.6+.08,wBore);
     float lam=sqrt(clamp(d,.3,25.0)*9.81)*9.0,phi=u-smoothstep(-3.0,0.0,b)*.55*(1.0-cos(u*6.28318530718))/6.28318530718;
     float yPre=Ash*2.0*(pow(max((cos(phi*6.28318530718)+1.0)*.5,0.0),power)-mean)*peak;
@@ -40,7 +41,7 @@ vec4 coastProfile(vec2 p,float phaseOverride,out vec4 breaker) {
     float cb=pow(max((cos(u*(6.28318530718*.85))+1.0)*.5,0.0),power);
     float yBack=ytB+(ycB-ytB)*mix(cb,exp(-u*7.0),wBore);
     float xBack=Xc*exp(-u*6.0)*(1.0-smoothstep(.35,.5,u))+xPre*(1.0-wBore);
-    float wC=smoothstep(-.35,.25,b),env=(1.0-smoothstep(13.0,26.0,d))*max(.15,dot(dir,vec2(.9063,.4226)));
+    float wC=smoothstep(-.35,.25,b),env=(1.0-smoothstep(13.0,26.0,d))*max(.15,dot(dir,vec2(-.9063,.4226)));
     breaker=vec4(b,H*env,ytB*env,Xi*env);
     float dx=mix(xPre,u<0.0?xFront:xBack,wC),dy=mix(yPre,u<0.0?yFront:yBack,wC);
     float xi=dx-u*lam,landed=smoothstep(.86,.99,b),spread=clamp((b-.9)/.45,0.0,1.0),reach=Xi*.25+spread*(Xi*.9+1.0);

@@ -276,9 +276,7 @@ public final class GameSession {
         }
 
         if (elapsed >= day().durationSeconds()) {
-            clearFishing();
-            phase = Phase.DAY_END;
-            announce("Sunset. Set aside your family's fish before selling the surplus.");
+            finishFishingDay();
             return;
         }
 
@@ -362,6 +360,20 @@ public final class GameSession {
 
     private boolean canWork(float dt) {
         return phase == Phase.PLAYING && !waveBraced() && fishing().state() == FishingState.NONE && validDuration(dt);
+    }
+
+    private void finishFishingDay() {
+        clearFishing();
+        phase = Phase.DAY_END;
+        settle();
+    }
+
+    /** Developer shortcut, available only in the isolated practice model. */
+    public boolean finishPracticeDay() {
+        if (!practiceMode || phase != Phase.PLAYING) return false;
+        elapsed = day().durationSeconds();
+        finishFishingDay();
+        return true;
     }
 
     /** Idempotent: repeated calls cannot sell the same fish twice. */
