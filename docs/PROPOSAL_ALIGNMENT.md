@@ -37,7 +37,7 @@ identified explicitly.
 | Proposal requirement | Source | Implementation / evidence |
 | --- | --- | --- |
 | Java and LibGDX; single-player first-person 3D | pp. 2, 6, 10 | Java 17 / LibGDX 1.14.2 desktop app; first-person WASD and mouse look in `FifthTideGame`. |
-| Filipino fisher and eastern Philippine livelihood theme | p. 2 | `DayConfig` sets the story on the eastern Philippine coast; `FamilyState.feedback()` recalls earlier deliveries and shortages. Credits explain the livelihood / climate theme. |
+| Filipino fisher and eastern Philippine livelihood theme | p. 2 | `DayConfig` sets the story on Sogod Bay, Southern Leyte; `FamilyState.feedback()` recalls earlier deliveries and shortages. Credits explain the livelihood / climate theme. |
 | Stationary wooden boat, large deck, fabric roof, bangka inspiration | pp. 2, 5 | The owner's smaller runtime bangka supersedes the proposed large walking deck. Movement uses its measured central floor; raised ends and outriggers are excluded. The canopy and bamboo floats remain. |
 | Temporary visible fishing spots; timing interaction | pp. 3, 4; spoken clarification | Owner's November redesign supersedes circles and species keyboard minigames: identified living fish approach and bite charged casts; the player hooks and manages reel tension. See Development for controls and provisional tuning. |
 | Strong wind displaces equipment | pp. 3, 5–6 | `WindHazard` can displace any hotbar tool to a reachable deck point; its slot blanks and that tool is unavailable until recovery. Hold E by the marked gear. |
@@ -100,3 +100,9 @@ make and track its own changes, and explain the decisions it presents.
 Likewise, the PDF says grading weights follow the course requirements. The
 build and documentation do not claim compliance with an instructor rubric
 that has not been provided.
+
+## Homecoming extension
+
+The Malitbog cinematic, catch receipt and walkable boathouse extend the
+proposal’s settlement and shop presentation. The original five-day structure,
+family reserve, surplus prices, shop rules and dawn retries still apply.

@@ -78,6 +78,25 @@ and retries with cause. Targets are 5/10/15/20/25; each day lasts 180 active sec
 Report campaign survival and meeting all food targets as separate outcomes.
 Keep broken isolated save fixtures and exact action sequences for diagnosis.
 
+## Malitbog homecoming
+
+- [ ] Watch one complete five-shot homecoming and skip another with Enter or click.
+      Both reach the catch and surplus receipt without changing the settlement.
+- [ ] Reconcile each species row with the receipt total and savings. Check a
+      shortfall and a day with no surplus.
+- [ ] Walk from the landing to the boathouse with the normal movement and look
+      bindings. Check the shore, fence corners and posts for snagging or clipping.
+- [ ] Open the shop with the interaction binding, buy an upgrade, and close it
+      with Esc. Esc while walking opens pause. Save and return, then Continue at
+      the landing and verify the upgrade.
+- [ ] Cancel the moored-boat confirmation once, then confirm. The new day opens
+      on its forecast. Check the shop's forecast button on another day.
+- [ ] Verify the typhoon homecoming reaches the win screen on Day 5. A fatal
+      attempt goes directly to Retry. A completed practice day returns to its
+      practice ending after the receipt.
+- [ ] Compare the bay directions from the deck and the shoreline. Watch the
+      cinematic at full speed and record frame pacing and sense of place.
+
 ## Classroom readiness and findings
 
 - [ ] Actual classroom launcher, audio/mute, fullscreen/resizing and common

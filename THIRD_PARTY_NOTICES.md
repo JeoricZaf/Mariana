@@ -116,6 +116,16 @@ and bundled at `META-INF/licenses/amd-fsr1-MIT.txt`. Unchanged headers, hashes a
 independent OpenGL wrapper details are in `src/main/resources/shaders/fsr/PROVENANCE.md`.
 No Project Zomboid Optimizer source is redistributed or adapted.
 
+## Malitbog homecoming and Sogod Bay
+
+The village models, diffuse textures and bay silhouette meshes are original
+project assets. The reference sheet credits Southern Leyte Province, BFAR,
+NGA Sailing Directions, the Leyte field studies and architecture references.
+Nearby pier context was checked with [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+(ODbL). The game ships authored approximations and no downloaded map or
+elevation data. Source links and reconstruction details are retained in the
+[Malitbog reference sheet](assets/source/malitbog/REFERENCE.md).
+
 ## Official technical references
 
 - LibGDX 3D API: https://libgdx.com/wiki/graphics/3d/3d-graphics

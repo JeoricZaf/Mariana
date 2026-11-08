@@ -1,0 +1,209 @@
+{
+  "asset_id": "islands-sogod-bay",
+  "blender": {
+    "build_hash": "e13b728c6880",
+    "version": "5.2.3 LTS"
+  },
+  "coordinates": {
+    "mapping": [
+      "y",
+      "z",
+      "x"
+    ],
+    "metres_per_blender_unit": 1.0,
+    "runtime": "LibGDX: +Z bow, +Y up",
+    "source": "Blender: +X bow, +Z up",
+    "transforms": "World/parent transforms and evaluated modifiers baked into static vertices; normals inverse-transposed; mirrored winding corrected",
+    "uv": "u, 1-v; quantized to 1/4096 (max error 1/8192)"
+  },
+  "files": {
+    "runtime/islands-sogod-bay.g3dj": "f3e8c915fad69e11891a5928799ad33e7cfdb87b34c9342e5fe993be647b63f1",
+    "source/README.md": "e1ee6bdcaecdc83f202968d21ad9177914f33724215fa149d431c971d1f049f4",
+    "source/asset.blend": "6ba2375a4a5f108fbeb445abac5cce2c2ffaa559e049cb0c2b4a96a1514bea1b"
+  },
+  "license_note": "Original Fifth Tide skyline shaped from published geographic facts. No third-party digital elevation, traced coastline, imagery, or mesh inputs. Project release review pending.",
+  "license_status": "unverified",
+  "limitations": [
+    "No game integration or OpenGL rendering verified.",
+    "Diffuse-only approximation; Principled PBR is not reproduced.",
+    "No animation, collision, walkable-deck definition or gameplay transforms exported.",
+    "Provenance README is attribution context, not a redistribution license."
+  ],
+  "materials": [
+    {
+      "id": "material_000",
+      "metallic": 0.0,
+      "name": "Coastal shelf",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.91
+    },
+    {
+      "id": "material_001",
+      "metallic": 0.0,
+      "name": "Low forest",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.91
+    },
+    {
+      "id": "material_002",
+      "metallic": 0.0,
+      "name": "Ravines",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.91
+    },
+    {
+      "id": "material_003",
+      "metallic": 0.0,
+      "name": "Upland forest",
+      "policy": "Diffuse only. Principled roughness/metallic are retained as metadata, not PBR shading.",
+      "roughness": 0.91
+    }
+  ],
+  "objects": [
+    {
+      "modifiers": [],
+      "name": "Limasawa Island",
+      "nodes": [
+        "object_0000_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          8160.0,
+          181.7554932,
+          28630.0
+        ],
+        "min": [
+          5960.0,
+          -1.35,
+          22160.0
+        ],
+        "size": [
+          2200.0,
+          183.1054932,
+          6470.0
+        ]
+      },
+      "source_collections": [
+        "Sogod Bay Skyline"
+      ],
+      "triangles": 1134
+    },
+    {
+      "modifiers": [],
+      "name": "Panaon Island",
+      "nodes": [
+        "object_0001_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          32280.0,
+          822.56427,
+          27850.0
+        ],
+        "min": [
+          12270.0,
+          -1.35,
+          -875.0
+        ],
+        "size": [
+          20010.0,
+          823.91427,
+          28725.0
+        ]
+      },
+      "source_collections": [
+        "Sogod Bay Skyline"
+      ],
+      "triangles": 3690
+    },
+    {
+      "modifiers": [],
+      "name": "Southern Leyte mainland",
+      "nodes": [
+        "object_0002_000"
+      ],
+      "runtime_bounds_m": {
+        "max": [
+          21800.0,
+          974.0219116,
+          19412.3984375
+        ],
+        "min": [
+          -17200.0,
+          -1.1,
+          -34942.671875
+        ],
+        "size": [
+          39000.0,
+          975.1219116,
+          54355.0703125
+        ]
+      },
+      "source_collections": [
+        "Sogod Bay Skyline"
+      ],
+      "triangles": 10406
+    }
+  ],
+  "pipeline_sha256": {
+    "G3djProbe.java": "7be8c6d2cfb17f30bfdeb63fdb206d00b5eba31e65b3e33750250247f46b76d0",
+    "blender_export.py": "097e599d4a6c4d78905487624faac53cebbced888a6c37c04805fbeaf083a0d2",
+    "pipeline.py": "650bf341e4be6547834836ab2e4c2482b467065e5b711c2b5c58ac0dd7ef47b5"
+  },
+  "runtime_model": "runtime/islands-sogod-bay.g3dj",
+  "schema": 1,
+  "selection": {
+    "collections": [
+      {
+        "mesh_objects": 3,
+        "name": "Sogod Bay Skyline"
+      }
+    ],
+    "frame": 1,
+    "mesh_objects": 3
+  },
+  "source_bounds_m": {
+    "max": [
+      28630.0,
+      32280.0,
+      974.0219116
+    ],
+    "min": [
+      -34942.671875,
+      -17200.0,
+      -1.35
+    ],
+    "size": [
+      63572.671875,
+      49480.0,
+      975.3719116
+    ]
+  },
+  "source_sha256": "6ba2375a4a5f108fbeb445abac5cce2c2ffaa559e049cb0c2b4a96a1514bea1b",
+  "statistics": {
+    "bounds_m": {
+      "max": [
+        32280.0,
+        974.0219116,
+        28630.0
+      ],
+      "min": [
+        -17200.0,
+        -1.35,
+        -34942.671875
+      ],
+      "size": [
+        49480.0,
+        975.3719116,
+        63572.671875
+      ]
+    },
+    "materials": 4,
+    "meshes": 3,
+    "nodes": 3,
+    "textures": 0,
+    "triangles": 15230,
+    "vertices": 45690
+  },
+  "textures": []
+}
