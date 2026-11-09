@@ -80,7 +80,7 @@ final class WaterBreakers implements Disposable {
                 float x=shore+d;
                 if(d==-1.1f||d==-3.2f||d==-7f)x+=.28f*(float)Math.sin(z*.31f+d);
                 vertices[v++]=x;vertices[v++]=VillageLayout.foreshoreHeight(x-shore,z);vertices[v++]=z;
-                vertices[v++]=shore+VillageLayout.FORESHORE_WIDTH+.6f;vertices[v++]=z;vertices[v++]=d;
+                vertices[v++]=shore+VillageLayout.FORESHORE_WIDTH+.6f;vertices[v++]=z;vertices[v++]=x-shore;
             }
         }
         for(int r=0;r<rows-1;r++)for(int c=0;c<w-1;c++) {
@@ -93,7 +93,7 @@ final class WaterBreakers implements Disposable {
     }
     /**
      * Only the flat path/aprons from make_village.py, never concrete steps or post footings.
-     * Swash is depth-tested: a flat surface added above the sand within its reach (foreshore d>=-7)
+     * Swash is depth-tested: a flat surface added above the sand within its reach (foreshore d>-.5)
      * hides the foam unless it is also listed here at its real height. Upright props stay out so they occlude foam.
      * ShoreFoamGpuChecks verifies only the quads listed here; it cannot detect a new surface that is missing.
      */

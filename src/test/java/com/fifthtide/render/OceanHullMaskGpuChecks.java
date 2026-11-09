@@ -29,8 +29,10 @@ public final class OceanHullMaskGpuChecks extends ApplicationAdapter {
         if(clear!=hidden)throw new AssertionError("ocean visibility wrong local="+local+" hull="+hull+" expectedHidden="+hidden+" pixel="+(pixel.get(0)&255)+","+(pixel.get(1)&255)+","+(pixel.get(2)&255));
     }
     @Override public void create() {
-        String vertex="#version 130\nattribute vec3 a_position; uniform vec3 test_world; varying vec3 v_world; varying vec2 v_lag; varying float v_foam; void main(){v_world=test_world;v_lag=test_world.xz;v_foam=0.0;gl_Position=vec4(a_position,1.0);}";
-        String fragment=Gdx.files.internal("shaders/ocean.frag").readString().replace("#include coast.glsl",Gdx.files.internal("shaders/coast.glsl").readString());
+        String vertex="#version 130\nattribute vec3 a_position; uniform vec3 test_world; varying vec3 v_world; varying vec2 v_lag; varying float v_foam; varying vec3 v_surfaceNormal; void main(){v_surfaceNormal=vec3(0,1,0);v_world=test_world;v_lag=test_world.xz;v_foam=0.0;gl_Position=vec4(a_position,1.0);}";
+        String fragment=Gdx.files.internal("shaders/ocean.frag").readString().replace("#include coast.glsl",Gdx.files.internal("shaders/coast.glsl").readString())
+            .replace("#include surf.glsl",Gdx.files.internal("shaders/surf.glsl").readString())
+            .replace("#include atmosphere.glsl",Gdx.files.internal("shaders/atmosphere.glsl").readString());
         // Retain the production fragment path, but turn any surviving fragment green.
         fragment=fragment.replace("void main() {","void oceanMain() {")+"\nvoid main(){oceanMain();gl_FragColor=vec4(0,1,0,1);}\n";
         ShaderProgram.pedantic=false;ShaderProgram shader=new ShaderProgram(vertex,fragment);
@@ -54,7 +56,7 @@ public final class OceanHullMaskGpuChecks extends ApplicationAdapter {
         // Probe near the actual hull triangles, not only the center of the boat.
         var files=new com.badlogic.gdx.backends.lwjgl3.Lwjgl3Files();
         var model=new com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader(new com.badlogic.gdx.utils.JsonReader()).loadModelData(files.classpath(BoatAsset.PATH));
-        var hullMesh=model.meshes.get(103);
+        var hullMesh=model.meshes.get(80);
         var ray=new com.badlogic.gdx.math.collision.Ray();Vector3 hit=new Vector3();
         for(float y:new float[]{.70f,1.0f})for(float z=-5;z<=5;z+=.5f) {
             ray.set(0,y,-z,1,0,0);

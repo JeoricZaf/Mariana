@@ -8,7 +8,7 @@ import com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader;
 import com.badlogic.gdx.utils.JsonReader;
 import java.util.HashMap;
 
-/** Project-local static boat; its source provenance remains unverified. */
+/** Project-local static boat; authored by the project owner (see PROVENANCE.md). */
 final class BoatAsset {
     static final String PATH = "models/boat/boat.g3dj";
     private BoatAsset() { }

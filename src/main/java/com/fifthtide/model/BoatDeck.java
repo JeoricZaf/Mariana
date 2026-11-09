@@ -26,7 +26,7 @@ public final class BoatDeck {
         }
         return new Position(x,z);
     }
-    public static boolean shade(float x,float z) { return Math.abs(x)<1.05f&&z> -2.60f&&z<3.60f; }
+    public static boolean shade(float x,float z) { return Math.abs(x)<1.05f&&z>.22f&&z<3.95f; }
     public static boolean bailingPoint(float x,float z) { return contains(x,z)&&(Math.abs(x)>=.28f||z< -2.65f); }
     public static float retrievalLift(float x,float z) {
         // shortcut: smooth hauling clearance for this fixed hull/float layout; remeasure if the asset changes.

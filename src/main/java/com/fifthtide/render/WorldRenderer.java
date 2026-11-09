@@ -364,17 +364,12 @@ public final class WorldRenderer implements Disposable {
             if(bucketAction) {
                 float phase=bucketCycle.phase();
                 float side=state.playerX<0?-1:1;
-                float lift=BucketCycle.ramp(phase,.20f,.36f)*(1-BucketCycle.ramp(phase,.96f,1));
-                float reach=BucketCycle.ramp(phase,.38f,.52f)*(1-BucketCycle.ramp(phase,.84f,.94f));
-                float tip=BucketCycle.ramp(phase,.52f,.66f)*(1-BucketCycle.ramp(phase,.72f,.82f));
                 // One boat-relative grip path owns the action, including clearance and the return.
-                float gripX=MathUtils.lerp(MathUtils.clamp(state.playerX+side*.12f,-.42f,.42f),side*1.65f,reach);
-                float scoopHeight=Math.max(1.20f,FloodSurface.height(state.flood,state.time,0,state.playerX,state.playerZ)+.441f);
-                float pourLower=BucketCycle.ramp(phase,.52f,.60f)*(1-BucketCycle.ramp(phase,.74f,.84f));
-                bucket.transform.set(boatTransform).translate(gripX,MathUtils.lerp(scoopHeight,1.94f,lift)-.18f*pourLower,state.playerZ+.25f+.15f*reach)
-                    .rotate(Vector3.Y,-side*65).translate(-.025f,-.584f,0);
-                float dip=85*(1-BucketCycle.ramp(phase,.05f,.28f));
-                bucket.getNode("body").rotation.set(Vector3.X,-dip-105*tip);
+                float gripX=BucketCycle.gripX(phase,MathUtils.clamp(state.playerX+side*.12f,-.42f,.42f),side);
+                float scoopY=BucketCycle.scoopY(FloodSurface.height(state.flood,state.time,0,state.playerX,state.playerZ));
+                bucket.transform.set(boatTransform).translate(gripX,BucketCycle.gripY(phase,scoopY),BucketCycle.gripZ(phase,state.playerZ))
+                    .rotate(Vector3.Y,-side*90).translate(-.025f,-.584f,0);
+                bucket.getNode("body").rotation.set(Vector3.X,-BucketCycle.tilt(phase));
                 bucket.calculateTransforms();
             } else {bucket.getNode("body").rotation.idt();bucket.calculateTransforms();}
         }

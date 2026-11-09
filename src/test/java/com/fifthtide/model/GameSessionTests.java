@@ -244,6 +244,8 @@ public final class GameSessionTests {
         check(BoatDeck.contains(0,3)&&Math.hypot(crate.x(),crate.z()-3)<1.3,"Crate reachable from clear floor");
         check(BoatDeck.contains(BoatDeck.GEAR_X,BoatDeck.GEAR_Z),"Gear rests on floor");
         check(BoatDeck.bailingPoint(.35f,0)&&BoatDeck.shade(0,1.4f),"Bailing and shade within corridor");
+        check(!BoatDeck.shade(0,-1)&&!BoatDeck.shade(0,.12f)&&BoatDeck.shade(0,.4f)
+            &&BoatDeck.shade(0,3.8f)&&!BoatDeck.shade(0,4.09f),"Shade follows shortened canopy after boat yaw");
         GameSession game=new GameSession(27);game.startPracticeDay(5);game.startDay();game.spawnSharkPack();
         for(HazardView h:game.hazards())check(BoatDeck.contains(Math.copySign(.35f,h.x()),h.z())
             &&Math.hypot(h.x()-Math.copySign(.35f,h.x()),0)<GameSession.SPEAR_RANGE,"Sharks reachable from actual deck");
