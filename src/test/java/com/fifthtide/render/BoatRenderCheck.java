@@ -22,7 +22,7 @@ public final class BoatRenderCheck extends ApplicationAdapter {
             var field = WorldRenderer.class.getDeclaredField("boat");
             field.setAccessible(true);
             var boat = (ModelInstance) field.get(renderer);
-            if (boat.nodes.size != 184) throw new AssertionError("Expected the full-rig boat in renderer, got " + boat.nodes.size + " nodes");
+            if (boat.nodes.size != 158) throw new AssertionError("Expected the edited boat in renderer, got " + boat.nodes.size + " nodes");
         } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
         camera = new PerspectiveCamera(67, 1280, 720); camera.near=.08f; camera.far=180;
         scene = new SceneState(); scene.cinematic=true; scene.rodVisible=false; scene.dayProgress=.45f;
@@ -37,7 +37,7 @@ public final class BoatRenderCheck extends ApplicationAdapter {
         scene.time=.1f; renderer.render(camera,scene,1/60f);
         if (frame==1 || frame==3 || frame==5) {
             Pixmap image=Pixmap.createFromFrameBuffer(0,0,Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight());
-            Path out=Path.of("build/verification/2026-11-01-boat-integration",deck ? "deck.png" : frame==5 ? "close.png" : "overview.png").toAbsolutePath();
+            Path out=Path.of(System.getProperty("boat.output","build/verification/2026-11-09-boat-review/render"),deck ? "deck.png" : frame==5 ? "close.png" : "overview.png").toAbsolutePath();
             PixmapIO.writePNG(Gdx.files.absolute(out.toString()),image,-1,true); image.dispose();
             System.out.println("Captured real WorldRenderer framebuffer: " + out);
         }

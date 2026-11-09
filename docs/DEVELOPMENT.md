@@ -475,7 +475,7 @@ pressure, with wrong input 1.5 times worse than neutral. The event is bounded at
 32 seconds: capsize is fatal; surviving an incomplete recovery adds 9 water and
 5 hull damage, successful recovery adds 2 water. Campaign/save rules are unchanged.
 
-Runtime rail meshes 0128/0162 map to the source inside top rails. After the
+Runtime rail meshes 0105/0137 map to the source inside top rails. After the
 renderer’s 180-degree yaw their bounds are |x|=.586..966, y=1.186..1.380;
 benches top out at 1.045. Grips at (+/-.91, 1.28, 1.10) sit between canopy
 posts at z=.55 and 3.55; braced eye height is 1.9. General walking now follows

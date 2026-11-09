@@ -3,7 +3,7 @@ package com.fifthtide.render;
 /** Measured hull sections; bounded presentation of the single authoritative flood value. */
 public final class FloodSurface {
     private FloodSurface() { }
-    // Hull 0103 cuts every .5 m at Y=.70 and 1.00, inset .035 m for slosh.
+    // Hull 0080 cuts every .5 m at Y=.70 and 1.00, inset .035 m for slosh.
     public static final float MIN_Z=-4f, MAX_Z=4.5f;
     private static final float[] LOW={.366f,.429f,.482f,.525f,.560f,.586f,.607f,.621f,.630f,.633f,.631f,.622f,.606f,.581f,.546f,.501f,.442f,.370f};
     private static final float[] HIGH={.504f,.570f,.626f,.672f,.708f,.737f,.758f,.772f,.780f,.781f,.776f,.763f,.742f,.712f,.673f,.622f,.560f,.484f};

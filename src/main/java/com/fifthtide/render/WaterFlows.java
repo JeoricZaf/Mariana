@@ -69,10 +69,12 @@ final class WaterFlows implements Disposable {
         if(bucketVisible) {
             body.set(bucket.transform).mul(bucket.getNode("body").globalTransform);
             bucketWater.advance(dt,phase,s.bailing&&s.flood>0,body);
-            if(s.bailing&&phase>.08f&&phase<.26f)ripples.disturb(s.playerX,s.playerZ+.25f,.20f,-dt*.20f);
+            if(s.bailing&&phase>.08f&&phase<.26f) {
+                body.getTranslation(a).mul(inverseBoat);ripples.disturb(a.x,a.z,.20f,-dt*.20f);
+            }
             BucketWater.mouth(mouth,body);
-            velocity.set(0,1,0).rot(body).nor().scl(WaterFlowMath.speed(bucketWater.head));
-            rimSide.set(0,1,0).rot(body).crs(Vector3.Y).nor();
+            BucketWater.launchVelocity(velocity,body);
+            rimSide.set(1,0,0).rot(body).nor();
             if(hadMouth&&dt>0)velocity.mulAdd(a.set(mouth).sub(previousMouth).scl(1/dt).limit(3),1);
             if(advancing&&bucketWater.discharge>.00005f) {
                 if(nextEmission<s.time-Math.min(dt,.1f))nextEmission=s.time-Math.min(dt,.1f);

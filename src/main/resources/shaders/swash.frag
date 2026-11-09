@@ -15,8 +15,7 @@ out vec4 color;
 float sat(float x) { return clamp(x,0.0,1.0); }
 vec3 tone(vec3 c) { c*=.6;return pow(clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0.0,1.0),vec3(1.0/2.2)); }
 // Height above sea level this wave climbs to.
-// TODO(human): choose how wave size maps to runup. The working default is below.
-float reach(float m) { return min(.66,.24+shoreAmplitude(m,world.z)*.7); }
+float reach(float m) { return min(.43,.20+shoreAmplitude(m,world.z)*.4); }
 // Fast uprush, slower drain that overlaps the next wave by .35 of a cycle.
 float climb(float tau) { return smoothstep(0.0,PEAK_TAU,tau)*(1.0-smoothstep(PEAK_TAU,1.35,tau)); }
 float fringe(float m) {
@@ -26,7 +25,9 @@ float fringe(float m) {
     return (cusp.z-.5)*.068+(cusp.w-.5)*.036+(fine.w-.5)*.016+(detail.x-.45)*.10+(detail.w-.5)*.04;
 }
 void main() {
-    if(dist < -7.0)discard; // Keep dressing coverage inside the beach carrier's inland reach.
+    // Fade every layer at the beach lip, including joined sea foam and lingering dampness.
+    float inland=smoothstep(-.5,0.0,dist);
+    if(inland==0.0)discard;
     vec2 screen=gl_FragCoord.xy/u_resolution;
     float m=floor(phase),tau=phase-m,ground=world.y;
     // Low-frequency cusps so each wave's edge wanders along the beach instead of a straight line.
@@ -54,9 +55,9 @@ void main() {
     vec3 foamColor=(sun*(max(u_sunDirection.y,0.0)*.75+.25)/3.14159265+amb*.95)*.85;
     float aFoam=sat(foam),aSheet=wet*mix(.22,.4,sat(thick/.12))*(1.0-aFoam)*smoothstep(.02,.08,ground-sea),aDamp=reached*.34*(1.0-wet);
     float alpha=aFoam+aSheet+aDamp;
-    if(alpha<.002)discard;
+    if(alpha*inland<.002)discard;
     vec3 c=(tone(foamColor)*aFoam+tone(sheetColor)*aSheet)/alpha;
     float fog=1.0-exp(-length(u_cameraPosition-world)*mix(.0016,.0145,u_storm*u_storm));
     c=mix(c,mix(vec3(.75,.79,.74),vec3(.34,.42,.46),u_storm),fog);
-    color=vec4(mix(texture(u_sceneColor,screen).rgb,c,alpha),fade);
+    color=vec4(mix(texture(u_sceneColor,screen).rgb,c,alpha*inland),fade);
 }
