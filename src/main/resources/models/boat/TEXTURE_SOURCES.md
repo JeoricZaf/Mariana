@@ -2,13 +2,13 @@
 
 ## Runtime treatment
 
-`boat.g3dj` keeps all 184 nodes, 11 material IDs, positions, normals, indices,
-bounds and identity transforms of the measured full-rig boat. Only UV slots and
+`boat.g3dj` keeps all 158 nodes, 11 material IDs, positions, normals, indices,
+bounds and identity transforms of the approved edited boat. Only UV slots and
 material records change. The unmodified geometry/normal/topology digest is
-`31a3fa09ca7ddd2c55f07675f9f1fb5e45292f60ab9449ed2bac28447730feed`.
-`materials.json` records the 376 chart rectangles, object names, physical chart
-sizes, atlas hash and donor hash. This is a runtime-only finish: the supplied
-editable Blender sources and originals have NOT been rewritten.
+`fb6895880af0d1c788759101429e281d7149f30a8f8becf5f5d5a4f744fb90ad`.
+`materials.json` records the 350 chart rectangles, object names, physical chart
+sizes, atlas hash and donor hash. This is a runtime-only finish: the
+owner's saved original is preserved; the working copy is synchronized with project-local texture paths.
 
 - Ivory hull, interior rails, benches and painted spars: warm sun-faded paint,
   longitudinal photo grain, small irregular edge losses and faint salt wash.
@@ -91,7 +91,7 @@ Normal game builds need only the committed model/PNG, Java and bundled libraries
 The optional offline authoring script requires NumPy/Pillow already available in
 the author's Python; it downloads nothing and is not a build/runtime dependency.
 
-1. Export the unchanged supplied full-rig `boat.blend` with the existing asset
+1. Export the approved edited `assets/source/boat/boat.blend` with the existing asset
    pipeline. Keep its original UVs. Do not replace the editable source with a
    material-study variant. Source model authorship is recorded in `PROVENANCE.md`.
 2. From the repository root, run:

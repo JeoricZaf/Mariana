@@ -1,9 +1,9 @@
 # Editable boat source
 
-`boat.blend` is the project-local editable working copy used for the runtime boat export. It was derived from `originals/Philippine_Fishing_Boat.blend1` (SHA-256 `98e3e59ca772069f0263a467573fc7a553b2383a11c861518831a4711ab468d6`). The working copy has packed textures and project-local fallback paths. Preserve it and the supplied original files when editing the boat.
+`boat.blend` is the project-local editable working copy used for runtime export. It is synchronized from the owner's November 9, 2026 saved `originals/Philippine_Fishing_Boat.blend`, with packed textures and `//originals/textures/` fallback paths. The owner's saved file is preserved without rewriting it.
 
-The supplied `.blend` contains 169 boat meshes; the `.blend1` and supplied glTF contain 184. The backup was selected because it includes 15 additional rigging meshes. Coordinates are metres, +X bow and +Z up. Whole-boat bounds do not establish walkable space.
+The current boat contains 158 meshes: the owner shortened the canopy and removed 26 parts from the previous 184-mesh full-rig export. Hull, floor, benches and outrigger geometry are unchanged. Coordinates are metres, +X bow and +Z up. Whole-boat bounds do not establish walkable space.
 
-`originals/` retains the supplied files. `evidence/source_manifest.json` records their provenance and hashes. Historical source scripts in `originals/` can overwrite files and are not the current export workflow. See `docs/ASSET_PIPELINE.md` and `src/main/resources/models/boat/TEXTURE_SOURCES.md` for runtime export and material instructions.
+`originals/` includes the owner's editable file and older supplied exports/scripts. The glTF, preview and statistics there are historical and are not synchronized by saving in Blender. `evidence/source_manifest.json` records the original acquisition snapshot, not current edited-file hashes. Historical scripts can overwrite the owner's edits; do not run them to regenerate the saved model. See `docs/ASSET_PIPELINE.md` and `src/main/resources/models/boat/TEXTURE_SOURCES.md` for the runtime workflow.
 
 The project owner confirmed on November 2, 2026 that this is their original boat asset, created directly on their laptop, with verified authorship. This supersedes the earlier unverified-provenance and redistribution-rights warnings. Visual-reference credit is retained in `originals/README.md`; third-party texture permissions are documented separately in `src/main/resources/models/boat/TEXTURE_SOURCES.md`. No public license is granted by this authorship record.

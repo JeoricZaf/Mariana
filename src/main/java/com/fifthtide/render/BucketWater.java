@@ -3,7 +3,7 @@ package com.fifthtide.render;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
 
-/** Level liquid in the measured tapered bucket; sliced-disc integration and gravity-driven rim overflow. */
+/** Level liquid in the measured tapered bucket; finite scoop and momentum-driven rim release. */
 final class BucketWater {
     static final float BOTTOM=-.28f, RIM=.046f, BASE_RADIUS=.14f, RIM_RADIUS=.195f;
     static final float CAPACITY=(float)(Math.PI*(RIM-BOTTOM)*(BASE_RADIUS*BASE_RADIUS+BASE_RADIUS*RIM_RADIUS+RIM_RADIUS*RIM_RADIUS)/3);
@@ -21,17 +21,22 @@ final class BucketWater {
         height=surfaceHeight(frame,volume);
         mouth(axis,frame);
         head=Math.max(0,height-axis.y);
-        if(dt>0&&phase>.35f&&head>0) {
-            float out=.6f*.20f*WaterFlowMath.speed(head)*head;
+        // The rushed scoop ejects the held volume even with an upright, pressure-free rim.
+        if(dt>0&&phase>BucketCycle.POUR_START&&phase<BucketCycle.POUR_END) {
+            float out=CAPACITY*.82f/((BucketCycle.POUR_END-BucketCycle.POUR_START)*BucketCycle.PERIOD);
             float spilled=Math.min(volume,out*Math.min(dt,.1f));
             volume-=spilled;discharge=spilled/Math.min(dt,.1f);
             height=surfaceHeight(frame,volume);
         }
         previousPhase=phase;
     }
+    static Vector3 launchVelocity(Vector3 out,Matrix4 frame) {
+        // shortcut: authored scoop impulse; use measured liquid inertia if the scoop path becomes player-driven.
+        return out.set(0,3.3f,-2.2f).rot(frame);
+    }
     static Vector3 mouth(Vector3 out,Matrix4 frame) {
-        float x=frame.val[Matrix4.M10],z=frame.val[Matrix4.M12],length=(float)Math.hypot(x,z);
-        return out.set(length>.001f?-RIM_RADIUS*x/length:0,RIM,length>.001f?-RIM_RADIUS*z/length:-RIM_RADIUS).mul(frame);
+        // Keep the throwing edge fixed: the lowest rim flips sides as an upright bucket rocks.
+        return out.set(0,RIM,-RIM_RADIUS).mul(frame);
     }
     static float surfaceHeight(Matrix4 frame,float volume) {
         float center=frame.val[Matrix4.M13],extent=.4f,lo=center-extent,hi=center+extent;

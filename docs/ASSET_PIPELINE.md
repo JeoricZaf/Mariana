@@ -274,20 +274,28 @@ approximate hull-only length. The readable, deindexed G3DJ is relatively large;
 there is no mesh optimization, draw-call reduction or GPU/performance acceptance
 claim.
 
-The selected `assets/source/boat/boat.blend` comes from the `.blend1` backup,
-preserving 15 additional rigging parts. Its seven-collection export contains 184
-meshes, 82,480 triangles, 11 materials and seven PNG textures. Runtime geometry
-is under `src/main/resources/models/boat/`; attribution and the unresolved license
-gate are in that directory's `PROVENANCE.md`. The renderer rotates the source's
-+Z bow to -Z and applies the existing shared boat-motion transform. The asset is
-not automatically synchronized: after re-export, validate the bundle and explicitly
-copy its runtime files into resources. The first full-rig render is an integration
-check, not a fit, gameplay or art acceptance: the old walkable area and objects do
-not match the narrow hull. Reconcile deck bounds, camera, props, weather and all
-interaction/hazard locations in a later gameplay milestone. The game developer
-packager does not enforce the standalone asset bundle's license gate: its output
-is for local review only until rights have been reviewed. Obtain rights review
-before distributing any game package containing the boat.
+The current `assets/source/boat/boat.blend` is synchronized from the owner's
+November 9, 2026 saved `originals/Philippine_Fishing_Boat.blend`, with packed
+textures and project-local fallback paths. It exports 158 meshes, 77,572 triangles,
+11 materials and seven PNG textures. The previous 184-mesh working copy came from
+the supplied `.blend1`; the owner removed 26 parts and shortened the canopy.
+The counts above describing the original acquisition are historical.
+
+Use the seven-collection export command above with this working source and a new
+output directory under `build/verification/<date>-<topic>/`. Validate the bundle
+and run `probe-libgdx`, then follow `TEXTURE_SOURCES.md` to rebake the runtime atlas
+and copy the three resulting files into `src/main/resources/models/boat/`.
+Saving Blender alone does not update game resources. Never run the original
+procedural builder to export hand edits. Material geometry hashes and sorted
+object names intentionally pin the approved mesh; review them when geometry changes.
+
+The renderer rotates +Z bow to -Z. `BoatDeck` holds measured walkable space and
+conservative canopy shade (local Z .22..3.95); weather contacts use actual runtime
+triangles. The hull/floor/floats remain unchanged. Geometry checks pin the revised
+hull, rail and float mesh indices and verify shade against canopy triangles.
+Current authorship is recorded in `PROVENANCE.md`; the original acquisition hash
+manifest and old glTF/preview/statistics are historical evidence, not current
+export dependencies. Graphical checks do not establish normal-input playability.
 
 ### Primary implementation references
 
