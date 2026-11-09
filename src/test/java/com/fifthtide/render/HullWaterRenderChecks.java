@@ -17,6 +17,7 @@ public final class HullWaterRenderChecks extends ApplicationAdapter {
     private PerspectiveCamera camera;
     private final SceneState scene=new SceneState();
     private int frame;
+    private int momentumReleases;
     private final int endFrame=Integer.getInteger("hull.frames",240);
     private final java.util.ArrayList<Double> frameTimes=new java.util.ArrayList<>();
     private final com.badlogic.gdx.math.Quaternion previousBucketRotation=new com.badlogic.gdx.math.Quaternion();
@@ -38,7 +39,18 @@ public final class HullWaterRenderChecks extends ApplicationAdapter {
         if(Boolean.getBoolean("hull.pour")) {
             camera.position.set(3.3f,2.2f,2.7f);camera.lookAt(2.1f,.8f,.8f);camera.update();
         }
+        if(Boolean.getBoolean("hull.firstPerson")) {
+            float side=Boolean.getBoolean("hull.port")?-1:1;
+            float pitch=Float.parseFloat(System.getProperty("hull.pitch","-8"));
+            float yaw=Float.parseFloat(System.getProperty("hull.yaw","0"));
+            camera.fieldOfView=Integer.getInteger("settings.fov",75);
+            camera.position.set(side*.35f,com.fifthtide.model.BoatDeck.EYE_Y,.4f);
+            camera.up.set(com.badlogic.gdx.math.Vector3.Y);
+            camera.direction.set(com.badlogic.gdx.math.MathUtils.sinDeg(yaw)*com.badlogic.gdx.math.MathUtils.cosDeg(pitch),
+                com.badlogic.gdx.math.MathUtils.sinDeg(pitch),-com.badlogic.gdx.math.MathUtils.cosDeg(yaw)*com.badlogic.gdx.math.MathUtils.cosDeg(pitch));camera.update();
+        }
         scene.dayProgress=.45f;scene.equippedTool="BUCKET";scene.rodVisible=false;scene.playerX=.35f;scene.playerZ=.4f;
+        if(Boolean.getBoolean("hull.port"))scene.playerX=-.35f;
         scene.leaks.add(new SceneState.LeakVisual(.7f,2.5f,.8f));
         System.out.println("GPU="+GL11.glGetString(GL11.GL_RENDERER)+" GL="+GL11.glGetString(GL11.GL_VERSION));
     }
@@ -60,6 +72,18 @@ public final class HullWaterRenderChecks extends ApplicationAdapter {
                     &&Math.abs(rotation.dot(previousBucketRotation))<.9659f)
                 throw new AssertionError("Bucket snapped more than 30 degrees between pour frames");
             previousBucketRotation.set(rotation);
+            if(scene.bailing&&phase>BucketCycle.POUR_START&&phase<BucketCycle.POUR_END) {
+                float side=scene.playerX<0?-1:1;
+                var axis=new com.badlogic.gdx.math.Vector3(0,1,0).rot(body);
+                if(axis.y<.84f||axis.y>.97f||side*axis.x<.25f)
+                    throw new AssertionError("Bucket release lost its modest outward lean");
+                float[] history=flowHistory();
+                for(int i=0;i<history.length;i+=10)if(history[i]>=scene.time-1f/60&&history[i]<=scene.time) {
+                    if(history[i+5]<2||side*history[i+4]<1.5f)
+                        throw new AssertionError("Bucket parcel did not launch upward and outboard at phase "+phase+": "+java.util.Arrays.toString(java.util.Arrays.copyOfRange(history,i,i+10)));
+                    momentumReleases++;
+                }
+            }
         } catch(ReflectiveOperationException e) {throw new IllegalStateException(e);}
         if(frame==109) {
             float[] before=flowVertices();
@@ -76,6 +100,8 @@ public final class HullWaterRenderChecks extends ApplicationAdapter {
         if(error!=GL11.GL_NO_ERROR)throw new AssertionError("GL error "+error+" frame "+frame);
         double renderMs=(System.nanoTime()-started)/1e6;
         if(frame==endFrame-1&&endFrame>=180&&!Boolean.getBoolean("hull.dry")) {
+            if(momentumReleases==0)throw new AssertionError("No rising momentum releases observed");
+            System.out.println("Upward/outboard leaning release samples="+momentumReleases);
             try {
                 var field=WorldRenderer.class.getDeclaredField("wake");field.setAccessible(true);
                 WaterWake wake=(WaterWake)field.get(renderer);

@@ -12,6 +12,7 @@ public final class ShoreFoamGpuChecks extends ApplicationAdapter {
     @Override public void create() {
         checkLandDressing();
         WaterCoast coast=new WaterCoast();OceanMaterial material=new OceanMaterial();
+        checkSwashLimits(coast,material);
         String source="#version 430\nlayout(local_size_x=64)in;uniform float u_time;uniform sampler2D u_foamPattern;"
             +"const float sizes[4]=float[4](733,157,33.3,7.1);\n"
             +Gdx.files.internal("shaders/coast.glsl").readString()
@@ -48,6 +49,47 @@ public final class ShoreFoamGpuChecks extends ApplicationAdapter {
             System.out.println("PASS shoreline foam 74 phases/states; landward samples="+extended+", spatial variation x/z="+dx/dz);
         } finally {glUseProgram(0);glDeleteProgram(program);glDeleteBuffers(input);glDeleteBuffers(output);material.dispose();coast.dispose();}
         Gdx.app.exit();
+    }
+    private static void checkSwashLimits(WaterCoast coast,OceanMaterial material) {
+        String vertex="#version 430\nin vec3 a_position;uniform vec3 test_world;uniform float test_dist,test_phase,test_sea;"
+            +"out vec3 world;out float phase,dist,fade,sea;out vec2 lag;"
+            +"void main(){world=test_world;phase=test_phase;dist=test_dist;fade=1;sea=test_sea;lag=world.xz;gl_Position=vec4(a_position,1);}";
+        String fragment=Gdx.files.internal("shaders/swash.frag").readString()
+            .replace("#include coast.glsl",Gdx.files.internal("shaders/coast.glsl").readString())
+            .replace("#include surf.glsl",Gdx.files.internal("shaders/surf.glsl").readString());
+        var shader=new com.badlogic.gdx.graphics.glutils.ShaderProgram(vertex,fragment);
+        var mesh=new com.badlogic.gdx.graphics.Mesh(true,3,0,new com.badlogic.gdx.graphics.VertexAttribute(com.badlogic.gdx.graphics.VertexAttributes.Usage.Position,3,"a_position"));
+        int scene=glGenTextures();
+        try {
+            if(!shader.isCompiled())throw new AssertionError(shader.getLog());
+            mesh.setVertices(new float[]{-1,-1,0,3,-1,0,-1,3,0});
+            glActiveTexture(GL_TEXTURE2);glBindTexture(GL_TEXTURE_2D,scene);
+            glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,1,1,0,GL_RGBA,GL_UNSIGNED_BYTE,org.lwjgl.BufferUtils.createByteBuffer(4).put(new byte[]{100,100,100,-1}).flip());
+            glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_NEAREST);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_NEAREST);
+            glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,coast.texture);
+            glActiveTexture(GL_TEXTURE1);glBindTexture(GL_TEXTURE_2D,material.foamTexture());
+            shader.bind();shader.setUniformi("u_coast",0);shader.setUniformi("u_foamPattern",1);shader.setUniformi("u_sceneColor",2);
+            shader.setUniformf("u_resolution",64,64);shader.setUniformf("u_cameraPosition",-3,2,11);shader.setUniformf("u_sunDirection",0,1,0);shader.setUniformf("u_dayProgress",.4f);
+            glViewport(0,0,64,64);glDisable(GL_DEPTH_TEST);glDisable(GL_BLEND);
+            var pixel=org.lwjgl.BufferUtils.createByteBuffer(4);int beach=0,checks=0;
+            for(float sea:new float[]{-.13f,.5f})for(float rough:new float[]{.12f,.95f})for(int wave:new int[]{3,6})for(int frame=0;frame<=36;frame++) {
+                float time=wave*9+frame*.25f;
+                shader.setUniformf("u_time",time);shader.setUniformf("test_phase",time/9);shader.setUniformf("u_roughness",rough);shader.setUniformf("u_storm",rough);
+                for(float z:new float[]{-22,-1,11})for(float d:new float[]{-6,-3,-1,-.5f,0,.75f,4.1f}) {
+                    float x=VillageLayout.shoreX(z)+d;
+                    shader.setUniformf("test_world",x,VillageLayout.foreshoreHeight(d,z),z);shader.setUniformf("test_dist",d);shader.setUniformf("test_sea",sea);
+                    glClearColor(1,0,1,1);glClear(GL_COLOR_BUFFER_BIT);mesh.render(shader,GL_TRIANGLES);
+                    pixel.clear();glReadPixels(32,32,1,1,GL_RGBA,GL_UNSIGNED_BYTE,pixel);
+                    boolean hidden=(pixel.get(0)&255)==255&&(pixel.get(1)&255)==0&&(pixel.get(2)&255)==255;
+                    if(d<=-.5f&&!hidden)throw new AssertionError("Swash reaches dry land: d="+d+" z="+z+" time="+time+" rough="+rough+" sea="+sea);
+                    if(d>=0&&!hidden)beach++;
+                    checks++;
+                }
+            }
+            if(beach<100)throw new AssertionError("Beach swash disappeared: "+beach);
+            if(glGetError()!=GL_NO_ERROR)throw new AssertionError("Swash fragment GPU error");
+            System.out.println("PASS production swash inland limit: "+checks+" samples, beach visible="+beach);
+        } finally {glActiveTexture(GL_TEXTURE0);glDeleteTextures(scene);mesh.dispose();shader.dispose();}
     }
     private static void checkLandDressing() {
         var mesh=WaterBreakers.landDressingMesh();

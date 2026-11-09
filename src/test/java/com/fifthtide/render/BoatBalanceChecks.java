@@ -10,7 +10,7 @@ public final class BoatBalanceChecks {
     private static void check(boolean value,String message) { if(!value)throw new AssertionError(message); }
     public static void verify() throws Exception {
         var meshes=new JsonReader().parse(new FileHandle("src/main/resources/"+BoatAsset.PATH)).get("meshes");
-        for(int index:new int[]{128,162}) {
+        for(int index:new int[]{105,137}) {
             float[] vertices=meshes.get(index).get("vertices").asFloatArray();
             float minX=Float.POSITIVE_INFINITY,maxX=0,minY=minX,maxY=0;
             // Exported coordinates precede the renderer's 180-degree yaw.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Bake boat-only albedo charts from the unchanged full-rig G3DJ export.
+"""Bake boat-only albedo charts from the approved edited G3DJ export.
 
 Optional AUTHORING tool: existing NumPy/Pillow, not game/build dependencies.
 Input must be a fresh unmodified export (see models/boat/TEXTURE_SOURCES.md).
@@ -13,7 +13,7 @@ from pathlib import Path
 import struct
 
 ROOT = Path(__file__).resolve().parents[1]
-GEOMETRY = '31a3fa09ca7ddd2c55f07675f9f1fb5e45292f60ab9449ed2bac28447730feed'
+GEOMETRY = 'fb6895880af0d1c788759101429e281d7149f30a8f8becf5f5d5a4f744fb90ad'
 ATLAS = (4096, 2048)
 PAD = 8
 PALETTE = [(48, 65, 143), (44, 64, 132), (112, 122, 122), (128, 101, 69),
@@ -54,7 +54,7 @@ def make_charts(model, names):
             if name.startswith('Hull -'):
                 metres = [13., 3.2]
             elif name.startswith('Canopy -'):
-                metres = [6.4, 2.3]
+                metres = [4., 2.3]
             elif 'outrigger float' in name:
                 metres = [12., .94]
             else:
@@ -196,7 +196,7 @@ def bake(input_file, output, donor_file, names_file):
     model = json.loads(input_file.read_text())
     assert geometry_digest(model) == GEOMETRY, 'Input is not the measured full-rig boat'
     names = json.loads(names_file.read_text())
-    assert len(names) == len(model['meshes']) == 184
+    assert len(names) == len(model['meshes']) == 158
     # Prevent a second bake treating atlas UVs as original length coordinates.
     assert all(t['filename'].split('/')[-1] != 'working-bangka-albedo.png'
                for m in model['materials'] for t in m.get('textures', [])), 'Use a fresh export, not the baked runtime'

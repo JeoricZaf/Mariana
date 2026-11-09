@@ -196,7 +196,7 @@ def terrain(mesh):
             mesh.face(material, (p, q, r), (0, 1, 0))
             mesh.face(material, (p, r, s), (0, 1, 0))
 
-    # Swash foam is depth-tested. Flat surfaces raised above the sand within 7 m of the shore
+    # Swash foam is depth-tested. Flat surfaces raised above the sand within .5 m of the beach lip
     # need a matching quad at the same height in WaterBreakers.landDressingMesh, or they hide the foam.
     mesh.group = "Path and drainage"
     for z in range(-36, 34):

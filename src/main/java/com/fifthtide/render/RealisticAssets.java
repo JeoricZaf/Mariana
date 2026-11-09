@@ -58,7 +58,9 @@ final class RealisticAssets implements Disposable {
         // Models own their meshes. This cache owns maps shared by different tools.
         var owned=model.getManagedDisposables().iterator();
         while(owned.hasNext())if(owned.next() instanceof Texture)owned.remove();
-        for(var material:model.materials)material.set(IntAttribute.createCullFace(GL20.GL_NONE));
+        // Village sheets already have reverse faces; drawing both layers causes depth fighting.
+        int cullFace=path.equals("models/malitbog/village.g3dj")?GL20.GL_BACK:GL20.GL_NONE;
+        for(var material:model.materials)material.set(IntAttribute.createCullFace(cullFace));
         return model;
     }
 
