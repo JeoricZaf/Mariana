@@ -120,7 +120,7 @@ public final class WeatherPreview extends ApplicationAdapter {
     public static void main(String[] args) {
         scripted=args.length>0&&args[0].equals("--scripted");
         Lwjgl3ApplicationConfiguration config=new Lwjgl3ApplicationConfiguration();
-        config.setTitle("Fifth Tide - weather geometry preview");config.setWindowedMode(960,540);config.disableAudio(true);config.setForegroundFPS(60);
+        config.setTitle("Solena - weather geometry preview");config.setWindowedMode(960,540);config.disableAudio(true);config.setForegroundFPS(60);
         new Lwjgl3Application(new WeatherPreview(),config);
     }
 }

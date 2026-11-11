@@ -1,4 +1,4 @@
-# Fifth Tide: object-oriented programming guide
+# Solena: object-oriented programming guide
 
 This guide maps the running game to its Java source. The academic objective is
 to explain how responsibilities and rules are represented by objects. The

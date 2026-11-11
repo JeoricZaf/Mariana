@@ -56,7 +56,7 @@ public final class WakeHeightGpuChecks extends ApplicationAdapter {
             +(pixels.get((b+1)*512+a)*(1-fx)+pixels.get((b+1)*512+a+1)*fx)*fz;
     }
     public static void main(String[] args) {
-        var c=new Lwjgl3ApplicationConfiguration();c.setTitle("Fifth Tide wake sampling verification");
+        var c=new Lwjgl3ApplicationConfiguration();c.setTitle("Solena wake sampling verification");
         c.setWindowedMode(64,64);c.setInitialVisible(false);c.disableAudio(true);c.useVsync(false);c.setForegroundFPS(0);
         new Lwjgl3Application(new WakeHeightGpuChecks(),c);
     }

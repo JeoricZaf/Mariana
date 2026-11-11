@@ -611,7 +611,7 @@ public final class GameSession {
         if (parent != null) Files.createDirectories(parent);
         Path temporary = absolute.resolveSibling(absolute.getFileName() + ".tmp");
         try (OutputStream stream = Files.newOutputStream(temporary)) {
-            data.store(stream, "Fifth Tide - proposal baseline dawn checkpoint v2");
+            data.store(stream, "Solena - proposal baseline dawn checkpoint v2");
         }
         try {
             Files.move(temporary, absolute, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);

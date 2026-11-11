@@ -1,6 +1,6 @@
-# Fifth Tide
+# Solena
 
-Fifth Tide is a Java/LibGDX first-person fishing game and OOP class project set in the Philippines.
+Solena is a Java/LibGDX first-person fishing game and OOP class project set in the Philippines.
 
 ## Start the game
 

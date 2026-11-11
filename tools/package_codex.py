@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package the full Fifth Tide developer handover; standard library only.
+"""Package the full Solena developer handover; standard library only.
 
 Run the canonical build/test first when game code has changed:
     python3 tools/build.py --test
@@ -80,7 +80,7 @@ def main():
     packaged["play.bat"] = ROOT / "tools/distribution/play.bat"
     baseline = json.loads(BASELINE_MANIFEST.read_text(encoding="utf-8"))
     manifest = {
-        "title": "Fifth Tide",
+        "title": "Solena",
         "package_kind": "codex_kickoff",
         "status": "Playable Java/LibGDX class-project prototype with continuation handoff",
         "java_release": 17,

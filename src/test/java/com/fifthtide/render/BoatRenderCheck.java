@@ -46,7 +46,7 @@ public final class BoatRenderCheck extends ApplicationAdapter {
     @Override public void dispose() { if(renderer!=null) renderer.dispose(); }
     public static void main(String[] args) {
         Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
-        config.setTitle("Fifth Tide isolated boat render check"); config.setWindowedMode(1280,720);
+        config.setTitle("Solena isolated boat render check"); config.setWindowedMode(1280,720);
         config.setInitialVisible(false); config.disableAudio(true); config.setForegroundFPS(30);
         new Lwjgl3Application(new BoatRenderCheck(),config);
     }
