@@ -29,6 +29,7 @@ public final class DebugScriptRunner {
                 if(!controller.finishDay())throw new IllegalStateException("Sunset requires an active practice day");
                 complete();
             }
+            case TITLE -> {complete();}
             case CAPTURE -> capture=true;
             case QUIT -> {complete();writeResult(true,null);Gdx.app.exit();}
         }
@@ -40,7 +41,7 @@ public final class DebugScriptRunner {
     public void fail(Throwable failure) {writeResult(false,failure.toString());}
     private void writeResult(boolean ok,String error) {
         try {
-            Map<String,Object> result=new LinkedHashMap<>();result.put("schemaVersion",1);result.put("ok",ok);result.put("commands",results);
+            Map<String,Object> result=new LinkedHashMap<>();result.put("schemaVersion",1);result.put("fixedStepCount",controller.clock().steps());result.put("ok",ok);result.put("commands",results);
             result.put("runDirectory",run.toAbsolutePath().toString());result.put("captures",captures);
             if(error!=null){result.put("errorIndex",index);result.put("error",error);}
             Path file=run.resolve("result.json").toAbsolutePath();Files.writeString(file,DebugEvidence.json(result));
