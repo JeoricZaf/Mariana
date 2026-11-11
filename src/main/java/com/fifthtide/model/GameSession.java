@@ -246,6 +246,7 @@ public final class GameSession {
         Fish landed=fishingLine.takeCatch();
         if(landed!=null) {
             catches.add(landed);
+            if(eventObserver!=null)eventObserver.accept("catch",landed.name());
             announce(landed.name()+" caught! "+landed.species().rarity()+"; PHP "+landed.saleValue()+" if surplus.");
         } else if(!fishing().feedback().equals(oldFeedback)) announce(fishing().feedback());
 
@@ -560,10 +561,15 @@ public final class GameSession {
         announce(reason);
     }
 
+    private java.util.function.BiConsumer<String,String> eventObserver;
+    /** Optional read-only diagnostic observation; never persisted. */
+    public void observeEvents(java.util.function.BiConsumer<String,String> observer) { eventObserver=observer; }
+
     private void announce(String text) {
         message = text;
         messageAge = 0f;
         messageSerial++;
+        if(eventObserver!=null)eventObserver.accept("announcement",text);
     }
 
     private Dawn snapshotDawn() {

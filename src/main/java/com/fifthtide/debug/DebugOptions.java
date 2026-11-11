@@ -4,9 +4,9 @@ import java.nio.file.Path;
 
 /** Validated launch arguments, independent of the graphics backend. */
 public record DebugOptions(boolean smoke, boolean muted, Path captures, Path save,
-                           int width, int height, boolean debug, Path script, Path settings, boolean sizeOverride) {
+                           int width, int height, boolean debug, Path script, Path settings, boolean sizeOverride, boolean agent) {
     public static DebugOptions parse(String[] args) {
-        boolean smoke = false, muted = false, debug = false, captureOverride = false, saveOverride = false;
+        boolean smoke = false, muted = false, debug = false, captureOverride = false, saveOverride = false, agent = false;
         Path captures = Path.of("build", "screenshots");
         Path save = Path.of(System.getProperty("user.home"), ".fifth-tide", "save.properties");
         Path script = null, settings = null;
@@ -18,6 +18,7 @@ public record DebugOptions(boolean smoke, boolean muted, Path captures, Path sav
                 case "--smoke" -> smoke = true;
                 case "--mute" -> muted = true;
                 case "--debug" -> debug = true;
+                case "--agent" -> agent = true;
                 case "--screenshots", "--save-dir", "--debug-script", "--size", "--settings-dir" -> {
                     if (++i == args.length || args[i].startsWith("--") || args[i].isBlank())
                         throw new IllegalArgumentException("Missing value for " + arg);
@@ -41,10 +42,12 @@ public record DebugOptions(boolean smoke, boolean muted, Path captures, Path sav
                 default -> throw new IllegalArgumentException("Unknown argument: " + arg);
             }
         }
+        if (agent && (debug || smoke || captureOverride || saveOverride || settings != null || script != null))
+            throw new IllegalArgumentException("--agent locks save, settings and output; cannot combine with debug/smoke/path overrides");
         if (script != null && !debug) throw new IllegalArgumentException("--debug-script requires --debug");
         if (debug && (smoke || captureOverride || saveOverride))
             throw new IllegalArgumentException("--debug cannot be combined with --smoke, --screenshots or --save-dir");
         if (smoke) save = captures.resolve("smoke-save.properties");
-        return new DebugOptions(smoke, muted, captures, save, width, height, debug, script, settings, sizeOverride);
+        return new DebugOptions(smoke, muted, captures, save, width, height, debug, script, settings, sizeOverride, agent);
     }
 }

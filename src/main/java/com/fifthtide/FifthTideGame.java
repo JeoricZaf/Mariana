@@ -46,6 +46,8 @@ public final class FifthTideGame extends ApplicationAdapter {
     private final DebugScript script;
     private DebugController debugController;
     private DebugScriptRunner scriptRunner;
+    private AgentSession agentSession; private boolean agentMode;
+    public FifthTideGame agent(boolean enabled) {agentMode=enabled;return this;}
     private DebugEvidence evidence;
     private final DebugTelemetry telemetry=new DebugTelemetry();
     private boolean debugPanel=true, debugCapture;
@@ -154,6 +156,8 @@ public final class FifthTideGame extends ApplicationAdapter {
             evidence=new DebugEvidence(captureDir);
             scriptRunner=script==null?null:new DebugScriptRunner(script,debugController,captureDir);
             resetDebugScenario();
+            if(agentMode) {agentSession=new AgentSession(captureDir,debugController,evidence);title=true;}
+            if(script!=null && script.commands().get(0).action()==DebugScript.Action.TITLE)title=true;
         }
         scene.day=1;scene.storm=.08f;
         Gdx.input.setCursorCatched(false);
@@ -174,6 +178,7 @@ public final class FifthTideGame extends ApplicationAdapter {
             try { evidence.crash(failure); if(scriptRunner!=null)scriptRunner.fail(failure); }
             catch(Exception reporting) { failure.addSuppressed(reporting); }
             failure.printStackTrace();
+            if(agentSession!=null)agentSession.close();
             System.exit(1);
         }
     }
@@ -185,14 +190,15 @@ public final class FifthTideGame extends ApplicationAdapter {
         bindingInputConsumed=settingsMenu.consumeInput();
         if(help&&settingsEdit.trial()&&settingsEdit.expired(System.nanoTime()))revertSettings();
         if(debug)telemetry.recordFrame(Gdx.graphics.getDeltaTime()*1000.0);
+        if(agentSession!=null)agentSession.beforeFrame(session);
         if(debug && scriptRunner!=null)scriptRunner.beforeFrame(this::resetDebugScenario);
-        if(debug && scriptRunner==null&&homecoming!=HomecomingView.CINEMATIC)debugInput();
-        else if(debug&&scriptRunner==null&&Gdx.input.isKeyJustPressed(Input.Keys.F9))debugCapture=true;
+        if(debug && !agentMode && scriptRunner==null&&homecoming!=HomecomingView.CINEMATIC)debugInput();
+        else if(debug&&!agentMode&&scriptRunner==null&&Gdx.input.isKeyJustPressed(Input.Keys.F9))debugCapture=true;
         float dt=debug ? debugController.clock().nextDelta(!paused&&!help&&!credits) : Math.min(Gdx.graphics.getDeltaTime(),.05f);
         if(!paused&&!help&&!credits)visualTime+=dt;
         if(!paused&&!help&&!credits) {catchFlash=Math.max(0,catchFlash-dt);castKick=Math.max(0,castKick-dt*2.8f);reelKick=Math.max(0,reelKick-dt*2f);spearKick=Math.max(0,spearKick-dt*2.5f);}
         impact=Math.max(0,impact-dt*1.4f);toastTime=Math.max(0,toastTime-dt);
-        if(scriptRunner==null)globalInput();
+        if(scriptRunner==null&&!agentMode)globalInput();
         mouseLook.advance(dt);
         if(smoke)smokeAutomation();
         updateGameplay(dt);
@@ -247,7 +253,7 @@ public final class FifthTideGame extends ApplicationAdapter {
         Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
         hud.keyboard((help||title||paused||credits||!isPlaying()&&!walkingAshore())&&!settingsMenu.capturing()&&!bindingInputConsumed&&!villageModalOpened);
         hud.begin();
-        hud.setInteractive(!paused&&!help&&!credits&&!villageModalOpened);
+        hud.setInteractive(!agentMode&&!paused&&!help&&!credits&&!villageModalOpened);
         if(showingFilm)drawLetterbox();
         else if(!paused&&!help&&!credits&&title)drawTitle();
         else if(!paused&&!help&&!credits&&session!=null) {
@@ -279,7 +285,8 @@ public final class FifthTideGame extends ApplicationAdapter {
         if(GLFW.glfwGetInputMode(windowHandle(),GLFW.GLFW_CURSOR)!=cursorMode)
             GLFW.glfwSetInputMode(windowHandle(),GLFW.GLFW_CURSOR,cursorMode);
         hud.end();
-        if(debug)evidence.remember(debugSnapshot());
+        if(debug&&!agentMode)evidence.remember(debugSnapshot());
+        if(agentSession!=null)agentSession.afterFrame(session,debugSnapshot(),title);
         if(debug && (debugCapture || (scriptRunner!=null && scriptRunner.captureReady()))) {
             Path captured=evidence.capture(debugSnapshot());
             debugCapture=false;
@@ -292,7 +299,7 @@ public final class FifthTideGame extends ApplicationAdapter {
         if(showingFilm&&!smoke) {
             boolean skip=scriptRunner==null&&(enterPressed()||Gdx.input.isKeyJustPressed(Input.Keys.SPACE)
                 ||Gdx.input.isButtonJustPressed(Input.Buttons.LEFT));
-            float seconds=debug&&scriptRunner!=null?dt:Gdx.graphics.getDeltaTime();
+            float seconds=debug&&(scriptRunner!=null||agentMode)?dt:Gdx.graphics.getDeltaTime();
             if(skip||director.advance(seconds))openDebrief();
         }
     }
@@ -1335,5 +1342,5 @@ public final class FifthTideGame extends ApplicationAdapter {
         if(world!=null)world.resize(width,height);if(hud!=null)hud.resize(width,height);
     }
     @Override public void pause() {if(!debug&&!title&&(isPlaying()||walkingAshore())){paused=true;captureCursor(false);saveCheckpoint();}}
-    @Override public void dispose() {disposed=true;displayTimer.shutdownNow();saveCheckpoint();if(world!=null)world.dispose();if(hud!=null)hud.dispose();if(audio!=null)audio.dispose();}
+    @Override public void dispose() {disposed=true;if(agentSession!=null)agentSession.close();displayTimer.shutdownNow();saveCheckpoint();if(world!=null)world.dispose();if(hud!=null)hud.dispose();if(audio!=null)audio.dispose();}
 }

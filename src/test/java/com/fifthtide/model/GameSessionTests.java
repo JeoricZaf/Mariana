@@ -27,6 +27,7 @@ public final class GameSessionTests {
         run("monitor names and duplicate display labels", com.fifthtide.MonitorNameChecks::verify);
         run("debug options, scripts, scenarios, clock and telemetry", com.fifthtide.debug.DebugModeChecks::verify);
         run("debug script frame barriers", com.fifthtide.debug.DebugScriptIntegrationChecks::verify);
+        run("agent isolation, replay and read-only inspection", com.fifthtide.debug.AgentChecks::verify);
         run("debug evidence", com.fifthtide.debug.DebugEvidenceChecks::verify);
         run("measured floor excludes benches outriggers and raised pointed ends", GameSessionTests::measuredFloor);
         run("swept walking slides and cannot tunnel through crate or deck edge", GameSessionTests::sweptWalking);

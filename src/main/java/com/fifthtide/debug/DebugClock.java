@@ -15,6 +15,7 @@ public final class DebugClock {
         if (!frozen || count < 1 || count > 600 || pending != 0) throw new IllegalArgumentException("Steps require a frozen clock and count 1..600");
         pending = count;
     }
+    public void cancelSteps() { frozen = true; pending = 0; }
     public int pending() { return pending; }
     public float nextDelta(boolean allowed) {
         if (!allowed || (frozen && pending == 0)) return 0f;
