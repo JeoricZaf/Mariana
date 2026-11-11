@@ -56,7 +56,7 @@
 - Game changes: `python tools/build.py --test` (`python3` where appropriate).
   Installed Gradle's `verifyGame`/`check` runs the custom suite; `test` alone does not.
 - Hygiene/packaging: run the headless checks in the development guide, link checks,
-  and `python tools/package_codex.py --output build/Fifth_Tide_Developer.zip`.
+  and `python tools/package_codex.py --output build/Mariana_Developer.zip`.
   Do not rebuild the root JAR for documentation-only work; use a disposable copy
   if fresh compilation is needed. Never report skipped checks as passing.
 - Keep AGENTS.md within 100 lines/6,000 characters. Store enduring facts once in

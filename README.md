@@ -18,7 +18,7 @@ preserves the existing appearance, including Normal ocean mesh detail and 4x MSA
 See [settings details and presets](docs/DEVELOPMENT.md#settings) for hardware limits,
 preference storage, graphics controls and isolated verification.
 
-For a downloaded CI distribution, keep `fifth-tide.jar` beside `lib/` and run `play.bat` on Windows or `sh play.sh` on macOS or Linux.
+For a downloaded CI distribution, keep `mariana.jar` beside `lib/` and run `play.bat` on Windows or `sh play.sh` on macOS or Linux.
 A desktop display with OpenGL 4.3 compute shader support is required for the spectral
 ocean; Java is not bundled. This backend is verified on the available Intel Arc
 Windows device. macOS OpenGL (maximum 4.1) cannot run this backend.
@@ -35,7 +35,7 @@ Use `python3` where appropriate. This builds under `build/dev/` and runs the cus
 
 ## Repository map
 
-- `src/main/java/com/fifthtide/` — application and desktop launcher; `model/` holds game rules and persistence, `input/` handles input, `render/` draws the world, and `ui/` contains the HUD.
+- `src/main/java/com/mariana/` — application and desktop launcher; `model/` holds game rules and persistence, `input/` handles input, `render/` draws the world, and `ui/` contains the HUD.
 - `src/main/resources/` — audio, fonts, and shaders.
 - `src/test/` — model and rendering checks.
 - `tools/` — build, packaging, dependency, and verification scripts.

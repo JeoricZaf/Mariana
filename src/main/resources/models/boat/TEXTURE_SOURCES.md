@@ -119,7 +119,7 @@ the author's Python; it downloads nothing and is not a build/runtime dependency.
    Windows GPU/package check (no screenshots, input or saves):
 
    ```sh
-   java -ea -cp 'build/verification/<unique-run>/isolated/build/test-classes;build/verification/<unique-run>/isolated/fifth-tide.jar;lib/*' com.fifthtide.render.BoatMaterialsGpuChecks
+   java -ea -cp 'build/verification/<unique-run>/isolated/build/test-classes;build/verification/<unique-run>/isolated/mariana.jar;lib/*' com.mariana.render.BoatMaterialsGpuChecks
    ```
 
 The CPU check uses classpath resources only; the GPU fixture checks the actual

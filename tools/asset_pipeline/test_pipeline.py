@@ -242,7 +242,7 @@ class BlenderEndToEndTests(unittest.TestCase):
         unpacked = self.root / "unpacked"
         with zipfile.ZipFile(a) as archive:
             self.assertIsNone(archive.testzip())
-            self.assertNotIn("fifth-tide.jar", archive.namelist())
+            self.assertNotIn("mariana.jar", archive.namelist())
             archive.extractall(unpacked)
         self.assertEqual(files(self.bundle), files(unpacked))
         pipeline.validate_bundle(unpacked)
