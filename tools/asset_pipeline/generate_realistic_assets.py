@@ -1,4 +1,4 @@
-"""Author Solena's original realistic assets, offline in Blender 5.2.
+"""Author Mariana's original realistic assets, offline in Blender 5.2.
 
 Run blender --background --factory-startup --disable-autoexec --python-exit-code 1
     --python tools/asset_pipeline/generate_realistic_assets.py

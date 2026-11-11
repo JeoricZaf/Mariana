@@ -51,5 +51,5 @@ public final class WaterDetailChecks extends ApplicationAdapter {
         }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
     }
     @Override public void dispose(){renderer.dispose();}
-    public static void main(String[] args){var c=new Lwjgl3ApplicationConfiguration();c.setTitle("Solena water detail verification");c.setWindowedMode(1280,720);c.setInitialVisible(false);c.disableAudio(true);c.useVsync(false);c.setForegroundFPS(0);c.setBackBufferConfig(8,8,8,8,24,8,0);new Lwjgl3Application(new WaterDetailChecks(),c);}
+    public static void main(String[] args){var c=new Lwjgl3ApplicationConfiguration();c.setTitle("Mariana water detail verification");c.setWindowedMode(1280,720);c.setInitialVisible(false);c.disableAudio(true);c.useVsync(false);c.setForegroundFPS(0);c.setBackBufferConfig(8,8,8,8,24,8,0);new Lwjgl3Application(new WaterDetailChecks(),c);}
 }

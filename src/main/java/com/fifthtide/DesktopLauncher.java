@@ -37,7 +37,7 @@ public final class DesktopLauncher {
             if(isolated&&options.settings()==null)settings=new GameSettings();
             TextureSettings.quality(settings.get(GameSettings.Key.TEXTURES));
             Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
-            config.setTitle("SOLENA | A fisherman's five-day story");
+            config.setTitle("MARIANA | A fisherman's five-day story");
             var desktop=Lwjgl3ApplicationConfiguration.getDisplayMode();
             int windowWidth=options.sizeOverride()?options.width():settings.display().fullscreen()?settings.display().windowWidth():settings.display().width();
             int windowHeight=options.sizeOverride()?options.height():settings.display().fullscreen()?settings.display().windowHeight():settings.display().height();

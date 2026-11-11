@@ -135,7 +135,7 @@ packed GPU IFFTs, persistent compression foam and mip-filtered displacement and
 derivatives. Weather blends its Calm/Breezy/Choppy/Storm spectra (3.5/7/12/20 m/s,
 40/120/300/900 km fetch), .75–1.2 choppiness and wind-dependent foam without
 resetting wave phases. Total energy is calibrated to .55/1/1.4/1.8 times Breezy's
-RMS height to preserve Solena's boat/hazard scale; Breezy is unscaled.
+RMS height to preserve Mariana's boat/hazard scale; Breezy is unscaled.
 Wave damage, timing and balance rules live in
 the model; the marked crest is now part of the rendered/sampled interface.
 Steady-camera retains the existing ambient boat-motion suppression.
@@ -151,7 +151,7 @@ analytic foam trail during the crossing shots.
 The renderer resolves opaque color/depth (including MSAA), then shades water with
 dielectric Fresnel, sky/scene reflections, Snell refraction, absorption/scattering,
 GGX highlights, crest translucency, procedural foam and refracted caustic maps.
-The sea surface extends to 20 km using depth clamping. Reflections and marine haze use Solena's sky/cloud function.
+The sea surface extends to 20 km using depth clamping. Reflections and marine haze use Mariana's sky/cloud function.
 
 Sogod Bay is rendered in a separate far pass at chart scale, anchored to the
 offshore fishing ground or to Malitbog's landing. The gameplay camera still

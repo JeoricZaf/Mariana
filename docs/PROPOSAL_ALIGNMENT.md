@@ -12,7 +12,7 @@ The earlier spoken clarifications also remain relevant: first-person mouse
 look and WASD; up to three temporary sparkling fishing spots; a small quick-time
 fishing interaction; family fish reserved before selling surplus; a stationary
 boat with a large deck; stories before each day; and the typhoon on Day 5.
-"Solena" is a working title for the executable, not a change to the
+"Mariana" is a working title for the executable, not a change to the
 proposal's unnamed team, course, instructor, or author placeholders.
 
 ## A consequential rule clarified by the PDF

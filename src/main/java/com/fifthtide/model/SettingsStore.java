@@ -17,6 +17,6 @@ public final class SettingsStore {
     public void save(GameSettings s) throws IOException {
         Path parent=path.toAbsolutePath().getParent();Files.createDirectories(parent);
         Path temp=Files.createTempFile(parent,"settings-",".tmp");
-        try{try(OutputStream out=Files.newOutputStream(temp)){s.properties().store(out,"Solena settings (separate from campaign)");}try{Files.move(temp,path,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}catch(AtomicMoveNotSupportedException e){Files.move(temp,path,StandardCopyOption.REPLACE_EXISTING);}}finally{Files.deleteIfExists(temp);}
+        try{try(OutputStream out=Files.newOutputStream(temp)){s.properties().store(out,"Mariana settings (separate from campaign)");}try{Files.move(temp,path,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);}catch(AtomicMoveNotSupportedException e){Files.move(temp,path,StandardCopyOption.REPLACE_EXISTING);}}finally{Files.deleteIfExists(temp);}
     }
 }
