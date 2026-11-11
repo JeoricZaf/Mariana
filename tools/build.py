@@ -9,7 +9,7 @@ import sys
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-MAIN = "com.fifthtide.DesktopLauncher"
+MAIN = "com.mariana.DesktopLauncher"
 
 def compile_java(source_files, target, classpath):
     target.mkdir(parents=True, exist_ok=True)
@@ -51,7 +51,7 @@ def main():
     manifest += manifest_line("Main-Class", MAIN)
     manifest += manifest_line("Class-Path", " ".join(Path(os.path.relpath(p, output)).as_posix().replace(" ", "%20") for p in libraries))
     manifest += "\r\n"
-    jar = output / "fifth-tide.jar"
+    jar = output / "mariana.jar"
     with zipfile.ZipFile(jar, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("META-INF/MANIFEST.MF", manifest)
         for path in sorted(classes.rglob("*")):
@@ -66,7 +66,7 @@ def main():
         test_tmp = output / "build" / "test-tmp"
         test_tmp.mkdir(parents=True, exist_ok=True)
         command = ["java", "-Djava.io.tmpdir=" + str(test_tmp), "-ea", "-cp", str(tests) + os.pathsep + str(classes) + os.pathsep + cp,
-                   "com.fifthtide.model.GameSessionTests"]
+                   "com.mariana.model.GameSessionTests"]
         raise SystemExit(subprocess.run(command, cwd=ROOT).returncode)
 
 if __name__ == "__main__":

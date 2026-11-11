@@ -6,10 +6,10 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-if not exist fifth-tide.jar (
+if not exist mariana.jar (
   echo Build the game first with: python tools/build.py
   pause
   exit /b 1
 )
-java -Xmx1G -jar fifth-tide.jar %*
+java -Xmx1G -jar mariana.jar %*
 if errorlevel 1 pause

@@ -63,20 +63,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--output", type=Path,
-        default=ROOT.parent / "output/Fifth_Tide_Codex_Kickoff.zip",
-        help="Archive destination; defaults to ../output/Fifth_Tide_Codex_Kickoff.zip",
+        default=ROOT.parent / "output/Mariana_Codex_Kickoff.zip",
+        help="Archive destination; defaults to ../output/Mariana_Codex_Kickoff.zip",
     )
     parser.add_argument("--jar", type=Path, help="Use an isolated built JAR instead of the root distribution JAR")
     args = parser.parse_args()
     archive = args.output.expanduser().resolve()
     files = collect_files()
-    jar = (args.jar or ROOT / "fifth-tide.jar").resolve()
+    jar = (args.jar or ROOT / "mariana.jar").resolve()
     if not jar.is_file() or jar.is_symlink():
         raise SystemExit("Build the distribution JAR first: python tools/build.py --root")
     if archive in {path.resolve() for path in files} | {jar}:
         raise SystemExit("Archive destination cannot overwrite a packaged input.")
     packaged = {path.relative_to(ROOT).as_posix(): path for path in files}
-    packaged["fifth-tide.jar"] = jar
+    packaged["mariana.jar"] = jar
     packaged["play.bat"] = ROOT / "tools/distribution/play.bat"
     baseline = json.loads(BASELINE_MANIFEST.read_text(encoding="utf-8"))
     manifest = {
@@ -100,18 +100,18 @@ def main():
     archive.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED, compresslevel=6) as output:
         for name, path in packaged.items():
-            output.write(path, "Fifth_Tide/" + name)
-        output.writestr("Fifth_Tide/BUILD_MANIFEST.json", manifest_bytes)
+            output.write(path, "Mariana/" + name)
+        output.writestr("Mariana/BUILD_MANIFEST.json", manifest_bytes)
     with zipfile.ZipFile(archive) as result:
         bad = result.testzip()
         if bad:
             raise RuntimeError("ZIP integrity failed: " + bad)
-        expected = {"Fifth_Tide/" + name for name in manifest["files"]}
-        expected.add("Fifth_Tide/BUILD_MANIFEST.json")
+        expected = {"Mariana/" + name for name in manifest["files"]}
+        expected.add("Mariana/BUILD_MANIFEST.json")
         if set(result.namelist()) != expected or len(result.infolist()) != len(expected):
             raise RuntimeError("ZIP inventory mismatch or duplicate entry")
         for name, digest in manifest["files"].items():
-            actual = hashlib.sha256(result.read("Fifth_Tide/" + name)).hexdigest()
+            actual = hashlib.sha256(result.read("Mariana/" + name)).hexdigest()
             if actual != digest:
                 raise RuntimeError("Archived file hash mismatch: " + name)
     print(json.dumps({

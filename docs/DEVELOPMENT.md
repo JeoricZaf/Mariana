@@ -167,8 +167,8 @@ Build without touching the root JAR:
 
 ```powershell
 python tools/build.py --test --output-dir build/verification/2026-11-01-tidewater-water/isolated
-java -ea -cp 'build/verification/2026-11-01-tidewater-water/isolated/build/test-classes;build/verification/2026-11-01-tidewater-water/isolated/fifth-tide.jar;lib/*' com.fifthtide.render.OceanGpuChecks
-java -ea -cp 'build/verification/2026-11-01-tidewater-water/isolated/build/test-classes;build/verification/2026-11-01-tidewater-water/isolated/fifth-tide.jar;lib/*' com.fifthtide.render.WaterRenderChecks
+java -ea -cp 'build/verification/2026-11-01-tidewater-water/isolated/build/test-classes;build/verification/2026-11-01-tidewater-water/isolated/mariana.jar;lib/*' com.mariana.render.OceanGpuChecks
+java -ea -cp 'build/verification/2026-11-01-tidewater-water/isolated/build/test-classes;build/verification/2026-11-01-tidewater-water/isolated/mariana.jar;lib/*' com.mariana.render.WaterRenderChecks
 ```
 
 The second fixture captures five 1280×720 views and reports synchronous median/p95
@@ -178,7 +178,7 @@ for isolated output, duration, normal fishing viewpoint and MSAA. Run the identi
 an unchanged baseline JAR for a comparable performance test. Do not run GPU
 benchmarks concurrently. `--smoke` also uses a hidden application window.
 
-`com.fifthtide.render.WakeHeightGpuChecks` uses the same isolated test/JAR
+`com.mariana.render.WakeHeightGpuChecks` uses the same isolated test/JAR
 classpath. It checks current-frame CPU water queries against the rendered wake
 texture across multiple substeps, zero delta, repeated timestamps, fishing and
 bucket impulses, and grid boundaries. It requires a hidden OpenGL 4.3 window;
@@ -344,11 +344,11 @@ Settings checks (isolated files and hidden OpenGL 4.3 windows):
 
 ```powershell
 python tools/build.py --test
-java -ea -cp 'build/dev/build/test-classes;build/dev/fifth-tide.jar;lib/*' com.fifthtide.SettingsGpuChecks
-java -ea -cp 'build/dev/build/test-classes;build/dev/fifth-tide.jar;lib/*' com.fifthtide.render.TextureQualityGpuChecks
-java -ea '-Dfsr.samples=4' -cp 'build/dev/build/test-classes;build/dev/fifth-tide.jar;lib/*' com.fifthtide.render.FsrGpuChecks
-java -ea '-Dao.samples=4' -cp 'build/dev/build/test-classes;build/dev/fifth-tide.jar;lib/*' com.fifthtide.render.AoGpuChecks
-java -ea '-Dao.samples=4' -cp 'build/dev/build/test-classes;build/dev/fifth-tide.jar;lib/*' com.fifthtide.render.AoWorldChecks
+java -ea -cp 'build/dev/build/test-classes;build/dev/mariana.jar;lib/*' com.mariana.SettingsGpuChecks
+java -ea -cp 'build/dev/build/test-classes;build/dev/mariana.jar;lib/*' com.mariana.render.TextureQualityGpuChecks
+java -ea '-Dfsr.samples=4' -cp 'build/dev/build/test-classes;build/dev/mariana.jar;lib/*' com.mariana.render.FsrGpuChecks
+java -ea '-Dao.samples=4' -cp 'build/dev/build/test-classes;build/dev/mariana.jar;lib/*' com.mariana.render.AoGpuChecks
+java -ea '-Dao.samples=4' -cp 'build/dev/build/test-classes;build/dev/mariana.jar;lib/*' com.mariana.render.AoWorldChecks
 ```
 
 `SettingsGpuChecks` uses instrumented input, not physical desktop events. It checks
@@ -414,8 +414,8 @@ After building, these Windows PowerShell commands run existing fixtures without
 reading/writing a campaign or injecting desktop input:
 
 ```powershell
-java -ea -cp 'build/dev/build/test-classes;build/dev/fifth-tide.jar;lib/*' com.fifthtide.render.FishingCastRenderChecks
-java -ea -Xmx1G -cp 'build/dev/build/test-classes;build/dev/build/classes;lib/*' com.fifthtide.render.WeatherPreview --scripted
+java -ea -cp 'build/dev/build/test-classes;build/dev/mariana.jar;lib/*' com.mariana.render.FishingCastRenderChecks
+java -ea -Xmx1G -cp 'build/dev/build/test-classes;build/dev/build/classes;lib/*' com.mariana.render.WeatherPreview --scripted
 ```
 
 The cast fixture checks 96 cast poses and 24 hauling poses across rod levels/weather. WeatherPreview's
@@ -429,11 +429,11 @@ not active build inputs or proof of current behavior.
 ```sh
 python tools/build.py --test
 python tools/build.py --root
-python tools/package_codex.py --output ./build/Fifth_Tide_Developer.zip
+python tools/package_codex.py --output ./build/Mariana_Developer.zip
 ```
 
 The legacy script name remains; its default output is
-`../output/Fifth_Tide_Codex_Kickoff.zip`. It packages source, bundled dependencies,
+`../output/Mariana_Codex_Kickoff.zip`. It packages source, bundled dependencies,
 resources, guides, compact historical archive, notices, upstream sources, launchers
 and the root JAR. It verifies ZIP inventory/CRC and every distribution hash,
 and refreshes BUILD_MANIFEST.json. Graphify data and build/test outputs are

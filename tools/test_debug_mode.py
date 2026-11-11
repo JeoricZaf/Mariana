@@ -10,7 +10,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / 'build/verification/developer-mode'
-JAR = WORK / 'work/fifth-tide.jar'
+JAR = WORK / 'work/mariana.jar'
 
 
 class DebugModeIntegration(unittest.TestCase):
@@ -96,7 +96,7 @@ class DebugModeIntegration(unittest.TestCase):
 
     def test_renderer(self):
         cp = os.pathsep.join(map(str, (WORK / 'work/build/test-classes', JAR, ROOT / 'lib/*')))
-        result = self.run_java('-ea', '-cp', cp, 'com.fifthtide.render.DebugRenderChecks')
+        result = self.run_java('-ea', '-cp', cp, 'com.mariana.render.DebugRenderChecks')
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         self.assertIn('PASS', result.stdout)
 

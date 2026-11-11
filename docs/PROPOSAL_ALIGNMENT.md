@@ -36,7 +36,7 @@ identified explicitly.
 
 | Proposal requirement | Source | Implementation / evidence |
 | --- | --- | --- |
-| Java and LibGDX; single-player first-person 3D | pp. 2, 6, 10 | Java 17 / LibGDX 1.14.2 desktop app; first-person WASD and mouse look in `FifthTideGame`. |
+| Java and LibGDX; single-player first-person 3D | pp. 2, 6, 10 | Java 17 / LibGDX 1.14.2 desktop app; first-person WASD and mouse look in `MarianaGame`. |
 | Filipino fisher and eastern Philippine livelihood theme | p. 2 | `DayConfig` sets the story on Sogod Bay, Southern Leyte; `FamilyState.feedback()` recalls earlier deliveries and shortages. Credits explain the livelihood / climate theme. |
 | Stationary wooden boat, large deck, fabric roof, bangka inspiration | pp. 2, 5 | The owner's smaller runtime bangka supersedes the proposed large walking deck. Movement uses its measured central floor; raised ends and outriggers are excluded. The canopy and bamboo floats remain. |
 | Temporary visible fishing spots; timing interaction | pp. 3, 4; spoken clarification | Owner's November redesign supersedes circles and species keyboard minigames: identified living fish approach and bite charged casts; the player hooks and manages reel tension. See Development for controls and provisional tuning. |
