@@ -157,7 +157,7 @@ public final class OceanGpuChecks extends ApplicationAdapter {
         glUseProgram(0);glDeleteProgram(program);glDeleteBuffers(input);glDeleteBuffers(output);coast.dispose();System.out.println("PASS coast CPU/GPU displacement max error="+error);
     }
     public static void main(String[] args) {
-        var c=new Lwjgl3ApplicationConfiguration();c.setTitle("Fifth Tide ocean numerical verification");c.setWindowedMode(64,64);c.setInitialVisible(false);c.disableAudio(true);c.useVsync(false);c.setForegroundFPS(0);
+        var c=new Lwjgl3ApplicationConfiguration();c.setTitle("Solena ocean numerical verification");c.setWindowedMode(64,64);c.setInitialVisible(false);c.disableAudio(true);c.useVsync(false);c.setForegroundFPS(0);
         new Lwjgl3Application(new OceanGpuChecks(),c);
     }
 }

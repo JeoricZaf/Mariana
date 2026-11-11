@@ -1,4 +1,4 @@
-// Tidewater ShoreWaves / WaterSurface profile adapted to Fifth Tide's the Malitbog shoreline.
+// Tidewater ShoreWaves / WaterSurface profile adapted to Solena's the Malitbog shoreline.
 uniform sampler2D u_coast;
 uniform float u_roughness;
 float coastDepth(vec2 p) { return textureLod(u_coast,clamp(p/1400.0+.5,0.0,1.0),0.0).x; }

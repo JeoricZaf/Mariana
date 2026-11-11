@@ -86,7 +86,7 @@ try:
     deadline = time.monotonic()+30
     while time.monotonic()<deadline:
         if game.poll() is not None: raise RuntimeError("Game exited: " +(OUT/"game.log").read_text())
-        if "FIFTH TIDE ready" in (OUT/"game.log").read_text(): break
+        if "SOLENA ready" in (OUT/"game.log").read_text(): break
         time.sleep(.2)
     time.sleep(.8)
     T.XTestFakeMotionEvent(display,-1,800,400,0)

@@ -83,7 +83,7 @@ class DebugModeIntegration(unittest.TestCase):
                 result = self.run_java('-jar', str(JAR), *args)
                 self.assertNotEqual(0, result.returncode)
                 self.assertIn('error', result.stderr.lower())
-                self.assertNotIn('FIFTH TIDE ready', result.stdout)
+                self.assertNotIn('SOLENA ready', result.stdout)
 
     def test_invalid_scripts(self):
         for text in ['{', '{"version":1,"commands":[{"action":"unknown"},{"action":"quit"}]}',

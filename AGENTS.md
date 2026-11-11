@@ -1,4 +1,4 @@
-# Fifth Tide: agent instructions
+# Solena: agent instructions
 
 ## Authority and boundaries
 

@@ -54,7 +54,7 @@ import java.util.Random;
 import java.util.function.Consumer;
 
 /**
- * Offline-authored assets and procedural environmental presentation for Fifth Tide.
+ * Offline-authored assets and procedural environmental presentation for Solena.
  *
  * Models and meshes are built once. Simulation enters only through SceneState;
  * no gameplay decisions, random outcomes, or resource ownership live here.
@@ -198,7 +198,7 @@ public final class WorldRenderer implements Disposable {
 
     public WorldRenderer() {
         if(!org.lwjgl.opengl.GL.getCapabilities().OpenGL43)
-            throw new IllegalStateException("Fifth Tide's spectral water requires OpenGL 4.3 compute shader support.");
+            throw new IllegalStateException("Solena's spectral water requires OpenGL 4.3 compute shader support.");
         coast = new WaterCoast();
         ocean = new SpectralOcean(coast);
         waterMaterial = new OceanMaterial();

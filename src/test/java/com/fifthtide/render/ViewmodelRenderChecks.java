@@ -77,7 +77,7 @@ public final class ViewmodelRenderChecks extends ApplicationAdapter {
     }
     @Override public void dispose(){batch.dispose();for(Model m:models)m.dispose();assets.dispose();}
     public static void main(String[] args) {
-        var config=new Lwjgl3ApplicationConfiguration();config.setTitle("Fifth Tide viewmodel checks");
+        var config=new Lwjgl3ApplicationConfiguration();config.setTitle("Solena viewmodel checks");
         config.setWindowedMode(Integer.getInteger("assets.width",1280),720);config.setInitialVisible(false);config.disableAudio(true);config.useVsync(false);config.setForegroundFPS(0);
         new Lwjgl3Application(new ViewmodelRenderChecks(),config);
     }

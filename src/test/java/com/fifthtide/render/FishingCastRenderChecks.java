@@ -195,7 +195,7 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
 
     public static void main(String[] args) {
         Lwjgl3ApplicationConfiguration config=new Lwjgl3ApplicationConfiguration();
-        config.setTitle("Fifth Tide - fishing cast regression");
+        config.setTitle("Solena - fishing cast regression");
         config.setWindowedMode(960,540);config.setInitialVisible(false);
         config.disableAudio(true);config.useVsync(false);config.setForegroundFPS(0);
         config.setBackBufferConfig(8,8,8,8,24,8,0);
