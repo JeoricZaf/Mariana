@@ -1,6 +1,6 @@
-# Solena
+# Mariana
 
-Solena is a Java/LibGDX first-person fishing game and OOP class project set in the Philippines.
+Mariana is a Java/LibGDX first-person fishing game and OOP class project set in the Philippines.
 
 ## Start the game
 

@@ -1,4 +1,4 @@
-# Solena: agent instructions
+# Mariana: agent instructions
 
 ## Authority and boundaries
 

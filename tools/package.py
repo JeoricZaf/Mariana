@@ -21,7 +21,7 @@ for name in DIRECTORIES:
 packaged={p.relative_to(ROOT).as_posix():p for p in sorted(files)}
 packaged['play.bat']=ROOT/'tools/distribution/play.bat'
 manifest={
-    'title':'Solena', 'status':'Playable Java/LibGDX class-project prototype',
+    'title':'Mariana', 'status':'Playable Java/LibGDX class-project prototype',
     'java_release':17,'libgdx':'1.14.2','lwjgl':'3.3.3',
     'proposal':'docs/reference/Fisherman_Game_Proposal_draft1.pdf',
     'jar_sha256':hashlib.sha256((ROOT/'fifth-tide.jar').read_bytes()).hexdigest(),

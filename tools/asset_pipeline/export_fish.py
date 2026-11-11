@@ -1,4 +1,4 @@
-"""Export one editable Blender fish to Solena's material-aware G3DJ format.
+"""Export one editable Blender fish to Mariana's material-aware G3DJ format.
 
 Run Blender --background --disable-autoexec --python-exit-code 1 --python this.py
     -- --blend source.blend --out staged/fish.g3dj --id fish-slug

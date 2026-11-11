@@ -2,7 +2,7 @@
 set -eu
 cd "$(dirname "$0")"
 if ! command -v java >/dev/null 2>&1; then
-  echo "Solena needs Java 17 or newer. Install a Java runtime, then run this launcher again."
+  echo "Mariana needs Java 17 or newer. Install a Java runtime, then run this launcher again."
   exit 1
 fi
 if [ ! -f fifth-tide.jar ]; then

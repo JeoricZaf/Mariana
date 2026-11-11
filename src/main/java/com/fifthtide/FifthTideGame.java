@@ -51,7 +51,7 @@ public final class FifthTideGame extends ApplicationAdapter {
     private boolean debugPanel=true, debugCapture;
     private long debugFrame;
     private WorldRenderer world;
-    private final java.util.concurrent.ScheduledExecutorService displayTimer=java.util.concurrent.Executors.newSingleThreadScheduledExecutor(task->{Thread thread=new Thread(task,"Solena display rollback");thread.setDaemon(true);return thread;});
+    private final java.util.concurrent.ScheduledExecutorService displayTimer=java.util.concurrent.Executors.newSingleThreadScheduledExecutor(task->{Thread thread=new Thread(task,"Mariana display rollback");thread.setDaemon(true);return thread;});
     private boolean disposed;
     private SettingsStore settingsStore;
     private GameSettings preferences;
@@ -159,7 +159,7 @@ public final class FifthTideGame extends ApplicationAdapter {
         Gdx.input.setCursorCatched(false);
         if (GLFW.glfwRawMouseMotionSupported())
             GLFW.glfwSetInputMode(windowHandle(), GLFW.GLFW_RAW_MOUSE_MOTION, GLFW.GLFW_TRUE);
-        System.out.println("SOLENA ready | "+Gdx.gl.glGetString(GL20.GL_RENDERER));
+        System.out.println("MARIANA ready | "+Gdx.gl.glGetString(GL20.GL_RENDERER));
     }
 
     @Override public void render() {
@@ -1143,7 +1143,7 @@ public final class FifthTideGame extends ApplicationAdapter {
     private void drawHelp(){hud.setInteractive(!bindingInputConsumed);settingsMenu.draw(hud);}
     private void drawCredits() {
         hud.sheet(250,65,780,590);
-        hud.text("display","Solena",294,615,51,PAPER);
+        hud.text("display","Mariana",294,615,51,PAPER);
         hud.waves(295,478,84,TEAL);
         hud.wrap("Inspired by the fishers of the eastern Philippines, their families, and the uncertainty of a changing sea.",294,446,692,23,PAPER);
         hud.wrap("Concept and project: the project owner and team\nImplementation assistance: ChatGPT",294,331,692,17,MUTED);

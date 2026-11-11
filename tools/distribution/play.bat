@@ -2,7 +2,7 @@
 cd /d "%~dp0"
 where java >nul 2>nul
 if errorlevel 1 (
-  echo Solena needs Java 17 or newer. Install Java, then open this launcher again.
+  echo Mariana needs Java 17 or newer. Install Java, then open this launcher again.
   pause
   exit /b 1
 )
