@@ -1,4 +1,4 @@
-# Fifth Tide — visual overhaul directions
+# Mariana — visual overhaul directions
 
 This document records Nathan's decisions for this work. Follow the repository's `AGENTS.md` and the owner's current instructions; ask before overriding an explicit decision here. This is an implementation direction, not a claim that the overhaul is complete or technically verified.
 

@@ -3,7 +3,7 @@ plugins {
     id 'application'
 }
 
-group = 'com.fifthtide'
+group = 'com.mariana'
 version = '1.0.0'
 
 java {
@@ -16,7 +16,7 @@ dependencies {
 }
 
 application {
-    mainClass = 'com.fifthtide.DesktopLauncher'
+    mainClass = 'com.mariana.DesktopLauncher'
     if (System.getProperty('os.name').toLowerCase().contains('mac')) {
         applicationDefaultJvmArgs = ['-XstartOnFirstThread']
     }
@@ -30,7 +30,7 @@ tasks.withType(JavaCompile).configureEach {
 tasks.register('verifyGame', JavaExec) {
     dependsOn testClasses
     classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'com.fifthtide.model.GameSessionTests'
+    mainClass = 'com.mariana.model.GameSessionTests'
     enableAssertions = true
 }
 

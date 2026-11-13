@@ -4,7 +4,7 @@ Build an isolated executable from the repository root (Java 17+ and Python requi
 
 ```sh
 python tools/build.py --test --output-dir build/verification/developer-mode/work
-java -jar build/verification/developer-mode/work/fifth-tide.jar --debug --mute --size 960x540
+java -jar build/verification/developer-mode/work/mariana.jar --debug --mute --size 960x540
 ```
 
 Developer mode always shows DEBUG and starts a fresh, frozen practice session.
@@ -52,7 +52,7 @@ Save this document as `build/verification/developer-mode/scenario.json`:
 ```
 
 ```sh
-java -jar build/verification/developer-mode/work/fifth-tide.jar --debug --debug-script build/verification/developer-mode/scenario.json --mute --size 960x540
+java -jar build/verification/developer-mode/work/mariana.jar --debug --debug-script build/verification/developer-mode/scenario.json --mute --size 960x540
 python -m unittest -v tools.test_debug_mode
 ```
 

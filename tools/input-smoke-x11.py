@@ -80,13 +80,13 @@ def aim_at_spot(state, name):
 save = OUT / "save"; save.mkdir(exist_ok=True)
 (save/"save.properties").unlink(missing_ok=True)
 log = open(OUT/"game.log","w")
-game = subprocess.Popen(["java","-Xmx1G","-jar",str(ROOT/"fifth-tide.jar"),"--mute","--size","1280x720",
+game = subprocess.Popen(["java","-Xmx1G","-jar",str(ROOT/"mariana.jar"),"--mute","--size","1280x720",
                          "--save-dir",str(save),"--screenshots",str(OUT)],cwd=ROOT,stdout=log,stderr=subprocess.STDOUT)
 try:
     deadline = time.monotonic()+30
     while time.monotonic()<deadline:
         if game.poll() is not None: raise RuntimeError("Game exited: " +(OUT/"game.log").read_text())
-        if "FIFTH TIDE ready" in (OUT/"game.log").read_text(): break
+        if "MARIANA ready" in (OUT/"game.log").read_text(): break
         time.sleep(.2)
     time.sleep(.8)
     T.XTestFakeMotionEvent(display,-1,800,400,0)

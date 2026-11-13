@@ -6,9 +6,9 @@ import hashlib, json, zipfile
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT.parent / 'output'
 OUT.mkdir(exist_ok=True)
-ARCHIVE = OUT / 'Fifth_Tide_Java_Game.zip'
+ARCHIVE = OUT / 'Mariana_Java_Game.zip'
 TOP_FILES = ['README.md','THIRD_PARTY_NOTICES.md','DEPENDENCIES.json','build.gradle','settings.gradle',
-             'play.sh','play.command','play.bat','fifth-tide.jar']
+             'play.sh','play.command','play.bat','mariana.jar']
 DIRECTORIES = ['src','lib','tools','docs','third-party-licenses','third-party-sources','previews']
 files=[]
 for name in TOP_FILES:
@@ -21,15 +21,15 @@ for name in DIRECTORIES:
 packaged={p.relative_to(ROOT).as_posix():p for p in sorted(files)}
 packaged['play.bat']=ROOT/'tools/distribution/play.bat'
 manifest={
-    'title':'Fifth Tide', 'status':'Playable Java/LibGDX class-project prototype',
+    'title':'Mariana', 'status':'Playable Java/LibGDX class-project prototype',
     'java_release':17,'libgdx':'1.14.2','lwjgl':'3.3.3',
     'proposal':'docs/reference/Fisherman_Game_Proposal_draft1.pdf',
-    'jar_sha256':hashlib.sha256((ROOT/'fifth-tide.jar').read_bytes()).hexdigest(),
+    'jar_sha256':hashlib.sha256((ROOT/'mariana.jar').read_bytes()).hexdigest(),
     'files':{name:hashlib.sha256(p.read_bytes()).hexdigest() for name,p in packaged.items()}
 }
 with zipfile.ZipFile(ARCHIVE,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
-    for name,path in packaged.items(): z.write(path,'Fifth_Tide/'+name)
-    z.writestr('Fifth_Tide/BUILD_MANIFEST.json',json.dumps(manifest,indent=2)+'\n')
+    for name,path in packaged.items(): z.write(path,'Mariana/'+name)
+    z.writestr('Mariana/BUILD_MANIFEST.json',json.dumps(manifest,indent=2)+'\n')
 with zipfile.ZipFile(ARCHIVE) as z:
     bad=z.testzip()
     if bad:raise RuntimeError('Archive validation failed: '+bad)

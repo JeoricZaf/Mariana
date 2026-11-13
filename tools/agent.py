@@ -10,7 +10,7 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNS = ROOT / 'build/verification/agent'
-DEFAULT_JAR = Path(os.environ.get('FIFTH_TIDE_DEBUG_BUILD', str(ROOT / 'build/verification/developer-mode/work'))) / 'fifth-tide.jar'
+DEFAULT_JAR = Path(os.environ.get('FIFTH_TIDE_DEBUG_BUILD', str(ROOT / 'build/verification/developer-mode/work'))) / 'mariana.jar'
 
 
 def locked_run(path):

@@ -2,7 +2,7 @@
 from pathlib import Path
 import bpy, json, sys, time
 OUT=Path(__file__).resolve().parent
-bpy.ops.wm.open_mainfile(filepath=str(OUT/'Fifth_Tide_Moderate_Material_Studies.blend'))
+bpy.ops.wm.open_mainfile(filepath=str(OUT/'Mariana_Moderate_Material_Studies.blend'))
 scenes=['02 Six material specimens','01 Boat material application','03 In-scope tool finish studies']
 if '--' in sys.argv:
     selected=sys.argv[sys.argv.index('--')+1:]

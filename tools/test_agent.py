@@ -28,7 +28,7 @@ class AgentClientChecks(unittest.TestCase):
             cp = os.pathsep.join(map(str, [classes, agent.DEFAULT_JAR, agent.ROOT / 'lib/*']))
             log = run / 'jvm.log'
             with log.open('w') as stream:
-                proc = subprocess.Popen([agent.java_runtime(5), '-cp', cp, 'com.fifthtide.debug.AgentPublicationChecks', str(run)], cwd=agent.ROOT, stdout=stream, stderr=subprocess.STDOUT)
+                proc = subprocess.Popen([agent.java_runtime(5), '-cp', cp, 'com.mariana.debug.AgentPublicationChecks', str(run)], cwd=agent.ROOT, stdout=stream, stderr=subprocess.STDOUT)
             (run / 'client.json').write_text(json.dumps({'pid': proc.pid, 'log': str(log)}))
             results = []
             try:

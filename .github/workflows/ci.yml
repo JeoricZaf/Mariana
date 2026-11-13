@@ -31,9 +31,9 @@ jobs:
       - name: Build and package distribution
         run: |
           python3 tools/build.py --root
-          python3 tools/package_codex.py --output build/Fifth_Tide_Developer.zip
+          python3 tools/package_codex.py --output build/Mariana_Developer.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: Fifth-Tide-${{ github.sha }}
-          path: build/Fifth_Tide_Developer.zip
+          name: Mariana-${{ github.sha }}
+          path: build/Mariana_Developer.zip
           if-no-files-found: error
