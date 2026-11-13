@@ -7,6 +7,9 @@ varying vec2 v_uv;
 uniform sampler2D u_diffuseTexture;
 uniform sampler2D u_specularTexture;
 uniform sampler2D u_normalTexture;
+#ifdef alphaTestFlag
+uniform float u_alphaTest;
+#endif
 uniform vec4 u_cameraPosition;
 #ifdef ambientCubemapFlag
 uniform vec3 u_ambientCubemap[6];
@@ -56,7 +59,11 @@ vec3 directLight(vec3 n,vec3 v,vec3 l,vec3 radiance,vec3 albedo,float rough,floa
 }
 
 void main() {
-    vec3 albedo=pow(texture2D(u_diffuseTexture,v_uv).rgb,vec3(2.2));
+    vec4 base=texture2D(u_diffuseTexture,v_uv);
+    #ifdef alphaTestFlag
+        if(base.a<u_alphaTest)discard;
+    #endif
+    vec3 albedo=pow(base.rgb,vec3(2.2));
     // Packed channels are roughness, metalness, occlusion (linear data).
     vec3 surface=texture2D(u_specularTexture,v_uv).rgb;
     float rough=clamp(surface.r,.12,.96), metal=surface.g;
