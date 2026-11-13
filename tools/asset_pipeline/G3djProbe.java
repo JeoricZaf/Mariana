@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.g3d.model.data.ModelNode;
 import com.badlogic.gdx.graphics.g3d.model.data.ModelNodePart;
 import com.badlogic.gdx.graphics.g3d.model.data.ModelTexture;
 import com.badlogic.gdx.utils.JsonReader;
+import com.badlogic.gdx.utils.UBJsonReader;
 import java.awt.image.BufferedImage;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -26,7 +27,9 @@ public final class G3djProbe {
     public static void main(String[] args) throws Exception {
         check(args.length == 1, "Expected one G3DJ path");
         Path modelPath = Path.of(args[0]).toAbsolutePath().normalize();
-        ModelData data = new G3dModelLoader(new JsonReader()).loadModelData(new FileHandle(modelPath.toFile()));
+        ModelData data = (modelPath.toString().endsWith(".g3db")
+            ? new G3dModelLoader(new UBJsonReader()) : new G3dModelLoader(new JsonReader()))
+            .loadModelData(new FileHandle(modelPath.toFile()));
         check(data != null && data.meshes.size > 0 && data.nodes.size > 0, "Empty parsed model");
         Map<String, ModelMesh> meshes = new HashMap<>();
         Map<String, String> parts = new HashMap<>();
