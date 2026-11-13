@@ -1,5 +1,5 @@
 #version 130
-// Modified from Babylon.js fluidRenderingRender (Apache-2.0); Fifth Tide scene lighting/exposure.
+// Modified from Babylon.js fluidRenderingRender (Apache-2.0); Mariana scene lighting/exposure.
 uniform sampler2D u_fluidDepth,u_thickness,u_sceneColor,u_sceneDepth;
 uniform sampler2D u_foamPattern;
 uniform mat4 u_projection,u_inverseProjection,u_inverseView,u_projectionView,u_invProjectionView;

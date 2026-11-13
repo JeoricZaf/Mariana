@@ -8,7 +8,7 @@ from mathutils import Vector
 
 OUT=Path(__file__).resolve().parent
 SOURCE=OUT.parents[2].parent/'3d models'/'Philippine_Fishing_Boat.blend'
-BLEND=OUT/'Fifth_Tide_Moderate_Material_Studies.blend'
+BLEND=OUT/'Mariana_Moderate_Material_Studies.blend'
 bpy.ops.wm.open_mainfile(filepath=str(SOURCE))
 bpy.context.preferences.filepaths.save_version=0
 original=bpy.data.scenes['Philippine Fishing Boat']

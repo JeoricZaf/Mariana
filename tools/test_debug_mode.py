@@ -11,7 +11,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 WORK = ROOT / 'build/verification/developer-mode'
 BUILD = Path(os.environ.get('FIFTH_TIDE_DEBUG_BUILD', str(WORK / 'work')))
-JAR = BUILD / 'fifth-tide.jar'
+JAR = BUILD / 'mariana.jar'
 
 
 class DebugModeIntegration(unittest.TestCase):
@@ -84,7 +84,7 @@ class DebugModeIntegration(unittest.TestCase):
                 result = self.run_java('-jar', str(JAR), *args)
                 self.assertNotEqual(0, result.returncode)
                 self.assertIn('error', result.stderr.lower())
-                self.assertNotIn('FIFTH TIDE ready', result.stdout)
+                self.assertNotIn('MARIANA ready', result.stdout)
 
     def test_invalid_scripts(self):
         for text in ['{', '{"version":1,"commands":[{"action":"unknown"},{"action":"quit"}]}',
@@ -97,7 +97,7 @@ class DebugModeIntegration(unittest.TestCase):
 
     def test_renderer(self):
         cp = os.pathsep.join(map(str, (BUILD / 'build/test-classes', JAR, ROOT / 'lib/*')))
-        result = self.run_java('-ea', '-cp', cp, 'com.fifthtide.render.DebugRenderChecks')
+        result = self.run_java('-ea', '-cp', cp, 'com.mariana.render.DebugRenderChecks')
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
         self.assertIn('PASS', result.stdout)
 
