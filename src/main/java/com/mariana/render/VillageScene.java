@@ -4,21 +4,28 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.graphics.Camera;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.g3d.Environment;
 import com.badlogic.gdx.graphics.g3d.Model;
 import com.badlogic.gdx.graphics.g3d.ModelBatch;
 import com.badlogic.gdx.graphics.g3d.ModelInstance;
+import com.badlogic.gdx.graphics.g3d.Renderable;
 import com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.FloatAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.IntAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.TextureAttribute;
 import com.badlogic.gdx.graphics.g3d.model.Node;
+import com.badlogic.gdx.graphics.g3d.model.NodePart;
+import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.math.collision.BoundingBox;
+import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
+import com.badlogic.gdx.utils.Pool;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -26,14 +33,35 @@ import java.util.LinkedHashMap;
 /** Static, world-space village art. Collision continues to come from VillageLayout. */
 public final class VillageScene implements Disposable {
     private static final String PATH="models/malitbog/village";
-    private static final float NEAR=15, HOUSE_SIZE=6, LOD1=35, LOD2=80, HYSTERESIS=.10f;
+
+    /**
+     * Screen-coverage LOD constants: coverage = radius / distance.
+     * House-sized group (~6m radius):
+     * LOD0 active when coverage > 1/3 (~0.333, distance < ~18m).
+     * LOD1 active when coverage > 1/9 (~0.111, distance < ~55m).
+     * LOD2 active when coverage <= 1/9 (distance >= ~55m).
+     */
+    public static final float COVERAGE_LOD0 = 1.0f / 3.0f;
+    public static final float COVERAGE_LOD1 = 1.0f / 9.0f;
+    public static final float HYSTERESIS = 0.10f;
+
     private final RealisticAssets assets;
     private final boolean ownAssets;
     private final Model model;
     private final ModelInstance instance;
     private final Group[] groups;
+    private final boolean hasBakedGroups;
     private final IdentityHashMap<Camera,int[]> cameraLevels=new IdentityHashMap<>();
+    private final IdentityHashMap<com.badlogic.gdx.graphics.g3d.Material, com.badlogic.gdx.graphics.g3d.Material> mirroredMaterials=new IdentityHashMap<>();
     private final Counters counters=new Counters();
+
+    private final Pool<Renderable> renderablesPool=new Pool<Renderable>() {
+        @Override
+        protected Renderable newObject() {
+            return new Renderable();
+        }
+    };
+    private final Array<Renderable> activeRenderables=new Array<>();
 
     /** Null selects packaged art; an explicit directory selects its village.g3db. */
     public VillageScene(FileHandle bundle) { this(new RealisticAssets(),bundle,true); }
@@ -46,18 +74,56 @@ public final class VillageScene implements Disposable {
         FileHandle manifest=binary.sibling(binary.nameWithoutExtension()+".manifest.json");
         boolean bundled=binary.exists()&&manifest.exists();
         if(bundle!=null&&!bundled)throw new IllegalArgumentException("Incomplete village bundle: "+binary);
+
+        if(bundled)preloadTextures(manifest,binary);
+
         model=assets.load(bundled?binary:Gdx.files.internal(PATH+".g3dj"));
         try {
             JsonValue data=bundled?new JsonReader().parse(manifest):null;
             if(bundled)configureMaterials(data);
             instance=new ModelInstance(model);
-            groups=bundled?readGroups(data):null;
+            if(bundled) {
+                boolean[] hasBaked=new boolean[1];
+                groups=readGroups(data,hasBaked);
+                hasBakedGroups=hasBaked[0];
+            } else {
+                groups=null;
+                hasBakedGroups=false;
+            }
             int triangles=0;
             if(!bundled)for(int i=0;i<model.meshParts.size;i++)triangles+=model.meshParts.get(i).size/3;
             fallbackTriangles=triangles;
         } catch(RuntimeException|Error error) {
             model.dispose();if(ownAssets)assets.dispose();throw error;
         }
+    }
+
+    private void preloadTextures(FileHandle manifest,FileHandle binary) {
+        try {
+            JsonValue data=new JsonReader().parse(manifest);
+            if(data.has("materials")) {
+                var unique=new HashSet<String>();
+                for(JsonValue mat:data.get("materials")) {
+                    if(mat.has("textures")) {
+                        for(JsonValue tex:mat.get("textures")) {
+                            unique.add(tex.asString());
+                        }
+                    }
+                }
+                var handles=new ArrayList<FileHandle>();
+                for(String rel:unique) {
+                    FileHandle th=binary.parent().child(rel);
+                    if(th.exists())handles.add(th);
+                }
+                handles.parallelStream().forEach(fh -> {
+                    try {
+                        Pixmap p=new Pixmap(fh);
+                        assets.preloadedPixmaps.put(fh.path(),p);
+                        assets.preloadedPixmaps.put(fh.path().replace('\\','/'),p);
+                    } catch(Exception ignored) {}
+                });
+            }
+        } catch(Exception ignored) {}
     }
 
     private final int fallbackTriangles;
@@ -82,9 +148,24 @@ public final class VillageScene implements Disposable {
             if(!material.has(TextureAttribute.Specular))material.set(TextureAttribute.createSpecular(assets.neutral(false)));
         }
         require(seen.size()==model.materials.size,"Manifest does not cover model materials");
+        for(var material:model.materials) {
+            var cullAttr=(IntAttribute)material.get(IntAttribute.CullFace);
+            if(cullAttr!=null&&cullAttr.value==GL20.GL_BACK) {
+                var mirrored=material.copy();
+                mirrored.set(IntAttribute.createCullFace(GL20.GL_FRONT));
+                mirroredMaterials.put(material,mirrored);
+            }
+        }
     }
 
-    private Group[] readGroups(JsonValue manifest) {
+    private static final class Prototype {
+        final ArrayList<Entry> entries=new ArrayList<>();
+        final boolean[] available=new boolean[3];
+        boolean single;
+    }
+
+    private Group[] readGroups(JsonValue manifest,boolean[] hasBaked) {
+        var prototypes=new HashMap<String,Prototype>();
         var byId=new LinkedHashMap<String,Group>();
         var seen=new HashSet<String>();
         for(JsonValue entry:manifest.require("nodes")) {
@@ -94,13 +175,6 @@ public final class VillageScene implements Disposable {
             JsonValue level=entry.require("lod_level");
             int lod=level.isNull()?-1:level.asInt();
             require(lod>=-1&&lod<=2,"Invalid village LOD: "+id);
-            Group group=byId.computeIfAbsent(entry.getString("group_id"),key -> new Group());
-            require(group.entries.isEmpty()||group.single==(lod==-1),"Mixed fixed/LOD group: "+id);
-            group.single=lod==-1;
-            Vector3 min=point(entry.require("bounds").require("min"));
-            Vector3 max=point(entry.require("bounds").require("max"));
-            require(min.x<=max.x&&min.y<=max.y&&min.z<=max.z,"Inverted village bounds: "+id);
-            group.bounds.ext(min).ext(max);
             int triangles=0;
             for(int p=0;p<node.parts.size;p++) {
                 var part=node.parts.get(p);
@@ -108,17 +182,64 @@ public final class VillageScene implements Disposable {
                 triangles+=part.meshPart.size/3;
             }
             require(triangles==entry.getInt("triangles"),"Node triangle mismatch: "+id);
-            group.entries.add(new Entry(node,Math.max(0,lod),triangles));
-            group.available[Math.max(0,lod)]=true;
+            String protoId=entry.has("prototype_id")?entry.getString("prototype_id"):null;
+            if(protoId!=null) {
+                for(int p=0;p<node.parts.size;p++)node.parts.get(p).enabled=false;
+                Prototype proto=prototypes.computeIfAbsent(protoId,key -> new Prototype());
+                require(proto.entries.isEmpty()||proto.single==(lod==-1),"Mixed fixed/LOD prototype: "+id);
+                proto.single=lod==-1;
+                proto.entries.add(new Entry(node,Math.max(0,lod),triangles));
+                proto.available[Math.max(0,lod)]=true;
+            } else {
+                hasBaked[0]=true;
+                Group group=byId.computeIfAbsent(entry.getString("group_id"),key -> new Group());
+                require(group.entries.isEmpty()||group.single==(lod==-1),"Mixed fixed/LOD group: "+id);
+                group.single=lod==-1;
+                Vector3 min=point(entry.require("bounds").require("min"));
+                Vector3 max=point(entry.require("bounds").require("max"));
+                require(min.x<=max.x&&min.y<=max.y&&min.z<=max.z,"Inverted village bounds: "+id);
+                group.bounds.ext(min).ext(max);
+                group.entries.add(new Entry(node,Math.max(0,lod),triangles));
+                group.available[Math.max(0,lod)]=true;
+                if(entry.has("min_lod"))group.minLod=entry.getInt("min_lod");
+                if(entry.has("cull_distance"))group.cullDistance=entry.getFloat("cull_distance");
+            }
         }
         require(seen.size()==instance.nodes.size,"Manifest does not cover model nodes");
+        if(manifest.has("instances")) {
+            for(JsonValue instEntry:manifest.require("instances")) {
+                String gid=instEntry.getString("group_id");
+                String protoId=instEntry.getString("prototype_id");
+                Prototype proto=prototypes.get(protoId);
+                require(proto!=null,"Unknown prototype: "+protoId);
+                Group group=new Group();
+                group.isInstance=true;
+                group.single=proto.single;
+                group.entries.addAll(proto.entries);
+                System.arraycopy(proto.available,0,group.available,0,3);
+                JsonValue tArr=instEntry.require("transform");
+                require(tArr.size==16,"Expected 16 transform floats: "+gid);
+                for(int i=0;i<16;i++)group.transform.val[i]=tArr.getFloat(i);
+                group.mirrored=group.transform.det()<0;
+                Vector3 min=point(instEntry.require("bounds").require("min"));
+                Vector3 max=point(instEntry.require("bounds").require("max"));
+                require(min.x<=max.x&&min.y<=max.y&&min.z<=max.z,"Inverted instance bounds: "+gid);
+                group.bounds.set(min,max);
+                if(instEntry.has("min_lod"))group.minLod=instEntry.getInt("min_lod");
+                if(instEntry.has("cull_distance"))group.cullDistance=instEntry.getFloat("cull_distance");
+                require(!byId.containsKey(gid),"Duplicate group: "+gid);
+                byId.put(gid,group);
+            }
+        }
         // WorldRenderer routes real-* materials through the packed-map asset shader.
         for(int i=0;i<instance.materials.size;i++)instance.materials.get(i).id="real-village-"+instance.materials.get(i).id;
         Group[] result=byId.values().toArray(Group[]::new);
+        Vector3 tmp=new Vector3();
         for(Group group:result) {
-            Vector3 size=group.bounds.getDimensions(new Vector3());
-            float scale=Math.max(size.x,Math.max(size.y,size.z))/HOUSE_SIZE;
-            group.first=Math.max(NEAR,LOD1*scale);group.second=Math.max(NEAR,LOD2*scale);
+            float radius=group.bounds.getDimensions(tmp).len()*0.5f;
+            if(radius<0.001f)radius=0.001f;
+            group.first=radius/COVERAGE_LOD0;
+            group.second=radius/COVERAGE_LOD1;
         }
         return result;
     }
@@ -132,10 +253,13 @@ public final class VillageScene implements Disposable {
 
     /** Call within batch.begin(camera)/end(), with that pass's actual camera. */
     public void render(ModelBatch batch,Environment environment,Camera camera) {
-        counters.drawn=0;counters.culled=0;counters.triangles=0;
+        counters.drawn=0;counters.culled=0;counters.triangles=0;counters.renderables=0;
         for(int i=0;i<3;i++)counters.lods[i]=0;
+        renderablesPool.freeAll(activeRenderables);
+        activeRenderables.clear();
         if(groups==null) {
             counters.drawn=1;counters.lods[0]=1;counters.triangles=fallbackTriangles;
+            counters.renderables=model.meshParts.size;
             batch.render(instance,environment);return;
         }
         // Each pass retains its own hysteresis history; allocate only on first use of a camera.
@@ -144,31 +268,63 @@ public final class VillageScene implements Disposable {
         for(int g=0;g<groups.length;g++) {
             Group group=groups[g];
             boolean visible=camera.frustum.boundsInFrustum(group.bounds);
+            float distance=0;
+            if(visible) {
+                distance=distance(camera.position,group.bounds);
+                if(group.cullDistance>0&&distance>group.cullDistance)visible=false;
+            }
             int lod=0;
             if(visible) {
                 if(!group.single) {
-                    float distance=distance(camera.position,group.bounds);
                     lod=levels[g];
                     if(lod<0)lod=distance>group.second?2:distance>group.first?1:0;
-                    if(distance<=NEAR)lod=0;
                     else {
                         while(lod<2&&distance>(lod==0?group.first:group.second)*(1+HYSTERESIS))lod++;
                         while(lod>0&&distance<(lod==1?group.first:group.second)*(1-HYSTERESIS))lod--;
                     }
+                    if(lod<group.minLod)lod=group.minLod;
                     levels[g]=lod;
-                    while(lod>0&&!group.available[lod])lod--;
-                    while(!group.available[lod])lod++;
+                    while(lod>group.minLod&&!group.available[lod])lod--;
+                    while(lod<2&&!group.available[lod])lod++;
                 }
                 counters.drawn++;counters.lods[lod]++;
             } else counters.culled++;
-            for(int e=0;e<group.entries.size();e++) {
-                Entry entry=group.entries.get(e);
-                boolean enabled=visible&&entry.lod==lod;
-                for(int p=0;p<entry.node.parts.size;p++)entry.node.parts.get(p).enabled=enabled;
-                if(enabled)counters.triangles+=entry.triangles;
+
+            if(group.isInstance) {
+                if(visible) {
+                    for(int e=0;e<group.entries.size();e++) {
+                        Entry entry=group.entries.get(e);
+                        if(group.single||entry.lod==lod) {
+                            for(int p=0;p<entry.node.parts.size;p++) {
+                                NodePart part=entry.node.parts.get(p);
+                                Renderable r=renderablesPool.obtain();
+                                part.setRenderable(r);
+                                r.worldTransform.set(group.transform);
+                                r.environment=environment;
+                                if(group.mirrored&&mirroredMaterials.containsKey(part.material)) {
+                                    r.material=mirroredMaterials.get(part.material);
+                                }
+                                batch.render(r);
+                                activeRenderables.add(r);
+                                counters.renderables++;
+                            }
+                            counters.triangles+=entry.triangles;
+                        }
+                    }
+                }
+            } else {
+                for(int e=0;e<group.entries.size();e++) {
+                    Entry entry=group.entries.get(e);
+                    boolean enabled=visible&&(group.single||entry.lod==lod);
+                    for(int p=0;p<entry.node.parts.size;p++) {
+                        entry.node.parts.get(p).enabled=enabled;
+                        if(enabled)counters.renderables++;
+                    }
+                    if(enabled)counters.triangles+=entry.triangles;
+                }
             }
         }
-        batch.render(instance,environment);
+        if(hasBakedGroups)batch.render(instance,environment);
     }
 
     private static float distance(Vector3 eye,BoundingBox box) {
@@ -182,20 +338,32 @@ public final class VillageScene implements Disposable {
     }
     private record Entry(Node node,int lod,int triangles) {}
     private static final class Group {
-        final BoundingBox bounds=new BoundingBox();
+        final BoundingBox bounds=new BoundingBox().inf();
         final ArrayList<Entry> entries=new ArrayList<>();
         final boolean[] available=new boolean[3];
+        final Matrix4 transform=new Matrix4();
         boolean single;
+        boolean isInstance;
+        boolean mirrored;
+        int minLod;
+        float cullDistance;
         float first,second;
     }
     /** Last submission's counters, reused each pass. Read-only to callers. */
     public static final class Counters {
-        private int drawn,culled,triangles;
+        private int drawn,culled,triangles,renderables;
         private final int[] lods=new int[3];
         public int groupsDrawn() { return drawn; }
         public int groupsCulled() { return culled; }
         public int trianglesSubmitted() { return triangles; }
+        public int renderablesSubmitted() { return renderables; }
         public int groupsAtLod(int level) { return lods[level]; }
     }
-    @Override public void dispose() { model.dispose();if(ownAssets)assets.dispose(); }
+    @Override public void dispose() {
+        renderablesPool.freeAll(activeRenderables);
+        activeRenderables.clear();
+        mirroredMaterials.clear();
+        model.dispose();
+        if(ownAssets)assets.dispose();
+    }
 }

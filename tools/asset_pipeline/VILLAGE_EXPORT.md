@@ -60,18 +60,23 @@ Material IDs are `material_NNN`, sorted by source-material name.
 
 Manifest `nodes` entries contain id, source_object, triangles, vertices (sum across
 chunks, including duplicated chunk-boundary vertices), float32 runtime bounds
-`{min:[x,y,z], max:[x,y,z]}`, material_id, lod_level, group_id. `materials` contains
-id, source_material, textures keyed by DIFFUSE/NORMAL/SPECULAR, and the flags.
-Totals count all exported LODs. Group culling bounds are the union of its nodes;
-there is no implied hierarchy, visibility filter or spatial chunk generation.
+`{min:[x,y,z], max:[x,y,z]}`, material_id, lod_level, group_id. When an asset is
+instanced, prototype nodes include `prototype_id` and bounds in local runtime space.
+Non-instanced nodes have their world-space bounds baked as before. Optional per-node/group
+flags include `min_lod` (integer, lowest allowable LOD) and `cull_distance` (float distance
+beyond which the group is culled). `materials` contains id, source_material, textures keyed
+by DIFFUSE/NORMAL/SPECULAR, and the flags. Totals count all exported mesh LODs.
 
-Inspection of libGDX 1.14.2 G3dModelLoader bytecode confirms native material
-diffuse/ambient/emissive/specular/reflection colors, shininess, opacity and texture
-types AMBIENT/BUMP/DIFFUSE/EMISSIVE/NONE/NORMAL/REFLECTION/SHININESS/SPECULAR/TRANSPARENCY.
-It does not parse alphaTest or cullface. Our binary uses typed float32 arrays and
-the libGDX default **oldFormat=true** UBJSON signed-short `i` arrays; indices above
-32767 retain their unsigned 16-bit patterns. Use exactly
-`new G3dModelLoader(new UBJsonReader())`, without switching oldFormat off.
+## Instancing and prototypes
+
+When objects share the same Blender mesh datablock and material (linked duplicates), the
+exporter automatically writes that mesh set once as a "prototype" in local runtime space.
+The manifest lists `instances`: for each placed copy, its `group_id`, `prototype_id`, a
+16-float column-major 4×4 world transform matrix in runtime coordinates (`R_axes @ W @ R_axes_inv`,
+with translation scaled by unit scale), and world-space AABB bounds. Negative-determinant /
+mirrored transforms are detected and have their prototype triangle loop order reversed so
+winding and outward normals remain front-facing under back-face culling. Non-instanced
+unique objects remain baked into world space without an `instances` entry.
 
 ## Consumer work required
 
@@ -79,9 +84,13 @@ Load .g3db and its adjacent textures using UBJsonReader; associate flags by
 material ID. Set per-material AlphaTest FloatAttribute and CullFace IntAttribute
 (GL_NONE double-sided, GL_BACK otherwise). The current custom asset.frag does
 not discard alpha: implement that shader behavior too; attributes alone cannot
-make it work. Preserve texture cache ownership. Select a LOD level per group,
-enable all opaque/cutout nodes for that level, and cull groups by unioned manifest
-bounds. Loading the model without this step renders every LOD simultaneously.
+make it work. Preserve texture cache ownership.
+
+For non-instanced groups, choose a LOD level per group, enable matching node parts,
+and cull by bounds. For instanced groups, test frustum visibility on each instance's
+world bounds, choose its LOD from screen coverage (bounding-sphere radius / distance),
+and submit the prototype's active LOD node parts using `Renderable.worldTransform` set to
+the instance's world transform matrix. Reusable `Renderable` pools prevent per-frame allocation.
 
 ## Verification
 
