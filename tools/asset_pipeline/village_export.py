@@ -102,7 +102,7 @@ def json_write(stream, value):
 
 def export_blender(args):
     import bpy
-    from mathutils import Matrix
+    from mathutils import Matrix, Vector
     from blender_export import static_object
     from pipeline import png_info, require
 
@@ -203,6 +203,61 @@ def export_blender(args):
     totals = {'triangles': 0, 'vertices': 0, 'meshes': 0}
     binary = (args.output / (args.name + '.g3db')).open('wb')
     debug = (args.output / (args.name + '.g3dj')).open('w', encoding='utf8') if args.also_json else None
+    def obj_suffix(gid, name):
+        if name == gid:
+            return ''
+        if name.startswith(gid + '/') or name.startswith(gid + '_'):
+            return name[len(gid):]
+        return '/' + name
+
+    groups = {}
+    for obj in objects:
+        _, gid = lod_group(obj.name)
+        groups.setdefault(gid, []).append(obj)
+
+    def group_sig(gid, objs):
+        return tuple(sorted((
+            obj_suffix(gid, o.name),
+            o.data.name,
+            o.material_slots[0].material.name
+        ) for o in objs))
+
+    sig_to_groups = {}
+    for gid, objs in groups.items():
+        sig = group_sig(gid, objs)
+        sig_to_groups.setdefault(sig, []).append(gid)
+
+    instances_meta = []
+    used_proto_ids = set()
+    sig_to_proto = {}
+
+    # Plan items to export: list of (export_node_id, obj, is_local, is_neg_det, proto_id)
+    export_items = []
+    proto_bounds = {}  # proto_id -> [min, max]
+
+    for sig, gids in sig_to_groups.items():
+        if len(gids) > 1:
+            rep_gid = gids[0]
+            rep_objs = sorted(groups[rep_gid], key=lambda o: o.name)
+            base = re.sub(r'(_LOD|/LOD)[012].*', '', rep_objs[0].data.name)
+            if not base or base in used_proto_ids:
+                base = f"proto_{len(used_proto_ids):03d}"
+            proto_id = base
+            used_proto_ids.add(proto_id)
+            sig_to_proto[sig] = proto_id
+            proto_bounds[proto_id] = [[math.inf]*3, [-math.inf]*3]
+            for obj in rep_objs:
+                suffix = obj_suffix(rep_gid, obj.name)
+                proto_node_id = f"{proto_id}{suffix}"
+                is_neg = (obj.matrix_world.to_3x3().determinant() < 0)
+                export_items.append((proto_node_id, obj, True, is_neg, proto_id))
+        else:
+            gid = gids[0]
+            for obj in sorted(groups[gid], key=lambda o: o.name):
+                is_neg = (obj.matrix_world.to_3x3().determinant() < 0)
+                export_items.append((obj.name, obj, False, is_neg, None))
+
+    chunk_seq = 0
     with binary:
         binary.write(b'{l\x00\x00\x00\x07version')
         ub_write(binary, [0, 1])
@@ -213,7 +268,7 @@ def export_blender(args):
             debug.write('{"version":[0,1],"id":')
             json_write(debug, args.name)
             debug.write(',"meshes":[')
-        for obj_index, obj in enumerate(objects):
+        for node_id, obj, is_local, is_neg, proto_id in export_items:
             evaluated = obj.evaluated_get(depsgraph)
             mesh = evaluated.to_mesh(preserve_all_data_layers=True, depsgraph=depsgraph)
             try:
@@ -227,8 +282,14 @@ def export_blender(args):
                 world = evaluated.matrix_world
                 determinant = world.to_3x3().determinant()
                 require(abs(determinant) > 1e-12, 'Singular transform: ' + obj.name)
-                normal_matrix = rotation @ world.to_3x3().inverted().transposed()
-                transform = rotation.to_4x4() @ world
+                if is_local:
+                    normal_matrix = rotation
+                    transform = rotation.to_4x4()
+                    neg_winding = False
+                else:
+                    normal_matrix = rotation @ world.to_3x3().inverted().transposed()
+                    transform = rotation.to_4x4() @ world
+                    neg_winding = determinant < 0
                 mid = material_ids[obj.material_slots[0].material.name]
                 parts = []
                 low, high = [math.inf] * 3, [-math.inf] * 3
@@ -236,10 +297,11 @@ def export_blender(args):
                 weld = Weld()
 
                 def flush():
-                    nonlocal weld, vertex_count
+                    nonlocal weld, vertex_count, chunk_seq
                     if not weld.indices:
                         return
-                    cid = 'object_%04d_chunk_%04d' % (obj_index, len(parts))
+                    cid = 'chunk_%04d' % chunk_seq
+                    chunk_seq += 1
                     part_id = cid + '_part'
                     chunk = {'id': cid, 'attributes': ['POSITION', 'NORMAL', 'TEXCOORD0'],
                              'vertices': weld.vertices, 'parts': [{'id': part_id, 'type': 'TRIANGLES', 'indices': weld.indices}]}
@@ -256,7 +318,7 @@ def export_blender(args):
                 for triangle in mesh.loop_triangles:
                     require(triangle.material_index == 0, 'Invalid face material: ' + obj.name)
                     loops = tuple(triangle.loops)
-                    if determinant < 0:
+                    if neg_winding:
                         loops = loops[0], loops[2], loops[1]
                     corners = []
                     for li in loops:
@@ -276,14 +338,71 @@ def export_blender(args):
                         require(weld.add(corners), 'Triangle exceeds mesh limit')
                 flush()
                 level, group = lod_group(obj.name)
-                nodes.append({'id': obj.name, 'parts': parts})
-                metadata.append({'id': obj.name, 'source_object': obj.name, 'triangles': len(mesh.loop_triangles),
-                                 'vertices': vertex_count, 'bounds': {'min': low, 'max': high},
-                                 'material_id': mid, 'lod_level': level, 'group_id': group})
+                nodes.append({'id': node_id, 'parts': parts})
+                node_meta = {
+                    'id': node_id,
+                    'source_object': obj.name,
+                    'triangles': len(mesh.loop_triangles),
+                    'vertices': vertex_count,
+                    'bounds': {'min': low, 'max': high},
+                    'material_id': mid,
+                    'lod_level': level,
+                    'group_id': proto_id if is_local else group
+                }
+                if proto_id:
+                    node_meta['prototype_id'] = proto_id
+                    for a in range(3):
+                        proto_bounds[proto_id][0][a] = min(proto_bounds[proto_id][0][a], low[a])
+                        proto_bounds[proto_id][1][a] = max(proto_bounds[proto_id][1][a], high[a])
+                else:
+                    min_lod = int(obj.get('mariana_min_lod', obj.get('min_lod', 0)))
+                    if min_lod > 0:
+                        node_meta['min_lod'] = min_lod
+                    cull_dist = float(obj.get('mariana_cull_distance', obj.get('cull_distance', 0.0)))
+                    if cull_dist > 0:
+                        node_meta['cull_distance'] = cull_dist
+                metadata.append(node_meta)
                 totals['triangles'] += len(mesh.loop_triangles)
                 totals['vertices'] += vertex_count
             finally:
                 evaluated.to_mesh_clear()
+
+        # Build instances metadata for instanced groups
+        for sig, gids in sig_to_groups.items():
+            if len(gids) > 1:
+                proto_id = sig_to_proto[sig]
+                p_low, p_high = proto_bounds[proto_id]
+                for gid in gids:
+                    inst_objs = groups[gid]
+                    W = inst_objs[0].matrix_world
+                    r4 = rotation.to_4x4()
+                    M = r4 @ W @ r4.inverted()
+                    M = Matrix(M)
+                    M[0][3] *= scale
+                    M[1][3] *= scale
+                    M[2][3] *= scale
+                    inst_low, inst_high = [math.inf] * 3, [-math.inf] * 3
+                    for x in (p_low[0], p_high[0]):
+                        for y in (p_low[1], p_high[1]):
+                            for z in (p_low[2], p_high[2]):
+                                pt = M @ Vector((x, y, z, 1.0))
+                                for a in range(3):
+                                    inst_low[a] = min(inst_low[a], float(pt[a]))
+                                    inst_high[a] = max(inst_high[a], float(pt[a]))
+                    inst_meta = {
+                        'group_id': gid,
+                        'prototype_id': proto_id,
+                        'transform': [float(M[r][c]) for c in range(4) for r in range(4)],
+                        'bounds': {'min': inst_low, 'max': inst_high}
+                    }
+                    min_lod = min((int(o.get('mariana_min_lod', o.get('min_lod', 0))) for o in inst_objs), default=0)
+                    if min_lod > 0:
+                        inst_meta['min_lod'] = min_lod
+                    cull_dist = max((float(o.get('mariana_cull_distance', o.get('cull_distance', 0.0))) for o in inst_objs), default=0.0)
+                    if cull_dist > 0:
+                        inst_meta['cull_distance'] = cull_dist
+                    instances_meta.append(inst_meta)
+
         binary.write(b']')
         for key, value in [('materials', material_data), ('nodes', nodes)]:
             encoded = key.encode()
@@ -298,6 +417,8 @@ def export_blender(args):
         debug.close()
     manifest = {'schema': 1, 'model': args.name + '.g3db', 'axes': args.axes,
                 'unit_scale_m': scale, 'nodes': metadata, 'materials': material_meta, 'totals': totals}
+    if instances_meta:
+        manifest['instances'] = instances_meta
     (args.output / (args.name + '.manifest.json')).write_text(json.dumps(manifest, indent=2, allow_nan=False) + '\n')
     memory = {}
     if sys.platform == 'win32':

@@ -15,7 +15,8 @@ import unittest
 import village_export as exporter
 
 HERE = Path(__file__).resolve().parent
-BLENDER = os.environ.get('ASSET_PIPELINE_BLENDER') or shutil.which('blender')
+_b_env = os.environ.get('ASSET_PIPELINE_BLENDER')
+BLENDER = _b_env.strip() if _b_env else shutil.which('blender')
 SCRATCH = os.environ.get('ASSET_PIPELINE_TEST_TMP')
 
 
@@ -121,6 +122,70 @@ class VillageBlenderTests(unittest.TestCase):
             legacy_manifest = json.loads((root/'legacy/test.manifest.json').read_text())
             marker = next(n for n in legacy_manifest['nodes'] if n['id']=='marker')
             self.assertEqual(marker['bounds'], {'min':[22,33,11], 'max':[26,33,14]})
+
+    def test_instanced_export(self):
+        with tempfile.TemporaryDirectory(dir=SCRATCH, prefix='village-inst-') as temp:
+            root = Path(temp)
+            blend_file = root / 'inst.blend'
+            script = root / 'make_inst.py'
+            script.write_text(f'''
+from pathlib import Path
+import bpy
+
+root = Path(r"{root}")
+(root / "textures").mkdir(parents=True, exist_ok=True)
+img = bpy.data.images.new("base", width=4, height=4, alpha=True)
+img.pixels[:] = [1.0] * 64
+img.filepath_raw = str(root / "textures" / "base.png")
+img.file_format = "PNG"
+img.save()
+img.filepath = "//textures/base.png"
+
+mat = bpy.data.materials.new("inst_mat")
+mat.use_nodes = True
+bsdf = mat.node_tree.nodes.get("Principled BSDF")
+tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
+tex.image = img
+mat.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+
+col = bpy.data.collections.new("Export")
+bpy.context.scene.collection.children.link(col)
+
+mesh = bpy.data.meshes.new("proto_mesh")
+mesh.from_pydata([(0,0,0), (1,0,0), (0,1,0)], [], [(0,1,2)])
+mesh.materials.append(mat)
+uv = mesh.uv_layers.new(name="UVMap")
+uv.data[0].uv = (0, 0)
+uv.data[1].uv = (1, 0)
+uv.data[2].uv = (0, 1)
+
+obj1 = bpy.data.objects.new("house_00/LOD0", mesh)
+obj1.location = (10, 20, 5)
+col.objects.link(obj1)
+
+obj2 = bpy.data.objects.new("house_01/LOD0", mesh)
+obj2.location = (-15, 30, 2)
+col.objects.link(obj2)
+
+bpy.ops.wm.save_as_mainfile(filepath=str(root / "inst.blend"))
+''')
+            subprocess.run([BLENDER, '-b', '--factory-startup', '--disable-autoexec', '--threads', '1',
+                            '--python-exit-code', '2', '--python', str(script)], check=True, capture_output=True)
+            command = [sys.executable, '-B', HERE/'village_export.py', '--blender', BLENDER,
+                       '--source', root/'inst.blend', '--collection', 'Export',
+                       '--output', root/'out', '--name', 'inst', '--axes', 'sandbox']
+            res = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            manifest = json.loads((root/'out/inst.manifest.json').read_text())
+            self.assertIn('instances', manifest)
+            self.assertEqual(len(manifest['instances']), 2)
+            self.assertEqual(len(manifest['nodes']), 1)  # Prototype stored once!
+            inst_gids = {inst['group_id'] for inst in manifest['instances']}
+            self.assertEqual(inst_gids, {'house_00', 'house_01'})
+            for inst in manifest['instances']:
+                self.assertEqual(len(inst['transform']), 16)
+                self.assertEqual(inst['prototype_id'], manifest['nodes'][0]['prototype_id'])
+
 
 
 if __name__ == '__main__':

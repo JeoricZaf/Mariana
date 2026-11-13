@@ -62,6 +62,7 @@ public final class VillageSceneGpuChecks extends ApplicationAdapter {
                 if(!house)checkCard(scene);
                 checkLods(scene,manifest);
                 if(house) { checkHouseMaterials(scene,manifest);captureHouse(scene,manifest); }
+                if(!house)checkInstancing();
             }
             checkFallback();
             check(Gdx.gl.glGetError()==GL20.GL_NO_ERROR,"GL error");
@@ -93,8 +94,8 @@ public final class VillageSceneGpuChecks extends ApplicationAdapter {
     private void checkLods(VillageScene scene,JsonValue manifest) {
         BoundingBox bounds=lodBounds(manifest);
         Vector3 center=bounds.getCenter(new Vector3()),size=bounds.getDimensions(new Vector3());
-        float scale=Math.max(size.x,Math.max(size.y,size.z))/6;
-        float first=Math.max(15,35*scale),second=Math.max(15,80*scale);
+        float radius=bounds.getDimensions(new Vector3()).len()*0.5f;
+        float first=radius/VillageScene.COVERAGE_LOD0,second=radius/VillageScene.COVERAGE_LOD1;
         float[] distances={3,(first+second)*.5f,second*1.3f};
         int previous=Integer.MAX_VALUE;
         for(int level=0;level<3;level++) {
@@ -127,6 +128,53 @@ public final class VillageSceneGpuChecks extends ApplicationAdapter {
             check(away.getPixel(SIZE/2,SIZE/2)==BACKGROUND,"Facing-away pixels");
         } finally {away.dispose();}
         System.out.println("PASS one LOD per group (all selected opaque/cutout nodes), 10% hysteresis, independent pass cameras, facing-away triangles=0");
+    }
+
+    private void checkInstancing() {
+        FileHandle instFile=Gdx.files.absolute("build/verification/2026-11-13-new-barangay/gate/runtime/instanced-fixture");
+        if(!instFile.exists())return;
+        try(VillageResource resource=new VillageResource(new VillageScene(instFile))) {
+            VillageScene scene=resource.scene;
+            check(!scene.isFallback(),"Instanced fixture fell back");
+
+            // Test 1: Camera at (0, 0, 0) looking down +Z towards both instances.
+            // Instance 0 is at z=5 (bounds [4, 6], dist 4m -> LOD0, 12 triangles).
+            // Instance 1 is at z=60 (bounds [59, 61], dist 59m -> LOD2, 1 triangle).
+            camera.position.set(0,0,0);camera.direction.set(0,0,1);camera.up.set(Vector3.Y);camera.update();
+            light.set(1,1,1,0,0,-1);
+            Pixmap pixels=draw(scene,"instanced-both");
+            try {
+                check(scene.counters().groupsDrawn()==2,"Both instances must be drawn");
+                check(scene.counters().groupsCulled()==0,"No instance culled");
+                check(scene.counters().groupsAtLod(0)==1,"Instance 0 must be LOD0");
+                check(scene.counters().groupsAtLod(1)==0,"No instance at LOD1");
+                check(scene.counters().groupsAtLod(2)==1,"Instance 1 must be LOD2");
+                check(scene.counters().trianglesSubmitted()==13,"Expected 12 + 1 = 13 triangles");
+                Vector3 p0=camera.project(new Vector3(0,0,4),0,0,SIZE,SIZE);
+                int lit0=pixels.getPixel(Math.round(p0.x),Math.round(p0.y));
+                check(lit0!=BACKGROUND,"Instance 0 must be visible and lit");
+            } finally {pixels.dispose();}
+
+            // Test 2: Frustum culling: far plane at 30m culls Instance 1 at 60m
+            camera.position.set(0,0,2);camera.lookAt(0,0,5);camera.far=30;camera.update();
+            draw(scene,"instanced-culled").dispose();
+            check(scene.counters().groupsDrawn()==1,"Only near instance drawn");
+            check(scene.counters().groupsCulled()==1,"Far instance culled past far plane");
+            check(scene.counters().trianglesSubmitted()==12,"Only Instance 0 triangles submitted");
+            camera.far=2000;camera.update();
+
+            // Test 3: Mirrored instance winding and backface culling (Instance 1 has det < 0, at z=60)
+            camera.position.set(0,0,57);camera.direction.set(0,0,1);camera.up.set(Vector3.Y);camera.update();
+            light.set(1,1,1,0,0,-1);
+            Pixmap frontPix=draw(scene,"instanced-mirrored-front");
+            try {
+                Vector3 p1=camera.project(new Vector3(0,0,59),0,0,SIZE,SIZE);
+                int lit1=frontPix.getPixel(Math.round(p1.x),Math.round(p1.y));
+                check(lit1!=BACKGROUND&&brightness(lit1)>100,"Mirrored instance front face must be lit and not culled");
+            } finally {frontPix.dispose();}
+
+            System.out.println("PASS instancing: 2 instances of prototype rendered, independent LODs (LOD0 & LOD2), independent culling, correct triangles (12+1=13), mirrored front face lit");
+        }
     }
 
     private int validateSelection(VillageScene scene,JsonValue manifest) {

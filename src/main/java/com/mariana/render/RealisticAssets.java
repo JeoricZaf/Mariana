@@ -44,6 +44,7 @@ final class RealisticAssets implements Disposable {
         };
     }
     private final Map<String,Texture> textures=new LinkedHashMap<>();
+    final Map<String, Pixmap> preloadedPixmaps = new java.util.concurrent.ConcurrentHashMap<>();
 
     Model load(String name) {
         return loadPath(DIRECTORY+name+".g3dj");
@@ -56,7 +57,18 @@ final class RealisticAssets implements Disposable {
     Model load(FileHandle file) {
         Model model=new G3dModelLoader(file.extension().equals("g3db")?new UBJsonReader():new JsonReader()).loadModel(file,
             filename -> textures.computeIfAbsent(filename,key -> {
-                Texture texture=TextureSettings.load(key);
+                Pixmap preloaded = preloadedPixmaps.remove(key);
+                if(preloaded == null) preloaded = preloadedPixmaps.remove(Gdx.files.internal(key).path());
+                Texture texture;
+                if(preloaded != null) {
+                    try {
+                        texture = new Texture(preloaded, true);
+                    } finally {
+                        preloaded.dispose();
+                    }
+                } else {
+                    texture = TextureSettings.load(key);
+                }
                 texture.setFilter(Texture.TextureFilter.MipMapLinearLinear,Texture.TextureFilter.Linear);
                 texture.setWrap(Texture.TextureWrap.Repeat,Texture.TextureWrap.Repeat);
                 texture.setAnisotropicFilter(4);
@@ -68,6 +80,8 @@ final class RealisticAssets implements Disposable {
         // Village sheets already have reverse faces; drawing both layers causes depth fighting.
         int cullFace=file.path().equals("models/malitbog/village.g3dj")?GL20.GL_BACK:GL20.GL_NONE;
         for(var material:model.materials)material.set(IntAttribute.createCullFace(cullFace));
+        for(Pixmap p : preloadedPixmaps.values()) p.dispose();
+        preloadedPixmaps.clear();
         return model;
     }
 
