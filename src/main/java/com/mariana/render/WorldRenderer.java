@@ -106,7 +106,7 @@ public final class WorldRenderer implements Disposable {
     private final SpectralOcean ocean;
     private final OceanMaterial waterMaterial;
     private final WaterWake wake;
-    private final ModelInstance village;
+    private final VillageScene village;
     private WaterCaustics caustics;
     private com.mariana.model.GameSettings quality=new com.mariana.model.GameSettings();
     private final WorldTarget worldTarget=new WorldTarget();
@@ -238,7 +238,7 @@ public final class WorldRenderer implements Disposable {
 
         boat = instance(keep(BoatAsset.load()));
         bay=instance(keep(assets.loadPath("models/realistic/islands-sogod-bay.g3dj")));
-        village=instance(keep(assets.loadPath("models/malitbog/village.g3dj")));
+        village=new VillageScene(assets);
         crate = instance(keep(assets.load("crate")));
         for(int level=0;level<3;level++) {
             rods[level]=instance(keep(assets.load("rod-"+level)));
@@ -423,7 +423,10 @@ public final class WorldRenderer implements Disposable {
         // motion transform for the boat and every other on-boat object.
         boat.transform.set(boatTransform).rotate(Vector3.Y,180);
         renderSurface(boat);
-        if(state.shore)renderSurface(village);
+        if(state.shore) {
+            village.render(batch,environment,camera);
+            collectSurface(village.instance());
+        }
         drawCrate(state);
         drawEquipment(state);
         castObstacles.clear();castObstacles.addAll(weatherObstacles);
@@ -724,6 +727,8 @@ public final class WorldRenderer implements Disposable {
             org.lwjgl.opengl.GL11.glDepthRange(0,1);
         }
     }
+
+    public VillageScene.Counters villageCounters() { return village.counters(); }
 
     private void renderSurface(ModelInstance object) {
         batch.render(object,environment);
@@ -1403,7 +1408,7 @@ public final class WorldRenderer implements Disposable {
         worldTarget.dispose();flows.dispose();ocean.dispose();waterMaterial.dispose();wake.dispose();caustics.dispose();breakers.dispose();coast.dispose();
         toolIcons.dispose();
         for(Model model:ownedModels)model.dispose();
-        assets.dispose();
+        village.dispose();assets.dispose();
         ownedModels.clear();
     }
 
