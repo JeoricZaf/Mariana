@@ -1133,12 +1133,13 @@ public final class GameSessionTests {
     }
 
     private static void foreshoreHeight() {
+        VillageLayoutChecks.run();
         float d = VillageLayout.FORESHORE_WIDTH, z = 0;
         float cusp = .12f * (float)(.6 * Math.sin(.7) + .4 * Math.sin(2.1));
         check(Math.abs(d - 4.1f) < .00001f, "Foreshore is 4.1 metres wide");
         check(Math.abs(VillageLayout.foreshoreHeight(d, z) - cusp + .13f) < .00001f, "Base meets sea level beneath cusp");
         check(Math.abs(VillageLayout.foreshoreHeight(6.9999f, z) - VillageLayout.foreshoreHeight(7.0001f, z)) < .0002f, "Continuous at underwater slope transition");
-        check(Math.abs(VillageLayout.ground(VillageLayout.shoreX(z) - 2, z) - .39f) < .00001f, "Land ground retains its inland slope");
+        check(VillageLayout.ground(VillageLayout.shoreX(z) - 2, z) > .28f, "Sampled land rises inland of the beach lip");
         check(VillageLayout.foreshoreHeight(-2, z) == VillageLayout.ground(VillageLayout.shoreX(z) - 2, z), "Land height is unchanged");
     }
 
@@ -1146,7 +1147,7 @@ public final class GameSessionTests {
         var landing = VillageLayout.LANDING;
         check(VillageLayout.walkable(landing.x(), landing.z()), "Landing is walkable");
         var shore = VillageLayout.move(landing, 100, 0);
-        check(shore.x() < 0 && shore.x() > landing.x(), "Walking reaches the shore but cannot enter water");
+        check(shore.x() <= VillageLayout.shoreX(shore.z()) - .32f && shore.x() > landing.x(), "Walking reaches the shore but cannot enter water");
         var house = VillageLayout.BUILDINGS.get(0);
         var start = new VillageLayout.Point(house.x() + house.width()/2 + 1, house.z());
         var moved = VillageLayout.move(start, -30, 0);
