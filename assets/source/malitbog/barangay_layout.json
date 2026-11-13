@@ -1,0 +1,959 @@
+{
+  "_comment": "World metres: +X east (sea), +Y north, +Z up, waterline near x=0. rot_deg is rotation about Z (asset front/bow is +Y; rot -90 faces +X, rot 90 faces -X). pad=flatten terrain within this radius. align=tilt to terrain normal. afloat=sit in water with keel at z=-0.25 and ignore terrain. seat=rest on terrain via build_scene.seat_matrix: plane (tilt to a terrain plane fit, max 10 deg), line (pitch along the item X axis only) or upright (no tilt); the lowest vertex then sits embed metres (default 0.05) under the ground. sink=metres lowered into ground along -Z (default 0).",
+  "instances": [
+    {
+      "id": "boathouse",
+      "asset": "boathouse",
+      "x": -26.1,
+      "y": 0,
+      "rot_deg": -90,
+      "pad": 12,
+      "sink": 0.25,
+      "_collision_note": "Open, walk through between four shedPosts; boat_shed blocks stored boat."
+    },
+    {
+      "id": "store",
+      "asset": "store_sari",
+      "x": -23.4,
+      "y": 14.5,
+      "rot_deg": -90,
+      "pad": 5,
+      "sink": 0.08,
+      "collision_local": [
+        [
+          -2.34,
+          -2.49,
+          2.34,
+          2.49
+        ]
+      ],
+      "_collision_note": "Wall/post envelope from asset build.py; excludes roof. Closed interiors."
+    },
+    {
+      "id": "house_plank_a",
+      "asset": "house_plank",
+      "x": -23.5,
+      "y": 25,
+      "rot_deg": -90,
+      "pad": 6,
+      "sink": 0.08,
+      "collision_local": [
+        [
+          -3.05,
+          -3.25,
+          3.05,
+          3.25
+        ]
+      ],
+      "_collision_note": "Wall/post envelope from asset build.py; excludes roof. Closed interiors."
+    },
+    {
+      "id": "house_masonry_a",
+      "asset": "house_masonry",
+      "x": -24,
+      "y": 36,
+      "rot_deg": -85,
+      "pad": 6,
+      "sink": 0.08,
+      "collision_local": [
+        [
+          -2.86,
+          -2.86,
+          4.11,
+          2.86
+        ]
+      ],
+      "_collision_note": "Wall/post envelope from asset build.py; excludes roof. Closed interiors."
+    },
+    {
+      "id": "house_raised_a",
+      "asset": "house_raised",
+      "x": -26,
+      "y": 44.5,
+      "rot_deg": -95,
+      "pad": 6,
+      "sink": 0.08,
+      "collision_local": [
+        [
+          -2.62,
+          -2.62,
+          2.62,
+          2.62
+        ],
+        [
+          -0.6,
+          2.6,
+          0.6,
+          4.2
+        ]
+      ],
+      "_collision_note": "Wall/post envelope from asset build.py; excludes roof. Closed interiors. Low floor at 1.25m prevents walking under; stairs separately blocked."
+    },
+    {
+      "id": "shelter_nipa",
+      "asset": "shelter_nipa",
+      "x": -22.0,
+      "y": -13.5,
+      "rot_deg": -90,
+      "pad": 4,
+      "sink": 0.1,
+      "collision_local": [
+        [
+          -1.2,
+          -1.35,
+          1.2,
+          1.35
+        ]
+      ],
+      "_collision_note": "Wall/post envelope from asset build.py; excludes roof. Closed interiors."
+    },
+    {
+      "id": "house_amakan_a",
+      "asset": "house_amakan",
+      "x": -23.5,
+      "y": -21,
+      "rot_deg": -92,
+      "pad": 5,
+      "sink": 0.08,
+      "collision_local": [
+        [
+          -2.62,
+          -2.8,
+          2.62,
+          2.8
+        ]
+      ],
+      "_collision_note": "Wall/post envelope from asset build.py; excludes roof. Closed interiors."
+    },
+    {
+      "id": "barangay_hall",
+      "asset": "barangay_hall",
+      "x": -30,
+      "y": -35,
+      "rot_deg": -90,
+      "pad": 9,
+      "sink": 0.05,
+      "collision_local": [
+        [
+          -5.35,
+          -4.5,
+          5.35,
+          3.7
+        ],
+        [
+          -1.77,
+          5.73,
+          -1.43,
+          6.07
+        ],
+        [
+          1.43,
+          5.73,
+          1.77,
+          6.07
+        ],
+        [
+          -3.2,
+          5.8,
+          -2.4,
+          6.6
+        ]
+      ],
+      "_collision_note": "Wall/post envelope from asset build.py; excludes roof. Closed interiors."
+    },
+    {
+      "id": "house_plank_b",
+      "asset": "house_plank",
+      "x": -38,
+      "y": 17,
+      "rot_deg": -100,
+      "pad": 6,
+      "sink": 0.08,
+      "collision_local": [
+        [
+          -3.05,
+          -3.25,
+          3.05,
+          3.25
+        ]
+      ],
+      "_collision_note": "Wall/post envelope from asset build.py; excludes roof. Closed interiors."
+    },
+    {
+      "id": "house_masonry_b",
+      "asset": "house_masonry",
+      "x": -37,
+      "y": 33,
+      "rot_deg": -100,
+      "pad": 6,
+      "sink": 0.08,
+      "collision_local": [
+        [
+          -2.86,
+          -2.86,
+          4.11,
+          2.86
+        ]
+      ],
+      "_collision_note": "Wall/post envelope from asset build.py; excludes roof. Closed interiors."
+    },
+    {
+      "id": "house_amakan_b",
+      "asset": "house_amakan",
+      "x": -39,
+      "y": -19,
+      "rot_deg": -80,
+      "pad": 5,
+      "sink": 0.08,
+      "collision_local": [
+        [
+          -2.62,
+          -2.8,
+          2.62,
+          2.8
+        ]
+      ],
+      "_collision_note": "Wall/post envelope from asset build.py; excludes roof. Closed interiors."
+    },
+    {
+      "id": "boat_hero",
+      "asset": "bangka_hero",
+      "x": -7.5,
+      "y": 7.5,
+      "rot_deg": 100,
+      "seat": "plane"
+    },
+    {
+      "id": "boat_shed",
+      "asset": "bangka_mid",
+      "x": -26.1,
+      "y": 0,
+      "rot_deg": -180,
+      "collision_world": [
+        -26.1,
+        0.3549,
+        5.12,
+        9.0899
+      ],
+      "_collision_note": "Conservative evaluated asset AABB; includes outriggers/solid gear, not a roof."
+    },
+    {
+      "id": "boat_mid_a",
+      "asset": "bangka_mid",
+      "x": -8,
+      "y": -6,
+      "rot_deg": 98,
+      "seat": "plane",
+      "collision_world": [
+        -8.3515,
+        6.0494,
+        9.714,
+        6.3353
+      ],
+      "_collision_note": "Conservative evaluated asset AABB; includes outriggers/solid gear, not a roof."
+    },
+    {
+      "id": "boat_mid_b",
+      "asset": "bangka_mid",
+      "x": -7,
+      "y": -24,
+      "rot_deg": 112,
+      "seat": "plane",
+      "collision_world": [
+        -7.3291,
+        24.133,
+        10.346,
+        8.1523
+      ],
+      "_collision_note": "Conservative evaluated asset AABB; includes outriggers/solid gear, not a roof."
+    },
+    {
+      "id": "boat_small_a",
+      "asset": "bangka_small",
+      "x": -4.5,
+      "y": -13,
+      "rot_deg": 82,
+      "align": true,
+      "collision_world": [
+        -4.6382,
+        12.9806,
+        6.3715,
+        4.1765
+      ],
+      "_collision_note": "Conservative evaluated asset AABB; includes outriggers/solid gear, not a roof."
+    },
+    {
+      "id": "boat_small_b",
+      "asset": "bangka_small",
+      "x": -6.5,
+      "y": 20,
+      "rot_deg": 75,
+      "align": true,
+      "collision_world": [
+        -6.6348,
+        -20.0361,
+        6.6309,
+        4.8072
+      ],
+      "_collision_note": "Conservative evaluated asset AABB; includes outriggers/solid gear, not a roof."
+    },
+    {
+      "id": "boat_moored_a",
+      "asset": "bangka_small",
+      "x": 22,
+      "y": 6,
+      "rot_deg": 40,
+      "afloat": true
+    },
+    {
+      "id": "boat_moored_b",
+      "asset": "bangka_mid",
+      "x": 38,
+      "y": -14,
+      "rot_deg": 150,
+      "afloat": true
+    },
+    {
+      "id": "gear_a",
+      "asset": "gear_cluster",
+      "x": -11,
+      "y": 2,
+      "rot_deg": 30,
+      "seat": "plane",
+      "collision_world": [
+        -11.0708,
+        -1.9604,
+        2.2238,
+        2.142
+      ],
+      "_collision_note": "Conservative evaluated asset AABB; includes outriggers/solid gear, not a roof."
+    },
+    {
+      "id": "gear_b",
+      "asset": "gear_cluster",
+      "x": -13.2,
+      "y": -16.5,
+      "rot_deg": -120,
+      "seat": "plane",
+      "collision_world": [
+        -13.1584,
+        16.4303,
+        2.142,
+        2.2238
+      ],
+      "_collision_note": "Conservative evaluated asset AABB; includes outriggers/solid gear, not a roof."
+    },
+    {
+      "id": "net_rack_a",
+      "asset": "gear_net_rack",
+      "x": -14,
+      "y": -28,
+      "rot_deg": 90,
+      "seat": "upright",
+      "collision_world": [
+        -13.9986,
+        28.036,
+        1.2029,
+        3.7919
+      ],
+      "_collision_note": "Conservative evaluated asset AABB; includes outriggers/solid gear, not a roof."
+    },
+    {
+      "id": "net_rack_b",
+      "asset": "gear_net_rack",
+      "x": -14,
+      "y": 30.5,
+      "rot_deg": -90,
+      "seat": "upright",
+      "collision_world": [
+        -14.0014,
+        -30.536,
+        1.2029,
+        3.7919
+      ],
+      "_collision_note": "Conservative evaluated asset AABB; includes outriggers/solid gear, not a roof."
+    },
+    {
+      "id": "props_a",
+      "asset": "shore_props",
+      "x": -13,
+      "y": 17.5,
+      "rot_deg": 20,
+      "seat": "plane",
+      "collision_world": [
+        -13.0149,
+        -17.3642,
+        2.4633,
+        2.5148
+      ],
+      "_collision_note": "Conservative evaluated asset AABB; includes outriggers/solid gear, not a roof."
+    },
+    {
+      "id": "props_b",
+      "asset": "shore_props",
+      "x": -11,
+      "y": -33,
+      "rot_deg": 160,
+      "seat": "plane",
+      "collision_world": [
+        -10.9013,
+        32.9055,
+        2.4633,
+        2.5148
+      ],
+      "_collision_note": "Conservative evaluated asset AABB; includes outriggers/solid gear, not a roof."
+    },
+    {
+      "id": "palm_01",
+      "asset": "palm_coconut",
+      "x": -11,
+      "y": 13,
+      "rot_deg": 10,
+      "collision_local": [
+        [
+          -0.35,
+          -0.35,
+          0.35,
+          0.35
+        ]
+      ],
+      "_collision_note": "Trunk at walking height only; canopy is overhead."
+    },
+    {
+      "id": "palm_02",
+      "asset": "palm_coconut",
+      "x": -14,
+      "y": 16.5,
+      "rot_deg": 130,
+      "collision_local": [
+        [
+          -0.35,
+          -0.35,
+          0.35,
+          0.35
+        ]
+      ],
+      "_collision_note": "Trunk at walking height only; canopy is overhead."
+    },
+    {
+      "id": "palm_03",
+      "asset": "palm_coconut",
+      "x": -14.3,
+      "y": -9,
+      "rot_deg": 200,
+      "collision_local": [
+        [
+          -0.35,
+          -0.35,
+          0.35,
+          0.35
+        ]
+      ],
+      "_collision_note": "Trunk at walking height only; canopy is overhead."
+    },
+    {
+      "id": "palm_04",
+      "asset": "palm_coconut",
+      "x": -12,
+      "y": -11,
+      "rot_deg": 300,
+      "collision_local": [
+        [
+          -0.35,
+          -0.35,
+          0.35,
+          0.35
+        ]
+      ],
+      "_collision_note": "Trunk at walking height only; canopy is overhead."
+    },
+    {
+      "id": "palm_05",
+      "asset": "palm_coconut",
+      "x": -17,
+      "y": -26,
+      "rot_deg": 60,
+      "collision_local": [
+        [
+          -0.35,
+          -0.35,
+          0.35,
+          0.35
+        ]
+      ],
+      "_collision_note": "Trunk at walking height only; canopy is overhead."
+    },
+    {
+      "id": "palm_06",
+      "asset": "palm_coconut",
+      "x": -15,
+      "y": -39,
+      "rot_deg": 200,
+      "collision_local": [
+        [
+          -0.35,
+          -0.35,
+          0.35,
+          0.35
+        ]
+      ],
+      "_collision_note": "Trunk at walking height only; canopy is overhead."
+    },
+    {
+      "id": "palm_07",
+      "asset": "palm_coconut",
+      "x": -14,
+      "y": 40,
+      "rot_deg": 250,
+      "collision_local": [
+        [
+          -0.35,
+          -0.35,
+          0.35,
+          0.35
+        ]
+      ],
+      "_collision_note": "Trunk at walking height only; canopy is overhead."
+    },
+    {
+      "id": "palm_08",
+      "asset": "palm_coconut",
+      "x": -18,
+      "y": 46,
+      "rot_deg": 90,
+      "collision_local": [
+        [
+          -0.35,
+          -0.35,
+          0.35,
+          0.35
+        ]
+      ],
+      "_collision_note": "Trunk at walking height only; canopy is overhead."
+    },
+    {
+      "id": "palm_09",
+      "asset": "palm_coconut",
+      "x": -36,
+      "y": 8,
+      "rot_deg": 20,
+      "collision_local": [
+        [
+          -0.35,
+          -0.35,
+          0.35,
+          0.35
+        ]
+      ],
+      "_collision_note": "Trunk at walking height only; canopy is overhead."
+    },
+    {
+      "id": "palm_10",
+      "asset": "palm_coconut",
+      "x": -44,
+      "y": -8,
+      "rot_deg": 170,
+      "collision_local": [
+        [
+          -0.35,
+          -0.35,
+          0.35,
+          0.35
+        ]
+      ],
+      "_collision_note": "Trunk at walking height only; canopy is overhead."
+    },
+    {
+      "id": "palm_11",
+      "asset": "palm_coconut",
+      "x": -42,
+      "y": 26,
+      "rot_deg": 310,
+      "collision_local": [
+        [
+          -0.35,
+          -0.35,
+          0.35,
+          0.35
+        ]
+      ],
+      "_collision_note": "Trunk at walking height only; canopy is overhead."
+    },
+    {
+      "id": "palm_12",
+      "asset": "palm_coconut",
+      "x": -38,
+      "y": -28,
+      "rot_deg": 45,
+      "collision_local": [
+        [
+          -0.35,
+          -0.35,
+          0.35,
+          0.35
+        ]
+      ],
+      "_collision_note": "Trunk at walking height only; canopy is overhead."
+    },
+    {
+      "id": "palm_13",
+      "asset": "palm_coconut",
+      "x": -46,
+      "y": 42,
+      "rot_deg": 120,
+      "collision_local": [
+        [
+          -0.35,
+          -0.35,
+          0.35,
+          0.35
+        ]
+      ],
+      "_collision_note": "Trunk at walking height only; canopy is overhead."
+    },
+    {
+      "id": "palm_14",
+      "asset": "palm_coconut",
+      "x": -50,
+      "y": -38,
+      "rot_deg": 240,
+      "collision_local": [
+        [
+          -0.35,
+          -0.35,
+          0.35,
+          0.35
+        ]
+      ],
+      "_collision_note": "Trunk at walking height only; canopy is overhead."
+    },
+    {
+      "id": "banana_a",
+      "asset": "banana_plant",
+      "x": -30.5,
+      "y": 13.5,
+      "rot_deg": 40,
+      "collision_local": [
+        [
+          -0.5,
+          -0.5,
+          0.5,
+          0.5
+        ]
+      ],
+      "_collision_note": "Solid stem cluster; leaves do not block walking."
+    },
+    {
+      "id": "banana_b",
+      "asset": "banana_plant",
+      "x": -30,
+      "y": -15,
+      "rot_deg": 200,
+      "collision_local": [
+        [
+          -0.5,
+          -0.5,
+          0.5,
+          0.5
+        ]
+      ],
+      "_collision_note": "Solid stem cluster; leaves do not block walking."
+    },
+    {
+      "id": "banana_c",
+      "asset": "banana_plant",
+      "x": -33,
+      "y": 42,
+      "rot_deg": 110,
+      "collision_local": [
+        [
+          -0.5,
+          -0.5,
+          0.5,
+          0.5
+        ]
+      ],
+      "_collision_note": "Solid stem cluster; leaves do not block walking."
+    },
+    {
+      "id": "banana_d",
+      "asset": "banana_plant",
+      "x": -38,
+      "y": -42,
+      "rot_deg": 300,
+      "collision_local": [
+        [
+          -0.5,
+          -0.5,
+          0.5,
+          0.5
+        ]
+      ],
+      "_collision_note": "Solid stem cluster; leaves do not block walking."
+    },
+    {
+      "id": "scrub_a",
+      "asset": "scrub_cluster",
+      "x": -10.0,
+      "y": -1.5,
+      "rot_deg": 0,
+      "seat": "plane",
+      "embed": 0.02,
+      "_collision_note": "Low flexible scrub is passable; no solid collision."
+    },
+    {
+      "id": "scrub_b",
+      "asset": "scrub_cluster",
+      "x": -12.5,
+      "y": 13.5,
+      "rot_deg": 120,
+      "seat": "plane",
+      "embed": 0.02,
+      "_collision_note": "Low flexible scrub is passable; no solid collision."
+    },
+    {
+      "id": "scrub_c",
+      "asset": "scrub_cluster",
+      "x": -12.5,
+      "y": -20.25,
+      "rot_deg": 240,
+      "seat": "plane",
+      "embed": 0.02,
+      "_collision_note": "Low flexible scrub is passable; no solid collision."
+    },
+    {
+      "id": "scrub_d",
+      "asset": "scrub_cluster",
+      "x": -12.5,
+      "y": 24,
+      "rot_deg": 60,
+      "seat": "plane",
+      "embed": 0.02,
+      "_collision_note": "Low flexible scrub is passable; no solid collision."
+    },
+    {
+      "id": "scrub_e",
+      "asset": "scrub_cluster",
+      "x": -13.25,
+      "y": 35,
+      "rot_deg": 180,
+      "seat": "plane",
+      "embed": 0.02,
+      "_collision_note": "Low flexible scrub is passable; no solid collision."
+    },
+    {
+      "id": "scrub_f",
+      "asset": "scrub_cluster",
+      "x": -12.5,
+      "y": -44.25,
+      "rot_deg": 300,
+      "seat": "plane",
+      "embed": 0.02,
+      "_collision_note": "Low flexible scrub is passable; no solid collision."
+    },
+    {
+      "id": "pole_1",
+      "asset": "utility_pole",
+      "x": -17.9,
+      "y": -44,
+      "rot_deg": 0,
+      "sink": 0.25,
+      "collision_local": [
+        [
+          -0.16,
+          -0.16,
+          0.16,
+          0.16
+        ]
+      ],
+      "_collision_note": "Pole base only, overhead crossarm excluded."
+    },
+    {
+      "id": "pole_2",
+      "asset": "utility_pole",
+      "x": -17.9,
+      "y": -18,
+      "rot_deg": 0,
+      "sink": 0.25,
+      "collision_local": [
+        [
+          -0.16,
+          -0.16,
+          0.16,
+          0.16
+        ]
+      ],
+      "_collision_note": "Pole base only, overhead crossarm excluded."
+    },
+    {
+      "id": "pole_3",
+      "asset": "utility_pole",
+      "x": -17.9,
+      "y": 8,
+      "rot_deg": 0,
+      "sink": 0.25,
+      "collision_local": [
+        [
+          -0.16,
+          -0.16,
+          0.16,
+          0.16
+        ]
+      ],
+      "_collision_note": "Pole base only, overhead crossarm excluded."
+    },
+    {
+      "id": "pole_4",
+      "asset": "utility_pole",
+      "x": -17.9,
+      "y": 29,
+      "rot_deg": 0,
+      "sink": 0.25,
+      "collision_local": [
+        [
+          -0.16,
+          -0.16,
+          0.16,
+          0.16
+        ]
+      ],
+      "_collision_note": "Pole base only, overhead crossarm excluded."
+    },
+    {
+      "id": "fence_a",
+      "asset": "fence_section",
+      "x": -17.8,
+      "y": 33,
+      "rot_deg": 90,
+      "seat": "line",
+      "embed": 0.02,
+      "collision_world": [
+        -17.9072,
+        -33.0033,
+        0.4965,
+        3.5166
+      ],
+      "_collision_note": "Conservative evaluated asset AABB; includes outriggers/solid gear, not a roof."
+    },
+    {
+      "id": "fence_b",
+      "asset": "fence_section",
+      "x": -17.8,
+      "y": -24.2,
+      "rot_deg": 90,
+      "seat": "line",
+      "embed": 0.02,
+      "collision_world": [
+        -17.9072,
+        24.1967,
+        0.4965,
+        3.5166
+      ],
+      "_collision_note": "Conservative evaluated asset AABB; includes outriggers/solid gear, not a roof."
+    },
+    {
+      "id": "fence_c",
+      "asset": "fence_section",
+      "x": -17.8,
+      "y": -31.5,
+      "rot_deg": 90,
+      "seat": "line",
+      "embed": 0.02,
+      "collision_world": [
+        -17.9072,
+        31.4967,
+        0.4965,
+        3.5166
+      ],
+      "_collision_note": "Conservative evaluated asset AABB; includes outriggers/solid gear, not a roof."
+    },
+    {
+      "id": "fence_d",
+      "asset": "fence_section",
+      "x": -17.8,
+      "y": 39.6,
+      "rot_deg": 90,
+      "seat": "line",
+      "embed": 0.02,
+      "collision_world": [
+        -17.9072,
+        -39.6033,
+        0.4965,
+        3.5166
+      ],
+      "_collision_note": "Conservative evaluated asset AABB; includes outriggers/solid gear, not a roof."
+    },
+    {
+      "id": "laundry_a",
+      "asset": "laundry_line",
+      "x": -32,
+      "y": 24.75,
+      "rot_deg": 90,
+      "seat": "upright",
+      "collision_world": [
+        -32.0,
+        -24.75,
+        0.72,
+        7.58
+      ],
+      "_collision_note": "Conservative evaluated asset AABB; includes outriggers/solid gear, not a roof."
+    },
+    {
+      "id": "laundry_b",
+      "asset": "laundry_line",
+      "x": -32,
+      "y": -24,
+      "rot_deg": 60,
+      "seat": "upright",
+      "collision_world": [
+        -32.0,
+        24.0,
+        4.4135,
+        6.9245
+      ],
+      "_collision_note": "Conservative evaluated asset AABB; includes outriggers/solid gear, not a roof."
+    },
+    {
+      "id": "water",
+      "asset": "bay_water",
+      "x": 0,
+      "y": 0,
+      "rot_deg": 0,
+      "world": true
+    },
+    {
+      "id": "terrain",
+      "asset": "terrain_shore",
+      "x": 0,
+      "y": 0,
+      "rot_deg": 0,
+      "world": true
+    },
+    {
+      "id": "ridges",
+      "asset": "far_ridges",
+      "x": 0,
+      "y": 0,
+      "rot_deg": 0,
+      "world": true
+    }
+  ],
+  "_source": "C:\\Users\\Nathaniel\\Desktop\\sogod-barangay-sandbox\\scene\\layout.json",
+  "_source_sha256": "38a65d1130b322208dc7028cbabbb62713d330d914661ed5822168f5ee358b4b",
+  "_crop": "Instance origins abs(runtime Z)<=48; retain world references for provenance only. No sandbox writes.",
+  "rock_blockers": [
+    [
+      0.5,
+      -37.6,
+      7,
+      12
+    ],
+    [
+      -0.4,
+      14.8,
+      5,
+      7.5
+    ]
+  ],
+  "_rocks": "Conservative boxes around both terrain_shore/build.py pocket_rocks groups including radii."
+}
