@@ -68,6 +68,66 @@ class VillageUnitTests(unittest.TestCase):
         exporter.ub_write(other, {'v': array('f', [1, -2]), 'i': array('H', [0,32768,65534])})
         self.assertEqual(other.getvalue(), expected)
 
+    def test_lod_distances_validation(self):
+        # Both present and ordered -> valid distances
+        valid = {'name': 'hut_LOD0', 'mariana_lod0_max': 10.0, 'mariana_lod1_max': 30.0}
+        self.assertEqual(exporter.group_lod_distances(valid), [10.0, 30.0])
+
+        # Without mariana_ prefix
+        valid_bare = {'name': 'hut_LOD0', 'lod0_max': 15.5, 'lod1_max': 45.0}
+        self.assertEqual(exporter.group_lod_distances(valid_bare), [15.5, 45.0])
+
+        # Neither present -> None
+        none_obj = {'name': 'hut_LOD0'}
+        self.assertIsNone(exporter.group_lod_distances(none_obj))
+
+        # Only one present -> error naming object
+        only_lod0 = {'name': 'bad_obj_0', 'mariana_lod0_max': 10.0}
+        with self.assertRaises(exporter.AssetError) as cm:
+            exporter.group_lod_distances(only_lod0)
+        self.assertIn('bad_obj_0', str(cm.exception))
+
+        only_lod1 = {'name': 'bad_obj_1', 'mariana_lod1_max': 30.0}
+        with self.assertRaises(exporter.AssetError) as cm:
+            exporter.group_lod_distances(only_lod1)
+        self.assertIn('bad_obj_1', str(cm.exception))
+
+        # Wrong order: lod0_max >= lod1_max -> error naming object
+        reversed_order = {'name': 'inverted_obj', 'mariana_lod0_max': 30.0, 'mariana_lod1_max': 10.0}
+        with self.assertRaises(exporter.AssetError) as cm:
+            exporter.group_lod_distances(reversed_order)
+        self.assertIn('inverted_obj', str(cm.exception))
+
+        equal_order = {'name': 'equal_obj', 'mariana_lod0_max': 20.0, 'mariana_lod1_max': 20.0}
+        with self.assertRaises(exporter.AssetError) as cm:
+            exporter.group_lod_distances(equal_order)
+        self.assertIn('equal_obj', str(cm.exception))
+
+        # Non-positive values -> error naming object
+        zero_lod0 = {'name': 'zero_obj', 'mariana_lod0_max': 0.0, 'mariana_lod1_max': 20.0}
+        with self.assertRaises(exporter.AssetError) as cm:
+            exporter.group_lod_distances(zero_lod0)
+        self.assertIn('zero_obj', str(cm.exception))
+
+        neg_lod0 = {'name': 'neg_obj', 'mariana_lod0_max': -5.0, 'mariana_lod1_max': 20.0}
+        with self.assertRaises(exporter.AssetError) as cm:
+            exporter.group_lod_distances(neg_lod0)
+        self.assertIn('neg_obj', str(cm.exception))
+
+        # Group precedence: LOD0 object property is preferred over other group members
+        group_objs = [
+            {'name': 'hut_LOD0', 'mariana_lod0_max': 10.0, 'mariana_lod1_max': 30.0},
+            {'name': 'hut_LOD1', 'mariana_lod0_max': 20.0, 'mariana_lod1_max': 40.0}
+        ]
+        self.assertEqual(exporter.group_lod_distances(group_objs), [10.0, 30.0])
+
+        # If LOD0 has no properties, first object with properties is used
+        group_fallback = [
+            {'name': 'hut_LOD0'},
+            {'name': 'hut_LOD1', 'mariana_lod0_max': 25.0, 'mariana_lod1_max': 50.0}
+        ]
+        self.assertEqual(exporter.group_lod_distances(group_fallback), [25.0, 50.0])
+
 
 @unittest.skipUnless(BLENDER, 'set ASSET_PIPELINE_BLENDER for headless integration')
 class VillageBlenderTests(unittest.TestCase):
@@ -86,10 +146,14 @@ class VillageBlenderTests(unittest.TestCase):
             binary = (root/'out/test.g3db').read_bytes()
             model = json.loads((root/'out/test.g3dj').read_text())
             manifest = json.loads((root/'out/test.manifest.json').read_text())
-            self.assertEqual(manifest['totals']['triangles'], 40)
-            self.assertEqual(len(model['nodes']), 6)
-            self.assertEqual(len(model['meshes'][0]['vertices'])//8, 24)
+            self.assertEqual(manifest['totals']['triangles'], 46)
+            self.assertEqual(len(model['nodes']), 12)
+            explicit_node = next(n for n in manifest['nodes'] if n['id'] == 'explicit_LOD0')
+            self.assertEqual(explicit_node['lod_distances'], [10.0, 30.0])
+            ctrl_node = next(n for n in manifest['nodes'] if n['id'] == 'ctrl_LOD0')
             meshes_by_part = {p['id']: mesh for mesh in model['meshes'] for p in mesh['parts']}
+            house_node = next(n for n in model['nodes'] if n['id'] == 'house_LOD0')
+            self.assertEqual(len(meshes_by_part[house_node['parts'][0]['meshpartid']]['vertices'])//8, 24)
             for node, meta in zip(model['nodes'], manifest['nodes']):
                 points = [mesh['vertices'][i:i+3] for part in node['parts']
                           for mesh in [meshes_by_part[part['meshpartid']]]

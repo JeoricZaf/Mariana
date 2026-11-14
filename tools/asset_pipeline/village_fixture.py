@@ -97,6 +97,15 @@ def main():
         mirror.scale = (-2, 3, 1)
         mirror.data.polygons[0].use_smooth = True
         mirror.data.normals_split_custom_set([(.2, .1, 1)] * 3)
+        for lod in range(3):
+            obj = mesh_object(f'ctrl_LOD{lod}', [(0, 0, 0), (0.5, 0, 0), (0, 0.5, 0)], [(0, 1, 2)], opaque)
+            obj.location = (100, 0, 0)
+        for lod in range(3):
+            obj = mesh_object(f'explicit_LOD{lod}', [(0, 0, 0), (0.5, 0, 0), (0, 0.5, 0)], [(0, 1, 2)], opaque)
+            obj.location = (120, 0, 0)
+            if lod == 0:
+                obj['mariana_lod0_max'] = 10.0
+                obj['mariana_lod1_max'] = 30.0
     bpy.ops.wm.save_as_mainfile(filepath=str(root / 'asset.blend'))
     print('FIXTURE_SAVED', root / 'asset.blend')
 

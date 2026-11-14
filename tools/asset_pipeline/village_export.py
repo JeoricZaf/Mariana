@@ -16,6 +16,21 @@ import time
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from pipeline import AssetError, require
+
+
+def _prop(obj, name):
+    if hasattr(obj, 'get'):
+        val = obj.get('mariana_' + name, obj.get(name, None))
+        if val is not None:
+            return val
+    return getattr(obj, 'mariana_' + name, getattr(obj, name, None))
+
+
+def _name(obj):
+    if isinstance(obj, dict):
+        return obj.get('name', 'unknown')
+    return getattr(obj, 'name', str(obj))
 
 
 def axes(v, convention):
@@ -30,6 +45,46 @@ def axes(v, convention):
 def lod_group(name):
     match = re.fullmatch(r'(.*)(?:_LOD|/LOD)([012])(_cutout)?', name)
     return (int(match[2]), match[1]) if match else (None, name)
+
+
+def group_lod_distances(objs):
+    """Read and validate optional mariana_lod0_max and mariana_lod1_max properties.
+    Returns [lod0_max, lod1_max] as floats if both present and valid (0 < lod0_max < lod1_max).
+    Returns None if neither is present.
+    Raises AssetError naming the object if only one is present or order is invalid."""
+    if not isinstance(objs, (list, tuple)):
+        objs = [objs]
+    if not objs:
+        return None
+    lod0_obj = next((o for o in objs if lod_group(_name(o))[0] == 0), None)
+    target = None
+    if lod0_obj is not None:
+        p0 = _prop(lod0_obj, 'lod0_max')
+        p1 = _prop(lod0_obj, 'lod1_max')
+        if p0 is not None or p1 is not None:
+            target = lod0_obj
+    if target is None:
+        for o in objs:
+            p0 = _prop(o, 'lod0_max')
+            p1 = _prop(o, 'lod1_max')
+            if p0 is not None or p1 is not None:
+                target = o
+                break
+    if target is None:
+        return None
+
+    name = _name(target)
+    p0 = _prop(target, 'lod0_max')
+    p1 = _prop(target, 'lod1_max')
+    require(p0 is not None and p1 is not None, f"Both mariana_lod0_max and mariana_lod1_max required: {name}")
+    try:
+        f0 = float(p0)
+        f1 = float(p1)
+    except (ValueError, TypeError):
+        require(False, f"Non-numeric lod_distances on {name}: {p0}, {p1}")
+    require(math.isfinite(f0) and math.isfinite(f1) and 0 < f0 < f1,
+            f"Invalid lod_distances on {name}: expected 0 < lod0_max < lod1_max, got {f0}, {f1}")
+    return [f0, f1]
 
 
 class Weld:
@@ -361,6 +416,9 @@ def export_blender(args):
                     cull_dist = float(obj.get('mariana_cull_distance', obj.get('cull_distance', 0.0)))
                     if cull_dist > 0:
                         node_meta['cull_distance'] = cull_dist
+                    lod_dist = group_lod_distances(groups.get(group, [obj]))
+                    if lod_dist is not None:
+                        node_meta['lod_distances'] = lod_dist
                 metadata.append(node_meta)
                 totals['triangles'] += len(mesh.loop_triangles)
                 totals['vertices'] += vertex_count
@@ -401,6 +459,9 @@ def export_blender(args):
                     cull_dist = max((float(o.get('mariana_cull_distance', o.get('cull_distance', 0.0))) for o in inst_objs), default=0.0)
                     if cull_dist > 0:
                         inst_meta['cull_distance'] = cull_dist
+                    lod_dist = group_lod_distances(inst_objs)
+                    if lod_dist is not None:
+                        inst_meta['lod_distances'] = lod_dist
                     instances_meta.append(inst_meta)
 
         binary.write(b']')
