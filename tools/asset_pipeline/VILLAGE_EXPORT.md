@@ -64,8 +64,11 @@ chunks, including duplicated chunk-boundary vertices), float32 runtime bounds
 instanced, prototype nodes include `prototype_id` and bounds in local runtime space.
 Non-instanced nodes have their world-space bounds baked as before. Optional per-node/group
 flags include `min_lod` (integer, lowest allowable LOD) and `cull_distance` (float distance
-beyond which the group is culled). `materials` contains id, source_material, textures keyed
-by DIFFUSE/NORMAL/SPECULAR, and the flags. Totals count all exported mesh LODs.
+beyond which the group is culled). Optional `mariana_lod0_max` and `mariana_lod1_max`
+(floats, metres; `0 < lod0_max < lod1_max`) define explicit camera switch distances,
+written as `lod_distances: [lod0_max, lod1_max]`. When present on a group or instance, the
+runtime uses these distances instead of projected screen coverage. `materials` contains id,
+source_material, textures keyed by DIFFUSE/NORMAL/SPECULAR, and the flags. Totals count all exported mesh LODs.
 
 ## Instancing and prototypes
 

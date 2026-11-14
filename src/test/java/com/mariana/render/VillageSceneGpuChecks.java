@@ -61,6 +61,7 @@ public final class VillageSceneGpuChecks extends ApplicationAdapter {
                 }
                 if(!house)checkCard(scene);
                 checkLods(scene,manifest);
+                if(!house)checkExplicitDistances(scene,manifest);
                 if(house) { checkHouseMaterials(scene,manifest);captureHouse(scene,manifest); }
                 if(!house)checkInstancing();
             }
@@ -128,6 +129,59 @@ public final class VillageSceneGpuChecks extends ApplicationAdapter {
             check(away.getPixel(SIZE/2,SIZE/2)==BACKGROUND,"Facing-away pixels");
         } finally {away.dispose();}
         System.out.println("PASS one LOD per group (all selected opaque/cutout nodes), 10% hysteresis, independent pass cameras, facing-away triangles=0");
+    }
+
+    private void checkExplicitDistances(VillageScene scene,JsonValue manifest) {
+        BoundingBox boundsExp=new BoundingBox().inf(),boundsCtrl=new BoundingBox().inf();
+        for(JsonValue entry:manifest.require("nodes")) {
+            String g=entry.getString("group_id");
+            if(g.equals("explicit")||g.equals("ctrl")) {
+                BoundingBox target=g.equals("explicit")?boundsExp:boundsCtrl;
+                for(String side:new String[]{"min","max"}) {
+                    JsonValue p=entry.require("bounds").require(side);
+                    target.ext(p.getFloat(0),p.getFloat(1),p.getFloat(2));
+                }
+            }
+        }
+        check(boundsExp.isValid(),"Missing explicit group in fixture");
+        check(boundsCtrl.isValid(),"Missing ctrl group in fixture");
+        Vector3 centerExp=boundsExp.getCenter(new Vector3());
+        Vector3 centerCtrl=boundsCtrl.getCenter(new Vector3());
+
+        // Camera distance 5: explicit group [10, 30] draws level 0 (5 <= 10); control group draws level 2 (5 > ~3.2)
+        aim(centerExp,boundsExp.max.z+5f);draw(scene,null).dispose();
+        check(scene.instance().getNode("explicit_LOD0",false).parts.first().enabled,"Explicit group must draw LOD0 at 5m");
+        check(!scene.instance().getNode("explicit_LOD1",false).parts.first().enabled,"Explicit group LOD1 disabled at 5m");
+        check(!scene.instance().getNode("explicit_LOD2",false).parts.first().enabled,"Explicit group LOD2 disabled at 5m");
+
+        aim(centerCtrl,boundsCtrl.max.z+5f);draw(scene,null).dispose();
+        check(scene.instance().getNode("ctrl_LOD2",false).parts.first().enabled,"Control group must draw LOD2 at 5m by projected-size rule");
+
+        // Camera distance 20: explicit group draws level 1 (10 < 20 <= 30); control group draws level 2 (20 > ~3.2)
+        aim(centerExp,boundsExp.max.z+20f);draw(scene,null).dispose();
+        check(scene.instance().getNode("explicit_LOD1",false).parts.first().enabled,"Explicit group must draw LOD1 at 20m");
+        check(!scene.instance().getNode("explicit_LOD0",false).parts.first().enabled,"Explicit group LOD0 disabled at 20m");
+        check(!scene.instance().getNode("explicit_LOD2",false).parts.first().enabled,"Explicit group LOD2 disabled at 20m");
+
+        aim(centerCtrl,boundsCtrl.max.z+20f);draw(scene,null).dispose();
+        check(scene.instance().getNode("ctrl_LOD2",false).parts.first().enabled,"Control group must draw LOD2 at 20m by projected-size rule");
+
+        // Camera distance 50: explicit group draws level 2 (50 > 30); control group draws level 2
+        aim(centerExp,boundsExp.max.z+50f);draw(scene,null).dispose();
+        check(scene.instance().getNode("explicit_LOD2",false).parts.first().enabled,"Explicit group must draw LOD2 at 50m");
+        check(!scene.instance().getNode("explicit_LOD0",false).parts.first().enabled,"Explicit group LOD0 disabled at 50m");
+        check(!scene.instance().getNode("explicit_LOD1",false).parts.first().enabled,"Explicit group LOD1 disabled at 50m");
+
+        aim(centerCtrl,boundsCtrl.max.z+50f);draw(scene,null).dispose();
+        check(scene.instance().getNode("ctrl_LOD2",false).parts.first().enabled,"Control group must draw LOD2 at 50m by projected-size rule");
+
+        // Verify control group draws LOD0 and LOD1 at close distances (projected size first ~1.06m, second ~3.18m)
+        aim(centerCtrl,boundsCtrl.max.z+0.5f);draw(scene,null).dispose();
+        check(scene.instance().getNode("ctrl_LOD0",false).parts.first().enabled,"Control group must draw LOD0 at 0.5m by projected-size rule");
+        aim(centerCtrl,boundsCtrl.max.z+2.0f);draw(scene,null).dispose();
+        check(scene.instance().getNode("ctrl_LOD1",false).parts.first().enabled,"Control group must draw LOD1 at 2.0m by projected-size rule");
+
+        System.out.println("PASS explicit LOD distances: [10, 30] draws LOD0 at 5m, LOD1 at 20m, LOD2 at 50m; control follows projected size");
     }
 
     private void checkInstancing() {

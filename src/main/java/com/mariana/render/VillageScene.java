@@ -203,6 +203,13 @@ public final class VillageScene implements Disposable {
                 group.available[Math.max(0,lod)]=true;
                 if(entry.has("min_lod"))group.minLod=entry.getInt("min_lod");
                 if(entry.has("cull_distance"))group.cullDistance=entry.getFloat("cull_distance");
+                if(entry.has("lod_distances")) {
+                    JsonValue arr=entry.require("lod_distances");
+                    require(arr.size==2,"Expected 2 lod_distances: "+id);
+                    group.lod0Max=arr.getFloat(0);
+                    group.lod1Max=arr.getFloat(1);
+                    require(group.lod0Max>0&&group.lod1Max>group.lod0Max,"Invalid lod_distances: "+id);
+                }
             }
         }
         require(seen.size()==instance.nodes.size,"Manifest does not cover model nodes");
@@ -227,6 +234,13 @@ public final class VillageScene implements Disposable {
                 group.bounds.set(min,max);
                 if(instEntry.has("min_lod"))group.minLod=instEntry.getInt("min_lod");
                 if(instEntry.has("cull_distance"))group.cullDistance=instEntry.getFloat("cull_distance");
+                if(instEntry.has("lod_distances")) {
+                    JsonValue arr=instEntry.require("lod_distances");
+                    require(arr.size==2,"Expected 2 lod_distances: "+gid);
+                    group.lod0Max=arr.getFloat(0);
+                    group.lod1Max=arr.getFloat(1);
+                    require(group.lod0Max>0&&group.lod1Max>group.lod0Max,"Invalid lod_distances: "+gid);
+                }
                 require(!byId.containsKey(gid),"Duplicate group: "+gid);
                 byId.put(gid,group);
             }
@@ -236,10 +250,15 @@ public final class VillageScene implements Disposable {
         Group[] result=byId.values().toArray(Group[]::new);
         Vector3 tmp=new Vector3();
         for(Group group:result) {
-            float radius=group.bounds.getDimensions(tmp).len()*0.5f;
-            if(radius<0.001f)radius=0.001f;
-            group.first=radius/COVERAGE_LOD0;
-            group.second=radius/COVERAGE_LOD1;
+            if(group.lod0Max>0) {
+                group.first=group.lod0Max;
+                group.second=group.lod1Max;
+            } else {
+                float radius=group.bounds.getDimensions(tmp).len()*0.5f;
+                if(radius<0.001f)radius=0.001f;
+                group.first=radius/COVERAGE_LOD0;
+                group.second=radius/COVERAGE_LOD1;
+            }
         }
         return result;
     }
@@ -348,6 +367,7 @@ public final class VillageScene implements Disposable {
         int minLod;
         float cullDistance;
         float first,second;
+        float lod0Max=-1f,lod1Max=-1f;
     }
     /** Last submission's counters, reused each pass. Read-only to callers. */
     public static final class Counters {
