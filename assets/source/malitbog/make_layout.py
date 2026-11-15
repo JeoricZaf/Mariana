@@ -125,7 +125,7 @@ def make_plan():
     plan['shop'] = [-19.7,-14.5]
     # Open beach abreast of the offshore boat, comfortably inland of the shore setback.
     plan['departure'] = [round(interpolate(shore,-6)-1,4),-6]
-    # Preserve the old 12.5m offshore clearance and north/south boat orientation.
+    # 12.5m offshore clearance; north/south boat orientation.
     plan['mooring'],plan['mooringYaw'] = [round(interpolate(shore,-6)+12.5,4),-6],90
     plan['reach'] = 2.5
     # Pole_3 is 7.25m tall and sunk .25m; warm lamp at its head above sampled terrain.

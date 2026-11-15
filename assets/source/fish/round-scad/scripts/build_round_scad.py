@@ -139,7 +139,6 @@ def fins():
         prism("Pelvic fin " + str(side), [(side*.022,.062,-.041),
               (side*.042,.035,-.050),(side*.054,-.007,-.060),
               (side*.026,.020,-.043)], (0,0,1), .0012)
-    # Split crescent lobes leave a genuinely deep fork and end exactly at -.240 m.
     prism("Caudal upper lobe", [(0,-.169,0),(0,-.202,.020),(0,-.240,.082),
           (0,-.220,.066),(0,-.195,.046),(0,-.202,.004)], (1,0,0), .0022)
     prism("Caudal lower lobe", [(0,-.169,0),(0,-.202,-.020),(0,-.240,-.082),
@@ -158,7 +157,6 @@ def ribbon(name, points, width, band=.3):
 
 def head_and_line():
     for side in (1,-1):
-        # Gill arc sweeps backward under the eye.
         gill = []
         for i in range(19):
             z = .025-i*.00315
@@ -167,7 +165,6 @@ def head_and_line():
             x = side*(rx*math.sqrt(max(.08,1-(z/rz)**2))+.001)
             gill.append((x,y,z))
         ribbon("Gill cover " + str(side), gill, .0019, .30)
-        # Scad lateral line bends down from the shoulder, then follows the scute row.
         line = []
         for i in range(39):
             y = .163-i*.0086
@@ -176,7 +173,6 @@ def head_and_line():
             x = side*(rx*math.sqrt(max(.05,1-(z/rz)**2))+.001)
             line.append((x,y,z))
         ribbon("Curved lateral line " + str(side), line, .0012, .30)
-        # Twenty-four raised, overlapping diamond scutes over the posterior line.
         verts, faces, uvs = [], [], []
         for i in range(24):
             y = .035-i*.008
@@ -213,11 +209,9 @@ def sphere(name, center, scale, band, mat=detail, rings=10, sides=16):
 
 def eyes_and_mouth():
     for side in (1,-1):
-        # Inset pale orbital rim, amber iris and glossy black pupil.
         sphere("Eye rim " + str(side), (side*.0268,.182,.018), (.0035,.011,.011), .84)
         sphere("Amber iris " + str(side), (side*.0298,.182,.018), (.0025,.0075,.0075), .44)
         sphere("Black pupil " + str(side), (side*.0316,.183,.018), (.0017,.0044,.0044), .64)
-        # Slightly parted projecting jaw, visible below the blunt pointed snout.
         ribbon("Mouth corner " + str(side), [(side*.008,.228,-.007),
                (side*.014,.219,-.010), (side*.017,.207,-.010)], .0018, .30)
 

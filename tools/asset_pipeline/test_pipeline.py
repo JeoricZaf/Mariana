@@ -197,7 +197,6 @@ class BlenderEndToEndTests(unittest.TestCase):
         cls.temp = tempfile.TemporaryDirectory(dir=SCRATCH, prefix="asset-e2e-")
         cls.addClassCleanup(cls.temp.cleanup)
         cls.root = Path(cls.temp.name)
-        # A second copy ensures that even a mistakenly destructive exporter cannot touch the supplied test input.
         cls.source_dir = cls.root / "input"
         shutil.copytree(Path(SOURCE).parent, cls.source_dir)
         cls.source = cls.source_dir / Path(SOURCE).name
@@ -312,7 +311,6 @@ class SyntheticBlenderTests(unittest.TestCase):
     def fixture(self, variant):
         destination = self.root / variant / "fixture.blend"
         destination.parent.mkdir()
-        # Fixture authoring is deliberately separate from the implementation.
         # Source coordinates/expected transforms below are analytically known.
         script = '''
 import bpy, math, sys

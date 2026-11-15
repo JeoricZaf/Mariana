@@ -149,7 +149,6 @@ for j in range(RINGS + 1):
     rx, rz, z0 = shape(y)
     for k in range(SIDES + 1):
         a = 2 * math.pi * k / SIDES
-        # Slight left-right swimming bend, strongest toward the tail.
         bend = .008 * math.sin((.525 - y) * 5) * smooth(.1, .4, -y)
         verts.append((rx * math.cos(a) + bend, y, z0 + rz * math.sin(a)))
 faces, uvs = [], []
@@ -197,7 +196,6 @@ def thick_fin(name, outline, material, axis="x", uv_band=(0, .44), thickness=.00
     return mesh_object(name, vertices, faces, [tuple(uv(i) for i in face) for face in faces], material)
 
 
-# First dorsal and paired ventral keel are dark; second dorsal and anal are long yellow sickles.
 thick_fin("First dorsal", [(-.004, .27, .115), (-.004, .19, .20), (-.004, .12, .205), (-.004, -.025, .153), (-.004, -.10, .14), (-.004, .10, .145)], FIN, uv_band=(.80, .99), thickness=.009)
 thick_fin("Second dorsal yellow sickle", [(-.004, -.105, .14), (-.004, -.16, .178), (-.004, -.28, .265), (-.004, -.24, .215), (-.004, -.21, .15)], FIN, thickness=.006)
 thick_fin("Anal yellow sickle", [(-.004, -.09, -.135), (-.004, -.16, -.17), (-.004, -.285, -.255), (-.004, -.245, -.205), (-.004, -.205, -.145)], FIN, thickness=.006)
@@ -221,7 +219,6 @@ for i in range(6):
             (0, y - .016, z + sign * .005),
         ], FIN, thickness=.004)
 
-# Narrow peduncle and an open crescent caudal fin, with swept, pointed tips.
 for sign, label in ((1, "upper"), (-1, "lower")):
     thick_fin(label + " lunate tail lobe", [
         (0, -.405, sign * .01), (0, -.455, sign * .068),

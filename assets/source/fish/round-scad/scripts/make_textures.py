@@ -34,7 +34,6 @@ def body_color(u, v):
             163 - 92 * top + 63 * belly,
             164 - 77 * top + 61 * belly)
     gold = 10 * shoulder * (1 - u * .4)
-    # Dark, narrow dorsal stripe and a pale blue-green shoulder.
     stripe = 10 * max(0, (top - .83) / .17)
     return (base[0] + shimmer - stripe + gold,
             base[1] + shimmer - stripe * .7 + gold,

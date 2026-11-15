@@ -39,7 +39,6 @@ for image in bpy.data.images:
         image.use_fake_user=True
 for m in bpy.data.materials: m.use_fake_user=True
 
-# Shaders are deliberately exposed as named nodes, not baked flat colors.
 def node(tree, kind, name, x, y):
     n=tree.nodes.new(kind); n.name=name; n.label=name; n.location=(x,y); return n
 
@@ -244,7 +243,6 @@ def bamboo_piece(name,center,length,radius):
     return o
 
 def rope_path(name,points,r=.012):
-    # Geometric 3-strand lay, not a smooth tube with a brown color.
     pts=[Vector(p) for p in points]; distance=0
     for strand in range(3):
         strandpoints=[]; distance=0
@@ -267,7 +265,6 @@ for source in source_objects:
     if o.type=='MESH':
         oldm=[m.name for m in source.data.materials]; o.data.materials.clear()
         for name in oldm: o.data.materials.append(source_mapping.get(name,dark))
-        # The actual canopy's sewn seams should read as thread, not painted timber.
         if 'Canopy panel seam' in source.name:
             o.data.materials.clear(); o.data.materials.append(seam)
 for source in source_objects:
@@ -276,7 +273,6 @@ bpy.context.view_layer.update()
 boat.render.filepath='//boat-study.png'
 box('DISPLAY | boat ground',(0,0,-.055),(200,200,.08),plain('DISPLAY | pale marine studio',(.15,.19,.19)),0)
 camera(boat,(12,-16,12),(0,0,1.1),17.7); studio(boat,2.7)
-# Extra camera offers an editable close review of rails/deck, no geometry removal.
 d=bpy.data.cameras.new('Deck detail optional camera'); o=bpy.data.objects.new(d.name,d); boat.collection.objects.link(o); o.location=(4.8,-4.0,4.4); o.rotation_euler=(Vector((1,-.4,1.0))-o.location).to_track_quat('-Z','Y').to_euler(); d.lens=40
 
 board=scene_new('02 Six material specimens'); board.render.filepath='//material-board.png'
@@ -308,7 +304,6 @@ for i in range(900):
     t=i/899*2*pi*3.6; rad=.12+.013*t
     pts.append((x+rad*cos(t),y+.10+rad*sin(t)*.68,.14+.002*sin(t)))
 rope_path('SPECIMEN | laid rope coil',pts,.018)
-# Two short loose tails are fiber specimens, not new gameplay objects.
 rope_path('SPECIMEN | rope tail',[(x-.58+i*.006,y-.26+.025*sin(i/10),.14) for i in range(130)],.018)
 x,y=centers[4]
 for j in range(3): bamboo_piece('SPECIMEN | hollow bamboo '+str(j),(x,y+.12+(j-1)*.24,.18),1.35,.065-.006*j)
@@ -336,13 +331,10 @@ for edge in (-.365,.365):
         curve('SPECIMEN | seam stitch',[(a,y+.10+edge,.162),(a+.013,y+.10+edge,.162)],.0012,seam)
 camera(board,(0,-5.6,9),(0,0,.1),6.6); studio(board,.95)
 
-# These standalone tool forms follow components observed in WorldRenderer.
-# No hand, glove, sleeve or character geometry is copied or recreated.
 tools=scene_new('03 In-scope tool finish studies'); tools.render.filepath='//tool-studies.png'
 box('DISPLAY | work surface',(0,0,-.025),(5.5,3.5,.09),stage,.03)
 text('FIFTH TIDE / WORKING EQUIPMENT',(-2.45,1.42,.024),.14)
 text('COMPONENT FINISH STUDIES / NO CHARACTER OR HAND GEOMETRY',(-2.45,1.19,.024),.061)
-# Rod laid across the rear; exposed reel and line guides remain separate editables.
 ry=.70
 cylinder('ROD | timber handle',(-2.25,ry,.13),(-1.79,ry,.13),.042,honey)
 cylinder('ROD | reel seat',(-1.82,ry,.13),(-1.56,ry,.13),.034,steel)
@@ -363,7 +355,6 @@ curve('ROD | reel crank',[(-1.66,ry-.235,.13),(-1.78,ry-.235,.13),(-1.78,ry-.28,
 cylinder('ROD | crank grip',(-1.78,ry-.28,.13),(-1.78,ry-.35,.13),.022,honey)
 curve('ROD | line',[(-1.62,ry-.06,.18)]+[(x,y,z+.052) for x,y,z in rodpts[::10]],.0008,letter)
 text('ROD / SHAFT - GRIP - REEL - GUIDES',(-2.30,.30,.026),.057)
-# Spear spans front edge, mirroring the existing straight shaft, wraps, socket, tip.
 sy=-1.01
 cylinder('SPEAR | timber shaft',(-2.18,sy,.105),(.43,sy,.105),.025,honey,r2=.022)
 for i in range(27): torus('SPEAR | grip binding',(-1.65+i*.0105,sy,.105),.027,.004,rope,'X')
@@ -372,14 +363,12 @@ verts=[(.53,sy-.072,.105),(.53,sy,.14),(.53,sy+.072,.105),(.53,sy,.07),(.98,sy,.
 me=bpy.data.meshes.new('Forged spear tip'); me.from_pydata(verts,[],[(0,1,4),(1,2,4),(2,3,4),(3,0,4),(0,3,2,1)]); me.update()
 ob=bpy.data.objects.new('SPEAR | faceted steel tip',me); tools.collection.objects.link(ob); me.materials.append(steel)
 text('SPEAR / TIMBER - BINDING - SOCKET - TIP',(-2.30,-1.38,.026),.057)
-# Hammer: short handle and grip, maintained faces, lightly oxidized head body.
 cylinder('HAMMER | wood handle',(-1.22,-.65,.10),(-1.22,-.02,.10),.037,honey,r2=.031)
 for i in range(16): torus('HAMMER | grip wrap',(-1.22,-.61+i*.012,.10),.039,.003,rope,'Y')
 box('HAMMER | forged head',(-1.22,.015,.14),(.43,.16,.16),metal,.016)
 box('HAMMER | striking face',(-1.455,.015,.14),(.045,.175,.175),steel,.004)
 curve('HAMMER | curved peen',[(-1.02,.015,.14),(-.93,-.018,.12),(-.88,-.075,.082)],.026,steel)
 text('HAMMER / HEAD - FACE - HANDLE',(-2.30,-.80,.026),.052)
-# Bucket is an open double-sided revolved shell; inside, rim and base are modeled.
 bx,by=1.65,-.10
 profile=[(.165,.055),(.165,.065),(.207,.40),(.215,.405),(.218,.395),(.214,.388),(.201,.389),(.159,.072),(.0,.072),(.0,.055)]
 verts=[]; faces=[]; n=96
@@ -403,7 +392,6 @@ text('BUCKET / OPEN SHELL - RIM',(.99,-.63,.026),.055)
 text('BASE - HANDLE - PIVOTS',(.99,-.75,.026),.055)
 camera(tools,(0,-4.8,8.0),(0,0,.10),6.15); studio(tools,.9)
 
-# No external resource is needed to OPEN or RENDER the saved deliverable.
 for s in (boat,board,tools): s.render.use_file_extension=True
 original['provenance']='Owner supplied independent reconstruction. See embedded STUDY_README and external source README.'
 readme=bpy.data.texts.new('STUDY_README')

@@ -41,7 +41,6 @@ def png(name, kind, size):
             rgb = rgb * (1 - lower * .65) + belly * lower * .65
             rgb += stripe * np.array([-.03, .025, .035])
             rgb += (scale * .024 + noise * .012)[..., None]
-            # A narrow dark gill margin painted onto both flanks.
             gill = np.exp(-((v - (.73 - .055 * top)) / .006) ** 2) * np.exp(-((top - .02) / .55) ** 4)
             rgb -= gill[..., None] * .10
         elif kind == "surface":
@@ -172,7 +171,6 @@ def fin_prism(name, outline, thickness, uv_axis="yz"):
     return mesh_object(name, vertices, faces, uvs, fin, smooth=False)
 
 
-# Slightly swept fork: separate upper and lower lobes leave a clear notch.
 fin_prism("Caudal upper lobe", [(0,-.140,.002),(0,-.166,.012),(0,-.190,.036),
                                 (0,-.179,.014),(0,-.163,0)], .0018)
 fin_prism("Caudal lower lobe", [(0,-.140,-.002),(0,-.166,-.012),(0,-.190,-.034),
@@ -228,7 +226,6 @@ def tube(name, points, radius, swatch):
 
 for side in (-1, 1):
     label = "left" if side < 0 else "right"
-    # Eye sits just behind the short pointed snout, with a bronze iris.
     ball(label+" orbit", (side*.0153,.139,.009), .0056, .875, (.45,1,1))
     ball(label+" iris", (side*.0176,.139,.009), .0040, .625, (.35,1,1))
     ball(label+" pupil", (side*.0187,.140,.009), .0025, .875, (.35,1,1))

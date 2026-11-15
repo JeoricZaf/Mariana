@@ -61,7 +61,6 @@ def mesh_object(name, verts, faces, uvs, mat, smooth=True):
     return obj
 
 
-# Rounded, moderate depth: fuller than an Atlantic mackerel, with a narrow tail wrist.
 profile = [(-.237, .007, .009), (-.218, .014, .017), (-.185, .026, .035),
            (-.130, .040, .055), (-.065, .050, .069), (.005, .055, .073),
            (.075, .054, .069), (.135, .045, .057), (.195, .032, .042),
@@ -185,7 +184,6 @@ for side in (-1, 1):
         x = side * (width * math.sqrt(max(0, 1 - (z / height)**2)) + .001)
         gill.append((x, y, z))
     tube(f"{'Left' if side<0 else 'Right'} operculum", gill, .00125, .83)
-    # Recessed mouth seam follows the narrowing rostrum on each side.
     tube(f"{'Left' if side<0 else 'Right'} mouth corner",
          [(side*.002,.277,-.002),(side*.009,.265,-.006),(side*.017,.246,-.007)], .0012, .16)
 
