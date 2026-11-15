@@ -21,6 +21,7 @@ public final class GameSessionTests {
     private static int failed;
 
     public static void main(String[] args) throws Exception {
+        run("binary mesh arrays match stock reader and preserve structure", com.mariana.render.MeshUBJsonChecks::verify);
         run("audio active loops voices categories mute and device failure", com.mariana.AudioDirectorChecks::verify);
         run("settings validation persistence presets bindings audio transactions and recovery", SettingsChecks::verify);
         run("FSR presets dimensions precedence persistence and defaults", FsrSettingsChecks::verify);

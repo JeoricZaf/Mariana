@@ -11,7 +11,6 @@ import com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader;
 import com.badlogic.gdx.graphics.g3d.shaders.DefaultShader;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.JsonReader;
-import com.badlogic.gdx.utils.UBJsonReader;
 import com.mariana.model.Fish;
 import com.mariana.model.FishView;
 import java.util.LinkedHashMap;
@@ -55,7 +54,7 @@ final class RealisticAssets implements Disposable {
     }
 
     Model load(FileHandle file) {
-        Model model=new G3dModelLoader(file.extension().equals("g3db")?new UBJsonReader():new JsonReader()).loadModel(file,
+        Model model=new G3dModelLoader(file.extension().equals("g3db")?new MeshUBJsonReader():new JsonReader()).loadModel(file,
             filename -> textures.computeIfAbsent(filename,key -> {
                 Pixmap preloaded = preloadedPixmaps.remove(key);
                 if(preloaded == null) preloaded = preloadedPixmaps.remove(Gdx.files.internal(key).path());
