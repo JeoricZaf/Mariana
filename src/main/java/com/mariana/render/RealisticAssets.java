@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g3d.Model;
+import com.badlogic.gdx.graphics.g3d.Renderable;
 import com.badlogic.gdx.graphics.g3d.attributes.IntAttribute;
 import com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader;
 import com.badlogic.gdx.graphics.g3d.shaders.DefaultShader;
@@ -104,6 +105,34 @@ final class RealisticAssets implements Disposable {
         config.numPointLights=5;
         config.numBones=36;
         return config;
+    }
+
+    static class AssetShader extends DefaultShader {
+        private final boolean village;
+
+        AssetShader(Renderable renderable, Config fallback) {
+            super(renderable,config(renderable,fallback));
+            village=isVillage(renderable);
+        }
+
+        private static boolean isVillage(Renderable renderable) {
+            return renderable.material.id.startsWith("real-village-");
+        }
+
+        private static Config config(Renderable renderable, Config fallback) {
+            if(!renderable.material.id.startsWith("real-"))return fallback;
+            Config config=shaderConfig();
+            if(isVillage(renderable)) {
+                config.vertexShader="#define villageCentroidUV\n"+config.vertexShader;
+                config.fragmentShader="#define villageCentroidUV\n"+config.fragmentShader;
+            }
+            return config;
+        }
+
+        @Override public boolean canRender(Renderable renderable) {
+            // DefaultShader's material mask does not distinguish shader variants by ID.
+            return village==isVillage(renderable)&&super.canRender(renderable);
+        }
     }
 
     @Override public void dispose() {

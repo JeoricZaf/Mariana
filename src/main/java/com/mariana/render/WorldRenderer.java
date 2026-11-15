@@ -25,7 +25,6 @@ import com.badlogic.gdx.graphics.g3d.model.Node;
 import com.badlogic.gdx.graphics.g3d.model.NodePart;
 import com.badlogic.gdx.math.collision.BoundingBox;
 import com.badlogic.gdx.graphics.g3d.Shader;
-import com.badlogic.gdx.graphics.g3d.shaders.DefaultShader;
 import com.badlogic.gdx.graphics.g3d.utils.DefaultShaderProvider;
 import com.badlogic.gdx.graphics.g3d.utils.RenderContext;
 import com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute;
@@ -73,8 +72,7 @@ public final class WorldRenderer implements Disposable {
     private boolean skinnedWeather;
     private final ModelBatch batch = new ModelBatch(new DefaultShaderProvider() {
         @Override protected Shader createShader(Renderable renderable) {
-            var settings=renderable.material.id.startsWith("real-")?RealisticAssets.shaderConfig():config;
-            return new DefaultShader(renderable,settings) {
+            return new RealisticAssets.AssetShader(renderable,config) {
                 @Override public void begin(Camera camera, RenderContext context) {
                     super.begin(camera,context);
                     // DefaultShader encodes fog range in this component. Override its
