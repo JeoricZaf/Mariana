@@ -3,7 +3,6 @@ package com.mariana.model;
 import java.util.List;
 import java.util.function.Consumer;
 
-/** Narrow shared context given to polymorphic events. */
 final class HazardContext {
     final Boat boat;
     final Fisherman fisherman;

@@ -39,7 +39,7 @@ public final class ShoreFoamGpuChecks extends ApplicationAdapter {
                 for(int i=0;i<64;i++) {
                     int k=i*8;for(int j=0;j<8;j++)if(!Float.isFinite(data[k+j]))throw new AssertionError("Nonfinite foam");
                     if(Math.abs(data[k]-data[k+1])>.0001f||data[k+2]!=0||data[k+3]<.999f)
-                        throw new AssertionError("Foam fails to continue through the moving sea/sand contact");
+                        throw new AssertionError("Foam fails to continue through the moving sea/sand contact: i="+i+", frame="+frame+", rough="+rough+", values="+java.util.Arrays.toString(java.util.Arrays.copyOfRange(data,k,k+8)));
                     if(data[k+1]>.2f)extended++;
                     dx+=Math.abs(data[k+5]-data[k+4]);dz+=Math.abs(data[k+6]-data[k+4]);
                 }
@@ -95,26 +95,56 @@ public final class ShoreFoamGpuChecks extends ApplicationAdapter {
         var mesh=WaterBreakers.landDressingMesh();
         try {
             float[] vertices=new float[mesh.getNumVertices()*6];mesh.getVertices(vertices);
-            var model=new com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader(new com.badlogic.gdx.utils.JsonReader())
-                .loadModelData(Gdx.files.internal("models/malitbog/village.g3dj"));
-            if(vertices.length!=72*4*6||mesh.getNumIndices()!=72*6)throw new AssertionError("Incomplete path/apron carrier");
+            var model=new com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader(new com.badlogic.gdx.utils.UBJsonReader())
+                .loadModelData(Gdx.files.internal("models/malitbog/village.g3db"));
+            var terrain=new java.util.ArrayList<float[]>();
+            for(var node:model.nodes)if(node.id.startsWith("terrain_"))for(var part:node.parts)
+                for(var data:model.meshes) {
+                    int stride=0;for(var attribute:data.attributes)stride+=attribute.numComponents;
+                    for(var meshPart:data.parts)if(meshPart.id.equals(part.meshPartId))
+                        for(int j=0;j<meshPart.indices.length;j+=3) {
+                            float[] triangle=new float[9];
+                            for(int k=0;k<3;k++)System.arraycopy(data.vertices,(meshPart.indices[j+k]&65535)*stride,triangle,k*3,3);
+                            terrain.add(triangle);
+                        }
+                }
+            if(terrain.isEmpty()||mesh.getNumIndices()<1000)throw new AssertionError("Missing packaged terrain/carrier");
+            int contacts=0;
             for(int i=0;i<vertices.length;i+=6) {
                 float x=vertices[i],y=vertices[i+1],z=vertices[i+2],shore=VillageLayout.shoreX(z);
                 if(Math.abs(vertices[i+5]-(x-shore))>.00001f
                     ||Math.abs(vertices[i+3]-(shore+VillageLayout.FORESHORE_WIDTH+.6f))>.00001f||vertices[i+4]!=z)
-                    throw new AssertionError("Incorrect dressing shore coordinates: "+java.util.Arrays.toString(java.util.Arrays.copyOfRange(vertices,i,i+6))+" shore="+shore);
-                float lift=y-VillageLayout.ground(x,z);
-                if(Math.abs(lift-(i<70*4*6?.015f:.021f))>.00001f)throw new AssertionError("Incorrect dressing lift");
-                boolean found=false;
-                for(var part:model.meshes) {
-                    int stride=0;for(var attribute:part.attributes)stride+=attribute.numComponents;
-                    for(int j=0;j<part.vertices.length;j+=stride)
-                        if(Math.abs(x-part.vertices[j])<.00001f&&Math.abs(y-part.vertices[j+1])<.00001f&&Math.abs(z-part.vertices[j+2])<.00001f){found=true;break;}
-                    if(found)break;
+                    throw new AssertionError("Incorrect carrier shore coordinates");
+                if(z < -46 || z > 46 || x-shore < -.501f || x-shore > 4.1f)continue;
+                float height=Float.NaN;
+                for(float[] t:terrain) {
+                    float den=(t[5]-t[8])*(t[0]-t[6])+(t[6]-t[3])*(t[2]-t[8]);
+                    if(Math.abs(den)<1e-8f)continue;
+                    float a=((t[5]-t[8])*(x-t[6])+(t[6]-t[3])*(z-t[8]))/den;
+                    float b=((t[8]-t[2])*(x-t[6])+(t[0]-t[6])*(z-t[8]))/den;
+                    if(a>=-.0001f&&b>=-.0001f&&a+b<=1.0001f) {height=a*t[1]+b*t[4]+(1-a-b)*t[7];break;}
                 }
-                if(!found)throw new AssertionError("Carrier no longer matches packaged dressing: "+x+","+y+","+z);
+                if(!Float.isFinite(height)||Math.abs(y-height)>.035f)
+                    throw new AssertionError("Carrier differs from final terrain at "+x+","+z+": carrier="+y+", terrain="+height);
+                contacts++;
             }
-            System.out.println("PASS 72 path/apron quads match packaged land dressing and shore coordinates");
+            if(contacts<1000)throw new AssertionError("Insufficient beach contact samples: "+contacts);
+            boolean pathFound=false;
+            for(var node:model.nodes)if(node.id.equals("ground_detail_path_concrete")) {
+                pathFound=true;
+                // The replacement path is inland; it needs no foam carrier.
+                for(var part:node.parts)for(var data:model.meshes) {
+                    int stride=0;for(var attribute:data.attributes)stride+=attribute.numComponents;
+                    for(var meshPart:data.parts)if(meshPart.id.equals(part.meshPartId))
+                        for(short index:meshPart.indices) {
+                            int j=(index&65535)*stride;
+                            if(data.vertices[j]>=VillageLayout.shoreX(data.vertices[j+2])-.5f)
+                                throw new AssertionError("Concrete path now enters swash reach");
+                        }
+                }
+            }
+            if(!pathFound)throw new AssertionError("Packaged concrete path missing");
+            System.out.println("PASS shore-derived carrier: "+contacts+" contacts match packaged binary terrain within 0.035m; concrete path outside swash");
         } finally {mesh.dispose();}
     }
     public static void main(String[] args) {

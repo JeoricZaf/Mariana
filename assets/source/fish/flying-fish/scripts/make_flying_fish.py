@@ -1,4 +1,4 @@
-"""Original swimming-pose flying fish for Fifth Tide; run with Blender 5.2."""
+"""Original swimming-pose flying fish for Mariana; run with Blender 5.2."""
 import math
 from pathlib import Path
 import shutil
@@ -150,7 +150,6 @@ def thick_polygon(name, points, thickness=.003):
 
 
 def pectoral(side):
-    # Long fan is held rearward beside the body, as during swimming.
     verts, faces, uvs = [], [], []
     segments = 24
     for i in range(segments + 1):
@@ -231,7 +230,6 @@ thick_polygon("Low dorsal fin", [(-.013, .030), (-.070, .041), (-.104, .059), (-
 thick_polygon("Anal fin", [(-.126, -.018), (-.164, -.027), (-.184, -.046), (-.187, -.040), (-.176, -.010)], .0025)
 for side in (-1, 1):
     pectoral(side)
-    # Small pelvic pair, pointed aft; the pectorals own the silhouette.
     obj = thick_polygon("Pelvic fin " + str(side), [(-.077, -.019), (-.115, -.024), (-.140, -.043), (-.123, -.021)], .002)
     obj.location.x = side * .015
     eye_disc("Iris rim " + str(side), side, .172, .009, .0075, .0175, True)

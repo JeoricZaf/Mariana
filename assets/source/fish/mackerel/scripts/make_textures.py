@@ -39,11 +39,9 @@ def skin(u, v):
     else:
         t = min(1, (a - .61) / .25)
         base = (174 + 39 * t, 205 + 24 * t, 213 + 20 * t)
-    # Irregular transverse waves, strongest on the dorsal half; head stays clean.
     phase = 25.5 * u + .46 * math.sin(29 * u) + .42 * math.sin(14 * a + 19 * u)
     wave = max(0, math.cos(2 * math.pi * phase)) ** 8
     bands = wave * max(0, min(1, (.56 - a) / .34)) * (1 if .08 < u < .76 else 0)
-    # Broken charcoal spots around the lower edge of the band field.
     spots = 0
     for row in (.31, .365):
         q = a - row - .006 * math.sin(63 * u)

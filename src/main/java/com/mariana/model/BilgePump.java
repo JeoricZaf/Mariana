@@ -1,6 +1,6 @@
 package com.mariana.model;
 
-/** Legacy name for bucket/repair upgrade statistics; there is no mounted pump. */
+/** Bucket/repair upgrade statistics; there is no mounted pump. */
 public final class BilgePump {
     private int level;
     public int level() { return level; }

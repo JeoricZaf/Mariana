@@ -50,14 +50,14 @@ public final class BoatAssetChecks {
                 for(var post:com.mariana.model.VillageLayout.SHED_POSTS)
                     if(Math.abs(p.x-post.x())<post.width()/2+.23f&&Math.abs(p.z-post.z())<post.length()/2+.23f)
                         throw new AssertionError("Moored float intersects shed post: "+p);
-                if(p.x<3.2f&&p.z>-.59f&&p.z<.79f)throw new AssertionError("Moored float intersects work platform: "+p);
+                if(p.x<=com.mariana.model.VillageLayout.shoreX(p.z))throw new AssertionError("Moored float must stay seaward of the beach lip: "+p);
             }
         }
         var departure=com.mariana.model.VillageLayout.DEPARTURE;
         if(!com.mariana.model.VillageLayout.walkable(departure.x(),departure.z())
                 ||!departure.near(new com.mariana.model.VillageLayout.Point(departure.x()-.5f,departure.z()),com.mariana.model.VillageLayout.REACH))
             throw new AssertionError("Departure interaction must remain reachable from land");
-        System.out.println("PASS moored floats clear sand, shed posts and work platform; departure remains reachable");
+        System.out.println("PASS moored floats clear sand and shed posts on open beach; departure remains reachable");
         var canopy=data.meshes.get(38);
         Ray shadeRay=new Ray();Vector3 shadeHit=new Vector3();
         for(float x=-1f;x<=1f;x+=.2f)for(float z=-3;z<=4.1f;z+=.1f)

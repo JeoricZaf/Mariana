@@ -21,9 +21,7 @@ public final class SettlementPlanner {
         if (available < foodRequired)
             return new Settlement(false, sorted, List.of(), available, foodRequired, 0, startingBalance);
 
-        // Whole fish cannot be split. Greedily taking the cheapest food ratio can
-        // overshoot and consume every fish unnecessarily. This small 0/1 dynamic
-        // program minimizes the value reserved, which maximizes surplus income.
+        // Whole fish cannot be split; a 0/1 DP minimizes reserved value, maximizing surplus income.
         int largestFish = sorted.stream().mapToInt(Fish::foodValue).max().orElse(1);
         int limit = Math.min(available, foodRequired + largestFish - 1);
         Selection[] best = new Selection[limit + 1];

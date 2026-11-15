@@ -10,15 +10,17 @@ import com.mariana.model.SettingsStore;
 import com.mariana.render.TextureSettings;
 import java.nio.file.Path;
 
-/** Desktop entry point. Java remains the actual game runtime. */
 public final class DesktopLauncher {
     public static void main(String[] args) {
+        java.io.PrintStream glOutput=null;
         try {
+            if (java.util.Arrays.equals(args,new String[]{"--agent-help"})) { System.out.println(com.mariana.debug.AgentSession.help()); return; }
             DebugOptions options = DebugOptions.parse(args);
             DebugScript script = options.script() == null ? null : DebugScript.parse(options.script());
+            if(script!=null&&script.agentInput())throw new IllegalArgumentException("Input recordings replay under --agent: use tools/agent.py replay");
             Path run = null;
-            if (options.debug()) {
-                Path root = Path.of("build", "verification", "developer-mode", "runtime").toAbsolutePath().normalize();
+            if (options.debug() || options.agent()) {
+                Path root = (options.agent()?Path.of("build", "verification", "agent"):Path.of("build", "verification", "developer-mode", "runtime")).toAbsolutePath().normalize();
                 Path part = root.getRoot();
                 for (Path component : root) {
                     part = part.resolve(component);
@@ -29,11 +31,12 @@ public final class DesktopLauncher {
                 if (!root.toRealPath().equals(root)) throw new IllegalArgumentException("Debug output directory must not contain symlinks");
                 run = Files.createTempDirectory(root, "run-");
             }
-            Path preferences=options.settings();
+            if(options.agent()) {System.out.println("AGENT_PID "+ProcessHandle.current().pid());System.out.println("AGENT_RUN "+run); }
+            Path preferences=options.agent()?run.resolve("settings.properties"):options.settings();
             if(preferences==null)preferences=(options.debug()?run:options.smoke()?options.captures():options.save().getParent()).resolve("settings.properties");
             SettingsStore store=new SettingsStore(preferences);
             GameSettings settings=store.load();
-            boolean isolated=options.smoke()||options.debug();
+            boolean isolated=options.smoke()||options.debug()||options.agent();
             if(isolated&&options.settings()==null)settings=new GameSettings();
             TextureSettings.quality(settings.get(GameSettings.Key.TEXTURES));
             Lwjgl3ApplicationConfiguration config = new Lwjgl3ApplicationConfiguration();
@@ -52,16 +55,17 @@ public final class DesktopLauncher {
             config.setWindowSizeLimits(960, 540, -1, -1);
             config.setResizable(true);
             config.useVsync(!options.smoke()&&settings.on(GameSettings.Key.VSYNC));
-            config.setForegroundFPS(options.smoke() || script != null ? 0 : settings.get(GameSettings.Key.FPS));
+            config.setForegroundFPS(options.smoke() || script != null || options.agent() ? 0 : settings.get(GameSettings.Key.FPS));
             config.setIdleFPS(30);
             config.setBackBufferConfig(8, 8, 8, 8, 24, 8, options.smoke() ? 0 : settings.get(GameSettings.Key.MSAA));
             config.disableAudio(options.muted() || options.smoke());
-            config.setInitialVisible(!options.smoke() && script == null);
+            config.setInitialVisible(!options.smoke() && script == null && !options.agent());
+            if(options.agent()) { config.useVsync(false); config.setPauseWhenLostFocus(false); glOutput=com.mariana.debug.FlightRecorder.openGlLog(run.resolve("gl.log")); config.enableGLDebugOutput(true,glOutput); }
             int requestedSamples=options.smoke()?0:settings.get(GameSettings.Key.MSAA);
             while(true) {
                 try {
-                    new Lwjgl3Application(new MarianaGame(options.save(), options.debug()?run:options.captures(),
-                            options.smoke(),options.muted()||options.smoke(),options.debug(),script,store,settings),config);
+                    new Lwjgl3Application(new MarianaGame(options.agent()?run.resolve("save.properties"):options.save(), options.debug()||options.agent()?run:options.captures(),
+                            options.smoke(),options.muted()||options.smoke(),options.debug()||options.agent(),script,store,settings).agent(options.agent()),config);
                     break;
                 } catch(com.badlogic.gdx.utils.GdxRuntimeException failure) {
                     // Retry only failures before a window/context was created, never gameplay failures.
@@ -74,6 +78,6 @@ public final class DesktopLauncher {
         } catch (Exception e) {
             System.err.println("Usage error: " + e.getMessage());
             System.exit(1);
-        }
+        } finally {if(glOutput!=null)glOutput.close();}
     }
 }

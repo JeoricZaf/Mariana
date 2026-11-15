@@ -27,7 +27,7 @@ public final class DebugModeChecks {
         reject(() -> DebugScript.parse(script + " garbage"));
         for (String invalid : new String[]{script.replace("rough", "invalid"), script.replace("\"capture\"", "\"invalid\""),
                 script.replace("\"count\":180", "\"count\":1.5"), script.replace("\"count\":180", "\"count\":601"),
-                script.replace("true", "\"true\""), script.replace("\"version\":1", "\"version\":2"),
+                script.replace("true", "\"true\""), script.replace("\"version\":1", "\"version\":3"),
                 script.replace("\"count\":180", "\"count\":180,\"bad\":1"), script.replace(",{\"action\":\"quit\"}", "")})
             reject(() -> DebugScript.parse(invalid));
         reject(() -> DebugScript.parse(" ".repeat(65537)));

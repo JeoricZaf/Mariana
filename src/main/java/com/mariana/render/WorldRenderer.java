@@ -53,12 +53,6 @@ import java.util.Map;
 import java.util.Random;
 import java.util.function.Consumer;
 
-/**
- * Offline-authored assets and procedural environmental presentation for Mariana.
- *
- * Models and meshes are built once. Simulation enters only through SceneState;
- * no gameplay decisions, random outcomes, or resource ownership live here.
- */
 public final class WorldRenderer implements Disposable {
     private static final long VERTICES = VertexAttributes.Usage.Position | VertexAttributes.Usage.Normal;
     private static final float SWIMMING_FISH_SCALE=1.2f;
@@ -106,7 +100,7 @@ public final class WorldRenderer implements Disposable {
     private final SpectralOcean ocean;
     private final OceanMaterial waterMaterial;
     private final WaterWake wake;
-    private final ModelInstance village;
+    private final VillageScene village;
     private WaterCaustics caustics;
     private com.mariana.model.GameSettings quality=new com.mariana.model.GameSettings();
     private final WorldTarget worldTarget=new WorldTarget();
@@ -238,7 +232,10 @@ public final class WorldRenderer implements Disposable {
 
         boat = instance(keep(BoatAsset.load()));
         bay=instance(keep(assets.loadPath("models/realistic/islands-sogod-bay.g3dj")));
-        village=instance(keep(assets.loadPath("models/malitbog/village.g3dj")));
+        String bundleOverride=System.getProperty("mariana.villageBundle");
+        village=bundleOverride!=null&&!bundleOverride.isBlank()?
+            new VillageScene(Gdx.files.absolute(new java.io.File(bundleOverride).getAbsolutePath())):
+            new VillageScene(assets);
         crate = instance(keep(assets.load("crate")));
         for(int level=0;level<3;level++) {
             rods[level]=instance(keep(assets.load("rod-"+level)));
@@ -419,11 +416,13 @@ public final class WorldRenderer implements Disposable {
         drawBay(camera,state.shore);
         weatherObstacles.clear();
         batch.begin(camera);
-        // The source's +Z bow faces the old scene's -Z bow. Keep the shared
-        // motion transform for the boat and every other on-boat object.
+        // The boat source's +Z bow faces -Z in the scene; the 180 turn is shared by every on-boat object.
         boat.transform.set(boatTransform).rotate(Vector3.Y,180);
         renderSurface(boat);
-        if(state.shore)renderSurface(village);
+        if(state.shore) {
+            village.render(batch,environment,camera);
+            collectSurface(village.instance());
+        }
         drawCrate(state);
         drawEquipment(state);
         castObstacles.clear();castObstacles.addAll(weatherObstacles);
@@ -725,6 +724,8 @@ public final class WorldRenderer implements Disposable {
         }
     }
 
+    public VillageScene.Counters villageCounters() { return village.counters(); }
+
     private void renderSurface(ModelInstance object) {
         batch.render(object,environment);
         collectSurface(object);
@@ -984,7 +985,6 @@ public final class WorldRenderer implements Disposable {
         b.beam(woodDark,-3.4f,1.95f,7.72f,3.4f,1.95f,7.72f,.055f,8);
         for(int i=-1;i<=1;i++) b.beam(metal,i*2.7f,1.06f,7.72f,i*2.7f,1.95f,7.72f,.038f,6);
 
-        // Weathered wheelhouse, forward porch, and warm practical lighting.
         b.box(hullBlue,3.30f,1.12f,3f,0,1.56f,5f);
         b.box(cream,3.30f,2.05f,3f,0,3.10f,5f);
         for(int side : new int[]{-1,1}) {
@@ -1018,7 +1018,6 @@ public final class WorldRenderer implements Disposable {
         b.beam(darkMetal,.7f,5.76f,5.35f,1.50f,5.76f,5.35f,.018f,6);
         b.box(cream,.38f,.34f,.44f,-1f,4.53f,5.5f);
 
-        // Stern ladder, lifebuoy, small air vent, and exhaust.
         for(int side : new int[]{-1,1}) b.beam(metal,side*.45f,1.15f,6.63f,side*.45f,4.58f,6.63f,.029f,6);
         for(int k=0;k<8;k++) b.beam(metal,-.45f,1.40f+k*.40f,6.63f,.45f,1.40f+k*.40f,6.63f,.025f,6);
         for(int k=0;k<20;k++) {
@@ -1030,7 +1029,6 @@ public final class WorldRenderer implements Disposable {
         b.beam(darkMetal,-1.15f,4.40f,6.0f,-1.15f,5.15f,6.0f,.075f,8);
         b.beam(darkMetal,-1.15f,5.15f,6.0f,-.93f,5.15f,6.0f,.075f,8);
 
-        // A working mast and rigging, all concentrated along the deck edge.
         b.beam(woodDark,-3.4f,1.02f,-4.8f,-3.4f,6.30f,-4.8f,.095f,10);
         b.beam(cream,-3.4f,5.18f,-4.8f,.4f,5.18f,-4.8f,.06f,8);
         b.beam(rope,-3.4f,6.22f,-4.8f,.35f,5.18f,-4.8f,.018f,5);
@@ -1042,7 +1040,6 @@ public final class WorldRenderer implements Disposable {
         b.box(lamp,.15f,.17f,.15f,.16f,4.78f,-4.8f);
         b.box(darkMetal,.22f,.08f,.22f,.16f,4.67f,-4.8f);
 
-        // Rope coils, bollards, side fenders, a rolled net, and wooden tool boxes.
         for(int j=0;j<4;j++) {
             float radius=.24f+j*.05f;
             for(int k=0;k<20;k++) {
@@ -1096,7 +1093,6 @@ public final class WorldRenderer implements Disposable {
                 }
             }
             for(float z:new float[]{-4.2f,4.7f}) {
-                // Bent outrigger arms are built from bamboo segments lashed at the joints.
                 b.beam(bambooPale,side*3.35f,1.12f,z,side*4.75f,1.15f,z,.080f,9);
                 b.beam(bambooPale,side*4.75f,1.15f,z,side*5.55f,.77f,z,.080f,9);
                 b.beam(bamboo,side*5.55f,.77f,z,side*6.16f,.25f,z,.080f,9);
@@ -1403,7 +1399,7 @@ public final class WorldRenderer implements Disposable {
         worldTarget.dispose();flows.dispose();ocean.dispose();waterMaterial.dispose();wake.dispose();caustics.dispose();breakers.dispose();coast.dispose();
         toolIcons.dispose();
         for(Model model:ownedModels)model.dispose();
-        assets.dispose();
+        village.dispose();assets.dispose();
         ownedModels.clear();
     }
 

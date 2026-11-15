@@ -42,8 +42,7 @@ Build a real, reproducible Blender-based asset workflow, not an approach where a
 
 ## Working method and verification
 
-- Use **gpt-6.1-terra** subagents for read-only investigation; orchestrate **gpt-6.1-sol** subagents for modeling, artwork and coding implementation. Give bounded, non-overlapping responsibilities and this file plus `AGENTS.md`; do not claim a subagent used the requested model unless verified. Integrate and independently review their outputs. Avoid overwriting concurrent work; use isolated worktrees or explicit non-overlapping file ownership.
-- Inspect relevant existing code, assets, renderer, build/package paths and Blender/source asset first. Follow repository Graphify rules. Record actual technical limitations rather than assuming glTF/PBR support or importing unverified dependencies.
+- Inspect relevant existing code, assets, renderer, build/package paths and Blender/source asset first. Record actual technical limitations rather than assuming glTF/PBR support or importing unverified dependencies.
 - Use test-driven development for behavior changes: observe an appropriate failing test before implementation, then run relevant tests. Preserve the original external boat source and personal saves; use disposable test saves under `build/`.
 - Verify Blender import/export and asset dependencies, Java build/tests, packaging and representative in-game captures. Check scale, orientation, materials, all visible boat parts, player bounds, navigation and interactions, and day/weather variations. Report tests and visual checks actually performed, remaining problems and skipped checks honestly.
 - Request review on appearance using genuine screenshots or renders; do not present generic illustrations as completed in-game art. No commits, pushes, destructive cleanup or overwriting running builds without explicit permission.

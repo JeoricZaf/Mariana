@@ -1,6 +1,5 @@
 package com.mariana.model;
 
-/** Encapsulation: there is no public writable balance. */
 public final class Wallet {
     private int balance;
 
