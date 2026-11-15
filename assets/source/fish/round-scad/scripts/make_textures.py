@@ -1,4 +1,4 @@
-"""Original painted maps for the Fifth Tide round scad."""
+"""Original painted maps for the Mariana round scad."""
 from pathlib import Path
 from PIL import Image
 import math

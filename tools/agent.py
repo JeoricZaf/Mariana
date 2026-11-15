@@ -1,4 +1,4 @@
-﻿"""File-only Fifth Tide agent client. Each invocation emits one JSON reply."""
+﻿"""File-only Mariana agent client. Each invocation emits one JSON reply."""
 import argparse
 import json
 import os

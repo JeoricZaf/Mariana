@@ -1,4 +1,4 @@
-"""Original swimming-pose flying fish for Fifth Tide; run with Blender 5.2."""
+"""Original swimming-pose flying fish for Mariana; run with Blender 5.2."""
 import math
 from pathlib import Path
 import shutil
