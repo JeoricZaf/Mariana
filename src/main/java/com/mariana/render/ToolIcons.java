@@ -21,7 +21,6 @@ import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.math.collision.BoundingBox;
 import com.badlogic.gdx.utils.Disposable;
 
-/** One-time photographs of the held meshes, including all three rod finishes. */
 final class ToolIcons implements Disposable {
     private static final int SIZE=128;
     private final FrameBuffer atlas;

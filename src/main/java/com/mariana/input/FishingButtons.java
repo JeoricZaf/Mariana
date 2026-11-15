@@ -12,6 +12,5 @@ public final class FishingButtons {
         CastFrame result=new CastFrame(down,down&&!castPrevious,!down&&castPrevious);
         castPrevious=down;return result;
     }
-    /** Menu-closing controls cannot become a gameplay press or a held reel action. */
     public void blockUntilRelease() {castBlocked=true;}
 }

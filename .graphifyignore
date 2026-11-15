@@ -12,6 +12,5 @@
 /lib/
 /third-party-licenses/
 /third-party-sources/
-/BUILD_MANIFEST.json
 /DEPENDENCIES.json
 /THIRD_PARTY_NOTICES.md

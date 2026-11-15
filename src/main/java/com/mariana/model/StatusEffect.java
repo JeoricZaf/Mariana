@@ -1,6 +1,5 @@
 package com.mariana.model;
 
-/** A specific temporary condition, deliberately separate from general health. */
 public abstract class StatusEffect {
     private float intensity;
     public final float intensity() { return intensity; }

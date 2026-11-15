@@ -1,6 +1,5 @@
 package com.mariana.render;
 
-/** Damped presentation-only response to the boat's actual roll and pitch. */
 public final class HullWaterMotion {
     private float x,z,vx,vz;
     public float slopeX() { return x; }

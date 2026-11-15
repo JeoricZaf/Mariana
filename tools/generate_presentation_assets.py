@@ -98,7 +98,6 @@ def generate_creak(destination):
             u = (t - start) / length
             if 0 < u < 1:
                 envelope += math.sin(math.pi * u) ** 0.85 * strength
-        # A wandering low wooden resonance with rough friction above it.
         fundamental = 91 + 21 * math.sin(t * 3.4) + 7 * math.sin(t * 14.7)
         phase += 2 * math.pi * fundamental / rate
         slip = 0.62 + 0.38 * math.sin(2 * math.pi * (28 * t + 4 * math.sin(t * 2.1))) ** 2

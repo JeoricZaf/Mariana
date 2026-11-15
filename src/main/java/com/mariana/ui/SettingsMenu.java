@@ -8,7 +8,6 @@ import java.util.*;
 import static com.mariana.model.GameSettings.Key.*;
 import static com.mariana.ui.GameHud.*;
 
-/** Uses the game's existing immediate-mode buttons, sheet, fonts and focus. */
 public final class SettingsMenu {
     public interface Host {void apply();void cancel();void keep();void revert();}
     private final SettingsEdit edit;

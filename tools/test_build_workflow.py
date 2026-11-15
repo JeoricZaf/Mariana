@@ -32,6 +32,7 @@ class BuildWorkflowTests(TestCase):
                 self.assertEqual(playtest.main(), 0)
             build_command, game_command = [call.args[0] for call in run.call_args_list]
             self.assertEqual(Path(build_command[-1]) / 'mariana.jar', Path(game_command[game_command.index('-jar') + 1]))
+            self.assertIn('-Xmx3G', game_command)
             self.assertEqual(game_command[game_command.index('--save-dir')+1], str(root / 'build/playtest-save'))
             self.assertEqual(game_command[game_command.index('--settings-dir')+1], str(root / 'build/playtest-settings'))
 

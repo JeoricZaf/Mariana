@@ -14,6 +14,12 @@ public final class DebugEvidence {
     private static final String BUILD_IDENTITY=computeBuildIdentity();
     private final Path run;
     private int sequence;
+    private long writeFailures;
+    public long writeFailures() {return writeFailures;}
+    public boolean write(Path path,String value,int timeoutMs) {
+        boolean ok=publish(path,value,timeoutMs);if(!ok)writeFailures++;return ok;
+    }
+    public void failed(Path path,Exception error) {writeFailures++;recordFailure(path,error);}
     private Map<String,Object> lastSnapshot;
     public DebugEvidence(Path run) { this.run=run; }
     public void remember(Map<String,Object> snapshot) {lastSnapshot=new java.util.LinkedHashMap<>(snapshot);}
@@ -39,8 +45,31 @@ public final class DebugEvidence {
     public void crash(Throwable failure) throws Exception {
         StringBuilder text=new StringBuilder(failure.toString()).append('\n');
         for(StackTraceElement line:failure.getStackTrace()) { if(text.length()>16000)break; text.append(line).append('\n'); }
-        Files.writeString(run.resolve("crash.txt"),text.substring(0,Math.min(text.length(),16384)));
-        if(lastSnapshot!=null)Files.writeString(run.resolve("last-state.json"),json(lastSnapshot));
+        write(run.resolve("crash.txt"),text.substring(0,Math.min(text.length(),16384)),200);
+        if(lastSnapshot!=null)write(run.resolve("last-state.json"),json(lastSnapshot),200);
+    }
+    /** Atomic visibility with bounded retries for Windows readers lacking delete sharing. */
+    public static boolean publish(Path path,String value,int timeoutMs) {
+        Path temp=path.resolveSibling(path.getFileName()+".tmp");
+        long deadline=System.nanoTime()+timeoutMs*1_000_000L;
+        Exception failure=null;
+        do {
+            try {
+                Files.writeString(temp,value);
+                Files.move(temp,path,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);
+                return true;
+            } catch(Exception e) {failure=e;}
+            if(System.nanoTime()>=deadline)break;
+            try {Thread.sleep(10);}catch(InterruptedException e){Thread.currentThread().interrupt();failure=e;break;}
+        } while(true);
+        recordFailure(path,failure);
+        return false;
+    }
+    public static void recordFailure(Path path,Exception failure) {
+        String message="Evidence write skipped: "+path+": "+failure+"\n";
+        System.err.print(message);
+        try {Files.writeString(path.getParent().resolve("io-errors.log"),message,StandardOpenOption.CREATE,StandardOpenOption.APPEND);}
+        catch(Exception ignored) { /* stderr and the in-memory counter remain available. */ }
     }
     public static String json(Object value) {
         try {

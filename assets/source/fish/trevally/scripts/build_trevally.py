@@ -41,7 +41,6 @@ def skin_color(u, v):
     height = math.cos(angle)
     top = clamp((height + 0.10) / 0.80)
     belly = clamp((-height + 0.03) / 0.75)
-    # Dark olive-blue back, warm silver flanks, pearly belly.
     rgb = [.37 - .30 * top + .08 * belly,
            .39 - .27 * top + .08 * belly,
            .38 - .25 * top + .11 * belly]
@@ -49,7 +48,6 @@ def skin_color(u, v):
     rgb[0] += gold
     rgb[1] += gold * .75
     rgb[2] -= gold * .6
-    # Uneven metallic scale flashes and a darker caudal scute track.
     ripple = math.sin(u * 108 + math.sin(v * 167) * 1.4) * math.sin(v * 235)
     flash = .015 * ripple * (1 - .5 * top)
     scute = clamp((.24 - u) * 12) * math.exp(-(height / .15) ** 2)
@@ -166,7 +164,6 @@ def thick_fin(name, outline, thickness=.003, uv_scale=1):
     return mesh_object(name, vertices, polygons, uv, fin, False)
 
 
-# Tall anterior dorsal, long low posterior dorsal, mirrored anal, forked caudal.
 thick_fin("02 dorsal fin", [(-.005,.185,.137), (-.005,.100,.164), (-.005,.033,.222),
           (-.005,-.022,.225), (-.005,-.085,.199), (-.005,-.205,.082),
           (-.005,-.145,.103)], .004)
@@ -177,7 +174,6 @@ thick_fin("04 tail upper fork", [(0,-.270,.005),(0,-.290,.034),(0,-.317,.095),
 thick_fin("05 tail lower fork", [(0,-.270,-.005),(0,-.290,-.034),(0,-.317,-.095),
           (0,-.340,-.165),(0,-.309,-.143),(0,-.269,-.081),(0,-.273,-.029)], .004)
 for side in (-1, 1):
-    # Sickle-like pectoral fin sweeps aft and laterally from the operculum.
     s = side
     thick_fin(f"06 pectoral {s:+d}", [(s*.047,.180,.040), (s*.079,.127,.051),
         (s*.147,-.025,.009), (s*.164,-.173,-.010), (s*.121,-.065,-.040),
@@ -203,7 +199,6 @@ def sphere(name, location, scale, mat, uv_offset=None):
 
 for side in (-1, 1):
     s = side
-    # A gold orbital rim and dark centered pupil; gill seam lies behind it.
     sphere(f"08 eye rim {s:+d}", (s*.047,.237,.054), (.004,.018,.018), detail, (.78,.5))
     sphere(f"09 eye pupil {s:+d}", (s*.051,.237,.054), (.003,.011,.011), detail, (.5,.5))
     # Operculum arc is a narrow solid tube; intentional separate mesh, same dark detail map.
@@ -228,7 +223,6 @@ for side in (-1, 1):
     for loop in uv.data:
         loop.uv = (.01,.01)
 
-# Small mouth opening at the blunt nose.
 sphere("11 mouth", (0,.329,-.037), (.013,.003,.005), detail, (.5,.5))
 
 # Save before rendering. Image sources remain relative and packed in the blend.

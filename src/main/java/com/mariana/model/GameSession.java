@@ -96,7 +96,7 @@ public final class GameSession {
     public float timeRemaining() { return Math.max(0f, day().durationSeconds() - elapsed); }
     public float dayProgress() { return Math.min(1f, elapsed / day().durationSeconds()); }
     public boolean tutorialActive() { return dayNumber == 1 && elapsed < TUTORIAL_SECONDS && catchCount() == 0; }
-    /** Seeded passing showers affect visibility, without adding an unannounced flooding hazard. */
+    /** Seeded passing showers affect visibility only. */
     public float rainIntensity() {
         if (hasHazard(Hazard.Type.TYPHOON) || dayNumber == 5) return .95f;
         if (hasHazard(Hazard.Type.HEATWAVE)) return 0f;
@@ -184,7 +184,6 @@ public final class GameSession {
         announce("Day " + dayNumber + ": bring home " + foodTarget() + " fish. Cheapest fish go home first; rarer surplus earns more.");
     }
 
-    /** Jumping has no domain recovery effect. */
     public boolean jump(float x, float z) { return false; }
     public boolean jump() { return false; }
 
@@ -246,10 +245,10 @@ public final class GameSession {
         Fish landed=fishingLine.takeCatch();
         if(landed!=null) {
             catches.add(landed);
+            if(eventObserver!=null)eventObserver.accept("catch",landed.name());
             announce(landed.name()+" caught! "+landed.species().rarity()+"; PHP "+landed.saleValue()+" if surplus.");
         } else if(!fishing().feedback().equals(oldFeedback)) announce(fishing().feedback());
 
-        // Calls dispatch to LeakHazard, WaveHazard, or CrateHazard through the same base type.
         for (Hazard hazard : activeHazards) hazard.update(dt, hazardContext, braced);
         if (hazardContext.fatalReason() != null) failedBoatTilt = boatTilt();
         activeHazards.removeIf(Hazard::resolved);
@@ -560,10 +559,15 @@ public final class GameSession {
         announce(reason);
     }
 
+    private java.util.function.BiConsumer<String,String> eventObserver;
+    /** Optional read-only diagnostic observation; never persisted. */
+    public void observeEvents(java.util.function.BiConsumer<String,String> observer) { eventObserver=observer; }
+
     private void announce(String text) {
         message = text;
         messageAge = 0f;
         messageSerial++;
+        if(eventObserver!=null)eventObserver.accept("announcement",text);
     }
 
     private Dawn snapshotDawn() {

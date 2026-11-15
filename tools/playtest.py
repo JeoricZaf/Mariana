@@ -18,7 +18,7 @@ def main():
         command = ["java"]
         if sys.platform == "darwin":
             command.append("-XstartOnFirstThread")
-        command += ["-Xmx1G", "-jar", str(Path(directory) / "mariana.jar"),
+        command += ["-Xmx3G", "-jar", str(Path(directory) / "mariana.jar"),
                     "--save-dir", str(ROOT / "build/playtest-save"),
                     "--settings-dir", str(ROOT / "build/playtest-settings")]
         return subprocess.run(command, cwd=ROOT).returncode

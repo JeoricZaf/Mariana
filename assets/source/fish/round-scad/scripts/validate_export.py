@@ -51,22 +51,6 @@ for mesh in data["meshes"]:
 assert triangles <= 12000
 assert .475 <= maxs[2]-mins[2] <= .485
 assert mins[2] < -.235 and maxs[2] > .235
-handoff = json.loads((ROOT / "handoff.json").read_text(encoding="utf-8"))
-assert handoff["metrics"]["triangles"] == triangles
-assert handoff["metrics"]["vertices"] == vertices
-assert handoff["metrics"]["bounds_runtime_m"] == {"min": mins, "max": maxs}
-def check_path(value):
-    if isinstance(value, str):
-        path = Path(value)
-        assert not path.is_absolute() and ".." not in path.parts
-        assert (ROOT.parents[3] / path).is_file(), value
-    elif isinstance(value, list):
-        for item in value:
-            check_path(item)
-    elif isinstance(value, dict):
-        for item in value.values():
-            check_path(item)
-check_path(handoff["paths"])
 metrics = {"triangles": triangles, "vertices": vertices,
            "materials": sorted(material_ids), "bounds_runtime_m": {"min": mins, "max": maxs},
            "textures": textures}

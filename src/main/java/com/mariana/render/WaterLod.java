@@ -2,7 +2,6 @@ package com.mariana.render;
 
 import java.util.Locale;
 
-/** Rendering detail only; the wave simulation keeps its fixed resolution. */
 public enum WaterLod {
     LOW(120, 10, 30), NORMAL(240, 20, 60), HIGH(254, 40, 120);
 

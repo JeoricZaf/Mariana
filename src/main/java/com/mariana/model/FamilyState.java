@@ -3,7 +3,6 @@ package com.mariana.model;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Records hardship without inventing a player-health or family-health meter. */
 public final class FamilyState {
     private final List<FamilyDay> history = new ArrayList<>();
 

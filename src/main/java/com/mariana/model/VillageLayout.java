@@ -1,6 +1,10 @@
 package com.mariana.model;
 
 import java.io.IOException;
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
@@ -26,6 +30,7 @@ public final class VillageLayout {
     private static final Properties PLAN = loadPlan();
     private static final float[] GROUND = numbers(PLAN.getProperty("ground"), 4);
     private static final float[] FORESHORE = numbers(PLAN.getProperty("foreshore"), 4);
+    private static final Ground TERRAIN = loadGround();
     public static final float FORESHORE_WIDTH = (GROUND[0] + .13f) / FORESHORE[0];
 
     public static final Point LANDING = point(PLAN.getProperty("landing"));
@@ -54,10 +59,14 @@ public final class VillageLayout {
     }
 
     private static float[] numbers(String row, int length) {
+        if (row == null) throw new IllegalArgumentException("Missing Malitbog tuple");
         String[] values = row.split(",");
         if (values.length != length) throw new IllegalArgumentException("Invalid Malitbog tuple: " + row);
         float[] result = new float[length];
-        for (int i = 0; i < length; i++) result[i] = Float.parseFloat(values[i]);
+        for (int i = 0; i < length; i++) {
+            result[i] = Float.parseFloat(values[i]);
+            if (!Float.isFinite(result[i])) throw new IllegalArgumentException("Nonfinite Malitbog tuple: " + row);
+        }
         return result;
     }
 
@@ -72,10 +81,12 @@ public final class VillageLayout {
     }
 
     private static List<Point> points(String key) {
+        if (PLAN.getProperty(key).isBlank()) return List.of();
         return Arrays.stream(PLAN.getProperty(key).split(";")).map(VillageLayout::point).toList();
     }
 
     private static List<Footprint> footprints(String key) {
+        if (PLAN.getProperty(key).isBlank()) return List.of();
         return Arrays.stream(PLAN.getProperty(key).split(";")).map(row -> {
             float[] f = numbers(row, 4);
             return new Footprint(f[0], f[1], f[2], f[3]);
@@ -100,7 +111,78 @@ public final class VillageLayout {
     }
 
     public static float ground(float x, float z) {
-        return GROUND[0] + Math.min(GROUND[2], Math.max(0, shoreX(z) - x) * GROUND[1]);
+        return TERRAIN.height(x, z, shoreX(z));
+    }
+
+    private static Ground loadGround() {
+        String resource = PLAN.getProperty("heightGrid");
+        if (resource == null) return new Ground(PLAN, null);
+        try (var input = VillageLayout.class.getResourceAsStream("/models/malitbog/" + resource)) {
+            if (input == null) throw new IllegalArgumentException("Missing height grid: " + resource);
+            return new Ground(PLAN, input);
+        } catch (IOException e) {
+            throw new IllegalStateException("Cannot read height grid", e);
+        }
+    }
+
+    /** Optional terrain surface, also constructible from streams for formula/grid regression checks. */
+    static final class Ground {
+        private final float[] formula;
+        private final HeightGrid grid;
+
+        Ground(Properties plan, InputStream samples) {
+            formula = numbers(plan.getProperty("ground"), 4);
+            grid = samples == null ? null : new HeightGrid(samples);
+        }
+
+        float height(float x, float z, float shore) {
+            float inland = Math.max(0, shore - x);
+            float base = formula[0] + Math.min(formula[2], inland * formula[1]);
+            if (grid == null) return base;
+            // One metre of smooth blending meets the unchanged foreshore at the beach lip.
+            float t = Math.min(1, inland);
+            return base + (grid.sample(x, z) - base) * t * t * (3 - 2 * t);
+        }
+    }
+
+    /** CSV: x origin,z origin,spacing,x count,z count; then z-major rows of metre samples. */
+    static final class HeightGrid {
+        private final float x0, z0, spacing;
+        private final int nx, nz;
+        private final float[][] heights;
+
+        HeightGrid(InputStream input) {
+            try {
+                var reader = new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8));
+                float[] header = numbers(reader.readLine(), 5);
+                x0 = header[0]; z0 = header[1]; spacing = header[2];
+                nx = (int)header[3]; nz = (int)header[4];
+                if (spacing <= 0 || nx < 2 || nz < 2 || nx != header[3] || nz != header[4]
+                        || (long)nx * nz > 1_000_000
+                        || !Float.isFinite(x0 + spacing * (nx - 1)) || !Float.isFinite(z0 + spacing * (nz - 1)))
+                    throw new IllegalArgumentException("Invalid height grid dimensions");
+                heights = new float[nz][];
+                for (int z = 0; z < nz; z++) {
+                    String row = reader.readLine();
+                    if (row == null) throw new IllegalArgumentException("Missing height grid row " + z);
+                    heights[z] = numbers(row, nx);
+                }
+                if (reader.lines().anyMatch(row -> !row.isBlank())) throw new IllegalArgumentException("Extra height grid rows");
+            } catch (IOException e) {
+                throw new IllegalArgumentException("Cannot read height grid", e);
+            }
+        }
+
+        float sample(float x, float z) {
+            // Clamp outside the measured rectangle, avoiding a height step at its edges.
+            float gx = Math.max(0, Math.min(nx - 1, (x - x0) / spacing));
+            float gz = Math.max(0, Math.min(nz - 1, (z - z0) / spacing));
+            int ix = Math.min(nx - 2, (int)gx), iz = Math.min(nz - 2, (int)gz);
+            float tx = gx - ix, tz = gz - iz;
+            float a = heights[iz][ix] + tx * (heights[iz][ix + 1] - heights[iz][ix]);
+            float b = heights[iz + 1][ix] + tx * (heights[iz + 1][ix + 1] - heights[iz + 1][ix]);
+            return a + tz * (b - a);
+        }
     }
 
     /** Terrain height at distance d from the beach lip, positive toward the bay. */

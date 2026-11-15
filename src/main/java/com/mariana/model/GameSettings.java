@@ -64,7 +64,7 @@ public final class GameSettings {
     private GameSettings(EnumMap<Key,Integer> v,EnumMap<Action,Integer> b,Display d){values=v;bindings=b;display=d;}
     public int get(Key k){return values.get(k);} public boolean on(Key k){return get(k)!=0;} public int binding(Action a){return bindings.get(a);} public Display display(){return display;}
     public FsrPreset fsrPreset(){return FsrPreset.values()[get(Key.FSR)];}
-    /** FSR selects its input size independently of the legacy world scale. */
+    /** FSR selects its input size independently of the world scale. */
     public int worldPixels(int output){return on(Key.FSR)?fsrPreset().pixels(output):Math.max(1,Math.max(1,output)*get(Key.SCALE)/100);}
     public GameSettings with(Key k,int v){if(!k.accepts(v))throw new IllegalArgumentException("Unsupported "+k.label);if(k==Key.FULLSCREEN)return withDisplay(new Display(v!=0,v==0?display.windowWidth:display.width,v==0?display.windowHeight:display.height,display.monitor,display.hz));var m=new EnumMap<>(values);m.put(k,v);return new GameSettings(m,new EnumMap<>(bindings),k==Key.FULLSCREEN?new Display(v!=0,display.width,display.height,display.monitor,display.hz):display);}
     public GameSettings withDisplay(Display d){if(d.fullscreen)d=new Display(true,d.width,d.height,d.monitor,d.hz,display.windowWidth,display.windowHeight);var m=new EnumMap<>(values);m.put(Key.FULLSCREEN,d.fullscreen?1:0);return new GameSettings(m,new EnumMap<>(bindings),d);}
