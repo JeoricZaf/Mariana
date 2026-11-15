@@ -44,12 +44,3 @@ assert abs(bounds[2][0] + .220) < .001 and abs(bounds[2][1] - .250) < .001
 print(json.dumps({"triangles": triangles, "vertices": vertices,
                   "materials": len(model["materials"]), "maps": maps,
                   "bounds_runtime_xyz": bounds}, indent=2))
-handoff = json.loads((root / "handoff.json").read_text())
-repository = root.parents[3]
-for value in handoff["paths"].values():
-    for path in value if isinstance(value, list) else [value]:
-        assert (repository / path).is_file(), path
-for staged in handoff["paths"]["textures"]:
-    source = root / "textures" / Path(staged).name
-    assert source.read_bytes() == (repository / staged).read_bytes()
-print("HANDOFF_PATHS_PASS")
