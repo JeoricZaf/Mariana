@@ -1,6 +1,5 @@
 package com.mariana.model;
 
-/** Inheritance + polymorphism: one update loop invokes different disaster behavior. */
 public abstract class Hazard {
     public enum Type { LEAK, WAVE, CRATE, WIND, HEATWAVE, TYPHOON, SHARK }
 

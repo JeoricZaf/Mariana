@@ -1,6 +1,5 @@
 package com.mariana.render;
 
-/** Presentation of the existing marked wave threat; domain timing and damage remain WaveHazard's. */
 final class WaterHazard {
     private WaterHazard() {}
     static float height(float x,float z,float warning,int balanceSide) {

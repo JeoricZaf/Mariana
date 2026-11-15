@@ -1,6 +1,5 @@
 package com.mariana.model;
 
-/** Composition: a boat owns independently upgradable hull, bilge kit, and crate. */
 public final class Boat {
     private final Hull hull = new Hull();
     private final BilgePump pump = new BilgePump();

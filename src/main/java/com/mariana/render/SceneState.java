@@ -3,7 +3,6 @@ package com.mariana.render;
 import java.util.ArrayList;
 import java.util.List;
 
-/** A presentation snapshot. The renderer never mutates the game simulation. */
 public final class SceneState {
     public List<com.mariana.model.FishView> fish = List.of();
     public List<com.mariana.model.Fish.Species> crateFish = List.of();
@@ -35,7 +34,6 @@ public final class SceneState {
     public float boatX, boatZ, boatYaw, travelWake;
     public boolean steadyCamera;
 
-    // Optional presentation details. Defaults also support the core contract.
     public boolean rodVisible = true;
     public float braceAmount, cameraBob, crateProgress;
     public float heat, boatTilt;

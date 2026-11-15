@@ -2,7 +2,6 @@ package com.mariana.model;
 
 import java.util.List;
 
-/** Immutable content and difficulty for one day. Difficulty changes data, not five copies of the game. */
 public record DayConfig(int day, float durationSeconds, int foodTarget, String name,
                         String story, String forecast, float baseStorm,
                         float minEventDelay, float maxEventDelay, int maxHazards) {

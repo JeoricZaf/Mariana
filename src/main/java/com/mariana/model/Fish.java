@@ -1,6 +1,5 @@
 package com.mariana.model;
 
-/** Species share behavior, so they are data rather than artificial subclasses. */
 public record Fish(int id, Species species) {
     public enum Species {
         // Keep these persisted names for existing schema-2 saves; new species are appended.

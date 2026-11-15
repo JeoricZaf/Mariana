@@ -112,7 +112,6 @@ public final class GameHud implements Disposable {
     public void rect(float x,float y,float w,float h,Color color,float alpha) {
         batch.setColor(color.r,color.g,color.b,alpha); batch.draw(pixel,x,y,w,h);
     }
-    /** Smooth edge tint, with independently transparent left/right ends. */
     public void horizontalGradient(float x,float y,float w,float h,Color color,float leftAlpha,float rightAlpha) {
         if(y==0&&h==720){y=bottom();h=viewport.getWorldHeight();}
         if(x+w==1280)w-=left();
