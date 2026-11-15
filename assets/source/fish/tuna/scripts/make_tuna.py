@@ -1,4 +1,4 @@
-"""Original yellowfin-like tuna for Fifth Tide, authored in Blender metres."""
+"""Original yellowfin-like tuna for Mariana, authored in Blender metres."""
 import math
 import shutil
 from pathlib import Path
