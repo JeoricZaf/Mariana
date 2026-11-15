@@ -134,8 +134,6 @@ def shade(c, donor):
     base = np.array(PALETTE[mid], dtype=float)
     variation = 1 + coarse*.10 + fine*.045 + rng.uniform(-.025, .025)
     if mid in (0, 1, 4):
-        # Paint is still largely intact: subtle raised grain, chalking and small
-        # irregular edge losses, not a blanket of dark speckles or peeling sheets.
         variation += grain*.19
         edge_distance = np.minimum(y, width-y)
         if c['mode'] == 'tube':
@@ -143,15 +141,12 @@ def shade(c, donor):
             edge_distance = np.minimum(x, length-x)
         edge = np.exp(-edge_distance/.014)
         if c['mode'] == 'tube' and any(s in c['name'] for s in ('gunwale', 'inside top rail', 'bamboo rail', 'bamboo spar')):
-            # Hands, ropes and loading brush the upper side of these members.
             edge = np.maximum(edge, .88*np.exp(-((y/max(width, .01)-.25)/.075)**2))
         breakup = np.clip(.48 + fine*2.0 + grain*.33 + coarse*.45, 0, 1)
         wear = np.clip((edge*breakup-.56)*3, 0, .85)
         if c['name'].startswith('Hull -'):
-            # Clean, maintained lower hull: faint salt wash, not algae/rot.
             variation += .025*np.exp(-((y-width*.5)/.3)**2)
         if 'float' in c['name']:
-            # Local chafe at the four existing lashing stations, not painted bands.
             chafe = sum(np.exp(-((x/length-t)/.004)**2) for t in (.128, .361, .599, .831))
             wear = np.maximum(wear, np.clip(chafe*(breakup-.42)*.70, 0, .45))
         color = base*variation[..., None]
@@ -160,7 +155,6 @@ def shade(c, donor):
     elif mid in (3, 10):
         variation += grain*.34
         color = base*variation[..., None]
-        # The floor has a narrow, sun-grey traffic polish, not heavy dirt.
         if mid == 10:
             polish = .055*np.exp(-((y-width*.5)/max(.025, width*.3))**2)
             color += polish[..., None]*np.array([75, 72, 58])
@@ -172,18 +166,15 @@ def shade(c, donor):
         nodes = np.exp(-(np.sin((x+ox)*math.pi/.37)/.045)**2)
         color = base*(variation+grain*.10+fibres-nodes*.08)[..., None]
     elif mid in (5, 8):
-        # Restrained helical strands on the existing round cords. The minimum
-        # chart width avoids replacing real open net geometry with opaque fabric.
+        # The minimum chart width avoids replacing real open net geometry with opaque fabric.
         helix = np.sin(x*450 + y/max(width, .01)*math.pi*6)
         fibre = np.sin(x*1200+y/max(width, .01)*math.pi*22)
         color = base*(variation + helix*.055 + fibre*.018)[..., None]
     elif mid == 6:
-        # Woven cloth: low-contrast yarn + broad sun fade and a narrow hem tint.
         weave = (np.sin(x*1500)+np.sin(y*1500))*.008
         hem = np.exp(-np.minimum(y, width-y)/.025)*.04 if c['mode'] == 'shell' else 0
         color = base*(variation + weave - hem)[..., None]
     elif mid == 2:
-        # Dull galvanized fittings, not orange rust or mirror chrome.
         color = base*(variation+fine*.12)[..., None]
     else:
         color = base*(variation+grain*.08)[..., None]

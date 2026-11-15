@@ -69,19 +69,15 @@ class VillageUnitTests(unittest.TestCase):
         self.assertEqual(other.getvalue(), expected)
 
     def test_lod_distances_validation(self):
-        # Both present and ordered -> valid distances
         valid = {'name': 'hut_LOD0', 'mariana_lod0_max': 10.0, 'mariana_lod1_max': 30.0}
         self.assertEqual(exporter.group_lod_distances(valid), [10.0, 30.0])
 
-        # Without mariana_ prefix
         valid_bare = {'name': 'hut_LOD0', 'lod0_max': 15.5, 'lod1_max': 45.0}
         self.assertEqual(exporter.group_lod_distances(valid_bare), [15.5, 45.0])
 
-        # Neither present -> None
         none_obj = {'name': 'hut_LOD0'}
         self.assertIsNone(exporter.group_lod_distances(none_obj))
 
-        # Only one present -> error naming object
         only_lod0 = {'name': 'bad_obj_0', 'mariana_lod0_max': 10.0}
         with self.assertRaises(exporter.AssetError) as cm:
             exporter.group_lod_distances(only_lod0)
@@ -92,7 +88,6 @@ class VillageUnitTests(unittest.TestCase):
             exporter.group_lod_distances(only_lod1)
         self.assertIn('bad_obj_1', str(cm.exception))
 
-        # Wrong order: lod0_max >= lod1_max -> error naming object
         reversed_order = {'name': 'inverted_obj', 'mariana_lod0_max': 30.0, 'mariana_lod1_max': 10.0}
         with self.assertRaises(exporter.AssetError) as cm:
             exporter.group_lod_distances(reversed_order)
@@ -103,7 +98,6 @@ class VillageUnitTests(unittest.TestCase):
             exporter.group_lod_distances(equal_order)
         self.assertIn('equal_obj', str(cm.exception))
 
-        # Non-positive values -> error naming object
         zero_lod0 = {'name': 'zero_obj', 'mariana_lod0_max': 0.0, 'mariana_lod1_max': 20.0}
         with self.assertRaises(exporter.AssetError) as cm:
             exporter.group_lod_distances(zero_lod0)
