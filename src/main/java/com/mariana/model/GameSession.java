@@ -614,13 +614,19 @@ public final class GameSession {
         Path parent = absolute.getParent();
         if (parent != null) Files.createDirectories(parent);
         Path temporary = absolute.resolveSibling(absolute.getFileName() + ".tmp");
-        try (OutputStream stream = Files.newOutputStream(temporary)) {
-            data.store(stream, "Mariana - proposal baseline dawn checkpoint v2");
-        }
         try {
-            Files.move(temporary, absolute, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException e) {
-            Files.move(temporary, absolute, StandardCopyOption.REPLACE_EXISTING);
+            try (OutputStream stream = Files.newOutputStream(temporary)) {
+                data.store(stream, "Mariana - proposal baseline dawn checkpoint v2");
+            }
+            try {
+                Files.move(temporary, absolute, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(temporary, absolute, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException failure) {
+            try { Files.deleteIfExists(temporary); }
+            catch (IOException cleanup) { failure.addSuppressed(cleanup); }
+            throw failure;
         }
     }
 
