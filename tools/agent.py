@@ -221,6 +221,65 @@ def execute(args):
         return execute_action(args)  # Keep the lock through latest.json publication and cleanup.
 
 
+INPUT_ACTIONS = {'press', 'hold', 'release', 'look', 'click', 'scroll'}
+
+
+def session_call(parent, verb, arguments, deadline, run=None):
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        return failure('timeout', 'Action deadline expired', run, deadline)
+    child = argparse.Namespace(verb=verb, arguments=arguments, run=run, jar=parent.jar, timeout=remaining)
+    return execute(child)
+
+
+def replay_input(args, script, deadline):
+    commands = script.get('commands', [])
+    if script.get('version') != 2 or set(script) != {'version', 'commands'} or not commands or commands[0] != {'action': 'title'} or commands[-1] != {'action': 'quit'}:
+        raise ValueError('Agent input replay requires version 2, initial title and final quit')
+    for index, command in enumerate(commands):
+        action = command.get('action')
+        fields = {'action', 'argument'} if action in INPUT_ACTIONS else {'action', 'count'} if action == 'step' else {'action'}
+        if set(command) != fields or action not in INPUT_ACTIONS | {'step', 'capture', 'title', 'quit'}:
+            raise ValueError('Invalid agent replay command')
+        if action == 'title' and index != 0 or action == 'quit' and index != len(commands)-1:
+            raise ValueError('title must be first and quit must be last')
+        if action == 'step' and (type(command['count']) is not int or not 1 <= command['count'] <= 600):
+            raise ValueError('step count must be integer 1..600')
+        if action in INPUT_ACTIONS and not isinstance(command['argument'], str):
+            raise ValueError('input argument must be a string')
+    result = session_call(args, 'start', ['title'], deadline)
+    if not result['ok']:
+        return result
+    run = Path(result['runDirectory'])
+    captures, states = [], []
+    stopped = False
+    try:
+        for command in commands[1:]:
+            action = command['action']
+            if action == 'quit':
+                snapshot = session_call(args, 'state', [], deadline, run)
+                if not snapshot['ok']:
+                    return snapshot
+                result = session_call(args, 'stop', [], deadline, run)
+                stopped = result['ok']
+                if not result['ok']:
+                    return result
+                path = run / 'replay-result.json'
+                if not write_json_atomic(path, snapshot, deadline):
+                    return failure('timeout', 'Could not save replay result', run, deadline)
+                result.update(result=str(path), captures=captures, captureStates=states)
+                return result
+            arguments = [str(command['count'])] if action == 'step' else [command['argument']] if action in INPUT_ACTIONS else []
+            result = session_call(args, action, arguments, deadline, run)
+            if not result['ok']:
+                return result
+            if action == 'capture':
+                captures.append(result['capture']); states.append(result['captureState'])
+    finally:
+        if not stopped:
+            session_call(args, 'stop', [], time.monotonic()+2, run)
+
+
 def execute_action(args):
     deadline = args.deadline
     if args.verb == 'start':
@@ -241,7 +300,13 @@ def execute_action(args):
         if args.verb == 'replay':
             if not args.arguments:
                 raise ValueError('replay requires a script path')
-            cmd += ['--debug', '--debug-script', str(Path(args.arguments[0]).resolve())]
+            path = Path(args.arguments[0]).resolve()
+            if path.stat().st_size > 16777216:
+                raise ValueError('Script exceeds 16 MiB')
+            script = read_json(path)
+            if any(c.get('action') in INPUT_ACTIONS for c in script.get('commands', [])):
+                return replay_input(args, script, deadline)
+            cmd += ['--debug', '--debug-script', str(path)]
             with log.open('w', encoding='utf-8') as out:
                 proc = subprocess.Popen(cmd, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT)
                 try:
@@ -256,11 +321,12 @@ def execute_action(args):
             result = read_json(Path(markers[-1]))
             captures = result['captures']
             state = read_json(Path(captures[-1]) / 'state.json') if captures else {}
-            if read_json(Path(args.arguments[0]))['commands'][0]['action'] == 'title':
+            if 'screen' not in state and read_json(Path(args.arguments[0]))['commands'][0]['action'] == 'title':
                 state['screen'] = 'title'
             return dict(ok=result['ok'], step=result['fixedStepCount'], screen=state.get('screen', state.get('phase', 'title')), skipped=[], ui={}, glErrors=state.get('glErrors', 0), runDirectory=str(Path(markers[-1]).parent), result=markers[-1], captures=captures)
-        if args.arguments and args.arguments != ['title']:
-            raise ValueError('Commit 1 supports start title only')
+        shortcut = args.arguments[0] if args.arguments else 'title'
+        if len(args.arguments)>1 or shortcut not in ['title'] + [f'practice:{n}' for n in range(1,6)]:
+            raise ValueError('start accepts title or practice:1..practice:5')
         cmd += ['--agent']
         with log.open('w', encoding='utf-8') as out:
             proc = subprocess.Popen(cmd, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT)
@@ -293,6 +359,13 @@ def execute_action(args):
             else:
                 if not write_json_atomic(RUNS / 'latest.json', {'run': str(run)}, deadline):
                     raise TimeoutError('Could not publish latest session')
+                if shortcut != 'title':
+                    for label in ['Practice a day', 'Day '+shortcut[-1]+' /', 'Step onto the deck']:
+                        result = session_call(args, 'click', [label], deadline, run)
+                        if result['ok']:
+                            result = session_call(args, 'step', ['1'], deadline, run)
+                        if not result['ok']:
+                            raise ValueError(result.get('error'))
             return result
         except BaseException:
             if game_pid and game_birth:

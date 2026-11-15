@@ -18,6 +18,7 @@ public final class DesktopLauncher {
             if (java.util.Arrays.equals(args,new String[]{"--agent-help"})) { System.out.println(com.mariana.debug.AgentSession.help()); return; }
             DebugOptions options = DebugOptions.parse(args);
             DebugScript script = options.script() == null ? null : DebugScript.parse(options.script());
+            if(script!=null&&script.agentInput())throw new IllegalArgumentException("Input recordings replay under --agent: use tools/agent.py replay");
             Path run = null;
             if (options.debug() || options.agent()) {
                 Path root = (options.agent()?Path.of("build", "verification", "agent"):Path.of("build", "verification", "developer-mode", "runtime")).toAbsolutePath().normalize();

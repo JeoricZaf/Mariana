@@ -35,6 +35,8 @@ public final class GameHud implements Disposable {
     private final GlyphLayout layout = new GlyphLayout();
     private final Vector2 mouse = new Vector2();
     private final float[] gradientVertices = new float[20];
+    private com.mariana.debug.HudInventory inventory;
+    public void inventory(com.mariana.debug.HudInventory value) {inventory=value;}
     private boolean clicked, interactive=true,keyboard,activate;
     private int focus,buttonIndex,lastButtonCount;private float textScale=1;
     public void textScale(float scale){textScale=MathUtils.clamp(scale,1,1.2f);}
@@ -83,6 +85,7 @@ public final class GameHud implements Disposable {
     private float left(){return (1280-viewport.getWorldWidth())/2;}
     private float bottom(){return (720-viewport.getWorldHeight())/2;}
     public void begin() {
+        if(inventory!=null)inventory.begin();
         lastButtonCount=buttonIndex;buttonIndex=0;
         if(keyboard&&lastButtonCount>0){
             if(Gdx.input.isKeyJustPressed(Input.Keys.DOWN)||Gdx.input.isKeyJustPressed(Input.Keys.TAB)&&!Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT))focus=(focus+1)%lastButtonCount;
@@ -171,12 +174,15 @@ public final class GameHud implements Disposable {
     }
     public void text(String text,float x,float top,float size,Color color) { text("body",text,x,top,size,color); }
     public void text(String type,String text,float x,float top,float size,Color color) {
+        if(inventory!=null)inventory.text(text);
         BitmapFont f=font(type,size); f.setColor(color); f.draw(batch,text,x,top);
     }
     public void centered(String type,String text,float x,float top,float size,Color color) {
+        if(inventory!=null)inventory.text(text);
         BitmapFont f=font(type,size); f.setColor(color); layout.setText(f,text); f.draw(batch,layout,x-layout.width/2,top);
     }
     public float wrap(String text,float x,float top,float width,float size,Color color) {
+        if(inventory!=null)inventory.text(text);
         BitmapFont f=font("body",size); layout.setText(f,text,color,width,Align.left,true); f.draw(batch,layout,x,top); return layout.height;
     }
     public void label(String text,float x,float top,Color color) { text("bold",text,x,top,11,color); }
@@ -185,6 +191,7 @@ public final class GameHud implements Disposable {
         rect(x,y,width*MathUtils.clamp(fraction,0,1),height,color,1);
     }
     public boolean button(String label,String sub,float x,float y,float w,float h,boolean enabled,boolean primary) {
+        if(inventory!=null) {Vector2 a=viewport.project(new Vector2(x,y+h)),b=viewport.project(new Vector2(x+w,y));inventory.button(label,a.x,Gdx.graphics.getHeight()-a.y,b.x-a.x,a.y-b.y,enabled&&interactive);}
         int index=buttonIndex++;
         boolean focused=keyboard&&index==focus;
         boolean hover=interactive&&mouse.x>=x&&mouse.x<=x+w&&mouse.y>=y&&mouse.y<=y+h;
