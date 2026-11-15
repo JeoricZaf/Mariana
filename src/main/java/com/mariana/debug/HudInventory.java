@@ -17,6 +17,7 @@ public final class HudInventory {
         buttons.add(Map.of("label",bounded(label),"x",Math.round(x),"y",Math.round(y),"w",Math.round(w),"h",Math.round(h),"enabled",enabled));
     }
     public Map<String,Object> snapshot() {return Map.of("buttons",List.copyOf(buttons),"text",List.copyOf(text),"toast",toast,"truncated",truncated);}
+    public List<Map<String,Object>> buttons(){return List.copyOf(buttons);}
     public List<String> labels() {return buttons.stream().map(b->(String)b.get("label")).toList();}
     public Map<String,Object> resolve(String label) {
         var matches=buttons.stream().filter(b->((String)b.get("label")).equalsIgnoreCase(label)).toList();
