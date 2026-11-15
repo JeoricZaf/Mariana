@@ -1,44 +1,16 @@
-# Locally authored fishing assets
+# Realistic fishing assets
 
-Original, offline Blender geometry and procedural textures for Fifth Tide. No
-downloaded meshes, scanned textures, external texture libraries or paid generation
-are used in this set. The earlier Scenario bucket concept is not an input.
+Original Blender geometry and procedural textures; no downloaded meshes or scanned textures. Held tools also use the donor and motion clips described in `../viewmodels/README.md`. The six fish have separate sources and the contract in `../fish/ASSET_CONTRACT.md`.
 
-The current held tools use a subsequent [viewmodel finishing pass](../viewmodels/README.md)
-with a CC0 hammer donor and geometry-free tool motion clips.
-
-`fishing-assets.blend` preserves the earlier eighteen-collection source with
-editable mesh geometry, UVs and packed image maps. The active six fish have
-separate editable sources and a fish-only export contract at
-[`../fish/ASSET_CONTRACT.md`](../fish/ASSET_CONTRACT.md). The old generator below
-rewrites the retired fish and crate, so it must not be used for the active roster:
+`fishing-assets.blend` is the earlier eighteen-collection source. Its generator rewrites the retired fish and crate, so do not use it for the active fish roster:
 
 ```powershell
 & 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' --background --factory-startup --disable-autoexec --threads 4 --python-exit-code 1 --python tools/asset_pipeline/generate_realistic_assets.py
 ```
 
-The new crate removes its baked old fish with
-`python tools/asset_pipeline/strip_crate_fish.py`; live catches are placed by the
-renderer. Generation uses stock Blender and its bundled NumPy. Keep temporary reviews
-and audit results under ignored `build/verification/`.
+`python tools/asset_pipeline/strip_crate_fish.py` removes the baked fish from the crate. Generation needs stock Blender with its bundled NumPy. Put reviews under `build/verification/`.
 
-The authoring script uses the game's metre coordinates: X lateral, Y up, negative
-Z forward. Blender stores these as `(X, -Z, Y)`. Export reverses that rotation,
-retains smooth normals and UVs, flips UV V for LibGDX, and splits 16-bit mesh
-chunks. Rod tips retain `(.10, .65, -1.97)`; the existing CPU flex, tool poses,
-cast line and shark-tail pivot remain the animation contracts. Fish selection now
-uses explicit species-to-asset mappings.
-Each rod separates flexible blank/guide triangles from static grip/reel triangles
-so weather collision caches do not rebuild static geometry every frame.
-
-Each material has three seamless PNGs, shared between models at runtime:
-
-| Map | Data |
-| --- | --- |
-| `*-color.png` | sRGB base color |
-| `*-surface.png` | Linear R roughness, G metalness, B occlusion |
-| `*-normal.png` | Linear OpenGL tangent normal, positive green |
-
-The asset shader evaluates per-pixel GGX highlights and derivative-based normal
-mapping. It approximates broad sky/deck reflections without scene-captured reflections.
-The water and existing textured boat retain their own rendering paths.
+- Coordinates: X lateral, Y up, -Z forward (Blender `(X, -Z, Y)`). Export reverses this, keeps smooth normals and UVs, flips UV V, splits 16-bit mesh chunks.
+- Rod tips stay at `(.10, .65, -1.97)`. Each rod keeps flexible blank/guide triangles separate from static grip/reel triangles.
+- Each material has three seamless PNGs shared at runtime: `*-color.png` (sRGB), `*-surface.png` (linear R roughness, G metalness, B occlusion), `*-normal.png` (linear OpenGL tangent normal, +green).
+- Runtime meshes and maps live in `src/main/resources/models/realistic/`.
