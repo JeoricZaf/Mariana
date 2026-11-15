@@ -5,7 +5,6 @@ import com.badlogic.gdx.utils.JsonReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-/** CPU resource checks; GPU appearance and first-person comfort still need a playtest. */
 public final class BoatBalanceChecks {
     private static void check(boolean value,String message) { if(!value)throw new AssertionError(message); }
     public static void verify() throws Exception {

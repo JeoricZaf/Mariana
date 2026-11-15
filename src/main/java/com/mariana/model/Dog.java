@@ -1,6 +1,5 @@
 package com.mariana.model;
 
-/** A companion that gives timed, actionable alerts and a small balance assist. */
 public final class Dog {
     private String alert = "";
     private float alertRemaining;

@@ -42,7 +42,7 @@ public final class WaveHazard extends Hazard {
             } else {
                 recovery = Math.max(0f, recovery - step * .25f);
                 float wrong = context.waveBraced && context.balanceInput != 0 ? 1.5f : 1f;
-                // Retain the former 10% assistance as the boat's baseline stability.
+                // The .90 factor is a 10% baseline stability assist.
                 danger = Math.min(1f, danger + step * (.04f + day * .002f) * wrong * .90f);
             }
             if (recovery >= RECOVERY_SECONDS && danger <= .06f) {

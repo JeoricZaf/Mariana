@@ -2,8 +2,6 @@ package com.mariana.render;
 
 /**
  * Visual-only scoop/lift/throw timing and grip path; domain pumping stays continuous.
- * Overlapping ramps keep one continuous curve: a low bowl through the flood, a steep rise,
- * a rising diagonal carried over the gunwale as water launches off the rim.
  */
 public final class BucketCycle {
     static final float PERIOD=1.25f;
@@ -19,7 +17,6 @@ public final class BucketCycle {
         float t=Math.max(0,Math.min(1,(phase-start)/(end-start)));
         return t*t*t*(10+t*(-15+6*t));
     }
-    // Both axes brake together, then carry a few centimetres past the crest before settling.
     private static float followThrough(float p) {return softRamp(p,.54f,.64f)-softRamp(p,.64f,.76f);}
     public boolean advance(float dt,boolean active) {
         if(!active) {phase=0;return false;}
@@ -33,7 +30,7 @@ public final class BucketCycle {
     private static float swing(float p) {return .60f*softRamp(p,.20f,.44f)+.40f*softRamp(p,.36f,.62f);}
     private static float lift(float p) {return .32f*(1-ramp(p,0,.16f))+swing(p)-.68f*ramp(p,.84f,1);}
     static float gripX(float p,float inboard,float side) {return inboard+(side*POUR_X-inboard)*reach(p);}
-    // Default first-person forward is -Z; the old +Z arc disappeared behind the player.
+    // Default first-person forward is -Z.
     static float gripZ(float p,float playerZ) {return playerZ-1.6f-.4f*reach(p);}
     static float gripY(float p,float scoopY) {
         return scoopY+(APEX_Y-scoopY)*lift(p)+.015f*followThrough(p);

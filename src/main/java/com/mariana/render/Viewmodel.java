@@ -7,7 +7,6 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
 
-/** Animated item attachment and action timing. */
 final class Viewmodel {
     private final ModelInstance motion;
     private final AnimationController animation;

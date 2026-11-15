@@ -81,7 +81,6 @@ public final class FlightRecorder {
     }
     public static List<String> checkInvariants(GameSession session) {
         List<String> violations=new ArrayList<>();
-        // TODO(human): The owner will add their own game invariants here.
         if(!Float.isFinite(session.flood())||session.flood()<0||session.flood()>100)violations.add("Invariant: flood outside 0..100");
         if(session.coins()<0)violations.add("Invariant: negative coins");
         if(session.hazards().size()>session.day().maxHazards())violations.add("Invariant: hazards exceed daily cap");

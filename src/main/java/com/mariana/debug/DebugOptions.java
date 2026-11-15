@@ -2,7 +2,6 @@ package com.mariana.debug;
 
 import java.nio.file.Path;
 
-/** Validated launch arguments, independent of the graphics backend. */
 public record DebugOptions(boolean smoke, boolean muted, Path captures, Path save,
                            int width, int height, boolean debug, Path script, Path settings, boolean sizeOverride, boolean agent) {
     public static DebugOptions parse(String[] args) {

@@ -56,7 +56,7 @@ public final class WaterFlowChecks {
             if(y<lowY){lowY=y;low=p;}
             if(p<.7f&&y>crestY){crestY=y;crest=p;}
             float q=Math.min(1,p+1/75f);
-            // Per 60 Hz frame; the old return swing peaked at .246 m across and .33 m down.
+            // Per 60 Hz frame.
             require(Math.abs(BucketCycle.gripX(q,in,1)-BucketCycle.gripX(p,in,1))<.20f
                 &&Math.abs(BucketCycle.gripY(q,scoop)-y)<.10f
                 &&Math.abs(BucketCycle.tilt(q)-BucketCycle.tilt(p))<30,"bucket pose stays frame-to-frame continuous");

@@ -10,7 +10,6 @@ import com.mariana.model.SettingsStore;
 import com.mariana.render.TextureSettings;
 import java.nio.file.Path;
 
-/** Desktop entry point. Java remains the actual game runtime. */
 public final class DesktopLauncher {
     public static void main(String[] args) {
         java.io.PrintStream glOutput=null;

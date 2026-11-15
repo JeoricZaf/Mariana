@@ -37,7 +37,6 @@ import org.lwjgl.glfw.GLFW;
 
 import static com.mariana.ui.GameHud.*;
 
-/** Coordinates domain objects, first-person input and presentation. */
 public final class MarianaGame extends ApplicationAdapter {
     private static final Color HEAT_RED=Color.valueOf("D52F28");
     private final Path savePath, captureDir;

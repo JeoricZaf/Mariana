@@ -6,7 +6,7 @@ import com.badlogic.gdx.utils.Disposable;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Small composed audio service with a graceful silent fallback. */
+/** Audio service with a silent fallback. */
 public final class AudioDirector implements Disposable {
     private final Map<String,Sound> sounds=new HashMap<>();
     private boolean muted;
