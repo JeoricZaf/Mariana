@@ -64,6 +64,9 @@ The developer ZIP excludes the graph; generate one locally when needed.
    On Windows, double-click `play.bat` instead. This creates a temporary
    build per run and uses `build/playtest-save/`. Close
    one playtest before starting another with that save. Do not use a personal campaign.
+   Player launchers allow a 3 GiB Java heap for the packaged village; native texture
+   and graphics allocations use additional process memory. Binary model loading
+   reads counted float vertices and legacy short indices directly into mesh buffers.
 6. Record exact results and unperformed checks. New evidence goes under ignored
    `build/verification/<date>-<topic>/`, not a new tracked narrative report.
 

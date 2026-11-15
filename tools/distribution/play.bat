@@ -11,5 +11,5 @@ if not exist mariana.jar (
   pause
   exit /b 1
 )
-java -Xmx1G -jar mariana.jar %*
+java -Xmx3G -jar mariana.jar %*
 if errorlevel 1 pause
