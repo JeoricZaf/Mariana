@@ -1,12 +1,8 @@
-# Sogod Bay skyline provenance
+# Sogod Bay skyline
 
-The skyline is original Fifth Tide art. Its three meshes depict the Leyte mainland around the bay, Panaon Island and Limasawa Island at real metre scale. The editable scene is `source/asset.blend`. The authoring script reads `SOGOD_BAY_LAYOUT.json` and the shared local Malitbog plan, then builds a diffuse-only skyline with no image dependencies.
+Original models made for this project from generalised geography: no photographs, traced coastlines, OpenStreetMap data or elevation datasets. Sources consulted for positions and heights:
 
-## Geographic references
+- NGA Pub. 162, Philippine Islands Pilot, sections 6.151-6.156: https://www.petersoncutter.org/ftp/SailingDirections/162%20Philippine%20Islands%20Pilot/Pub162bk.pdf
+- Southern Leyte Province topography: https://southernleyte.gov.ph/topography/
 
-- Historical NGA Sailing Directions identifies the west-shore plain and coconut plantings, the approximately 288 m Mount Savejon, the southern mouth between Tancaan and Ilijan, the delta at Sogod, the high eastern peninsula, the narrow Panaon Strait and Limasawa's separation from the mainland. Generalised chart positions anchor the original sketch and control lines. [NGA Pub. 162, sections 6.151–6.156, archival copy](https://www.petersoncutter.org/ftp/SailingDirections/162%20Philippine%20Islands%20Pilot/Pub162bk.pdf#page=192)
-- Southern Leyte Province records elevations including Mount Bitanhuan (977 m), Mount Cabac (769 m) and Mount Hinawanan on Panaon (851 m). Those figures guide the west/east height contrast and Panaon's silhouette. Ridge shapes and secondary elevations are estimates. [Southern Leyte Province, topography](https://southernleyte.gov.ph/topography/)
-- The provincial profiles establish that Liloan is in the north of Panaon, Pintuyan faces west near its southern end, and Limasawa is near the mouth between Padre Burgos and Panaon. [Liloan location](https://southernleyte.gov.ph/liloan/liloan-location/) · [Pintuyan location](https://southernleyte.gov.ph/pintuyan/pintuyan-location/) · [Limasawa location](https://southernleyte.gov.ph/limasawa/limasawa-location/)
-- The full anchor and bearing table is in the [Malitbog reference sheet](../../malitbog/REFERENCE.md). The model includes no photographs, traced coastline, OpenStreetMap extract, or digital elevation samples. NOAA ETOPO's CC0 terms were checked, but the session could not fetch the subset. [NOAA ETOPO 2022 metadata](https://www.ncei.noaa.gov/access/metadata/landing-page/bin/iso?id=gov.noaa.ngdc.mgg.dem%3Aetopo_2022)
-
-The village shoreline and coast effects use their shared local layout. The regional shoreline is a hand-authored approximation at distances appropriate to the distant view. The profile data and model are for game presentation. The existing asset pipeline records the bundle under `license_status: "unverified"` pending the owner's release review.
+The asset pipeline records the bundle as `license_status: "unverified"` until the owner decides on release terms.
