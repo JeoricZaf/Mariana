@@ -4,7 +4,7 @@ import com.mariana.model.GameSession;
 import java.nio.file.*;
 import java.util.*;
 
-/** Agent-only diagnostics; never changes model state. */
+/** Isolated developer-session diagnostics; never changes model state. */
 public final class FlightRecorder {
     private final Path run;
     private volatile long heartbeat=System.nanoTime();

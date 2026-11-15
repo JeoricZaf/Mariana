@@ -25,6 +25,8 @@ public final class HomecomingDirector {
         elapsed += seconds;
         return elapsed >= SHOTS[SHOTS.length-1].end;
     }
+    public void debugSeekShot(int number){if(number<1||number>SHOTS.length)throw new IllegalArgumentException("Shot must be 1..5");elapsed=SHOTS[number-1].start;}
+    public float elapsed(){return elapsed;}
     public int shotNumber() {
         for (int i = 0; i < SHOTS.length; i++) if (elapsed < SHOTS[i].end) return i + 1;
         return SHOTS.length;

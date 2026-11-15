@@ -19,7 +19,7 @@ public final class DesktopLauncher {
             DebugScript script = options.script() == null ? null : DebugScript.parse(options.script());
             if(script!=null&&script.agentInput())throw new IllegalArgumentException("Input recordings replay under --agent: use tools/agent.py replay");
             Path run = null;
-            if (options.debug() || options.agent()) {
+            if (options.debug() || options.agent() || options.cheats()) {
                 Path root = (options.agent()?Path.of("build", "verification", "agent"):Path.of("build", "verification", "developer-mode", "runtime")).toAbsolutePath().normalize();
                 Path part = root.getRoot();
                 for (Path component : root) {
@@ -64,8 +64,8 @@ public final class DesktopLauncher {
             int requestedSamples=options.smoke()?0:settings.get(GameSettings.Key.MSAA);
             while(true) {
                 try {
-                    new Lwjgl3Application(new MarianaGame(options.agent()?run.resolve("save.properties"):options.save(), options.debug()||options.agent()?run:options.captures(),
-                            options.smoke(),options.muted()||options.smoke(),options.debug()||options.agent(),script,store,settings).agent(options.agent()),config);
+                    new Lwjgl3Application(new MarianaGame((options.agent()||options.debug())?run.resolve("save.properties"):options.save(), options.debug()||options.agent()||options.cheats()?run:options.captures(),
+                            options.smoke(),options.muted()||options.smoke(),options.debug()||options.agent(),script,store,settings).agent(options.agent()).cheats(options.cheats()),config);
                     break;
                 } catch(com.badlogic.gdx.utils.GdxRuntimeException failure) {
                     // Retry only failures before a window/context was created, never gameplay failures.

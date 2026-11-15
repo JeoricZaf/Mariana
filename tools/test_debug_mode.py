@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import struct
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -15,6 +16,73 @@ JAR = BUILD / 'mariana.jar'
 
 
 class DebugModeIntegration(unittest.TestCase):
+    def test_village_developer_selection(self):
+        run = None
+        def command(verb, *arguments):
+            cmd = [sys.executable, str(ROOT / 'tools/agent.py'), verb, *map(str, arguments),
+                   '--jar', str(JAR), '--timeout', '90']
+            if run:
+                cmd += ['--run', run]
+            process = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=100)
+            reply = json.loads(process.stdout)
+            self.assertTrue(reply['ok'], reply)
+            return reply
+
+        manifest = json.loads((ROOT / 'src/main/resources/models/malitbog/village.manifest.json').read_text())
+        def actual_bounds(group_id):
+            entries = [entry for entry in manifest['nodes']
+                       if entry.get('group_id') == group_id and 'prototype_id' not in entry]
+            entries += [entry for entry in manifest.get('instances', []) if entry['group_id'] == group_id]
+            self.assertTrue(entries, group_id)
+            return {'min': [min(entry['bounds']['min'][axis] for entry in entries) for axis in range(3)],
+                    'max': [max(entry['bounds']['max'][axis] for entry in entries) for axis in range(3)]}
+
+        try:
+            run = command('start', 'practice:2')['runDirectory']
+            command('goto', 'shop', 'day=2')
+            initial = command('state')
+            body = initial['playerBoatLocal']
+            ordinary_buttons = [button['label'] for button in initial['ui']['buttons']]
+            self.assertTrue(ordinary_buttons)
+            found = command('targets', 'village:barangay')['result']
+            self.assertIn('village:barangay_hall', [target['id'] for target in found])
+            command('select', 'village:barangay_hall')
+            selected = command('inspect', 'selection')['inspection']
+            expected = actual_bounds('barangay_hall')
+            for key in ('min', 'max'):
+                for actual, wanted in zip(selected['bounds'][key], expected[key]):
+                    self.assertAlmostEqual(actual, wanted, places=4)
+            self.assertTrue(selected['availableLods'])
+            self.assertIn('Static scenery', selected['restriction'])
+            command('reset')
+            command('select', 'village:barangay_hall')
+            self.assertEqual(selected['bounds'], command('inspect', 'selection')['inspection']['bounds'])
+            command('freecam', 'on')
+            detached = command('state')
+            self.assertEqual([], detached['ui']['buttons'], 'Freecam must hide ordinary panels and controls')
+            self.assertEqual(initial['phase'], detached['phase'])
+            center = selected['position']
+            command('camera', 'position', center[0], center[1], expected['max'][2] + 15)
+            command('camera', 'look', 0, 0)
+            command('select', 'village:barangay_hall')
+            visible = command('inspect', 'selection')['inspection']
+            self.assertTrue(visible['visible'], visible)
+            self.assertGreater(visible['submittedTriangles'], 0)
+            command('capture', 'crop=village:barangay_hall', 'zoom=2')
+            picked = command('select', 'pick')['result']
+            self.assertTrue(picked['id'].startswith('village:'), picked)
+            for key in ('min', 'max'):
+                for actual, wanted in zip(picked['bounds'][key], actual_bounds(picked['id'][8:])[key]):
+                    self.assertAlmostEqual(actual, wanted, places=4)
+            self.assertEqual(body, command('state')['playerBoatLocal'])
+            command('freecam', 'off')
+            restored = command('state')
+            self.assertEqual(ordinary_buttons, [button['label'] for button in restored['ui']['buttons']])
+            self.assertEqual(initial['phase'], restored['phase'])
+        finally:
+            if run:
+                command('stop')
+
     def setUp(self):
         WORK.mkdir(parents=True, exist_ok=True)
         self.temp = tempfile.TemporaryDirectory(dir=WORK)

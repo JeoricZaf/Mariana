@@ -44,10 +44,27 @@ public final class MarianaGame extends ApplicationAdapter {
     private final boolean debug;
     private final DebugScript script;
     private DebugController debugController;
+    private DeveloperCommands developer;
+    private DeveloperConsole console;
+    private FlightRecorder humanRecorder;
+    private final FreeCamera freeCamera=new FreeCamera();
+    private boolean consoleWasFrozen,consoleCursor,consoleInputConsumed;
+    private String selectedTarget="",recipe="calm";
+    private final List<String> setupChanges=new ArrayList<>();
+    private int freeMouseX,freeMouseY;
+    private String macro="",macroResult="idle",waitPath="",waitValue="";
+    private float walkGoalX,walkGoalZ;
+    private int macroRemaining;
+    private boolean macroForward;
+
+
     private DebugScriptRunner scriptRunner;
     private ScriptedInput scriptedInput; private HudInventory agentUi;
     private AgentSession agentSession; private boolean agentMode;
     public MarianaGame agent(boolean enabled) {agentMode=enabled;debugPanel=!enabled;return this;}
+    private boolean cheats;
+    public MarianaGame cheats(boolean enabled) {cheats=enabled;if(enabled)debugPanel=false;return this;}
+    private boolean developerEnabled() {return debug||cheats;}
     private DebugEvidence evidence;
     private final DebugTelemetry telemetry=new DebugTelemetry();
     private boolean debugPanel=true, debugCapture;
@@ -140,10 +157,15 @@ public final class MarianaGame extends ApplicationAdapter {
         if(!settingsStore.warning().isEmpty())notifyPlayer(settingsStore.warning());
         if(!smoke&&settingsRuntime.actualSamples()!=preferences.get(MSAA))notifyPlayer("Requested anti-aliasing differs from this device. Check Graphics for the running sample count.");
         Gdx.input.setInputProcessor(new InputAdapter() {
-            @Override public boolean keyDown(int key){return help&&settingsMenu.key(key);}
-            @Override public boolean touchDown(int x,int y,int pointer,int button){return help&&settingsMenu.mouse(button);}
+            @Override public boolean keyDown(int key){
+                if(developerEnabled()&&console!=null&&(key==Input.Keys.GRAVE||(console.open()&&key==Input.Keys.ESCAPE))){toggleConsole();return true;}
+                if(console!=null&&console.open())return console.key(key);
+                return help&&settingsMenu.key(key);
+            }
+            @Override public boolean keyTyped(char c){return console!=null&&console.typed(c);}
+            @Override public boolean touchDown(int x,int y,int pointer,int button){return developerFocus()||help&&settingsMenu.mouse(button);}
             @Override public boolean scrolled(float amountX,float amountY) {
-                if(isPlaying()&&!title&&!paused&&!help&&!credits)scrollSteps+=Math.round(amountY);
+                if(!developerFocus()&&!freeCamera.enabled()&&isPlaying()&&!title&&!paused&&!help&&!credits)scrollSteps+=Math.round(amountY);
                 return true;
             }
         });
@@ -151,12 +173,20 @@ public final class MarianaGame extends ApplicationAdapter {
             try { session=GameSession.load(savePath);hasSave=true; }
             catch(Exception e) { notifyPlayer("The saved voyage could not be read. New Game starts a fresh voyage."); }
         }
-        if(debug) {
-            debugController=new DebugController();
+        if(developerEnabled()) {
+            if(cheats&&session==null)session=new GameSession();
+            debugController=cheats?new DebugController(session):new DebugController();
             evidence=new DebugEvidence(captureDir);
             scriptRunner=script==null?null:new DebugScriptRunner(script,debugController,captureDir);
-            resetDebugScenario();
-            if(agentMode) {scriptedInput=new ScriptedInput();scriptedInput.install();agentUi=new HudInventory();hud.inventory(agentUi);agentSession=new AgentSession(captureDir,debugController,evidence,scriptedInput,agentUi);title=true;}
+            if(debug)resetDebugScenario();else recipe=debugController.recipe();
+            if(!agentMode){agentUi=new HudInventory();hud.inventory(agentUi);}
+            if(!agentMode){humanRecorder=new FlightRecorder(captureDir);humanRecorder.attach(session,debugController.clock());}
+            developer=new DeveloperCommands((action,argument)->{
+                if(humanRecorder!=null)humanRecorder.event(debugController.clock().steps(),"command",Map.of("action",action,"argument",argument));
+                return developerCommand(action,argument);
+            });
+            console=new DeveloperConsole(this::consoleCommand);
+            if(agentMode) {scriptedInput=new ScriptedInput();scriptedInput.install();agentUi=new HudInventory();hud.inventory(agentUi);agentSession=new AgentSession(captureDir,debugController,evidence,scriptedInput,agentUi);title=true;agentSession.developer(developer);}
             if(script!=null && script.commands().get(0).action()==DebugScript.Action.TITLE)title=true;
         }
         scene.day=1;scene.storm=.08f;
@@ -172,7 +202,7 @@ public final class MarianaGame extends ApplicationAdapter {
         try {renderGuarded();}finally{rendering=false;}
     }
     private void renderGuarded() {
-        if(!debug) { renderFrame(); return; }
+        if(!developerEnabled()) { renderFrame(); return; }
         try { renderFrame(); }
         catch(Throwable failure) {
             try { evidence.crash(failure); if(scriptRunner!=null)scriptRunner.fail(failure); }
@@ -187,23 +217,28 @@ public final class MarianaGame extends ApplicationAdapter {
         if(Gdx.graphics.getBackBufferWidth()<=0||Gdx.graphics.getBackBufferHeight()<=0)return;
         frame++;
         villageModalOpened=false;
+        syncDeveloperSession();
         if(agentSession!=null)agentSession.beforeFrame(session);
         bindingInputConsumed=settingsMenu.consumeInput();
         if(help&&settingsEdit.trial()&&settingsEdit.expired(System.nanoTime()))revertSettings();
-        if(debug)telemetry.recordFrame(Gdx.graphics.getDeltaTime()*1000.0);
-        if(debug && scriptRunner!=null)scriptRunner.beforeFrame(this::resetDebugScenario);
-        if(debug && !agentMode && scriptRunner==null&&homecoming!=HomecomingView.CINEMATIC)debugInput();
-        else if(debug&&!agentMode&&scriptRunner==null&&Gdx.input.isKeyJustPressed(Input.Keys.F9))debugCapture=true;
-        float dt=debug ? debugController.clock().nextDelta(agentMode||!paused&&!help&&!credits) : Math.min(Gdx.graphics.getDeltaTime(),.05f);
+        if(developerEnabled())telemetry.recordFrame(Gdx.graphics.getDeltaTime()*1000.0);
+        if(developerEnabled() && scriptRunner!=null)scriptRunner.beforeFrame(this::resetDebugScenario);
+        if(developerEnabled() && !agentMode && scriptRunner==null&&!developerFocus()&&homecoming!=HomecomingView.CINEMATIC)debugInput();
+        else if(developerEnabled()&&!agentMode&&scriptRunner==null&&Gdx.input.isKeyJustPressed(Input.Keys.F9))debugCapture=true;
+        float dt=debug ? debugController.clock().nextDelta(agentMode||!paused&&!help&&!credits)
+            : cheats ? debugController.clock().liveDelta(Gdx.graphics.getDeltaTime(),!paused&&!help&&!credits)
+            : Math.min(Gdx.graphics.getDeltaTime(),.05f);
         if(agentMode&&(paused||help||credits))dt=0;
         if(!paused&&!help&&!credits)visualTime+=dt;
         if(!paused&&!help&&!credits) {catchFlash=Math.max(0,catchFlash-dt);castKick=Math.max(0,castKick-dt*2.8f);reelKick=Math.max(0,reelKick-dt*2f);spearKick=Math.max(0,spearKick-dt*2.5f);}
         impact=Math.max(0,impact-dt*1.4f);toastTime=Math.max(0,toastTime-dt);
-        if(scriptRunner==null&&(!agentMode||scriptedInput.active()))globalInput();
-        mouseLook.advance(dt);
+        if(scriptRunner==null&&!developerFocus()&&!freeCamera.enabled()&&(!agentMode||scriptedInput.active()))globalInput();
+        mouseLook.advance(freeCamera.enabled()&&!agentMode?Math.min(.05f,Gdx.graphics.getDeltaTime()):dt);
         if(smoke)smokeAutomation();
+        if(developerEnabled())advanceMacro(dt);
         updateGameplay(dt);
-        if(walkingAshore()&&!paused&&!help&&!smoke&&scriptRunner==null)moveAshore(dt);
+        if(developerEnabled())finishMacro(dt);
+        if(!freeCamera.enabled()&&!developerFocus()&&walkingAshore()&&!paused&&!help&&!smoke&&scriptRunner==null)moveAshore(dt);
         if(session!=null&&!title) {
             observeSession();
             updateScene();
@@ -246,70 +281,77 @@ public final class MarianaGame extends ApplicationAdapter {
         scene.castKick=castKick;scene.reelKick=reelKick;scene.workAmount=workAmount;scene.catchAmount=MathUtils.clamp((catchFlash-1.2f)/1.8f,0,1);
         scene.catchSpecies=latestFish==null?Fish.Species.SARDINE:latestFish.species();
         if(preferences.on(FLASHING))scene.lightning=0;
-        if(debug)world.setDebugOverlays(inWorld&&debugController.overlay("spatial"),
+        if(developerEnabled())world.setDebugOverlays(inWorld&&(debugController.overlay("spatial")||debugController.overlay("collision")||debugController.overlay("regions")),
             inWorld&&debugController.overlay("water"),inWorld&&debugController.overlay("fishing"));
+        if(developerEnabled()){updateFreeCamera();world.debugCamera(freeCamera);}
         world.render(camera,scene,dt);
-        if(debug)debugFrame++;
+        if(developerEnabled())debugFrame++;
         if(smoke&&!verifySmokeViewport())return;
         Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
-        hud.keyboard((help||title||paused||credits||!isPlaying()&&!walkingAshore())&&!settingsMenu.capturing()&&!bindingInputConsumed&&!villageModalOpened);
+        hud.keyboard(!freeCamera.enabled()&&!developerFocus()&&(help||title||paused||credits||!isPlaying()&&!walkingAshore())&&!settingsMenu.capturing()&&!bindingInputConsumed&&!villageModalOpened);
         hud.begin();
-        hud.setInteractive(!paused&&!help&&!credits&&!villageModalOpened);
-        if(showingFilm)drawLetterbox();
-        else if(!paused&&!help&&!credits&&title)drawTitle();
-        else if(!paused&&!help&&!credits&&session!=null) {
-            switch(session.phase()) {
-                case STORY -> drawStory();
-                case PLAYING -> drawPlay();
-                case DAY_END -> { }
-                case SHOP -> {
-                    switch(homecoming) {
-                        case DEBRIEF -> drawDebrief();
-                        case SHOP -> drawShop();
-                        case DEPARTURE -> drawDeparture();
-                        case VILLAGE -> drawVillagePrompt();
-                        default -> { }
+        hud.setInteractive(!freeCamera.enabled()&&!paused&&!help&&!credits&&!villageModalOpened&&!developerFocus());
+        if(!freeCamera.enabled()) {
+            if(showingFilm)drawLetterbox();
+            else if(!paused&&!help&&!credits&&title)drawTitle();
+            else if(!paused&&!help&&!credits&&session!=null) {
+                switch(session.phase()) {
+                    case STORY -> drawStory();
+                    case PLAYING -> drawPlay();
+                    case DAY_END -> { }
+                    case SHOP -> {
+                        switch(homecoming) {
+                            case DEBRIEF -> drawDebrief();
+                            case SHOP -> drawShop();
+                            case DEPARTURE -> drawDeparture();
+                            case VILLAGE -> drawVillagePrompt();
+                            default -> { }
+                        }
                     }
+                    case FAILED -> drawFailed();
+                    case WON -> { if(homecoming==HomecomingView.DEBRIEF)drawDebrief();else drawWon(); }
                 }
-                case FAILED -> drawFailed();
-                case WON -> { if(homecoming==HomecomingView.DEBRIEF)drawDebrief();else drawWon(); }
+            }
+            if(paused&&!title&&!help) {hud.setInteractive(!developerFocus());drawPause();}
+            if(help) {hud.setInteractive(!developerFocus());drawHelp();}
+            if(credits) {hud.setInteractive(!developerFocus());drawCredits();}
+            if(!showingFilm&&toastTime>0) {
+                if(agentUi!=null)agentUi.toast(toast);
+                hud.hudPanel(310,23,660,44,.98f);hud.centered("body",toast,640,51,13,PAPER);
             }
         }
-        if(paused&&!title&&!help) {hud.setInteractive(true);drawPause();}
-        if(help) {hud.setInteractive(true);drawHelp();}
-        if(credits) {hud.setInteractive(true);drawCredits();}
-        if(!showingFilm&&toastTime>0) {
-            if(agentUi!=null)agentUi.toast(toast);
-            hud.hudPanel(310,23,660,44,.98f);hud.centered("body",toast,640,51,13,PAPER);
-        }
-        if(debug&&!showingFilm)drawDebug();
+        if(developerEnabled()&&(!showingFilm||freeCamera.enabled()))drawDebug();
+        if(developerEnabled()){drawSelection();drawConsole();}
         int cursorMode=cursorCaptured?GLFW.GLFW_CURSOR_DISABLED:Gdx.graphics.isFullscreen()?GLFW.GLFW_CURSOR_HIDDEN:GLFW.GLFW_CURSOR_NORMAL;
         if(!agentMode&&GLFW.glfwGetInputMode(windowHandle(),GLFW.GLFW_CURSOR)!=cursorMode)
             GLFW.glfwSetInputMode(windowHandle(),GLFW.GLFW_CURSOR,cursorMode);
         hud.end();
-        if(debug&&!agentMode)evidence.remember(debugSnapshot());
+        syncDeveloperSession();
+        if(developerEnabled()&&!agentMode){humanRecorder.heartbeat();humanRecorder.observe(debugController.clock().steps(),session);evidence.remember(debugSnapshot());}
         if(agentSession!=null)agentSession.afterFrame(session,debugSnapshot(),title);
-        if(debug && (debugCapture || (scriptRunner!=null && scriptRunner.captureReady()))) {
+        if(developerEnabled() && (debugCapture || (scriptRunner!=null && scriptRunner.captureReady()))) {
             Path captured=evidence.capture(debugSnapshot());
             debugCapture=false;
             if(scriptRunner!=null)scriptRunner.captured(captured);
         }
         if(scriptRunner!=null)scriptRunner.afterFrame();
         audio.update(scene.storm,(inWorld||showingFilm)&&!paused&&!help,showingFilm?.23f:Math.abs(scene.boatTilt));
-        if(scriptRunner==null && pressed(GameSettings.Action.CAPTURE)) capture("capture-"+System.currentTimeMillis());
+        if(scriptRunner==null&&!developerFocus()&&pressed(GameSettings.Action.CAPTURE)) capture("capture-"+System.currentTimeMillis());
         if(smoke)smokeCapture();
         if(showingFilm&&!smoke) {
-            boolean skip=scriptRunner==null&&(enterPressed()||Gdx.input.isKeyJustPressed(Input.Keys.SPACE)
+            boolean skip=scriptRunner==null&&!developerFocus()&&!freeCamera.enabled()&&(enterPressed()||Gdx.input.isKeyJustPressed(Input.Keys.SPACE)
                 ||Gdx.input.isButtonJustPressed(Input.Buttons.LEFT));
-            float seconds=debug&&(scriptRunner!=null||agentMode)?dt:Gdx.graphics.getDeltaTime();
+            float seconds=developerEnabled()?dt:Gdx.graphics.getDeltaTime();
             if(skip||director.advance(seconds))openDebrief();
         }
         if(scriptedInput!=null)scriptedInput.endFrame();
+        consoleInputConsumed=false;
     }
 
     private void updateGameplay(float dt) {
-        if(!title&&session!=null&&session.phase()==GameSession.Phase.PLAYING&&!paused&&!help&&!credits&&!smoke&&(!debug||dt>0)) {
-            if(scriptRunner==null && (agentMode || !debug || !debugController.clock().frozen())) {
+        if(!title&&session!=null&&session.phase()==GameSession.Phase.PLAYING&&!paused&&!help&&!credits&&!smoke&&(!developerEnabled()||dt>0)) {
+            if(macroForward)movePlayer(dt);
+            else if(scriptRunner==null && !freeCamera.enabled()&&!developerFocus() && (agentMode || !developerEnabled() || !debugController.clock().frozen())) {
                 boolean anyAction=held(GameSettings.Action.USE)||held(GameSettings.Action.INTERACT);
                 if(actionBlocked&&!anyAction)actionBlocked=false;
                 boolean braceInput=!actionBlocked&&held(GameSettings.Action.INTERACT);
@@ -324,11 +366,16 @@ public final class MarianaGame extends ApplicationAdapter {
                 handleInteraction(dt);
             }
             session.tick(dt,playerX,playerZ,underShade(),
-                (scriptRunner!=null || (debug && !agentMode && debugController.clock().frozen()))?0:(held(GameSettings.Action.RIGHT)?1:0)-(held(GameSettings.Action.LEFT)?1:0));
+                (freeCamera.enabled() || developerFocus() || scriptRunner!=null || (developerEnabled() && !agentMode && debugController.clock().frozen()))?0:(held(GameSettings.Action.RIGHT)?1:0)-(held(GameSettings.Action.LEFT)?1:0));
         }
     }
     private void resetDebugScenario() {
+        recipe=debugController.recipe();setupChanges.clear();setupChanges.add("Seeded practice recipe: "+recipe+"; campaign progression omitted");
+        selectedTarget="";macro="";macroForward=false;macroResult="reset";macroRemaining=0;
+        freeCamera.enabled(false,new Vector3(),new Vector3(0,0,-1));
         session=debugController.session(); title=false; paused=false; help=false; credits=false;
+        if(humanRecorder!=null)humanRecorder.attach(session,debugController.clock());
+        if(console!=null&&console.open())consoleWasFrozen=true;
         visualTime=0; debugFrame=0; previousPhase=GameSession.Phase.PLAYING; homecoming=HomecomingView.NONE; resetPlayer();
         impact=0;toastTime=0;toast="";lastThunderCycle=-1;previousWave=false;
         interaction="";interactionDetail="";interactionProgress=0;targetLeak=-1;targetShark=-1;
@@ -339,6 +386,209 @@ public final class MarianaGame extends ApplicationAdapter {
         world.resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
         captureCursor(false);
     }
+    private void syncDeveloperSession() {
+        if(!developerEnabled()||debugController==null||session==null||debugController.session()==session)return;
+        debugController.observe(session);
+        recipe=debugController.recipe();
+        selectedTarget="";macro="";macroForward=false;macroRemaining=0;
+        setupChanges.clear();
+        setupChanges.add(session.practiceMode()?"Selected isolated practice day":"Normal sandbox campaign; reset reloads its saved checkpoint");
+        if(humanRecorder!=null)humanRecorder.attach(session,debugController.clock());
+    }
+    private String restartSandboxCheckpoint() {
+        try {
+            session=GameSession.load(savePath);
+        } catch(IOException e) { throw new IllegalArgumentException("No readable sandbox checkpoint: "+e.getMessage()); }
+        syncDeveloperSession();
+        debugController.clock().cancelSteps();
+        if(console.open())consoleWasFrozen=true;
+        title=false;paused=false;help=false;credits=false;homecoming=HomecomingView.NONE;previousPhase=null;
+        freeCamera.enabled(false,new Vector3(),new Vector3(0,0,-1));resetPlayer();
+        setupChanges.add("Reloaded sandbox checkpoint from "+savePath);
+        return "Reloaded saved sandbox checkpoint";
+    }
+    private Object consoleCommand(String line) {
+        String[] parts=line.split("\\s+",2);String action=parts[0],argument=parts.length==2?parts[1]:"";
+        return developer.execute(action,argument);
+    }
+    private Object developerCommand(String action,String argument) {
+        switch(action){
+            case "help" -> {if(!argument.isBlank())throw new IllegalArgumentException("help takes no arguments");return DeveloperCommands.HELP;}
+            case "state","status" -> {if(!argument.isBlank())throw new IllegalArgumentException("state/status takes no arguments");return debugSnapshot();}
+            case "step" -> {debugController.clock().requestSteps(argument.isBlank()?1:Integer.parseInt(argument));return "Fixed steps queued";}
+            case "capture" -> {if(!argument.isBlank()){if(!agentMode)throw new IllegalArgumentException("Human console capture takes no arguments; use agent crop=<target-id> zoom=1..8");DebugEvidence.cropOptions(debugSnapshot(),argument);}if(!agentMode)debugCapture=true;return "Capture under "+captureDir;}
+            case "inspect" -> {
+                if(argument.startsWith("session"))try{return AgentSession.inspect(session,argument);}catch(Exception e){throw new IllegalArgumentException(e.getMessage());}
+                String id=argument.equals("selection")?selectedTarget:argument;for(var target:targets(id))if(target.get("id").equals(id))return target;
+                throw new IllegalArgumentException("Unknown target; use targets or inspect session.field");
+            }
+            case "events" -> {try{return AgentSession.events(captureDir.resolve("events.jsonl"),AgentSession.eventCount(argument));}catch(Exception e){throw new IllegalArgumentException(e.getMessage());}}
+            case "ui" -> {if(!argument.isBlank())throw new IllegalArgumentException("ui takes no arguments");return agentUi.snapshot();}
+            case "press","hold","release","look","scroll","click" -> {
+                if(scriptedInput==null)throw new IllegalArgumentException("Virtual input requires --agent; human console uses physical controls");
+                ScriptedInput.validate(action,argument);
+                if(action.equals("click")){var b=agentUi.resolve(argument);scriptedInput.click((int)b.get("x")+(int)b.get("w")/2,(int)b.get("y")+(int)b.get("h")/2);}else scriptedInput.queue(action,argument);
+                return "Input queued for next fixed step";
+            }
+            case "aim_at" -> {
+                if(freeCamera.enabled())throw new IllegalArgumentException("Disable freecam before aiming the body");
+                for(var target:targets(argument))if(target.get("id").equals(argument)&&target.containsKey("position")){
+                    var p=(List<?>)target.get("position");Vector3 delta=new Vector3(((Number)p.get(0)).floatValue(),((Number)p.get(1)).floatValue(),((Number)p.get(2)).floatValue()).sub(world.debugWorldPoint(playerX,BoatDeck.EYE_Y,playerZ));
+                    yaw=(float)Math.toDegrees(Math.atan2(delta.x,-delta.z));pitch=MathUtils.clamp((float)Math.toDegrees(Math.atan2(delta.y,Math.hypot(delta.x,delta.z))),-75,72);return "Aimed body at "+argument;
+                }throw new IllegalArgumentException("Unknown world target; use targets");
+            }
+            case "walk_to","wait_until" -> {
+                if(!debugController.clock().frozen()||debugController.clock().pending()!=0)throw new IllegalArgumentException("Pause and finish pending steps before a macro");
+                String[] p=argument.split("\\s+");int max;
+                if(action.equals("walk_to")){
+                if(title||!isPlaying()||freeCamera.enabled()||paused||help)throw new IllegalArgumentException("walk_to requires active deck and freecam off");
+                    if(p.length<2||p.length>3)throw new IllegalArgumentException("walk_to x z [maxSteps=600]");
+                    float x=DeveloperCommands.number(p[0],BoatDeck.MIN_X,BoatDeck.MAX_X),z=DeveloperCommands.number(p[1],BoatDeck.MIN_Z,BoatDeck.MAX_Z);
+                    if(!BoatDeck.contains(x,z))throw new IllegalArgumentException("Destination is outside walkable deck");walkGoalX=x;walkGoalZ=z;max=p.length==3?Integer.parseInt(p[2].replace("maxSteps=","")):600;
+                }else{
+                    if(p.length<1||p.length>2||!p[0].contains("="))throw new IllegalArgumentException("wait_until session.field=value [maxSteps=600]");
+                    String[] condition=p[0].split("=",2);try{AgentSession.inspect(session,condition[0]);}catch(Exception e){throw new IllegalArgumentException(e.getMessage());}waitPath=condition[0];waitValue=condition[1];max=p.length==2?Integer.parseInt(p[1].replace("maxSteps=","")):600;
+                }
+                if(max<1||max>600)throw new IllegalArgumentException("maxSteps must be 1..600");
+                debugController.clock().requestSteps(max);macro=action;macroRemaining=max;macroResult="running";return "Macro queued; inspect macro status for reached or exhausted";
+            }
+            case "goto" -> {
+                String[] p=argument.split("\\s+");String waypoint=p[0];
+                if(waypoint.startsWith("practice:"))return developerCommand("scenario",waypoint);
+                int shot=0,day=session.practiceMode()?session.dayNumber():1;
+                if(p.length==2&&p[1].startsWith("day="))day=Integer.parseInt(p[1].substring(4));else if(p.length>1)throw new IllegalArgumentException("goto waypoint [day=1..5]");
+                if(waypoint.startsWith("homecoming:shot-"))shot=Integer.parseInt(waypoint.substring(16));else if(!waypoint.equals("shop"))throw new IllegalArgumentException("goto practice:1..5 | homecoming:shot-1..5 | shop [day=1..5]");
+                if(day<1||day>5||shot<0||shot>5||(waypoint.startsWith("homecoming:")&&shot==0))throw new IllegalArgumentException("Day and shot must be 1..5");
+                developerCommand("scenario","practice:"+day);developerCommand("skip","fishing");observeSession();
+                if(shot>0)director.debugSeekShot(shot);else {openDebrief();homecoming=HomecomingView.SHOP;}
+                recipe="goto "+argument;setupChanges.add("Waypoint "+argument+"; practice settlement without campaign history; cutscene seek skips earlier shots");return "Reached practice waypoint "+argument;
+            }
+            case "console" -> {if(argument.equals("open")){if(!console.open())toggleConsole();}else if(argument.equals("close")){if(console.open())toggleConsole();}else if(argument.startsWith("exec "))return consoleCommand(argument.substring(5));else throw new IllegalArgumentException("console open|close|exec <command>");return "Console open: "+console.open();}
+            case "pause" -> {boolean frozen=DeveloperCommands.toggle(argument);debugController.clock().setFrozen(frozen);if(console.open())consoleWasFrozen=frozen;return "Paused: "+frozen;}
+            case "speed" -> {debugController.clock().speed(DeveloperCommands.number(argument,.05f,1));return "Simulation speed: "+debugController.clock().speed();}
+            case "freecam" -> {boolean on=DeveloperCommands.toggle(argument);if(on&&!macro.isEmpty()){macro="";macroForward=false;macroResult="cancelled by freecam";debugController.clock().cancelSteps();}freeCamera.enabled(on,world.debugEye(),world.debugDirection());if(on){if(scriptedInput!=null){scriptedInput.cursor(cursorX,cursorY);freeMouseX=(int)cursorX[0];freeMouseY=(int)cursorY[0];}}if(!console.open())captureCursor(on||!debugController.clock().frozen());return freeCamera.snapshot();}
+            case "camera" -> {if(!freeCamera.enabled())throw new IllegalArgumentException("Enable detached camera with freecam on");return freeCamera.command(argument);}
+            case "overlay" -> {String[] p=argument.split("\\s+");if(p.length!=2)throw new IllegalArgumentException(DeveloperCommands.HELP.get("overlay"));debugController.setOverlay(p[0],DeveloperCommands.toggle(p[1]));return "Overlay "+argument;}
+            case "targets","anchors" -> {return argument.isBlank()?targets():targets(argument);}
+            case "select" -> {
+                if(argument.equals("none")){selectedTarget="";return "Selection cleared";}
+                var all=targets(argument);String id=argument;
+                if(id.equals("pick"))all=targets();
+                if(id.equals("pick")){double best=Double.MAX_VALUE;id="";for(var target:all){if(!Boolean.TRUE.equals(target.get("visible")))continue;var xy=(List<?>)target.get("screen");double dx=((Number)xy.get(0)).doubleValue()-Gdx.graphics.getWidth()/2.0,dy=((Number)xy.get(1)).doubleValue()-Gdx.graphics.getHeight()/2.0;double d=dx*dx+dy*dy;if(d<best&&d<6400){best=d;id=(String)target.get("id");}}}
+                if(argument.equals("pick")&&scene.shore){var picked=world.debugVillagePick();if(!picked.isEmpty()){selectedTarget=(String)picked.get("id");return villageTarget(picked);}}
+                for(var target:all)if(target.get("id").equals(id)){selectedTarget=id;return target;}
+                throw new IllegalArgumentException("Target not found; use targets for current ids or aim at an object and select pick");
+            }
+            case "scenario","reset" -> {
+                if(action.equals("reset")&&!argument.isBlank())throw new IllegalArgumentException("reset takes no arguments");
+                String next=action.equals("reset")?recipe:argument;
+                if(action.equals("reset")&&cheats&&next.equals("checkpoint"))return restartSandboxCheckpoint();
+                if(action.equals("reset")&&next.startsWith("goto "))return developerCommand("goto",next.substring(5));
+                if(cheats&&!session.practiceMode()){
+                    if(!saveCheckpoint())throw new IllegalArgumentException("Sandbox checkpoint could not be saved; setup cancelled");
+                    campaignSession=session;
+                }
+                macro="";macroForward=false;macroResult="reset";
+                if(next.startsWith("practice:"))debugController.practice(Integer.parseInt(next.substring(9)));else debugController.reset(next);
+                recipe=next;setupChanges.clear();setupChanges.add("Seeded practice recipe: "+next+"; campaign progression omitted");selectedTarget="";
+                freeCamera.enabled(false,new Vector3(),new Vector3(0,0,-1));resetDebugScenario();return "Reset "+next+" seed "+DebugController.SEED;
+            }
+            case "spawn" -> {session.developerSpawn(Hazard.Type.valueOf(argument.toUpperCase(java.util.Locale.ROOT)));if(setupChanges.size()<100)setupChanges.add("Forced spawn: "+argument+" at step "+debugController.clock().steps());return "Spawned "+argument;}
+            case "skip" -> {if(!argument.equals("fishing"))throw new IllegalArgumentException("skip fishing; settlement uses actual catches");if(!session.developerFinishDay())throw new IllegalArgumentException("Requires active day");setupChanges.add("Skipped remaining fishing time; actual catches and normal history settled");return "Settlement reached";}
+            default -> throw new IllegalArgumentException("Unknown command; use help");
+        }
+    }
+    private void advanceMacro(float dt){
+        macroForward=false;if(macro.isEmpty()||dt<=0)return;
+        if(macro.equals("walk_to")){
+            float dx=walkGoalX-playerX,dz=walkGoalZ-playerZ;
+            if(dx*dx+dz*dz>=.0064f){yaw=(float)Math.toDegrees(Math.atan2(dx,-dz));macroForward=true;}
+        }
+    }
+    private void finishMacro(float dt){
+        if(macro.isEmpty()||dt<=0)return;
+        boolean reached;
+        if(macro.equals("walk_to")){float dx=walkGoalX-playerX,dz=walkGoalZ-playerZ;reached=dx*dx+dz*dz<.0064f;}
+        else try{reached=String.valueOf(AgentSession.inspect(session,waitPath)).equals(waitValue);}catch(Exception e){macroResult=e.getMessage();macro="";debugController.clock().cancelSteps();return;}
+        if(reached||--macroRemaining<=0){macroResult=reached?"reached":"exhausted bounded steps";macro="";macroForward=false;debugController.clock().cancelSteps();}
+    }
+    private void toggleConsole(){
+        consoleInputConsumed=true;
+        if(console.open()){console.open(false);debugController.clock().setFrozen(consoleWasFrozen);captureCursor(freeCamera.enabled()||consoleCursor);}
+        else {consoleWasFrozen=debugController.clock().frozen();consoleCursor=cursorCaptured;debugController.clock().setFrozen(true);console.open(true);captureCursor(false);}
+        freeMouseX=Gdx.input.getX();freeMouseY=Gdx.input.getY();
+    }
+    private boolean developerFocus(){return consoleInputConsumed||(console!=null&&console.open());}
+    private void updateFreeCamera(){
+        if(!freeCamera.enabled()||developerFocus()||scriptRunner!=null)return;
+        float seconds=agentMode? (scriptedInput.active()?DebugClock.STEP:0):Math.min(.05f,Gdx.graphics.getDeltaTime());
+        freeCamera.fly((Gdx.input.isKeyPressed(Input.Keys.W)?1:0)-(Gdx.input.isKeyPressed(Input.Keys.S)?1:0),
+            (Gdx.input.isKeyPressed(Input.Keys.D)?1:0)-(Gdx.input.isKeyPressed(Input.Keys.A)?1:0),
+            (Gdx.input.isKeyPressed(Input.Keys.SPACE)?1:0)-(Gdx.input.isKeyPressed(Input.Keys.CONTROL_LEFT)?1:0),seconds,Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT));
+        if(agentMode){scriptedInput.cursor(cursorX,cursorY);freeCamera.turn((float)(cursorX[0]-freeMouseX)*sensitivity,(float)(cursorY[0]-freeMouseY)*sensitivity);freeMouseX=(int)cursorX[0];freeMouseY=(int)cursorY[0];}
+        else if(cursorCaptured){MouseLookFilter.Motion motion=mouseMotion();freeCamera.turn((float)motion.dx()*sensitivity,(float)motion.dy()*sensitivity*(preferences.on(INVERT)?-1:1));}
+        if(Gdx.input.isKeyJustPressed(Input.Keys.P))try{developer.execute("select","pick");}catch(IllegalArgumentException e){notifyPlayer(e.getMessage());}
+    }
+    private List<Map<String,Object>> targets(){
+        List<Map<String,Object>> result=new ArrayList<>();
+        if(world==null||session==null)return result;
+        if(!title&&session.phase()==GameSession.Phase.PLAYING){
+            addTarget(result,"boat", "boat",world.debugWorldPoint(0,BoatDeck.FLOOR_Y,0),5,"Body remains on the measured deck");
+            addTarget(result,"crate","interactable",world.debugWorldPoint(BoatDeck.CRATE_X,BoatDeck.FLOOR_Y+.5f,BoatDeck.CRATE_Z),.6f,"Requires nearby body and an available interaction");
+            addTarget(result,"gear","interactable",world.debugWorldPoint(session.gearX(),BoatDeck.FLOOR_Y+.5f,session.gearZ()),.5f,"Requires nearby body; see interactionReason");
+            for(var h:session.hazards())addTarget(result,"hazard:"+h.id(),h.type().name(),world.debugWorldPoint(h.x(),BoatDeck.FLOOR_Y+.3f,h.z()),.6f,"Progress "+h.progress()+"; remaining "+h.timeRemaining()+"; body reach/tool rules apply");
+            for(var f:session.fish())addTarget(result,"fish:"+f.id(),f.species().name(),new Vector3(f.x(),-.5f,f.z()),.4f,f.activity().name()+"; use bait and rod through normal fishing");
+        }
+        if(scene.shore) {
+            for(var group:world.debugVillageGroups("",true))result.add(villageTarget(group));
+            if(selectedTarget.startsWith("village:")&&result.stream().noneMatch(t->t.get("id").equals(selectedTarget))) {
+                var group=world.debugVillageGroup(selectedTarget.substring(8));
+                if(!group.isEmpty())result.add(villageTarget(group));
+            }
+        }
+        if(agentUi!=null)for(var b:agentUi.buttons()){var t=new LinkedHashMap<String,Object>(b);t.put("id","ui:"+b.get("label"));t.put("kind","ui");t.put("visible",true);t.put("screen",List.of(((Number)b.get("x")).floatValue()+((Number)b.get("w")).floatValue()/2,Gdx.graphics.getHeight()-((Number)b.get("y")).floatValue()-((Number)b.get("h")).floatValue()/2));result.add(t);}
+        return result;
+    }
+    private List<Map<String,Object>> targets(String prefix) {
+        var result=new ArrayList<Map<String,Object>>();
+        for(var target:targets())if(((String)target.get("id")).startsWith(prefix))result.add(target);
+        if(scene.shore&&prefix.startsWith("village:")) {
+            var exact=world.debugVillageGroup(prefix.substring(8));
+            if(!exact.isEmpty()&&result.stream().noneMatch(t->t.get("id").equals(prefix)))result.add(villageTarget(exact));
+            for(var group:world.debugVillageGroups(prefix.substring(8),false))
+                if(result.size()<32&&result.stream().noneMatch(t->t.get("id").equals(group.get("id"))))result.add(villageTarget(group));
+        }
+        return result;
+    }
+    private Map<String,Object> villageTarget(Map<String,Object> group) {
+        var result=new LinkedHashMap<String,Object>(group);
+        var point=(List<?>)group.get("position");
+        Vector3 projected=world.debugProject(new Vector3(((Number)point.get(0)).floatValue(),((Number)point.get(1)).floatValue(),((Number)point.get(2)).floatValue()));
+        result.put("kind","village");result.put("screen",List.of(projected.x,projected.y));
+        result.put("visible",Boolean.TRUE.equals(group.get("rendered"))&&projected.z>=0&&projected.z<=1&&projected.x>=0&&projected.y>=0&&projected.x<Gdx.graphics.getWidth()&&projected.y<Gdx.graphics.getHeight());
+        return result;
+    }
+    private void addTarget(List<Map<String,Object>> out,String id,String kind,Vector3 point,float radius,String restriction){
+        Vector3 projected=world.debugProject(new Vector3(point));
+        out.add(Map.of("id",id,"kind",kind,"position",List.of(point.x,point.y,point.z),"boundsRadius",radius,"screen",List.of(projected.x,projected.y),"visible",projected.z>=0&&projected.z<=1&&projected.x>=0&&projected.y>=0&&projected.x<Gdx.graphics.getWidth()&&projected.y<Gdx.graphics.getHeight(),"restriction",restriction));
+    }
+    private void drawSelection(){
+        boolean interactionOverlay=debugController.overlay("interaction"), uiOverlay=debugController.overlay("ui");
+        for(var t:targets())if(Boolean.TRUE.equals(t.get("visible"))&&(t.get("id").equals(selectedTarget)||(uiOverlay&&t.get("kind").equals("ui"))||(interactionOverlay&&t.get("kind").equals("interactable")))){
+            var p=(List<?>)t.get("screen");float x=((Number)p.get(0)).floatValue()*1280/Gdx.graphics.getWidth(),y=((Number)p.get(1)).floatValue()*720/Gdx.graphics.getHeight();
+            hud.text("bold","[ + ] "+t.get("id"),x-15,y,15,GOLD);
+            if(t.get("id").equals(selectedTarget))hud.text("body",String.valueOf(t.getOrDefault("restriction",t.get("enabled"))),18,350,12,PAPER);
+        }
+        if(interactionOverlay){hud.text("body","Body interaction: "+interaction,18,330,12,PAPER);hud.text("body",interactionDetail,18,312,12,PAPER);}
+        if(debugController.overlay("regions"))hud.text("body","Body region: "+(walkingAshore()?"village":underShade()?"covered deck":"open deck")+"; collision overlay uses measured deck/crate",18,294,12,PAPER);
+    }
+    private void drawConsole(){
+        if(!console.open())return;
+        hud.panel(8,8,1264,230,.96f);hud.text("bold","DEVELOPER CONSOLE  ` / Esc close; Tab complete; Up/Down history; PgUp/PgDn output",18,218,15,GOLD);
+        int y=195;for(String line:console.lines()){hud.text("body",line,18,y,12,PAPER);y-=19;}
+        hud.text("body","> "+console.text()+"_",18,24,14,PAPER);
+    }
+
     private void debugInput() {
         if(Gdx.input.isKeyJustPressed(Input.Keys.F2))debugPanel=!debugPanel;
         if(Gdx.input.isKeyJustPressed(Input.Keys.F3)) {
@@ -355,10 +605,9 @@ public final class MarianaGame extends ApplicationAdapter {
         if(!paused&&!help&&Gdx.input.isKeyJustPressed(Input.Keys.END))debugController.finishDay();
     }
     private void drawDebug() {
-        hud.panel(8,680,110,30,.9f);hud.text("bold","DEBUG",18,702,17,GOLD);
         if(!debugPanel)return;
         hud.panel(8,370,620,300,.92f);
-        hud.text("bold","DEBUG  "+debugController.scenario().label()+"  seed 72831",18,651,15,GOLD);
+        hud.text("bold","DEBUG  "+recipe+"  seed "+session.seed(),18,651,15,GOLD);
         hud.text("F2 panel  F3 freeze  F4 step  F5 scenario",18,628,12,PAPER);
         hud.text("F6 spatial F7 water F8 fishing F9 capture F10 input",18,609,12,PAPER);
         hud.text("Fixed steps: "+debugController.clock().steps()+"  frozen: "+debugController.clock().frozen(),18,588,12,PAPER);
@@ -376,12 +625,17 @@ public final class MarianaGame extends ApplicationAdapter {
     }
     private Map<String,Object> debugSnapshot() {
         Map<String,Object> state=new LinkedHashMap<>();
-        state.put("schemaVersion",1);state.put("scenario",debugController.scenario().label());state.put("seed",72831);
+        state.put("developer",Map.of("camera",freeCamera.snapshot(),"bodyPosition",List.of(playerX,playerZ),"console",console!=null&&console.open(),"speed",debugController.clock().speed(),"recentCommands",developer==null?List.of():developer.recent(),"recipe",recipe,"mode",cheats?"sandbox-campaign":"fixed-step-practice","savePath",savePath.toString()));
+        state.put("lodReferencePosition",world.debugLodPosition());
+        state.put("macro",Map.of("active",macro,"result",macroResult,"remaining",macroRemaining));
+        state.put("cutscene",Map.of("shot",director.shotNumber(),"seconds",director.elapsed(),"shots",5));
+        state.put("targets",targets());state.put("selectedTarget",selectedTarget);state.put("skipped",List.copyOf(setupChanges));
+        state.put("schemaVersion",1);state.put("scenario",recipe);state.put("seed",session.seed());
         state.put("fixedStepCount",debugController.clock().steps());state.put("simulationTime",debugController.clock().time());
         state.put("visualTime",visualTime);state.put("frozen",debugController.clock().frozen());
         long renderedFrame=world.diagnostics()==null?debugFrame:world.diagnostics().frame();
         state.put("frame",renderedFrame);state.put("renderFrame",renderedFrame);state.put("captureFrame",renderedFrame);
-        state.put("overlays",Map.of("spatial",debugController.overlay("spatial"),"water",debugController.overlay("water"),"fishing",debugController.overlay("fishing")));
+        var overlays=new LinkedHashMap<String,Boolean>();for(var overlay:DebugController.Overlay.values())overlays.put(overlay.name().toLowerCase(java.util.Locale.ROOT),debugController.overlay(overlay));state.put("overlays",overlays);
         state.put("playerBoatLocal",List.of(playerX,playerZ));state.put("yaw",yaw);state.put("pitch",pitch);
         state.put("gameplayCameraPosition",List.of(camera.position.x,camera.position.y,camera.position.z));
         state.put("gameplayCameraDirection",List.of(camera.direction.x,camera.direction.y,camera.direction.z));
@@ -415,8 +669,8 @@ public final class MarianaGame extends ApplicationAdapter {
         if(agentUi!=null) {state.put("ui",agentUi.snapshot());state.put("screen",AgentScreen.name(session.phase(),homecoming,title,chooseStage,confirmNew,paused,help,credits));}
         return state;
     }
-    private boolean held(GameSettings.Action a){int c=preferences.binding(a);return c<0?Gdx.input.isButtonPressed(-1-c):Gdx.input.isKeyPressed(c);}
-    private boolean pressed(GameSettings.Action a){int c=preferences.binding(a);return c<0?Gdx.input.isButtonJustPressed(-1-c):Gdx.input.isKeyJustPressed(c);}
+    private boolean held(GameSettings.Action a){if(macroForward)return a==GameSettings.Action.FORWARD;int c=preferences.binding(a);return c<0?Gdx.input.isButtonPressed(-1-c):Gdx.input.isKeyPressed(c);}
+    private boolean pressed(GameSettings.Action a){if(macroForward)return false;int c=preferences.binding(a);return c<0?Gdx.input.isButtonJustPressed(-1-c):Gdx.input.isKeyJustPressed(c);}
     private String key(GameSettings.Action a){return SettingsMenu.binding(preferences,a);}
     private void openSettings(){settingsRuntime.refreshMonitorNames();settingsMenu.message("Changes are pending until Apply. * Takes effect on next launch.");settingsEdit.cancel();help=true;hud.resetFocus();captureCursor(false);workToggle=braceToggle=false;actionBlocked=true;}
     private void applyRuntime(GameSettings next){
@@ -471,9 +725,9 @@ public final class MarianaGame extends ApplicationAdapter {
     private long windowHandle() {return ((Lwjgl3Graphics)Gdx.graphics).getWindow().getWindowHandle();}
     private void captureCursor(boolean capture) {
         if(smoke)return;
-        if(debug && !agentMode && debugController.clock().frozen())capture=false;
+        if(developerEnabled() && !agentMode && debugController.clock().frozen()&&!freeCamera.enabled())capture=false;
         if(cursorCaptured!=capture) {
-            if(debug)telemetry.captureChanged();
+            if(developerEnabled())telemetry.captureChanged();
             workToggle=braceToggle=false;actionBlocked=true;
             cursorCaptured=capture;Gdx.input.setCursorCatched(capture);mouseLook.captureChanged();
             fishingInput.blockUntilRelease();toolUse.blockUntilRelease();
@@ -481,18 +735,21 @@ public final class MarianaGame extends ApplicationAdapter {
             if(session!=null)session.setFishingHeld(false);
         }
     }
+    private MouseLookFilter.Motion mouseMotion() {
+        if(scriptedInput!=null)scriptedInput.cursor(cursorX,cursorY);else GLFW.glfwGetCursorPos(windowHandle(),cursorX,cursorY);
+        return mouseLook.sample(cursorX[0],cursorY[0]);
+    }
     private void lookAround() {
         if(cursorCaptured) {
-            if(scriptedInput!=null)scriptedInput.cursor(cursorX,cursorY);else GLFW.glfwGetCursorPos(windowHandle(),cursorX,cursorY);
-            MouseLookFilter.Motion motion=mouseLook.sample(cursorX[0],cursorY[0]);
+            MouseLookFilter.Motion motion=mouseMotion();
             float previousPitch=pitch;
             yaw=(float)(((yaw+motion.dx()*sensitivity)%360+360)%360);
             pitch=MathUtils.clamp((float)(pitch-motion.dy()*sensitivity*(preferences.on(INVERT)?-1:1)),-75,72);
-            if(debug)telemetry.recordInput(System.nanoTime(),cursorX[0],cursorY[0],motion.dx()*sensitivity,pitch-previousPitch,true);
+            if(developerEnabled())telemetry.recordInput(System.nanoTime(),cursorX[0],cursorY[0],motion.dx()*sensitivity,pitch-previousPitch,true);
         }
     }
     private void movePlayer(float dt) {
-        lookAround();
+        if(!macroForward)lookAround();
         if(session.waveBraced()) {
             playerX=WaveHazard.BRACE_X;playerZ=WaveHazard.BRACE_Z;
             jumpHeight=jumpSpeed=0;
@@ -1165,6 +1422,7 @@ public final class MarianaGame extends ApplicationAdapter {
     private boolean saveCheckpoint() {
         if(session==null)return false;
         if(debug||session.practiceMode())return true;
+        if(cheats&&!hasSave)return true;
         try {Path parent=savePath.toAbsolutePath().getParent();if(parent!=null)Files.createDirectories(parent);session.save(savePath);hasSave=true;return true;}
         catch(Exception e) {notifyPlayer("Checkpoint could not be saved. Keep this window open to continue.");System.err.println("Save failed: "+e);return false;}
     }
@@ -1346,5 +1604,5 @@ public final class MarianaGame extends ApplicationAdapter {
         if(world!=null)world.resize(width,height);if(hud!=null)hud.resize(width,height);
     }
     @Override public void pause() {if(!debug&&!title&&(isPlaying()||walkingAshore())){paused=true;captureCursor(false);saveCheckpoint();}}
-    @Override public void dispose() {disposed=true;if(agentSession!=null)agentSession.close();if(scriptedInput!=null)scriptedInput.close();displayTimer.shutdownNow();saveCheckpoint();if(world!=null)world.dispose();if(hud!=null)hud.dispose();if(audio!=null)audio.dispose();}
+    @Override public void dispose() {disposed=true;if(agentSession!=null)agentSession.close();if(humanRecorder!=null)humanRecorder.close();if(scriptedInput!=null)scriptedInput.close();displayTimer.shutdownNow();saveCheckpoint();if(world!=null)world.dispose();if(hud!=null)hud.dispose();if(audio!=null)audio.dispose();}
 }
