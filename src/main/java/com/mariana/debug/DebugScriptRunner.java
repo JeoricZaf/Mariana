@@ -29,6 +29,7 @@ public final class DebugScriptRunner {
                 if(!controller.finishDay())throw new IllegalStateException("Sunset requires an active practice day");
                 complete();
             }
+            case PRESS,HOLD,RELEASE,LOOK,CLICK,SCROLL -> throw new IllegalArgumentException("Use tools/agent.py replay for agent input recordings");
             case TITLE -> {complete();}
             case CAPTURE -> capture=true;
             case QUIT -> {complete();writeResult(true,null);Gdx.app.exit();}

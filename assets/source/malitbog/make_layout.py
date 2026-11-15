@@ -114,8 +114,13 @@ def make_plan():
     # Follow the beach to the existing .32m setback; west/alongshore limits avoid hills/backdrop.
     east = [(interpolate(shore,-46),-46)] + [(x,z) for x,z in shore if -46<z<46] + [(interpolate(shore,46),46)]
     plan['walkArea'] = [(-48,-46)] + east + [(-48,46)]
-    # Cove beach, south of boat_mid_a and north of boat_small_a, facing inland west.
-    plan['landing'],plan['landingYaw'] = [-5.5,10],270
+    # Open beach south of boat_small_a, facing inland west.
+    plan['landing'],plan['landingYaw'] = [-10,17],270
+    clearance = min(math.hypot(max(abs(plan['landing'][0]-x)-w/2-.23,0),
+                               max(abs(plan['landing'][1]-z)-d/2-.23,0))
+                    for x,z,w,d in plan['buildings']+plan['fences']+plan['shedPosts'])
+    assert clearance >= 1.5, f'Landing clearance {clearance:.4f}m < 1.5m'
+    print(f'LANDING {plan["landing"]}: player clearance {clearance:.4f}m')
     # Outside the sari-sari east/front wall at x=-20.91, beyond the .23m player radius.
     plan['shop'] = [-19.7,-14.5]
     # Open beach abreast of the offshore boat, comfortably inland of the shore setback.

@@ -32,7 +32,7 @@ import java.util.HashMap;
  */
 public final class VillageSceneGpuChecks extends ApplicationAdapter {
     private static final String ROOT="build/verification/2026-11-13-new-barangay/gate/runtime/";
-    private static String bundle=ROOT+"fixture-bundle",output=ROOT;
+    private static String bundle=ROOT+"fixture-bundle",output="build/verification/2026-11-14-barangay-port/swap/village-scene";
     private static boolean house;
     private static final int SIZE=512, BACKGROUND=0x102040ff;
     private PerspectiveCamera camera;
@@ -65,9 +65,9 @@ public final class VillageSceneGpuChecks extends ApplicationAdapter {
                 if(house) { checkHouseMaterials(scene,manifest);captureHouse(scene,manifest); }
                 if(!house)checkInstancing();
             }
-            checkFallback();
+            checkPackagedBundle();
             check(Gdx.gl.glGetError()==GL20.GL_NO_ERROR,"GL error");
-            System.out.println("PASS village scene: "+(house?"house LOD/culling/captures":"cutout, back-face lighting/culling, LOD, hysteresis, pass cameras, culling")+", legacy fallback; GL errors=0");
+            System.out.println("PASS village scene: "+(house?"house LOD/culling/captures":"cutout, back-face lighting/culling, LOD, hysteresis, pass cameras, culling")+", packaged binary; GL errors=0");
         } finally {target.dispose();batch.dispose();}
         Gdx.app.exit();
     }
@@ -304,20 +304,19 @@ public final class VillageSceneGpuChecks extends ApplicationAdapter {
         for(int y=0;y<SIZE;y++)for(int x=0;x<SIZE;x++)if(a.getPixel(x,y)!=b.getPixel(x,y))count++;
         return count;
     }
-    private void checkFallback() {
+    private void checkPackagedBundle() {
         try(VillageResource resource=new VillageResource(new VillageScene((FileHandle)null))) {
-            var scene=resource.scene;check(scene.isFallback(),"Packaged legacy fallback missing");
-            for(var material:scene.instance().materials)check(((IntAttribute)material.get(IntAttribute.CullFace)).value==GL20.GL_BACK,"Legacy cull changed");
-            camera.position.set(-3,2,11);camera.up.set(Vector3.Y);camera.lookAt(-8,3,0);camera.update();
+            var scene=resource.scene;check(!scene.isFallback(),"Packaged binary village missing");
+            var landing=com.mariana.model.VillageLayout.LANDING;
+            camera.position.set(landing.x(),com.mariana.model.VillageLayout.ground(landing.x(),landing.z())+1.7f,landing.z());
+            camera.up.set(Vector3.Y);camera.lookAt(-26,5,0);camera.update();
             light.set(1,1,1,-1,-1,-1);
-            Pixmap pixels=draw(scene,"fallback");int drawn=0;
+            Pixmap pixels=draw(scene,"packaged");int drawn=0;
             try {for(int y=0;y<SIZE;y++)for(int x=0;x<SIZE;x++)if(pixels.getPixel(x,y)!=BACKGROUND)drawn++;}
             finally {pixels.dispose();}
-            int triangles=scene.counters().trianglesSubmitted();
-            check(triangles>40000&&drawn>1000,"Legacy village did not draw");
-            camera.direction.scl(-1);camera.update();draw(scene,null).dispose();
-            check(scene.counters().trianglesSubmitted()==triangles,"Legacy fallback must remain always submitted");
-            System.out.println("PASS legacy fallback: triangles="+triangles+", pixels="+drawn+", forced GL_BACK, always submitted");
+            check(scene.counters().trianglesSubmitted()>40000&&drawn>1000,"Packaged village did not draw");
+            check(scene.instance().getNode("boathouse/LOD0",false)!=null,"New boathouse missing");
+            System.out.println("PASS packaged binary: triangles="+scene.counters().trianglesSubmitted()+", pixels="+drawn+", groups="+scene.counters().groupsDrawn());
         }
     }
     private void aim(Vector3 center,float z) {

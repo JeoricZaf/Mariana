@@ -27,6 +27,7 @@ public final class GameSessionTests {
         run("monitor names and duplicate display labels", com.mariana.MonitorNameChecks::verify);
         run("debug options, scripts, scenarios, clock and telemetry", com.mariana.debug.DebugModeChecks::verify);
         run("debug script frame barriers", com.mariana.debug.DebugScriptIntegrationChecks::verify);
+        run("virtual input isolation, labels, screens and replay", com.mariana.debug.VirtualInputChecks::verify);
         run("agent isolation, replay and read-only inspection", com.mariana.debug.AgentChecks::verify);
         run("debug evidence", com.mariana.debug.DebugEvidenceChecks::verify);
         run("measured floor excludes benches outriggers and raised pointed ends", GameSessionTests::measuredFloor);

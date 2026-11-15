@@ -10,11 +10,16 @@ import java.util.*;
 /** One outstanding file command, acknowledged only after its final rendered frame. */
 public final class AgentSession {
     private static final Map<String,String> COMMANDS=Map.ofEntries(
-        Map.entry("start","Start a hidden, isolated title session"),Map.entry("status","Read compact live status"),
+        Map.entry("start","Start title or practice:1..practice:5 (through virtual menu input)"),Map.entry("status","Read compact live status"),
         Map.entry("stop","Record quit and stop"),Map.entry("replay","Run a recorded debug script"),
         Map.entry("help","List game commands without a window"),Map.entry("step","Advance count=1..600 fixed frames"),
         Map.entry("state","Read live state"),Map.entry("capture","Capture full frame and same-frame state"),
-        Map.entry("events","Read latest N event objects (default 100, range 1..1000)"),Map.entry("inspect","Read fields: session.<field>.<field>"));
+        Map.entry("events","Read latest N event objects (default 100, range 1..1000)"),Map.entry("inspect","Read fields: session.<field>.<field>"),
+        Map.entry("press","Queue a key or mouse button for one step"),Map.entry("hold","Hold a key across steps"),Map.entry("release","Release a held key"),
+        Map.entry("look","Queue dx dy in virtual pixels for the next step"),Map.entry("scroll","Queue signed integer wheel notches for the next step"),Map.entry("click","Queue click by exact label, otherwise unique case-insensitive prefix; then step"));
+    private final ScriptedInput input; private final HudInventory ui;
+    private GameSession observed;
+    private boolean settling;
     private final Path run;
     private final DebugController controller;
     private final DebugEvidence evidence;
@@ -27,18 +32,21 @@ public final class AgentSession {
     public void close() {recorder.close();FlightRecorder.closeGlLog();}
     private long recordingErrors() {return evidence.writeFailures()+recorder.writeFailures()+FlightRecorder.glFailures();}
     private List<String> invariants=List.of(), commandInvariants=List.of();
-    public AgentSession(Path run,DebugController controller,DebugEvidence evidence) {
+    public AgentSession(Path run,DebugController controller,DebugEvidence evidence) {this(run,controller,evidence,null,null);}
+    public AgentSession(Path run,DebugController controller,DebugEvidence evidence,ScriptedInput input,HudInventory ui) {
+        this.input=input;this.ui=ui;observed=controller.session();
         this.run=run;this.controller=controller;this.evidence=evidence;recorder=new FlightRecorder(run);recorder.attach(controller.session(),controller.clock());
         replay.add(Map.of("action","title"));writeReplay();
     }
-    public static String help(){return DebugEvidence.json(Map.of("ok",true,"step",0,"screen","offline","skipped",List.of(),"ui",Map.of(),"glErrors",0,"runDirectory","","commands",new TreeMap<>(COMMANDS)));}
+    public static String help(){return DebugEvidence.json(Map.of("ok",true,"step",0,"screen","offline","skipped",List.of(),"ui",Map.of(),"glErrors",0,"runDirectory","","commands",new TreeMap<>(COMMANDS),"keys",ScriptedInput.keyNames()));}
     public static void validateRun(Path run) throws Exception {
         Path root=Path.of("build/verification/agent").toAbsolutePath().normalize();
         if(!run.toAbsolutePath().normalize().getParent().equals(root)||!run.toRealPath().equals(run.toAbsolutePath().normalize()))throw new IllegalArgumentException("Run directory escaped agent root");
     }
     public void beforeFrame(GameSession session) {
         recorder.heartbeat();
-        if(id!=null)return;
+        if(input!=null)input.beginFrame(false);
+        if(id!=null){if(input!=null)input.beginFrame(controller.clock().pending()>0);return;}
         Path command=run.resolve("command.json");
         if(!Files.exists(command))return;
         try {
@@ -51,6 +59,13 @@ public final class AgentSession {
             switch(action) {
                 case "step" -> {int count=Integer.parseInt(argument);controller.clock().requestSteps(count);replay.add(Map.of("action","step","count",count));writeReplay();}
                 case "capture" -> {if(!argument.isEmpty())throw new IllegalArgumentException("Capture takes no arguments");replay.add(Map.of("action","capture"));writeReplay();}
+                case "press","hold","release","look","scroll","click" -> {
+                    if(input==null)throw new IllegalArgumentException("Virtual input requires --agent");
+                    ScriptedInput.validate(action,argument);
+                    if(action.equals("click")) {var button=ui.resolve(argument);input.click((int)button.get("x")+(int)button.get("w")/2,(int)button.get("y")+(int)button.get("h")/2);}
+                    else input.queue(action,argument);
+                    replay.add(Map.of("action",action,"argument",argument));writeReplay();
+                }
                 case "inspect" -> inspect(session,argument);
                 case "events" -> eventCount(argument);
                 case "stop","status","state" -> {if(!argument.isEmpty())throw new IllegalArgumentException("Unexpected argument");}
@@ -67,10 +82,12 @@ public final class AgentSession {
             error=Map.of("code","invalid-command","message",e.toString(),"hint","Use agent.py help");
             try{Files.deleteIfExists(command);}catch(Exception ignored){}
         }
+        if(input!=null)input.beginFrame(controller.clock().pending()>0);
     }
     public void afterFrame(GameSession session,Map<String,Object> snapshot,boolean title) {
         if(id==null&&initialized)return;
         long step=controller.clock().steps();
+        if(observed!=session) {observed=session;recorder.attach(session,controller.clock());recorder.event(step,"announcement",session.message());}
         recorder.observe(step,session);
         if(step!=watchedStep) {
             watchedStep=step;invariants=recorder.watch(step,session);
@@ -83,14 +100,16 @@ public final class AgentSession {
             }
         }
         Map<String,Object> state=new LinkedHashMap<>(snapshot);
-        state.put("ok",true);state.put("step",step);state.put("screen",title?"title":session.phase().name().toLowerCase(Locale.ROOT));
-        state.put("skipped",List.of());state.put("ui",Map.of());state.put("runDirectory",run.toString());
+        state.put("ok",true);state.put("step",step);state.put("screen",snapshot.getOrDefault("screen",title?"title":session.phase().name().toLowerCase(Locale.ROOT)));
+        state.put("skipped",List.of());state.put("ui",snapshot.getOrDefault("ui",Map.of()));state.put("runDirectory",run.toString());
         if(!invariants.isEmpty())state.put("invariants",invariants);
         try {
             state.put("glErrors",FlightRecorder.glErrors());
             state.put("recordingErrors",recordingErrors());
             evidence.remember(state);
             if(controller.clock().pending()>0)return;
+            if(input!=null&&input.active()){settling=true;return;}
+            settling=false;
             evidence.write(run.resolve("last-state.json"),DebugEvidence.json(state),200);
             state.put("recordingErrors",recordingErrors());
             if(!initialized) {initialized=true;evidence.write(run.resolve("ready.json"),DebugEvidence.json(compact(state)),500);}
@@ -100,6 +119,7 @@ public final class AgentSession {
             if(error!=null) {
                 reply.put("ok",false);reply.put("error",error);
                 if(!commandInvariants.isEmpty())reply.put("invariants",commandInvariants);
+                if("click".equals(action)&&ui!=null)reply.put("availableLabels",ui.labels());
             } else switch(action) {
                 case "capture" -> {Path dir=evidence.capture(state);reply.put("capture",dir.resolve("frame.png").toString());reply.put("captureState",dir.resolve("state.json").toString());}
                 case "inspect" -> reply.put("inspection",inspect(session,argument));
@@ -114,7 +134,7 @@ public final class AgentSession {
                 reply.put("error",Map.of("code","evidence-write","message",e.toString(),"hint","Release file locks and retry; the session is still alive"));
                 publishReply(reply);
             }
-        } finally {if(controller.clock().pending()==0){id=null;error=null;commandInvariants=List.of();}}
+        } finally {if(controller.clock().pending()==0&&!settling){id=null;error=null;commandInvariants=List.of();}}
     }
     private void publishReply(Map<String,Object> reply) {
         reply.put("recordingErrors",recordingErrors());

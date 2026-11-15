@@ -186,6 +186,34 @@ class AgentClientChecks(unittest.TestCase):
             self.assertEqual(str(run), result['runDirectory'])
             self.assertEqual(str(run), agent.read_json(base / 'latest.json')['run'])
 
+    def test_input_replay_propagates_state_failure_and_stops_owned_session(self):
+        import argparse
+        calls = []
+        def action(parent, verb, arguments, deadline, run=None):
+            calls.append(verb)
+            if verb == 'state':
+                return dict(agent.CORE_DEFAULTS, error={'code': 'timeout', 'message': 'test', 'hint': 'test'})
+            return dict(agent.CORE_DEFAULTS, ok=True, runDirectory=str(agent.RUNS / 'test-owned'))
+        script = {'version': 2, 'commands': [{'action': 'title'}, {'action': 'press', 'argument': 'W'}, {'action': 'step', 'count': 1}, {'action': 'quit'}]}
+        with patch.object(agent, 'session_call', side_effect=action):
+            result = agent.replay_input(argparse.Namespace(jar=Path('unused')), script, time.monotonic()+1)
+        self.assertFalse(result['ok'])
+        self.assertEqual('timeout', result['error']['code'])
+        self.assertEqual(['start', 'press', 'step', 'state', 'stop'], calls)
+
+    def test_input_replay_rejects_malformed_commands_before_start(self):
+        import argparse
+        args = argparse.Namespace(jar=Path('unused'))
+        scripts = [
+            {'version': 2, 'commands': [{'action': 'title'}, {'action': 'step', 'count': True}, {'action': 'quit'}]},
+            {'version': 2, 'commands': [{'action': 'title'}, {'action': 'quit'}, {'action': 'press', 'argument': 'W'}, {'action': 'quit'}]},
+            {'version': 2, 'commands': [{'action': 'title'}, {'action': 'look', 'argument': 5}, {'action': 'quit'}]},
+        ]
+        with patch.object(agent, 'session_call', side_effect=AssertionError('must validate before startup')):
+            for script in scripts:
+                with self.assertRaises(ValueError):
+                    agent.replay_input(args, script, time.monotonic()+1)
+
     def test_decode_race_retries_and_timeout_retains_paths(self):
         reply = dict(agent.CORE_DEFAULTS, ok=True)
         with patch.object(Path, 'exists', return_value=True), patch.object(agent, 'read_json', side_effect=[json.JSONDecodeError('partial', '', 0), reply]), patch.object(agent.time, 'monotonic', return_value=0), patch.object(agent.time, 'sleep'):

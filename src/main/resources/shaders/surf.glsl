@@ -15,6 +15,7 @@ float surfFoam(vec2 p,vec2 lag) {
 // A narrow, textured runout continues beyond the instantaneous sea/sand contact.
 float surfRunout(vec2 p,float ground,float sea) {
     vec4 pat=surfPattern(p);
-    float edge=sea+.045+clamp((pat.x-.2)*1.7,0.0,1.0)*.15+(pat.w-.5)*.03;
+    // Preserve full foam through the first 3cm above contact, even in dark texture patches.
+    float edge=max(sea+.04,sea+.045+clamp((pat.x-.2)*1.7,0.0,1.0)*.15+(pat.w-.5)*.03);
     return 1.0-smoothstep(edge-.008,edge+.008,ground);
 }
