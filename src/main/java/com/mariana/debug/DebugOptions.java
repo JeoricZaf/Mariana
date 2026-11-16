@@ -3,9 +3,10 @@ package com.mariana.debug;
 import java.nio.file.Path;
 
 public record DebugOptions(boolean smoke, boolean muted, Path captures, Path save,
-                           int width, int height, boolean debug, Path script, Path settings, boolean sizeOverride, boolean agent) {
+                           int width, int height, boolean debug, Path script, Path settings, boolean sizeOverride, boolean agent, boolean cheats) {
     public static DebugOptions parse(String[] args) {
         boolean smoke = false, muted = false, debug = false, captureOverride = false, saveOverride = false, agent = false;
+        boolean cheats=false;
         Path captures = Path.of("build", "screenshots");
         Path save = Path.of(System.getProperty("user.home"), ".fifth-tide", "save.properties");
         Path script = null, settings = null;
@@ -18,6 +19,7 @@ public record DebugOptions(boolean smoke, boolean muted, Path captures, Path sav
                 case "--mute" -> muted = true;
                 case "--debug" -> debug = true;
                 case "--agent" -> agent = true;
+                case "--cheats" -> cheats = true;
                 case "--screenshots", "--save-dir", "--debug-script", "--size", "--settings-dir" -> {
                     if (++i == args.length || args[i].startsWith("--") || args[i].isBlank())
                         throw new IllegalArgumentException("Missing value for " + arg);
@@ -41,12 +43,30 @@ public record DebugOptions(boolean smoke, boolean muted, Path captures, Path sav
                 default -> throw new IllegalArgumentException("Unknown argument: " + arg);
             }
         }
-        if (agent && (debug || smoke || captureOverride || saveOverride || settings != null || script != null))
+        if (agent && (cheats || debug || smoke || captureOverride || saveOverride || settings != null || script != null))
             throw new IllegalArgumentException("--agent locks save, settings and output; cannot combine with debug/smoke/path overrides");
         if (script != null && !debug) throw new IllegalArgumentException("--debug-script requires --debug");
-        if (debug && (smoke || captureOverride || saveOverride))
-            throw new IllegalArgumentException("--debug cannot be combined with --smoke, --screenshots or --save-dir");
+        if (debug && (cheats || smoke || captureOverride || saveOverride || settings != null))
+            throw new IllegalArgumentException("--debug locks save, settings and output; cannot combine with --smoke or path overrides");
         if (smoke) save = captures.resolve("smoke-save.properties");
-        return new DebugOptions(smoke, muted, captures, save, width, height, debug, script, settings, sizeOverride, agent);
+        if(cheats) {
+            if(smoke||captureOverride)throw new IllegalArgumentException("--cheats cannot combine with --smoke or --screenshots");
+            if(!saveOverride)save=Path.of("build/playtest-save/save.properties");
+            if(settings==null)settings=Path.of("build/playtest-settings/settings.properties");
+            sandboxPath(save);sandboxPath(settings);
+        }
+        return new DebugOptions(smoke, muted, captures, save, width, height, debug, script, settings, sizeOverride, agent, cheats);
+    }
+    public static void sandboxPath(Path path) {
+        Path absolute=path.toAbsolutePath().normalize(),root=Path.of("build").toAbsolutePath().normalize();
+        if(!absolute.startsWith(root)||absolute.equals(root))throw new IllegalArgumentException("Developer saves and settings must stay under build/");
+        Path part=absolute.getRoot();
+        try {
+            for(Path component:absolute) {
+                part=part.resolve(component);
+                if(java.nio.file.Files.isSymbolicLink(part)||(java.nio.file.Files.exists(part)&&!part.toRealPath().equals(part)))
+                    throw new IllegalArgumentException("Developer paths must not contain symlinks");
+            }
+        } catch(java.io.IOException e) { throw new IllegalArgumentException("Could not validate developer path",e); }
     }
 }

@@ -1,0 +1,65 @@
+package com.mariana.debug;
+
+import java.util.*;
+import java.util.function.BiFunction;
+
+/** Shared game-thread commands; transport and console both use this table. */
+public final class DeveloperCommands {
+    public static final Map<String,String> HELP=new TreeMap<>(Map.ofEntries(
+        Map.entry("help","List shared game-thread commands; agent.py help also lists client helpers"),
+        Map.entry("step","Advance 1..600 exact fixed simulation frames while paused"),
+        Map.entry("state","Read current model, camera, selection and evidence state"),
+        Map.entry("status","Read current state"),
+        Map.entry("capture","Capture frame and same-frame state; agent: crop=<target-id> zoom=1..8"),
+        Map.entry("inspect","Read session.field or a target id (selection for selected object)"),
+        Map.entry("events","Read latest 1..1000 recorded events; default 100"),
+        Map.entry("ui","Read current HUD text, buttons and enabled state"),
+        Map.entry("anchors","List meaningful world and UI screen anchors (same as targets)"),
+        Map.entry("press","Agent virtual input: key or MOUSE_LEFT for one step"),
+        Map.entry("hold","Agent virtual input: hold key across steps"),
+        Map.entry("release","Agent virtual input: release key"),
+        Map.entry("look","Agent virtual input: dx dy pixels on next step"),
+        Map.entry("click","Agent virtual input: button label; then step"),
+        Map.entry("scroll","Agent virtual input: signed wheel notches; then step"),
+        Map.entry("goto","Setup: goto practice:1..5 | homecoming:shot-1..5 | shop [day=1..5]; practice only"),
+        Map.entry("aim_at","Macro: aim_at <target-id>; normal body aim, detached camera must be off"),
+        Map.entry("walk_to","Macro: walk_to x z [maxSteps=600]; measured deck collision and normal movement"),
+        Map.entry("wait_until","Macro: wait_until session.field=value [maxSteps=600]"),
+        Map.entry("console","Console: console open|close|exec <command>"),
+        Map.entry("pause","Observation: pause on|off"), Map.entry("speed","Observation: speed .05..1; fixed steps stay exact"),
+        Map.entry("freecam","Camera: freecam on|off; WASD, Space/Ctrl vertical, Shift fast, mouse look"),
+        Map.entry("camera","Camera: camera position x y z | move dx dy dz | look yaw pitch | speed 0.1..100"),
+        Map.entry("overlay","Sight: overlay spatial|water|fishing|interaction|collision|regions|ui on|off"),
+        Map.entry("targets","Sight: targets [id-prefix]; visible village sample or up to32 manifest matches; select/inspect full id"),Map.entry("select","Sight: select <id>|none|pick (crosshair; village bounds ray)"),
+        Map.entry("scenario","Setup: scenario calm|rough|fishing|practice:1..5; replaces isolated session"),
+        Map.entry("reset","Setup: repeat seeded recipe, or reload saved sandbox campaign checkpoint"),Map.entry("spawn","Setup: spawn leak|wave|crate|wind|shark|heatwave|typhoon (normal eligibility/caps)"),
+        Map.entry("skip","Setup: skip fishing (real settlement/history, no invented catch)")));
+    private final BiFunction<String,String,Object> handler;
+    private final ArrayDeque<String> recent=new ArrayDeque<>();
+    public DeveloperCommands(BiFunction<String,String,Object> handler) { this.handler=handler; }
+
+    public Object execute(String action,String argument) {
+        if(action==null||argument==null)throw new IllegalArgumentException("Command and argument are required");
+        if(!HELP.containsKey(action))throw new IllegalArgumentException("Unknown command: "+action+"; use help");
+        if(argument.length()>512)throw new IllegalArgumentException("Argument exceeds 512 characters");
+        Object result=handler.apply(action,argument.trim());
+        recent.addLast(action+(argument.isBlank()?"":" "+argument));
+        if(recent.size()>20)recent.removeFirst();
+        return result;
+    }
+
+    public List<String> recent() { return List.copyOf(recent); }
+
+    public static boolean toggle(String value) {
+        if(value.equals("on"))return true;
+        if(value.equals("off"))return false;
+        throw new IllegalArgumentException("Expected on or off");
+    }
+
+    public static float number(String value,float min,float max) {
+        float n=Float.parseFloat(value);
+        if(!Float.isFinite(n)||n<min||n>max)
+            throw new IllegalArgumentException("Expected finite number "+min+".."+max);
+        return n;
+    }
+}

@@ -13,7 +13,12 @@ uniform mat4 u_bones[numBones];
 #endif
 varying vec3 v_position;
 varying vec3 v_normal;
+#ifdef villageCentroidUV
+// Keep MSAA edge samples inside the primitive's atlas region.
+centroid varying vec2 v_uv;
+#else
 varying vec2 v_uv;
+#endif
 void main() {
     vec4 position=vec4(a_position,1.0);
     vec3 normal=a_normal;

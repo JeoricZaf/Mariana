@@ -3,15 +3,15 @@ package com.mariana.render;
 import java.util.Locale;
 
 public enum WaterLod {
-    LOW(120, 10, 30), NORMAL(240, 20, 60), HIGH(254, 40, 120);
+    LOW(120), NORMAL(240), HIGH(254);
+
+    /** Base water LOD band in metres at 100% LOD distance; the LOD setting scales it. */
+    static final float NEAR = 20, FAR = 60;
 
     final int segments;
-    final float near, far;
 
-    WaterLod(int segments, float near, float far) {
+    WaterLod(int segments) {
         this.segments = segments;
-        this.near = near;
-        this.far = far;
     }
 
     public static WaterLod parse(String value) {

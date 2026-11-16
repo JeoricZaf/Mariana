@@ -13,6 +13,61 @@ from tools import agent
 
 
 class AgentClientChecks(unittest.TestCase):
+    def test_current_source_build_is_retained_and_stdout_is_json_only(self):
+        import argparse
+        args = argparse.Namespace(verb='help', arguments=[], timeout=60, deadline=time.monotonic()+60,
+                                  jar=Path('unused'), build=True)
+        with tempfile.TemporaryDirectory(dir=agent.ROOT/'build') as directory:
+            root=Path(directory)
+            def completed(command, **kwargs):
+                if '--output-dir' in command:
+                    output=Path(command[command.index('--output-dir')+1])
+                    (output/'mariana.jar').touch()
+                    self.assertIs(kwargs['stdout'], sys.stderr)
+                    return subprocess.CompletedProcess(command, 0)
+                return subprocess.CompletedProcess(command, 0, json.dumps(dict(agent.CORE_DEFAULTS, ok=True)), '')
+            with patch.object(agent, 'ROOT', root), patch.object(agent, 'java_runtime', return_value='java'), \
+                 patch.object(agent.subprocess, 'run', side_effect=completed):
+                self.assertTrue(agent.execute_action(args)['ok'])
+            self.assertTrue(args.jar.exists(), 'Agent start returns while the game still needs its JAR')
+            self.assertTrue(args.jar.parent.is_relative_to(root/'build/verification/agent-builds'))
+
+    def test_live_start_refuses_before_build(self):
+        import argparse
+        args=argparse.Namespace(verb='start', arguments=[], timeout=1, deadline=time.monotonic()+1,
+                                jar=Path('unused'), build=True)
+        refusal=dict(agent.CORE_DEFAULTS, error={'code':'session-live'})
+        with patch.object(agent, 'start_refusal', return_value=refusal), \
+             patch.object(agent.subprocess, 'run', side_effect=AssertionError('must not rebuild live session')):
+            self.assertEqual(refusal, agent.execute_action(args))
+
+    def test_no_session_fails_without_build_or_wait(self):
+        import argparse
+        args=argparse.Namespace(verb='state', arguments=[], timeout=1, deadline=time.monotonic()+1,
+                                jar=Path('unused'), run=None, build=True)
+        with tempfile.TemporaryDirectory(dir=agent.ROOT/'build') as directory, \
+             patch.object(agent, 'RUNS', Path(directory)), \
+             patch.object(agent.subprocess, 'run', side_effect=AssertionError('state must not rebuild')):
+            self.assertEqual('no-session', agent.execute_action(args)['error']['code'])
+
+    def test_compare_counts_small_channel_changes(self):
+        import argparse
+        from PIL import Image
+        work = agent.ROOT / 'build/verification/compare-tests'
+        work.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=work) as directory:
+            a, b = Path(directory)/'a.png', Path(directory)/'b.png'
+            Image.new('RGB', (1, 1), (0, 0, 0)).save(a)
+            Image.new('RGB', (1, 1), (1, 0, 0)).save(b)
+            args = argparse.Namespace(verb='compare', arguments=[str(a), str(b)])
+            result = agent.image_evidence(args, time.monotonic()+5)
+            self.assertEqual(100, result['changedPercent'])
+            Path(result['heatmap']).unlink()
+            args.arguments = [str(a), str(a)]
+            result = agent.image_evidence(args, time.monotonic()+5)
+            self.assertEqual(0, result['changedPercent'])
+            Path(result['heatmap']).unlink()
+
     @unittest.skipUnless(os.name == 'nt', 'Windows delete-sharing regression')
     def test_windows_publication_locks(self):
         import ctypes

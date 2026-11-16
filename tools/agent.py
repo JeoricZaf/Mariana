@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 
@@ -222,6 +223,8 @@ def execute(args):
 
 
 INPUT_ACTIONS = {'press', 'hold', 'release', 'look', 'click', 'scroll'}
+DEVELOPER_ACTIONS = {'pause', 'speed', 'freecam', 'camera', 'overlay', 'select', 'scenario', 'reset', 'spawn', 'skip', 'console', 'goto', 'walk_to', 'aim_at', 'wait_until'}
+REPLAY_ACTIONS = INPUT_ACTIONS | DEVELOPER_ACTIONS
 
 
 def session_call(parent, verb, arguments, deadline, run=None):
@@ -238,14 +241,14 @@ def replay_input(args, script, deadline):
         raise ValueError('Agent input replay requires version 2, initial title and final quit')
     for index, command in enumerate(commands):
         action = command.get('action')
-        fields = {'action', 'argument'} if action in INPUT_ACTIONS else {'action', 'count'} if action == 'step' else {'action'}
-        if set(command) != fields or action not in INPUT_ACTIONS | {'step', 'capture', 'title', 'quit'}:
+        fields = {'action', 'argument'} if action in REPLAY_ACTIONS else {'action', 'count'} if action == 'step' else {'action'}
+        if set(command) != fields or action not in REPLAY_ACTIONS | {'step', 'capture', 'title', 'quit'}:
             raise ValueError('Invalid agent replay command')
         if action == 'title' and index != 0 or action == 'quit' and index != len(commands)-1:
             raise ValueError('title must be first and quit must be last')
         if action == 'step' and (type(command['count']) is not int or not 1 <= command['count'] <= 600):
             raise ValueError('step count must be integer 1..600')
-        if action in INPUT_ACTIONS and not isinstance(command['argument'], str):
+        if action in REPLAY_ACTIONS and not isinstance(command['argument'], str):
             raise ValueError('input argument must be a string')
     result = session_call(args, 'start', ['title'], deadline)
     if not result['ok']:
@@ -269,7 +272,7 @@ def replay_input(args, script, deadline):
                     return failure('timeout', 'Could not save replay result', run, deadline)
                 result.update(result=str(path), captures=captures, captureStates=states)
                 return result
-            arguments = [str(command['count'])] if action == 'step' else [command['argument']] if action in INPUT_ACTIONS else []
+            arguments = [str(command['count'])] if action == 'step' else [command['argument']] if action in REPLAY_ACTIONS else []
             result = session_call(args, action, arguments, deadline, run)
             if not result['ok']:
                 return result
@@ -280,12 +283,71 @@ def replay_input(args, script, deadline):
             session_call(args, 'stop', [], time.monotonic()+2, run)
 
 
+def image_evidence(args, deadline):
+    from PIL import Image, ImageChops, ImageOps
+    if args.verb == 'filmstrip':
+        options = dict(part.split('=', 1) for part in args.arguments)
+        if set(options) - {'count', 'every'}:
+            raise ValueError('filmstrip count=1..16 every=1..600')
+        count, every = int(options.get('count', 4)), int(options.get('every', 30))
+        if not 1 <= count <= 16 or not 1 <= every <= 600:
+            raise ValueError('filmstrip count=1..16 every=1..600')
+        paths, states = [], []
+        run = args.run
+        for index in range(count):
+            if index:
+                result = session_call(args, 'step', [str(every)], deadline, run)
+                if not result['ok']:
+                    return result
+            result = session_call(args, 'capture', [], deadline, run)
+            if not result['ok']:
+                return result
+            run = Path(result['runDirectory'])
+            paths.append(result['capture']); states.append(result['captureState'])
+        sheet = Image.new('RGB', (320 * min(4, count), 180 * ((count + 3) // 4)))
+        for index, path in enumerate(paths):
+            with Image.open(path) as frame:
+                thumbnail = ImageOps.contain(frame.convert('RGB'), (320, 180))
+                sheet.paste(thumbnail, ((index % 4) * 320 + (320-thumbnail.width)//2,
+                                        (index // 4) * 180 + (180-thumbnail.height)//2))
+        output = run / ('filmstrip-' + uuid.uuid4().hex + '.png')
+        sheet.save(output)
+        result.update(filmstrip=str(output), captures=paths, captureStates=states)
+        return result
+    if len(args.arguments) != 2:
+        raise ValueError('compare before.png after.png')
+    with Image.open(args.arguments[0]) as a, Image.open(args.arguments[1]) as b:
+        if a.size != b.size or a.width * a.height > 16777216:
+            raise ValueError('Compare requires equal images up to 16 million pixels')
+        difference = ImageChops.difference(a.convert('RGB'), b.convert('RGB'))
+        red, green, blue = difference.split()
+        mask = ImageChops.lighter(ImageChops.lighter(red, green), blue).point(lambda n: 255 if n else 0)
+        percent = 100 * (a.width * a.height - mask.histogram()[0]) / (a.width * a.height)
+        output = ROOT / 'build/verification' / ('compare-' + uuid.uuid4().hex + '.png')
+        output.parent.mkdir(parents=True, exist_ok=True)
+        difference.save(output)
+    return dict(CORE_DEFAULTS, ok=True, heatmap=str(output), changedPercent=percent,
+                note='Same-machine pixel difference; no gameplay or perceptual correctness claim')
+
+
 def execute_action(args):
+    if args.verb in ('filmstrip', 'compare'):
+        return image_evidence(args, time.monotonic() + args.timeout)
     deadline = args.deadline
     if args.verb == 'start':
         refusal = start_refusal(deadline)
         if refusal is not None:
             return refusal
+    if getattr(args, 'build', False) and args.verb in ('start', 'replay', 'help'):
+        builds = ROOT / 'build/verification/agent-builds'
+        builds.mkdir(parents=True, exist_ok=True)
+        directory = Path(tempfile.mkdtemp(prefix='run-', dir=builds))
+        built = subprocess.run([sys.executable, str(ROOT / 'tools/build.py'), '--output-dir', str(directory)],
+                               cwd=ROOT, stdout=sys.stderr, timeout=max(.001, deadline-time.monotonic()))
+        if built.returncode:
+            raise ValueError('Current-source build failed; inspect stderr. Artifacts: ' + str(directory))
+        args.jar = directory / 'mariana.jar'
+        args.build = False
     jar = args.jar.resolve()
     java = java_runtime(args.timeout) if args.verb in ('start', 'replay', 'help') else None
     if args.verb == 'help':
@@ -304,7 +366,7 @@ def execute_action(args):
             if path.stat().st_size > 16777216:
                 raise ValueError('Script exceeds 16 MiB')
             script = read_json(path)
-            if any(c.get('action') in INPUT_ACTIONS for c in script.get('commands', [])):
+            if any(c.get('action') in REPLAY_ACTIONS for c in script.get('commands', [])):
                 return replay_input(args, script, deadline)
             cmd += ['--debug', '--debug-script', str(path)]
             with log.open('w', encoding='utf-8') as out:
@@ -348,7 +410,7 @@ def execute_action(args):
             if run is None:
                 raise ValueError('Timed out waiting for AGENT_RUN: ' + str(log))
             args.live_run = run
-            args.client = {'pid': game_pid, 'birth': game_birth, 'launcherPid': proc.pid, 'log': str(log)}
+            args.client = {'pid': game_pid, 'birth': game_birth, 'launcherPid': proc.pid, 'log': str(log), 'jar': str(jar)}
             if not write_json_atomic(run / 'client.json', args.client, deadline):
                 raise TimeoutError('Could not publish session identity')
             result = wait_for(run / 'ready.json', deadline, run, game_pid, birth=game_birth)
@@ -373,6 +435,8 @@ def execute_action(args):
             if proc.poll() is None:
                 proc.kill(); proc.wait()
             raise
+    if not args.run and not (RUNS / 'latest.json').exists():
+        return failure('no-session', 'No agent session; run play.bat agent start', deadline=deadline)
     latest = read_json_retry(RUNS / 'latest.json', deadline) if not args.run else None
     if not args.run and latest is None:
         return failure('timeout', 'Could not read session pointer', deadline=deadline)
@@ -422,6 +486,7 @@ def main():
     parser.add_argument('--run', type=Path)
     parser.add_argument('--jar', type=Path, default=DEFAULT_JAR)
     parser.add_argument('--timeout', type=float, default=60)
+    parser.add_argument('--build', action='store_true', help='Build current source into a retained unique sandbox artifact for start/replay/help')
     args = None
     try:
         args = parser.parse_args()

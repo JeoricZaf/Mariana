@@ -42,6 +42,30 @@ public final class DebugEvidence {
             return dir.toAbsolutePath();
         } catch(Exception e) { throw new IllegalStateException("Debug capture failed",e); }
     }
+    public Path crop(Path capture,Map<String,Object> state,String argument) {
+        Map<String,Object> options=cropOptions(state,argument);
+        int zoom=(int)options.get("zoom");
+        java.util.List<?> screen=(java.util.List<?>)options.get("screen");
+        Pixmap source=new Pixmap(Gdx.files.absolute(capture.resolve("frame.png").toString()));
+        int width=Math.min(192,source.getWidth()),height=Math.min(192,source.getHeight());
+        java.util.List<?> logical=(java.util.List<?>)state.get("logicalSize");
+        int x=Math.round(((Number)screen.get(0)).floatValue()*source.getWidth()/((Number)logical.get(0)).floatValue())-width/2;
+        int y=source.getHeight()-Math.round(((Number)screen.get(1)).floatValue()*source.getHeight()/((Number)logical.get(1)).floatValue())-height/2;
+        x=Math.max(0,Math.min(source.getWidth()-width,x));y=Math.max(0,Math.min(source.getHeight()-height,y));
+        Pixmap output=new Pixmap(width*zoom,height*zoom,Pixmap.Format.RGBA8888);
+        try{output.setFilter(Pixmap.Filter.NearestNeighbour);output.drawPixmap(source,x,y,width,height,0,0,width*zoom,height*zoom);Path path=capture.resolve("crop.png");PixmapIO.writePNG(Gdx.files.absolute(path.toString()),output);return path;}
+        finally{source.dispose();output.dispose();}
+    }
+    public static Map<String,Object> cropOptions(Map<String,Object> state,String argument) {
+        var match=java.util.regex.Pattern.compile("crop=(.+?)(?:\\s+zoom=([1-8]))?").matcher(argument);
+        if(!match.matches())throw new IllegalArgumentException("capture crop=<target-id> [zoom=1..8]");
+        String target=match.group(1);int zoom=match.group(2)==null?2:Integer.parseInt(match.group(2));
+        for(Object value:(java.util.List<?>)state.getOrDefault("targets",java.util.List.of())){
+            Map<?,?> item=(Map<?,?>)value;
+            if(target.equals(item.get("id"))&&Boolean.TRUE.equals(item.get("visible")))return Map.of("screen",item.get("screen"),"zoom",zoom);
+        }
+        throw new IllegalArgumentException("Crop target is absent or offscreen; use targets");
+    }
     public void crash(Throwable failure) throws Exception {
         StringBuilder text=new StringBuilder(failure.toString()).append('\n');
         for(StackTraceElement line:failure.getStackTrace()) { if(text.length()>16000)break; text.append(line).append('\n'); }
