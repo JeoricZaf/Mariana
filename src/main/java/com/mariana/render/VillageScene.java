@@ -17,8 +17,10 @@ import com.badlogic.gdx.graphics.g3d.attributes.TextureAttribute;
 import com.badlogic.gdx.graphics.g3d.model.Node;
 import com.badlogic.gdx.graphics.g3d.model.NodePart;
 import com.badlogic.gdx.math.Matrix4;
+import com.badlogic.gdx.math.Intersector;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.math.collision.BoundingBox;
+import com.badlogic.gdx.math.collision.Ray;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.JsonReader;
@@ -29,6 +31,8 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /** Static, world-space village art. Collision continues to come from VillageLayout. */
 public final class VillageScene implements Disposable {
@@ -54,6 +58,8 @@ public final class VillageScene implements Disposable {
     private final IdentityHashMap<Camera,int[]> cameraLevels=new IdentityHashMap<>();
     private final IdentityHashMap<com.badlogic.gdx.graphics.g3d.Material, com.badlogic.gdx.graphics.g3d.Material> mirroredMaterials=new IdentityHashMap<>();
     private final Counters counters=new Counters();
+    private final Vector3 lastLodPosition=new Vector3();
+    private float lodDistanceScale=1f;
 
     private final Pool<Renderable> renderablesPool=new Pool<Renderable>() {
         @Override
@@ -192,7 +198,7 @@ public final class VillageScene implements Disposable {
                 proto.available[Math.max(0,lod)]=true;
             } else {
                 hasBaked[0]=true;
-                Group group=byId.computeIfAbsent(entry.getString("group_id"),key -> new Group());
+                Group group=byId.computeIfAbsent(entry.getString("group_id"),Group::new);
                 require(group.entries.isEmpty()||group.single==(lod==-1),"Mixed fixed/LOD group: "+id);
                 group.single=lod==-1;
                 Vector3 min=point(entry.require("bounds").require("min"));
@@ -219,7 +225,8 @@ public final class VillageScene implements Disposable {
                 String protoId=instEntry.getString("prototype_id");
                 Prototype proto=prototypes.get(protoId);
                 require(proto!=null,"Unknown prototype: "+protoId);
-                Group group=new Group();
+                Group group=new Group(gid);
+                group.prototypeId=protoId;
                 group.isInstance=true;
                 group.single=proto.single;
                 group.entries.addAll(proto.entries);
@@ -270,8 +277,19 @@ public final class VillageScene implements Disposable {
         return result;
     }
 
+    void setLodDistanceScale(float scale) {
+        if(!Float.isFinite(scale)||scale<=0)throw new IllegalArgumentException("LOD distance scale must be positive");
+        if(lodDistanceScale==scale)return;
+        lodDistanceScale=scale;
+        cameraLevels.clear();
+    }
+
     /** Call within batch.begin(camera)/end(), with that pass's actual camera. */
     public void render(ModelBatch batch,Environment environment,Camera camera) {
+        render(batch,environment,camera,camera.position);
+    }
+    public void render(ModelBatch batch,Environment environment,Camera camera,Vector3 lodPosition) {
+        lastLodPosition.set(lodPosition);
         counters.drawn=0;counters.culled=0;counters.triangles=0;counters.renderables=0;
         for(int i=0;i<3;i++)counters.lods[i]=0;
         renderablesPool.freeAll(activeRenderables);
@@ -289,7 +307,7 @@ public final class VillageScene implements Disposable {
             boolean visible=camera.frustum.boundsInFrustum(group.bounds);
             float distance=0;
             if(visible) {
-                distance=distance(camera.position,group.bounds);
+                distance=distance(lodPosition,group.bounds)/lodDistanceScale;
                 if(group.cullDistance>0&&distance>group.cullDistance)visible=false;
             }
             int lod=0;
@@ -309,6 +327,8 @@ public final class VillageScene implements Disposable {
                 counters.drawn++;counters.lods[lod]++;
             } else counters.culled++;
 
+            group.visible=visible;
+            group.submittedLod=visible?lod:-1;
             if(group.isInstance) {
                 if(visible) {
                     for(int e=0;e<group.entries.size();e++) {
@@ -357,6 +377,8 @@ public final class VillageScene implements Disposable {
     }
     private record Entry(Node node,int lod,int triangles) {}
     private static final class Group {
+        final String id;
+        String prototypeId="";
         final BoundingBox bounds=new BoundingBox().inf();
         final ArrayList<Entry> entries=new ArrayList<>();
         final boolean[] available=new boolean[3];
@@ -368,7 +390,60 @@ public final class VillageScene implements Disposable {
         float cullDistance;
         float first,second;
         float lod0Max=-1f,lod1Max=-1f;
+        boolean visible;
+        int submittedLod=-1;
+        Group(String id) { this.id=id; }
     }
+    /** Bounded value-only inspection; model nodes, materials and mutable bounds never escape. */
+    public List<Map<String,Object>> debugGroups(String prefix,int limit,boolean visibleOnly) {
+        if(limit<1||limit>32)throw new IllegalArgumentException("Village inspection limit must be 1..32");
+        var result=new ArrayList<Map<String,Object>>();
+        if(groups==null)return List.of();
+        for(Group group:groups) {
+            if(!group.id.startsWith(prefix)||(visibleOnly&&!group.visible))continue;
+            result.add(debugGroup(group));
+            if(result.size()==limit)break;
+        }
+        return List.copyOf(result);
+    }
+    public Map<String,Object> debugGroup(String id) {
+        if(groups!=null)for(Group group:groups)if(group.id.equals(id))return debugGroup(group);
+        return Map.of();
+    }
+    public Map<String,Object> debugPick(Ray ray) {
+        Group nearest=null;
+        float nearestDistance=Float.POSITIVE_INFINITY;
+        Vector3 hit=new Vector3();
+        if(groups!=null)for(Group group:groups) {
+            if(group.visible&&Intersector.intersectRayBounds(ray,group.bounds,hit)) {
+                float distance=ray.origin.dst2(hit);
+                if(distance<nearestDistance){nearest=group;nearestDistance=distance;}
+            }
+        }
+        return nearest==null?Map.of():debugGroup(nearest);
+    }
+    private Map<String,Object> debugGroup(Group group) {
+        Vector3 center=group.bounds.getCenter(new Vector3());
+        var levels=new ArrayList<Integer>();
+        int triangles=0;
+        for(int level=0;level<3;level++)if(group.available[level])levels.add(level);
+        if(group.visible)for(Entry entry:group.entries)
+            if(group.single||entry.lod==group.submittedLod)triangles+=entry.triangles;
+        float bodyDistance=distance(lastLodPosition,group.bounds);
+        return Map.ofEntries(
+            Map.entry("id","village:"+group.id),
+            Map.entry("prototypeId",group.prototypeId),
+            Map.entry("position",List.of(center.x,center.y,center.z)),
+            Map.entry("bounds",Map.of("min",vector(group.bounds.min),"max",vector(group.bounds.max))),
+            Map.entry("boundsRadius",group.bounds.getDimensions(new Vector3()).len()*.5f),
+            Map.entry("availableLods",List.copyOf(levels)),
+            Map.entry("submittedLod",group.submittedLod),
+            Map.entry("submittedTriangles",triangles),
+            Map.entry("rendered",group.visible),
+            Map.entry("bodyDistance",bodyDistance),
+            Map.entry("restriction","Static scenery; inspect only. "+(group.visible?"Submitted to renderer":group.cullDistance>0&&bodyDistance>group.cullDistance?"Culled by body distance":"Outside camera frustum")));
+    }
+    private static List<Float> vector(Vector3 value) { return List.of(value.x,value.y,value.z); }
     /** Last submission's counters, reused each pass. Read-only to callers. */
     public static final class Counters {
         private int drawn,culled,triangles,renderables;

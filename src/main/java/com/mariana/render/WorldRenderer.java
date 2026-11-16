@@ -25,7 +25,6 @@ import com.badlogic.gdx.graphics.g3d.model.Node;
 import com.badlogic.gdx.graphics.g3d.model.NodePart;
 import com.badlogic.gdx.math.collision.BoundingBox;
 import com.badlogic.gdx.graphics.g3d.Shader;
-import com.badlogic.gdx.graphics.g3d.shaders.DefaultShader;
 import com.badlogic.gdx.graphics.g3d.utils.DefaultShaderProvider;
 import com.badlogic.gdx.graphics.g3d.utils.RenderContext;
 import com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute;
@@ -73,8 +72,7 @@ public final class WorldRenderer implements Disposable {
     private boolean skinnedWeather;
     private final ModelBatch batch = new ModelBatch(new DefaultShaderProvider() {
         @Override protected Shader createShader(Renderable renderable) {
-            var settings=renderable.material.id.startsWith("real-")?RealisticAssets.shaderConfig():config;
-            return new DefaultShader(renderable,settings) {
+            return new RealisticAssets.AssetShader(renderable,config) {
                 @Override public void begin(Camera camera, RenderContext context) {
                     super.begin(camera,context);
                     // DefaultShader encodes fog range in this component. Override its
@@ -115,6 +113,17 @@ public final class WorldRenderer implements Disposable {
     private final Matrix4 rodTransform = new Matrix4();
     private final Matrix4 boatTransform = new Matrix4(), inverseBoatTransform = new Matrix4(), localTransform = new Matrix4();
     private boolean steadyView;
+    private final Vector3 lodPosition=new Vector3();
+    public java.util.List<Float> debugLodPosition(){return java.util.List.of(lodPosition.x,lodPosition.y,lodPosition.z);}
+    private com.mariana.debug.FreeCamera freeCamera;
+    public void debugCamera(com.mariana.debug.FreeCamera value){freeCamera=value;}
+    public Vector3 debugWorldPoint(float x,float y,float z){return new Vector3(x,y,z).mul(boatTransform);}
+    public Vector3 debugProject(Vector3 point){return renderCamera.project(point);}
+    public Vector3 debugEye(){return new Vector3(renderCamera.position);}
+    public Vector3 debugDirection(){return new Vector3(renderCamera.direction);}
+    public java.util.List<java.util.Map<String,Object>> debugVillageGroups(String prefix,boolean visibleOnly){return village.debugGroups(prefix,32,visibleOnly);}
+    public java.util.Map<String,Object> debugVillageGroup(String id){return village.debugGroup(id);}
+    public java.util.Map<String,Object> debugVillagePick(){return village.debugPick(renderCamera.getPickRay(Gdx.graphics.getWidth()/2f,Gdx.graphics.getHeight()/2f));}
     private final PerspectiveCamera renderCamera = new PerspectiveCamera();
     private final ModelInstance boat;
     private float seaRoughness = -1, previousSeaTime, boatHeel;
@@ -301,6 +310,7 @@ public final class WorldRenderer implements Disposable {
             caustics.dispose();int level=next.get(com.mariana.model.GameSettings.Key.CAUSTICS);
             caustics=level==2?new WaterCaustics():new WaterCaustics(80,40);
         }
+        village.setLodDistanceScale(next.lodDistanceScale());
         quality=next;setWaterLod(WaterLod.values()[next.get(com.mariana.model.GameSettings.Key.WATER)]);
         java.util.Set<com.badlogic.gdx.graphics.Texture> textures=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         for(Model model:ownedModels)for(Material material:model.materials)for(var attr:material)if(attr instanceof com.badlogic.gdx.graphics.g3d.attributes.TextureAttribute t)textures.add(t.textureDescription.texture);
@@ -350,7 +360,8 @@ public final class WorldRenderer implements Disposable {
         viewmodel.obstruction(WeatherSurfaces.firstHit(castObstacles,camera.position,
                 new Vector3(camera.position).mulAdd(camera.direction,.85f),.07f,null));
         ModelInstance rod=rods[MathUtils.clamp(state.rodLevel,0,2)];
-        boolean freeHands=state.braceAmount<.5f;
+        boolean firstPerson=freeCamera==null||!freeCamera.enabled();
+        boolean freeHands=firstPerson&&state.braceAmount<.5f;
         boolean showBucket=freeHands&&state.selectedToolAvailable&&"BUCKET".equals(viewmodel.tool());
         boolean showSpear=freeHands&&state.selectedToolAvailable&&"SPEAR".equals(viewmodel.tool());
         boolean showHammer=freeHands&&state.selectedToolAvailable&&"HAMMER".equals(viewmodel.tool());
@@ -420,7 +431,7 @@ public final class WorldRenderer implements Disposable {
         boat.transform.set(boatTransform).rotate(Vector3.Y,180);
         renderSurface(boat);
         if(state.shore) {
-            village.render(batch,environment,camera);
+            village.render(batch,environment,camera,lodPosition);
             collectSurface(village.instance());
         }
         drawCrate(state);
@@ -510,7 +521,8 @@ public final class WorldRenderer implements Disposable {
         wake.bind(oceanShader);
         caustics.bind(oceanShader);
         coast.bind(oceanShader);
-        oceanShader.setUniformf("u_waterLod",waterLod.near,waterLod.far);
+        oceanShader.setUniformf("u_lodPosition",lodPosition);
+        oceanShader.setUniformf("u_waterLod",WaterLod.NEAR*quality.lodDistanceScale(),WaterLod.FAR*quality.lodDistanceScale());
         oceanShader.setUniformf("u_roughness",seaRoughness);
         oceanShader.setUniformf("u_windSpeed",OceanSpectrum.wind(seaRoughness));
         oceanShader.setUniformf("u_wave",waterWarning,(float)waterSide,waterActive);
@@ -562,7 +574,7 @@ public final class WorldRenderer implements Disposable {
         flows.draw(camera,state,sunDirection,waterMaterial);
 
         List<ModelInstance> foreground=new ArrayList<>();
-        if (!state.cinematic && (showRod || showBucket || showHammer || showSpear
+        if (firstPerson && !state.cinematic && (showRod || showBucket || showHammer || showSpear
                 || state.workAmount>0 || state.catchAmount>0)) {
 
             if(showBucket&&!bucketAction) {
@@ -660,6 +672,8 @@ public final class WorldRenderer implements Disposable {
             worldViewDirection(source,renderCamera.direction);
             if(!steadyView)renderCamera.up.rot(boatTransform).nor();
         }
+        lodPosition.set(renderCamera.position);
+        if(freeCamera!=null&&freeCamera.enabled()){renderCamera.position.set(freeCamera.position);renderCamera.direction.set(freeCamera.direction);renderCamera.up.set(Vector3.Y);}
         renderCamera.update();
         porchLight.position.set(0,3.65f,2.9f).mul(boatTransform);
     }

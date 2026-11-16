@@ -33,8 +33,37 @@ class BuildWorkflowTests(TestCase):
             build_command, game_command = [call.args[0] for call in run.call_args_list]
             self.assertEqual(Path(build_command[-1]) / 'mariana.jar', Path(game_command[game_command.index('-jar') + 1]))
             self.assertIn('-Xmx3G', game_command)
+            self.assertIn('--cheats', game_command)
             self.assertEqual(game_command[game_command.index('--save-dir')+1], str(root / 'build/playtest-save'))
             self.assertEqual(game_command[game_command.index('--settings-dir')+1], str(root / 'build/playtest-settings'))
+
+    def test_playtest_forwards_human_options(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with mock.patch.object(playtest, 'ROOT', Path(tmp)), \
+                 mock.patch.object(playtest.subprocess, 'run', return_value=SimpleNamespace(returncode=0)) as run:
+                self.assertEqual(playtest.main(['--mute', '--size', '960x540']), 0)
+            self.assertEqual(run.call_args_list[-1].args[0][-3:], ['--mute', '--size', '960x540'])
+
+    def test_agent_reuses_cli_and_preserves_exit_status(self):
+        for arguments in (['start'], ['state'], ['console', 'exec', 'help'], ['stop']):
+            with self.subTest(arguments=arguments), \
+                 mock.patch.object(playtest.subprocess, 'run', return_value=SimpleNamespace(returncode=7)) as run:
+                self.assertEqual(playtest.main(['agent', *arguments]), 7)
+            self.assertEqual(run.call_count, 1)
+            self.assertEqual(run.call_args.args[0][2:], [*arguments, '--build'])
+            self.assertEqual(Path(run.call_args.args[0][1]).name, 'agent.py')
+
+    def test_explicit_agent_jar_is_respected(self):
+        with mock.patch.object(playtest.subprocess, 'run', return_value=SimpleNamespace(returncode=0)) as run:
+            playtest.main(['agent', 'help', '--jar', 'chosen.jar'])
+        self.assertNotIn('--build', run.call_args.args[0])
+
+    def test_batch_forwards_all_resolution_branches_without_agent_pause(self):
+        batch=(Path(__file__).resolve().parents[1] / 'play.bat').read_text()
+        invocations=[line.strip() for line in batch.splitlines() if 'tools\\playtest.py' in line]
+        self.assertEqual(3, len(invocations))
+        self.assertTrue(all(line.endswith('%*') for line in invocations))
+        self.assertIn('if /i "%~1"=="agent" exit /b %play_exit%', batch)
 
     def test_failed_build_does_not_launch_game(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -4,6 +4,7 @@ attribute vec3 a_position;
 uniform mat4 u_projectionView;
 uniform sampler2DArray u_displacement;
 uniform vec3 u_cameraPosition;
+uniform vec3 u_lodPosition;
 uniform vec3 u_wave;
 uniform float u_time;
 uniform vec2 u_waterLod;
@@ -22,7 +23,7 @@ void main() {
     v_surfaceNormal=vec3(0,1,0);
     vec3 d=vec3(0);float foam=0.0;
     float weights[4]=float[4](.35,.45,.5,.25);
-    float distanceV=length(a_position.xz-u_cameraPosition.xz);
+    float distanceV=length(a_position.xz-u_lodPosition.xz);
     float depth=coastDepth(a_position.xz);
     for(int c=0;c<4;c++) {
         float level=max(log2(max(a_position.y,.01)/(sizes[c]/256.0))+.7,0.0)*smoothstep(u_waterLod.x,u_waterLod.y,distanceV);

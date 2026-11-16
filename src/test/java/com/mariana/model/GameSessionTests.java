@@ -31,6 +31,7 @@ public final class GameSessionTests {
         run("virtual input isolation, labels, screens and replay", com.mariana.debug.VirtualInputChecks::verify);
         run("agent isolation, replay and read-only inspection", com.mariana.debug.AgentChecks::verify);
         run("debug evidence", com.mariana.debug.DebugEvidenceChecks::verify);
+        run("developer shared console, camera, recipes, clock, hazard factory and crops", com.mariana.debug.DeveloperToolkitChecks::verify);
         run("measured floor excludes benches outriggers and raised pointed ends", GameSessionTests::measuredFloor);
         run("swept walking slides and cannot tunnel through crate or deck edge", GameSessionTests::sweptWalking);
         run("living fish spawn in bounded deterministic groups beyond the hull", GameSessionTests::livingFish);

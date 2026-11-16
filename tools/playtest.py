@@ -8,7 +8,12 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def main():
+def main(arguments=()):
+    arguments = list(arguments)
+    if arguments[:1] == ['agent']:
+        forwarded = arguments[1:]
+        build = [] if any(arg == '--jar' or arg.startswith('--jar=') for arg in forwarded) else ['--build']
+        return subprocess.run([sys.executable, str(ROOT / 'tools/agent.py'), *forwarded, *build], cwd=ROOT).returncode
     scratch = ROOT / "build/playtest-runs"
     scratch.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="run-", dir=scratch) as directory:
@@ -19,10 +24,11 @@ def main():
         if sys.platform == "darwin":
             command.append("-XstartOnFirstThread")
         command += ["-Xmx3G", "-jar", str(Path(directory) / "mariana.jar"),
+                    "--cheats",
                     "--save-dir", str(ROOT / "build/playtest-save"),
-                    "--settings-dir", str(ROOT / "build/playtest-settings")]
+                    "--settings-dir", str(ROOT / "build/playtest-settings"), *arguments]
         return subprocess.run(command, cwd=ROOT).returncode
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

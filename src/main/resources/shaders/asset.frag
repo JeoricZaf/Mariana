@@ -3,7 +3,11 @@ precision highp float;
 #endif
 varying vec3 v_position;
 varying vec3 v_normal;
+#ifdef villageCentroidUV
+centroid varying vec2 v_uv;
+#else
 varying vec2 v_uv;
+#endif
 uniform sampler2D u_diffuseTexture;
 uniform sampler2D u_specularTexture;
 uniform sampler2D u_normalTexture;

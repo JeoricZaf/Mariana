@@ -369,7 +369,12 @@ public final class GameSession {
 
     /** Developer shortcut, available only in the isolated practice model. */
     public boolean finishPracticeDay() {
-        if (!practiceMode || phase != Phase.PLAYING) return false;
+        return practiceMode&&developerFinishDay();
+    }
+
+    /** Explicit sandbox shortcut; normal settlement still owns food, income and family history. */
+    public boolean developerFinishDay() {
+        if (phase != Phase.PLAYING) return false;
         elapsed = day().durationSeconds();
         finishFishingDay();
         return true;
@@ -453,7 +458,7 @@ public final class GameSession {
         announce(day().forecast());
     }
 
-    private void spawnHazard() {
+    private List<Hazard.Type> hazardChoices() {
         List<Hazard.Type> choices = new ArrayList<>();
         long leakCount = activeHazards.stream().filter(h -> h.type() == Hazard.Type.LEAK).count();
         if (leakCount < 2) choices.add(Hazard.Type.LEAK);
@@ -470,6 +475,17 @@ public final class GameSession {
             && !hasHazard(Hazard.Type.WAVE) && heat() < 20f) choices.add(Hazard.Type.HEATWAVE);
         if (dayNumber >= 4 && !hasHazard(Hazard.Type.TYPHOON) && !hasHazard(Hazard.Type.HEATWAVE)
             && flood() < 35f) choices.add(Hazard.Type.TYPHOON);
+        return choices;
+    }
+
+    public void developerSpawn(Hazard.Type type) {
+        if(phase!=Phase.PLAYING)throw new IllegalArgumentException("Spawn requires an active day");
+        if(activeHazards.size()>=day().maxHazards()||!hazardChoices().contains(type))throw new IllegalArgumentException("Hazard not eligible: check day, active caps, heat, flood and crate catches");
+        createHazard(type);
+    }
+
+    private void spawnHazard() {
+        List<Hazard.Type> choices=hazardChoices();
         if (choices.isEmpty()) return;
         Hazard.Type type = choices.get(eventRandom.nextInt(choices.size()));
         // Each level introduces its new response reliably before weighted variations.
@@ -484,6 +500,10 @@ public final class GameSession {
             type = Hazard.Type.WIND;
         else if (dayNumber == 5 && !introduced.contains(Hazard.Type.HEATWAVE) && choices.contains(Hazard.Type.HEATWAVE))
             type = Hazard.Type.HEATWAVE;
+        createHazard(type);
+    }
+
+    private void createHazard(Hazard.Type type) {
         introduced.add(type);
         switch (type) {
             case LEAK -> {
@@ -614,13 +634,19 @@ public final class GameSession {
         Path parent = absolute.getParent();
         if (parent != null) Files.createDirectories(parent);
         Path temporary = absolute.resolveSibling(absolute.getFileName() + ".tmp");
-        try (OutputStream stream = Files.newOutputStream(temporary)) {
-            data.store(stream, "Mariana - proposal baseline dawn checkpoint v2");
-        }
         try {
-            Files.move(temporary, absolute, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException e) {
-            Files.move(temporary, absolute, StandardCopyOption.REPLACE_EXISTING);
+            try (OutputStream stream = Files.newOutputStream(temporary)) {
+                data.store(stream, "Mariana - proposal baseline dawn checkpoint v2");
+            }
+            try {
+                Files.move(temporary, absolute, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(temporary, absolute, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (IOException failure) {
+            try { Files.deleteIfExists(temporary); }
+            catch (IOException cleanup) { failure.addSuppressed(cleanup); }
+            throw failure;
         }
     }
 
