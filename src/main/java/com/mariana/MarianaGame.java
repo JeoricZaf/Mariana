@@ -382,8 +382,16 @@ public final class MarianaGame extends ApplicationAdapter {
                 findInteraction();
                 handleInteraction(dt);
             }
-            session.tick(dt,playerX,playerZ,underShade(),
-                (freeCamera.enabled() || developerFocus() || scriptRunner!=null || (developerEnabled() && !agentMode && debugController.clock().frozen()))?0:(held(GameSettings.Action.RIGHT)?1:0)-(held(GameSettings.Action.LEFT)?1:0));
+            boolean acceptsBalanceInput = !freeCamera.enabled() && !developerFocus() && scriptRunner==null
+                && (agentMode || !developerEnabled() || !debugController.clock().frozen());
+            int balanceInput = acceptsBalanceInput
+                ? (held(GameSettings.Action.RIGHT)?1:0)-(held(GameSettings.Action.LEFT)?1:0) : 0;
+            boolean wasBalancing = session.balanceSide()!=0;
+            session.tick(dt,playerX,playerZ,underShade(),balanceInput);
+            if (wasBalancing && session.balanceSide()!=0) {
+                float targetLean = session.waveBraced() ? balanceInput*18f : 0;
+                scene.counterbalanceLean = MathUtils.lerp(scene.counterbalanceLean,targetLean,1-(float)Math.exp(-dt*14));
+            } else scene.counterbalanceLean = 0;
         }
     }
     private void resetDebugScenario() {
@@ -712,7 +720,8 @@ public final class MarianaGame extends ApplicationAdapter {
         state.put("homecoming",homecoming.name());state.put("shot",director.shotNumber());
         state.put("phase",session.phase().name());state.put("day",session.dayNumber());state.put("timeRemaining",session.timeRemaining());
         state.put("presentation",Map.of("swingKick",swingKick,"spearKick",spearKick,"castKick",castKick,
-            "gearFlight",scene.gearFlight,"catchSerial",scene.catchSerial,"sharkStrikes",scene.sharkStrikes.size(),"spawnMenu",spawnMenu));
+            "gearFlight",scene.gearFlight,"catchSerial",scene.catchSerial,"sharkStrikes",scene.sharkStrikes.size(),
+            "spawnMenu",spawnMenu,"counterbalanceLean",scene.counterbalanceLean));
         state.put("floodPercent",session.flood());state.put("floodNormalized",scene.flood);
         state.put("selectedTool",equippedTool.name());state.put("targetAction",targetAction.name());state.put("interactionReason",interaction);state.put("interactionDetail",interactionDetail);
         FishingView fishing=session.fishing();Map<String,Object> fishingState=new LinkedHashMap<>();
@@ -956,7 +965,10 @@ public final class MarianaGame extends ApplicationAdapter {
             camera.position.set(14+(float)Math.sin(angle)*1.6f,9.8f,-17.5f);
             camera.up.set(0,1,0);camera.lookAt(0,1.2f,0);
         } else if(session.balanceSide()!=0) {
-            camera.position.set(WaveHazard.BRACE_X,1.9f,WaveHazard.BRACE_Z);
+            float radius = 1.9f - BoatDeck.FLOOR_Y;
+            float angle = scene.counterbalanceLean;
+            camera.position.set(WaveHazard.BRACE_X+radius*MathUtils.sinDeg(angle),
+                BoatDeck.FLOOR_Y+radius*MathUtils.cosDeg(angle),WaveHazard.BRACE_Z);
             camera.up.set(0,1,0);camera.direction.set(0,-.27f,-1).nor();
         } else {
             float bob=steadyCamera?0:(float)Math.sin(walkTime)*.025f;
@@ -1125,6 +1137,7 @@ public final class MarianaGame extends ApplicationAdapter {
         scene.rain=session.rainIntensity();scene.rodLevel=session.rod().level();
         scene.wind=0;scene.leakDanger=0;scene.sharkDanger=0;
         scene.heat=session.heat()/100;scene.boatTilt=session.boatTilt();scene.balanceSide=session.balanceSide();
+        if (scene.balanceSide==0) scene.counterbalanceLean = 0;
         Tool displaced=session.displacedTool();
         if (displaced!=previousDisplacedTool) {
             previousDisplacedTool=displaced;gearFlightStart=visualTime;
@@ -1242,7 +1255,7 @@ public final class MarianaGame extends ApplicationAdapter {
         session=new GameSession(agentMode?DebugController.SEED:System.nanoTime());title=false;paused=false;help=false;hasSave=true;confirmNew=false;
         seenCatch=0;lastFishing=FishingState.NONE;previousPhase=null;resetPlayer();saveCheckpoint();
     }
-    private void resetPlayer() {spawnMenu=false;swingKick=0;previousDisplacedTool=null;previousSharkStrike=null;scene.sharkStrikes.clear();equippedTool=Tool.ROD;scrollSteps=0;bailing=false;spearKick=0;workAmount=0;playerX=BoatDeck.SPAWN_X;playerZ=BoatDeck.SPAWN_Z;yaw=0;pitch=-8;walkTime=0;jumpHeight=0;jumpSpeed=0;castKick=0;reelKick=0;workAmount=0;latestFish=null;seenCatch=0;catchFlash=0;lastFishing=FishingState.NONE;targetAction=Action.NONE;}
+    private void resetPlayer() {scene.counterbalanceLean=0;spawnMenu=false;swingKick=0;previousDisplacedTool=null;previousSharkStrike=null;scene.sharkStrikes.clear();equippedTool=Tool.ROD;scrollSteps=0;bailing=false;spearKick=0;workAmount=0;playerX=BoatDeck.SPAWN_X;playerZ=BoatDeck.SPAWN_Z;yaw=0;pitch=-8;walkTime=0;jumpHeight=0;jumpSpeed=0;castKick=0;reelKick=0;workAmount=0;latestFish=null;seenCatch=0;catchFlash=0;lastFishing=FishingState.NONE;targetAction=Action.NONE;}
     private void drawStory() {
         hud.sheet(48,48,1184,624);
         hud.text("display","Day "+session.dayNumber(),88,630,46,PAPER);

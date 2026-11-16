@@ -350,9 +350,11 @@ public final class WorldRenderer implements Disposable {
         waterActive=MathUtils.lerp(waterActive,state.balanceSide!=0?1:0,1-(float)Math.exp(-seaDt*2));
         float hullAverage=(ocean.height(-4,0)+ocean.height(4,0)+ocean.height(0,6.5f)+ocean.height(0,-6.5f))*.25f;
         wake.update(state,seaDt,ocean.height(0,0)-hullAverage);
-        // Lean away from the marked counterweight side; unwind smoothly after the threat resolves.
-        boatHeel=state.balanceSide!=0 ? -MathUtils.clamp(state.boatTilt,-1,1)*WaveHazard.CAPSIZE_DEGREES
-                : MathUtils.lerp(boatHeel,-MathUtils.clamp(state.boatTilt,-1,1)*WaveHazard.CAPSIZE_DEGREES,1-(float)Math.exp(-seaDt*7));
+        float heelTarget = -MathUtils.clamp(state.boatTilt,-1,1)*WaveHazard.CAPSIZE_DEGREES;
+        // The player's weight lowers that rail, but the hull follows more slowly than the player.
+        if (state.balanceSide!=0) heelTarget -= state.counterbalanceLean*.30f;
+        float heelRate = state.balanceSide!=0 ? 2.8f : 7f;
+        boatHeel = MathUtils.lerp(boatHeel,heelTarget,1-(float)Math.exp(-seaDt*heelRate));
         updateBoatPresentation(gameplayCamera,state);
         inverseBoatTransform.set(boatTransform).inv();
         float[] boatMatrix=boatTransform.val;
@@ -660,7 +662,7 @@ public final class WorldRenderer implements Disposable {
         if(!state.cinematic) {
             worldEye(source,renderCamera.position);
             if(balanceView) {
-                renderCamera.up.rotate(renderCamera.direction,state.balanceSide*state.waveWarning*10f);
+                renderCamera.up.rotate(renderCamera.direction,state.counterbalanceLean);
             } else {
                 worldViewDirection(source,renderCamera.direction);
                 if(!steadyView)renderCamera.up.rot(boatTransform).nor();

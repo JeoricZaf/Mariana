@@ -48,6 +48,8 @@ public final class SceneState {
     public com.mariana.model.Tool displacedTool;
     public float gearFromX, gearFromZ, gearFlight = 1;
     public int balanceSide;
+    /** Signed player-controlled lean about the bracing pivot, in degrees. */
+    public float counterbalanceLean;
     public final List<SharkStrikeVisual> sharkStrikes = new ArrayList<>();
     public record SharkStrikeVisual(float x, float z, float start, boolean repelled) { }
 
