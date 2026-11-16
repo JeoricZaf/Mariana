@@ -11,7 +11,8 @@ public final class GameSettings {
         FSR("AMD FSR 1",0,"Off","Ultra Quality","Quality","Balanced","Performance"),
         AMBIENT_OCCLUSION("Ambient occlusion",2,"Off","Low","High"),
         ANISOTROPY("Anisotropy",4,1,2,4,8,16), TEXTURES("Texture quality *",2,"Quarter","Half","Full"),
-        WATER("Ocean mesh detail",1,"Low","Normal","High"),
+        WATER("Ocean mesh density",1,"Low","Normal","High"),
+        LOD_DISTANCE("LOD distance",100,50,75,100,150),
         REFLECTIONS("Water reflections",2,"Sky only","Low","High"),
         CAUSTICS("Water caustics",2,"Off","Low","High"), FLUID("Fluid detail",2,"Low","Medium","High"),
         WEATHER("Weather detail",2,"Low","Medium","High"), EFFECTS("Decorative water effects",2,"Low","Medium","High"),
@@ -33,7 +34,7 @@ public final class GameSettings {
         Key(String label,int initial,String... names) { this.label=label;defaultValue=initial;this.names=names;choices=new int[names.length];for(int i=0;i<names.length;i++)choices[i]=i; }
         public int[] choices(){return choices.clone();}
         public boolean accepts(int v){return Arrays.stream(choices).anyMatch(c->c==v);}
-        public String display(int v){return names==null?(v==0&&this==FPS?"Unlimited":v+((this==SCALE||this==UI_SCALE||this==MASTER||this==SOUND||this==AMBIENCE)?"%":this==MSAA||this==ANISOTROPY?"x":"")):names[v];}
+        public String display(int v){return names==null?(v==0&&this==FPS?"Unlimited":v+((this==SCALE||this==LOD_DISTANCE||this==UI_SCALE||this==MASTER||this==SOUND||this==AMBIENCE)?"%":this==MSAA||this==ANISOTROPY?"x":"")):names[v];}
     }
     /** Negative bindings encode mouse buttons as -1-button. Escape/navigation are reserved. */
     public enum Action {
@@ -56,13 +57,14 @@ public final class GameSettings {
         FsrPreset(double divisor){this.divisor=divisor;}
         public int pixels(int output){return Math.max(1,(int)Math.floor(Math.max(1,output)/divisor));}
     }
-    private static final Set<Key> GRAPHICS=EnumSet.of(Key.MSAA,Key.SCALE,Key.FSR,Key.AMBIENT_OCCLUSION,Key.ANISOTROPY,Key.TEXTURES,Key.WATER,Key.REFLECTIONS,Key.CAUSTICS,Key.FLUID,Key.WEATHER,Key.EFFECTS);
+    private static final Set<Key> GRAPHICS=EnumSet.of(Key.MSAA,Key.SCALE,Key.FSR,Key.AMBIENT_OCCLUSION,Key.ANISOTROPY,Key.TEXTURES,Key.WATER,Key.LOD_DISTANCE,Key.REFLECTIONS,Key.CAUSTICS,Key.FLUID,Key.WEATHER,Key.EFFECTS);
     private final EnumMap<Key,Integer> values;
     private final EnumMap<Action,Integer> bindings;
     private final Display display;
     public GameSettings(){values=new EnumMap<>(Key.class);for(Key k:Key.values())values.put(k,k.defaultValue);bindings=new EnumMap<>(Action.class);for(Action a:Action.values())bindings.put(a,a.initial);display=new Display(false,1440,810,0,0);}
     private GameSettings(EnumMap<Key,Integer> v,EnumMap<Action,Integer> b,Display d){values=v;bindings=b;display=d;}
     public int get(Key k){return values.get(k);} public boolean on(Key k){return get(k)!=0;} public int binding(Action a){return bindings.get(a);} public Display display(){return display;}
+    public float lodDistanceScale(){return get(Key.LOD_DISTANCE)/100f;}
     public FsrPreset fsrPreset(){return FsrPreset.values()[get(Key.FSR)];}
     /** FSR selects its input size independently of the world scale. */
     public int worldPixels(int output){return on(Key.FSR)?fsrPreset().pixels(output):Math.max(1,Math.max(1,output)*get(Key.SCALE)/100);}
@@ -71,7 +73,7 @@ public final class GameSettings {
     public static boolean bindable(int code){return code>=-5&&code<=255&&code!=0&&code!=66&&code!=61&&code!=111&&code!=19&&code!=20&&code!=21&&code!=22&&!(code>=132&&code<=140);}
     public GameSettings bind(Action a,int code){if(!bindable(code))throw new IllegalArgumentException("That key is reserved for menu navigation or diagnostics.");for(Action other:Action.values())if(other!=a&&binding(other)==code)throw new IllegalArgumentException("Already assigned to "+other.label);var b=new EnumMap<>(bindings);b.put(a,code);return new GameSettings(new EnumMap<>(values),b,display);}
     public GameSettings resetBindings(){var b=new EnumMap<Action,Integer>(Action.class);for(Action a:Action.values())b.put(a,a.initial);return new GameSettings(new EnumMap<>(values),b,display);}
-    public GameSettings preset(int tier){GameSettings s=this;for(Key k:GRAPHICS){int v=switch(k){case MSAA->tier==0?0:4;case SCALE->tier==0?67:100;case FSR->0;case ANISOTROPY->tier==0?1:4;case TEXTURES->tier==0?1:2;case WATER->tier==0?0:1;default->tier;};s=s.with(k,v);}return s;}
+    public GameSettings preset(int tier){GameSettings s=this;for(Key k:GRAPHICS){int v=switch(k){case MSAA->tier==0?0:4;case SCALE->tier==0?67:100;case FSR->0;case ANISOTROPY->tier==0?1:4;case TEXTURES->tier==0?1:2;case WATER->tier==0?0:1;case LOD_DISTANCE->tier==0?50:tier==1?75:100;default->tier;};s=s.with(k,v);}return s;}
     public String preset(){for(int tier=0;tier<3;tier++){GameSettings p=new GameSettings().preset(tier);boolean same=true;for(Key k:GRAPHICS)same&=get(k)==p.get(k);if(same)return new String[]{"Low","Medium","High"}[tier];}return "Custom";}
     public float gain(boolean ambience,boolean forcedMute){return forcedMute||on(Key.MUTE)?0:get(Key.MASTER)*get(ambience?Key.AMBIENCE:Key.SOUND)/10000f;}
     public Properties properties(){Properties p=new Properties();p.setProperty("version","1");for(Key k:Key.values())p.setProperty(k.name(),""+get(k));for(Action a:Action.values())p.setProperty("binding."+a.name(),""+binding(a));p.setProperty("width",""+display.width);p.setProperty("height",""+display.height);p.setProperty("monitor",""+display.monitor);p.setProperty("hz",""+display.hz);p.setProperty("windowWidth",""+display.windowWidth);p.setProperty("windowHeight",""+display.windowHeight);return p;}
