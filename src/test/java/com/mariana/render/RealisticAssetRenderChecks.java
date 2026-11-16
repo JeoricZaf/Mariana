@@ -21,8 +21,8 @@ import java.nio.file.Path;
 public final class RealisticAssetRenderChecks extends ApplicationAdapter {
     private static final String[] POSES={"bamboo-rod","fiberglass-rod","carbon-rod","bucket","bailing",
         "hammer","repair","spear","thrust","bracing","sardine","round-scad","mackerel",
-        "flying-fish","trevally","tuna","storm-bucket","crate-and-bag","shark",
-        "sardine-water","round-scad-water","mackerel-water","flying-fish-water","trevally-water","tuna-water","crate-late","crowded-water"};
+        "flying-fish","trevally","tuna","storm-bucket","catch-bucket-and-gear","shark",
+        "sardine-water","round-scad-water","mackerel-water","flying-fish-water","trevally-water","tuna-water","catch-bucket-late","crowded-water"};
     private final Path output=Path.of(System.getProperty("assets.output","build/verification/2026-11-02-photoreal-assets/game"));
     private WorldRenderer renderer;
     private PerspectiveCamera camera;
@@ -62,10 +62,10 @@ public final class RealisticAssetRenderChecks extends ApplicationAdapter {
         if(pose==9){scene.braceAmount=1;scene.playerX=0;scene.playerZ=1.4f;camera.position.set(0,1.9f,1.4f);camera.lookAt(0,1.3f,-.6f);}
         if(pose>=10&&pose<=15){scene.catchAmount=.7f;scene.catchSpecies=com.mariana.model.Fish.Species.active().get(pose-10);}
         if(pose==16){scene.storm=1;scene.rain=.8f;scene.wind=.6f;scene.fish=java.util.List.of(new FishView(1,Fish.Species.TUNA,-6.8f,.4f,0,FishView.Activity.SWIMMING));}
-        if(pose==17){scene.gearLoose=true;scene.gearX=-.28f;scene.gearZ=2.65f;scene.crateFish=com.mariana.model.Fish.Species.active().subList(0,5);camera.position.set(.2f,BoatDeck.EYE_Y,2.2f);camera.lookAt(BoatDeck.CRATE_X,BoatDeck.FLOOR_Y,BoatDeck.CRATE_Z);}
+        if(pose==17){scene.gearLoose=true;scene.displacedTool=com.mariana.model.Tool.ROD;scene.gearX=-.28f;scene.gearZ=2.65f;scene.catchFish=com.mariana.model.Fish.Species.active().subList(0,5);camera.position.set(.2f,BoatDeck.EYE_Y,2.2f);camera.lookAt(BoatDeck.CATCH_BUCKET_X,BoatDeck.FLOOR_Y,BoatDeck.CATCH_BUCKET_Z);}
         if(pose==18){scene.sharks.add(new SceneState.SharkVisual(-2.0f,.2f,0,5));camera.lookAt(-3,.1f,.2f);}
         if(pose>=19&&pose<=24){scene.fish=java.util.List.of(new FishView(1,Fish.Species.active().get(pose-19),-6.8f,.4f,0,FishView.Activity.SWIMMING));}
-        if(pose==25){scene.crateFish=Fish.Species.active().subList(1,6);camera.position.set(.2f,BoatDeck.EYE_Y,2.2f);camera.lookAt(BoatDeck.CRATE_X,BoatDeck.FLOOR_Y,BoatDeck.CRATE_Z);}
+        if(pose==25){scene.catchFish=Fish.Species.active().subList(1,6);camera.position.set(.2f,BoatDeck.EYE_Y,2.2f);camera.lookAt(BoatDeck.CATCH_BUCKET_X,BoatDeck.FLOOR_Y,BoatDeck.CATCH_BUCKET_Z);}
         if(pose==26){
             var crowd=new java.util.ArrayList<FishView>();
             for(int i=0;i<6;i++)crowd.add(new FishView(i+1,Fish.Species.active().get(i),-6.8f+(i%2)*.3f,-2.8f+i*1.3f,0,FishView.Activity.SWIMMING));

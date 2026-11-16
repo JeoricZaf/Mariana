@@ -34,12 +34,14 @@ public final class GameSessionTests {
         run("debug evidence", com.mariana.debug.DebugEvidenceChecks::verify);
         run("developer shared console, camera, recipes, clock, hazard factory and crops", com.mariana.debug.DeveloperToolkitChecks::verify);
         run("measured floor excludes benches outriggers and raised pointed ends", GameSessionTests::measuredFloor);
-        run("swept walking slides and cannot tunnel through crate or deck edge", GameSessionTests::sweptWalking);
+        run("swept walking slides and cannot tunnel through catch bucket or deck edge", GameSessionTests::sweptWalking);
         run("living fish spawn in bounded deterministic groups beyond the hull", GameSessionTests::livingFish);
         run("held charge and water direction independently control cast endpoint", GameSessionTests::chargedCast);
         run("a living fish visibly approaches and contacts bait before a bite", GameSessionTests::fishContact);
         run("hook and controlled reeling land the same fish exactly once", GameSessionTests::fishFight);
         run("missed bites strain slack and cancellation release fish without reward", GameSessionTests::fishingLosses);
+        run("all five daily challenges land the hooked fish instantly", GameSessionTests::dailyFishingChallenges);
+        run("legacy fishing inputs fail on timeout, wrong controls and missed beats", GameSessionTests::legacyFishingLosses);
         run("cast press hold release and menu gating own each physical edge once", GameSessionTests::castInput);
         run("session gates real casting by phase gear and wave ownership", GameSessionTests::sessionCast);
         run("active session retires dog interactions and preserves neutral wave difficulty", GameSessionTests::dogRetirement);
@@ -50,7 +52,6 @@ public final class GameSessionTests {
         run("bucket cycles progress through scoop lift throw and reset", GameSessionTests::bucketCycle);
         run("water jets conserve discharge and follow gravity to impact", com.mariana.render.WaterFlowChecks::verify);
         run("typhoon ingress counts only active rain time across a large step", GameSessionTests::rainAccounting);
-        run("a reeled fish lifts continuously clear of measured floats and raised ends", GameSessionTests::retrievalClearance);
         run("ocean inverse FFT matches direct inverse DFT", com.mariana.render.SpectralTransformChecks::verify);
         run("water LOD presets are validated and bounded", com.mariana.render.WaterLodChecks::verify);
         run("rain follows physical surfaces", com.mariana.render.WeatherChecks::verify);
@@ -86,7 +87,6 @@ public final class GameSessionTests {
         run("shade recovery requires putting the fishing line away", GameSessionTests::shadeRecoveryNeedsRest);
         run("overlapping heat and wave allow a feasible response", GameSessionTests::combinedHeatAndWave);
         run("typhoon water can be bailed and roof reduces ingress", GameSessionTests::typhoonBehavior);
-        run("crate response protects actual catches", GameSessionTests::crateBehavior);
         run("boat components improve their own systems", GameSessionTests::componentUpgrades);
         run("sunset shortage continues and records family consequences", GameSessionTests::sunsetFailure);
         run("village movement respects the shore, footprints and landing", GameSessionTests::villageWalking);
@@ -123,7 +123,7 @@ public final class GameSessionTests {
         var edge=BoatDeck.move(0,0,10,2);
         check(BoatDeck.contains(edge.x(),edge.z())&&edge.z()>1.9f,"Slide along rail");
         var crate=BoatDeck.move(0,2.8f,0,8);
-        check(BoatDeck.contains(crate.x(),crate.z())&&crate.z()<3.3f,"Cannot tunnel through crate");
+        check(BoatDeck.contains(crate.x(),crate.z())&&crate.z()<3.3f,"Cannot tunnel through catch bucket");
         check(BoatDeck.contains(WaveHazard.BRACE_X,WaveHazard.BRACE_Z),"Brace on measured floor");
         for(float z=-2.8f;z<=3.2f;z+=.1f) check(BoatDeck.contains(0,z),"Continuous station route");
     }
@@ -190,15 +190,18 @@ public final class GameSessionTests {
     private static void fishFight() {
         Ocean ocean=new Ocean(27);FishingLine line=biteLine(ocean);
         int id=line.view().fishId();Fish.Species species=line.view().species();
-        check(line.hook()&&line.view().state()==FishingState.HOOKED,"Fresh response hooks bitten fish");
-        check(!line.hook(),"Extra hooks cannot duplicate ownership");
+        check(line.hook(FishingChallenge.Mode.TENSION)&&line.view().state()==FishingState.HOOKED,"Fresh response hooks bitten fish");
+        check(!line.hook(FishingChallenge.Mode.TENSION),"Extra hooks cannot duplicate ownership");
         float start=line.view().distance();
+        float x=line.view().baitX(),z=line.view().baitZ();
         line.reel(true);line.update(.2f);check(line.view().distance()<start&&line.view().tension()>.3f,"Reeling pulls fish and loads line");
+        check(line.view().baitX()==x&&line.view().baitZ()==z,"The fish fights near the original bait position");
         line.reel(false);line.update(.05f);
         check(ocean.find(id).view().activity()==FishView.Activity.HOOKED,"Releasing the reel keeps the fish hooked and detailed");
         for(int i=0;i<600&&line.view().state()==FishingState.HOOKED;i++) {
             line.reel(line.view().tension()<.65f);ocean.update(.05f);line.update(.05f);
         }
+        check(line.view().state()==FishingState.NONE,"Winning ends the fight on the same step");
         Fish landed=line.takeCatch();
         check(landed!=null&&landed.id()==id&&landed.species()==species,"Same identified fish lands");
         check(ocean.find(id)==null&&line.takeCatch()==null,"One authoritative fish removed and awarded once");
@@ -208,15 +211,58 @@ public final class GameSessionTests {
         for(int mode=0;mode<4;mode++) {
             Ocean ocean=new Ocean(27);FishingLine line=biteLine(ocean);int id=line.view().fishId();
             if(mode==0)line.update(2);
-            else if(mode==1) {line.hook();line.reel(true);line.update(4);}
-            else if(mode==2) {line.hook();line.reel(false);line.update(5);}
-            else {line.hook();line.cancel();}
+            else if(mode==1) {line.hook(FishingChallenge.Mode.TENSION);line.reel(true);line.update(4);}
+            else if(mode==2) {line.hook(FishingChallenge.Mode.TENSION);line.reel(false);line.update(5);}
+            else {line.hook(FishingChallenge.Mode.TENSION);line.cancel();}
             check(line.view().state()==FishingState.NONE&&line.takeCatch()==null,"Loss mode "+mode+" clears bait without reward");
             check(ocean.find(id)!=null&&ocean.find(id).activity==FishView.Activity.SWIMMING,"Escaped fish remains alive and unlocked");
         }
         Ocean empty=new Ocean(27);for(FishView f:empty.fish())empty.remove(f.id());
         FishingLine noBite=new FishingLine(empty,new FishingRod());noBite.begin(0,.4f);noBite.update(.6f);noBite.release(-1,-.3f,0,true);
         noBite.update(20);check(noBite.view().state()==FishingState.NONE&&noBite.takeCatch()==null,"No-bite wait bounded");
+    }
+
+    private static void dailyFishingChallenges() {
+        List<FishingChallenge.Mode> modes=List.of(FishingChallenge.Mode.MASH,FishingChallenge.Mode.RANDOM_KEY,
+            FishingChallenge.Mode.TIMING,FishingChallenge.Mode.ALTERNATE,FishingChallenge.Mode.RHYTHM);
+        for(int day=1;day<=5;day++) {
+            GameSession game=new GameSession(27);
+            game.startPracticeDay(day);
+            game.startDay();
+            check(castNear(game,game.fish().get(0).id()),"Practice cast for day "+day);
+            awaitStrike(game);
+            int id=game.fishing().fishId();
+            check(game.attemptHook()&&game.fishing().challenge().mode()==modes.get(day-1),"First hook teaches day "+day);
+            for(int i=0;i<300&&game.fishing().state()==FishingState.HOOKED;i++) {
+                driveChallenge(game);
+                if (game.fishing().state()==FishingState.HOOKED) game.tick(.02f,0,.4f,true);
+            }
+            check(game.fishing().state()==FishingState.NONE&&game.catchCount()==1&&game.catches().get(0).id()==id,
+                "Day "+day+" awards the hooked fish on the winning input");
+            game.tick(.5f,0,.4f,true);
+            check(game.catchCount()==1,"One fish awarded after completion");
+        }
+    }
+
+    private static void legacyFishingLosses() {
+        for(FishingChallenge.Mode mode:List.of(FishingChallenge.Mode.MASH,FishingChallenge.Mode.RANDOM_KEY,
+            FishingChallenge.Mode.TIMING,FishingChallenge.Mode.ALTERNATE,FishingChallenge.Mode.RHYTHM)) {
+            Ocean ocean=new Ocean(27);
+            FishingLine line=biteLine(ocean);
+            int id=line.view().fishId();
+            check(line.hook(mode),"Fish hooked for "+mode);
+            switch(mode) {
+                case RANDOM_KEY -> line.press(FishingChallenge.REACTION_KEYS.stream()
+                    .filter(key->key!=line.view().challenge().nextInput()).findFirst().orElseThrow());
+                case ALTERNATE -> line.press(FishingChallenge.Control.RIGHT);
+                case TIMING -> line.press(FishingChallenge.Control.USE);
+                case MASH -> {line.reel(true);line.update(3.2f);}
+                case RHYTHM -> line.update(1.1f);
+                default -> throw new AssertionError(mode);
+            }
+            check(line.view().state()==FishingState.NONE&&line.takeCatch()==null,"Wrong or missing input fails "+mode);
+            check(ocean.find(id).activity==FishView.Activity.SWIMMING,"Failed challenge releases the fish");
+        }
     }
 
     private static void castInput() {
@@ -240,13 +286,11 @@ public final class GameSessionTests {
     private static void dogRetirement() {
         check(java.util.Arrays.stream(GameSession.class.getMethods()).noneMatch(m->m.getName().equals("dog")||m.getName().equals("petDog")),"No active dog interactions or spotting");
         WaveHazard wave=new WaveHazard(1,5,1);
-        HazardContext context=new HazardContext(new Boat(),new ArrayList<>(),text->{});
+        HazardContext context=new HazardContext(new Boat(),text->{});
         wave.update(4.5f,context,false);
         equal(wave.severity(),.045f,.003f,"Ten percent assistance absorbed into neutral baseline");
     }
     private static void stationReach() {
-        CrateHazard crate=new CrateHazard(1,new CatchCrate());
-        check(BoatDeck.contains(0,3)&&Math.hypot(crate.x(),crate.z()-3)<1.3,"Crate reachable from clear floor");
         check(BoatDeck.contains(BoatDeck.GEAR_X,BoatDeck.GEAR_Z),"Gear rests on floor");
         check(BoatDeck.bailingPoint(.35f,0)&&BoatDeck.shade(0,1.4f),"Bailing and shade within corridor");
         check(!BoatDeck.shade(0,-1)&&!BoatDeck.shade(0,.12f)&&BoatDeck.shade(0,.4f)
@@ -306,22 +350,13 @@ public final class GameSessionTests {
     private static void rainAccounting() {
         Boat one=new Boat(),many=new Boat();
         TyphoonHazard a=new TyphoonHazard(1,5),b=new TyphoonHazard(1,5);
-        a.update(10,new HazardContext(one,new ArrayList<>(),s->{}),false);
-        HazardContext context=new HazardContext(many,new ArrayList<>(),s->{});
+        a.update(10,new HazardContext(one,s->{}),false);
+        HazardContext context=new HazardContext(many,s->{});
         for(int i=0;i<100;i++)b.update(.1f,context,false);
         equal(one.flood(),10.5f,.01f,"Five warning seconds produce no water");
         equal(one.flood(),many.flood(),.02f,"No duplicated rain across warning boundary");
         equal(one.durability(),99.5f,.01f,"Wear uses the same active seconds");
     }
-    private static void retrievalClearance() {
-        check(BoatDeck.retrievalLift(3.72f,0)>.6f,"Reeled fish clears float top above sea");
-        check(BoatDeck.retrievalLift(3.2f,0)>.5f,"Full fish body clears the float after its mouth passes it");
-        check(BoatDeck.retrievalLift(1.84f,.225f)>1.1f,"Fish clears measured side net platform");
-        check(BoatDeck.retrievalLift(0,-6.4f)>1.4f,"Reeled fish clears raised bow");
-        check(BoatDeck.retrievalLift(8,0)<.001f,"Distant fish stays in water");
-        for(float x=0;x<9;x+=.01f)check(Math.abs(BoatDeck.retrievalLift(x,0)-BoatDeck.retrievalLift(x+.01f,0))<.04f,"Continuous lift, no teleport at floats");
-    }
-
     private static boolean castNear(GameSession game,int id) {
         FishView f=game.fish().stream().filter(v->v.id()==id).findFirst().orElse(null);
         if(f==null||!game.beginCast(0,.4f,true))return false;
@@ -668,7 +703,7 @@ public final class GameSessionTests {
     private static void leakBehavior() {
         Boat boat = new Boat();
         List<String> messages = new ArrayList<>();
-        HazardContext context = new HazardContext(boat, new ArrayList<>(), messages::add);
+        HazardContext context = new HazardContext(boat, messages::add);
         LeakHazard leak = new LeakHazard(1, -3.6f, .5f, 2);
         Hazard polymorphic = leak;
         polymorphic.update(10f, context, false);
@@ -683,7 +718,7 @@ public final class GameSessionTests {
     private static void waveBehavior() {
         for(int side:new int[]{-1,1}) {
             WaveHazard wave=new WaveHazard(1,5,side);
-            HazardContext context=new HazardContext(new Boat(),new ArrayList<>(),text->{});
+            HazardContext context=new HazardContext(new Boat(),text->{});
             equal(wave.requiredSide(),side,0f,"Initial key follows incoming side");
             equal(wave.signedTilt(),0f,.0001f,"Emergency roll starts smoothly from level");
             wave.update(3.4f,context,false);
@@ -704,8 +739,8 @@ public final class GameSessionTests {
             equal(context.boat.flood(),2f,.001f,"Successful recovery adds bounded water");
         }
         WaveHazard none=new WaveHazard(1,5,1),wrong=new WaveHazard(2,5,1);
-        HazardContext nc=new HazardContext(new Boat(),new ArrayList<>(),text->{});
-        HazardContext wc=new HazardContext(new Boat(),new ArrayList<>(),text->{});
+        HazardContext nc=new HazardContext(new Boat(),text->{});
+        HazardContext wc=new HazardContext(new Boat(),text->{});
         wc.waveBraced=true;
         for(int i=0;i<200;i++) {
             wc.balanceInput=-wrong.requiredSide();
@@ -715,11 +750,11 @@ public final class GameSessionTests {
         while(!none.resolved())none.update(.05f,nc,false);
         check(nc.fatalReason()!=null&&none.severity()==1,"No input capsizes");
         WaveHazard ungripped=new WaveHazard(3,5,1);
-        HazardContext uc=new HazardContext(new Boat(),new ArrayList<>(),text->{});
+        HazardContext uc=new HazardContext(new Boat(),text->{});
         for(int i=0;i<200;i++) {uc.balanceInput=ungripped.requiredSide();ungripped.update(.05f,uc,false);}
         equal(ungripped.progress(),0f,.0001f,"Direction without E grip does not recover");
         WaveHazard partial=new WaveHazard(4,2,-1);
-        HazardContext pc=new HazardContext(new Boat(),new ArrayList<>(),text->{});
+        HazardContext pc=new HazardContext(new Boat(),text->{});
         pc.waveBraced=true;
         for(int i=0;i<700&&!partial.resolved();i++) {
             pc.balanceInput=i%10<4?partial.requiredSide():0;
@@ -788,26 +823,10 @@ public final class GameSessionTests {
         } finally { Files.deleteIfExists(save); }
     }
 
-    private static void crateBehavior() {
-        Boat boat = new Boat();
-        List<Fish> catchFish = fishList(10);
-        HazardContext context = new HazardContext(boat, catchFish, s -> {});
-        CrateHazard unattended = new CrateHazard(1, boat.crate());
-        unattended.update(13f, context, false);
-        check(catchFish.size() == 6, "Loose crate loses 40 percent of catches");
-        CrateHazard secured = new CrateHazard(2, boat.crate());
-        secured.secure(3f, context);
-        check(secured.resolved() && catchFish.size() == 6, "Securing protects existing fish");
-        boat.crate().restore(2);
-        CrateHazard upgraded = new CrateHazard(3, boat.crate());
-        check(upgraded.timeRemaining() == 18f, "Upgrade gives longer warning");
-        upgraded.update(19f, context, false);
-        check(catchFish.size() == 4, "Upgraded crate reduces fraction lost (rounded upward)");
-    }
 
     private static void windBehavior() {
         Boat boat = new Boat();
-        HazardContext context = new HazardContext(boat, new ArrayList<>(), s -> {});
+        HazardContext context = new HazardContext(boat, s -> {});
         WindHazard wind = new WindHazard(1, 2.6f, -2f);
         wind.update(4f, context, false);
         check(context.fisherman.gearAvailable(), "Warning precedes displacement");
@@ -845,7 +864,7 @@ public final class GameSessionTests {
         }
         check(choices.size()==Tool.values().length,"Scheduled gusts can select each of the four tools");
         for(Tool tool:Tool.values()) {
-            HazardContext context=new HazardContext(new Boat(),new ArrayList<>(),text -> {});
+            HazardContext context=new HazardContext(new Boat(),text -> {});
             WindHazard wind=new WindHazard(10,2.6f,-2f,tool);
             wind.update(4.6f,context,false);
             check(!context.fisherman.toolAvailable(tool), "Wind removes "+tool);
@@ -872,7 +891,7 @@ public final class GameSessionTests {
     private static void sharkBehavior() {
         Boat boat = new Boat();
         List<String> warnings = new ArrayList<>();
-        HazardContext context = new HazardContext(boat, new ArrayList<>(), warnings::add);
+        HazardContext context = new HazardContext(boat, warnings::add);
         SharkHazard shark = new SharkHazard(1, 4.7f, -3f);
         shark.update(4.9f, context, false);
         equal(boat.durability(), 100f, .001f, "Shark gives five seconds before damage");
@@ -896,7 +915,7 @@ public final class GameSessionTests {
 
         Boat upgraded = new Boat(); upgraded.hull().restore(2);
         SharkHazard armored = new SharkHazard(2, -4.7f, 0f);
-        armored.update(5.01f, new HazardContext(upgraded, new ArrayList<>(), s -> {}), false);
+        armored.update(5.01f, new HazardContext(upgraded, s -> {}), false);
         check(upgraded.durability() > 92f, "Existing hull upgrade mitigates shark damage");
     }
 
@@ -995,7 +1014,7 @@ public final class GameSessionTests {
 
     private static void heatBehavior() {
         Boat boat = new Boat();
-        HazardContext context = new HazardContext(boat, new ArrayList<>(), s -> {});
+        HazardContext context = new HazardContext(boat, s -> {});
         HeatwaveHazard heat = new HeatwaveHazard(1);
         for (int i = 0; i < 150; i++) {
             context.fisherman.heatStatus().cool(.1f, false, boat.roof());
@@ -1023,9 +1042,9 @@ public final class GameSessionTests {
         Boat roofed = new Boat();
         Boat bailed = new Boat();
         roofed.roof().restore(2);
-        HazardContext plain = new HazardContext(unprotected, new ArrayList<>(), s -> {});
-        HazardContext covered = new HazardContext(roofed, new ArrayList<>(), s -> {});
-        HazardContext working = new HazardContext(bailed, new ArrayList<>(), s -> {});
+        HazardContext plain = new HazardContext(unprotected, s -> {});
+        HazardContext covered = new HazardContext(roofed, s -> {});
+        HazardContext working = new HazardContext(bailed, s -> {});
         TyphoonHazard rain = new TyphoonHazard(1, 5);
         TyphoonHazard roofRain = new TyphoonHazard(2, 5);
         TyphoonHazard bailRain = new TyphoonHazard(3, 5);
@@ -1046,7 +1065,7 @@ public final class GameSessionTests {
 
     private static void combinedHeatAndWave() {
         Boat boat = new Boat();
-        HazardContext context = new HazardContext(boat, new ArrayList<>(), s -> {});
+        HazardContext context = new HazardContext(boat, s -> {});
         HeatwaveHazard heat = new HeatwaveHazard(1);
         heat.update(5f, context, false); // The heatwave is already active when the wave arrives.
         context.fisherman.heatStatus().expose(59f - context.fisherman.heatStatus().intensity());
@@ -1080,7 +1099,7 @@ public final class GameSessionTests {
         game.tick(.5f, 0f, 2.5f, true);
         check(game.fishing().state() != FishingState.NONE, "Still actively fishing beneath the roof");
         equal(game.heat(), 40f, .001f, "Casting in shade cannot remove accumulated heat");
-        HazardContext context = new HazardContext(game.boat(), new ArrayList<>(), game.fisherman(), s -> {});
+        HazardContext context = new HazardContext(game.boat(), game.fisherman(), s -> {});
         new HeatwaveHazard(1).update(5f, context, false);
         equal(game.heat(), 40f, .001f, "Roof still prevents new direct-sun exposure while casting");
         game.cancelFishing();
@@ -1108,13 +1127,11 @@ public final class GameSessionTests {
         Boat upgraded = new Boat();
         upgraded.hull().restore(2);
         upgraded.pump().restore(2);
-        upgraded.crate().restore(2);
         stock.addWater(20f);
         upgraded.addWater(20f);
         check(upgraded.flood() < stock.flood(), "Hull reduces water ingress");
         check(upgraded.pump().waterPerSecond() > stock.pump().waterPerSecond(), "Pump stronger");
         check(upgraded.pump().patchSeconds() < stock.pump().patchSeconds(), "Repair kit faster");
-        check(upgraded.crate().secureSeconds() < stock.crate().secureSeconds(), "Crate faster to secure");
         FishingRod stockRod = new FishingRod();
         FishingRod betterRod = new FishingRod();
         betterRod.restore(2);
@@ -1311,8 +1328,9 @@ public final class GameSessionTests {
         Path path = folder.resolve("save.properties");
         try {
             GameSession game = successfulFirstDay(12);
-            check(game.buyUpgrade(UpgradeId.CRATE), "Buy crate in shop");
+            check(!game.buyUpgrade(UpgradeId.CRATE), "Retired upgrade cannot be purchased");
             game.save(path);
+            Files.writeString(path, Files.readString(path).replace("upgrade.CRATE=0", "upgrade.CRATE=1"));
             GameSession restored = GameSession.load(path);
             check(restored.phase() == GameSession.Phase.SHOP && restored.dayNumber() == 1, "Completed-day shop restored");
             check(restored.coins() == game.coins() && restored.upgradeLevel(UpgradeId.CRATE) == 1,
@@ -1484,7 +1502,7 @@ public final class GameSessionTests {
             check(game.fish().size() <= 24, "Concurrent fishing spot cap");
             HazardView shark = game.hazards().stream().filter(h -> h.type() == Hazard.Type.SHARK).findFirst().orElse(null);
             HazardView task = game.hazards().stream()
-                .filter(h -> h.type() == Hazard.Type.LEAK || h.type() == Hazard.Type.CRATE)
+                .filter(h -> h.type() == Hazard.Type.LEAK)
                 .findFirst().orElse(null);
             float x = 0f, z = .4f;
             boolean shade = false;
@@ -1507,10 +1525,8 @@ public final class GameSessionTests {
                 game.spearShark(shark.id(), x, z);
             } else if (task != null) {
                 game.cancelFishing();
-                x=task.type()==Hazard.Type.LEAK?Math.copySign(.35f,task.x()):0;
-                z=task.type()==Hazard.Type.LEAK?task.z():3f;
-                if (task.type() == Hazard.Type.LEAK) game.patchLeak(task.id(), .05f);
-                else game.secureCrate(.05f);
+                x=Math.copySign(.35f,task.x());z=task.z();
+                game.patchLeak(task.id(), .05f);
             } else if (game.flood() > 18f) {
                 game.cancelFishing();
                 x=.35f;
@@ -1545,8 +1561,26 @@ public final class GameSessionTests {
     }
 
     private static void driveChallenge(GameSession game) {
-        if(game.fishing().state()==FishingState.BITE)game.attemptHook();
-        game.setFishingHeld(game.fishing().state()==FishingState.HOOKED&&game.fishing().tension()<.65f);
+        if(game.fishing().state()==FishingState.BITE) {
+            game.attemptHook();
+            return;
+        }
+        FishingView fish=game.fishing();
+        if(fish.state()!=FishingState.HOOKED)return;
+        FishingChallenge.View challenge=fish.challenge();
+        switch(challenge.mode()) {
+            case TENSION -> game.setFishingHeld(fish.tension()<.65f);
+            case MASH, RANDOM_KEY, ALTERNATE -> game.pressFishingControl(challenge.nextInput());
+            case TIMING -> {
+                if(challenge.marker()>=challenge.targetStart()&&challenge.marker()<=challenge.targetEnd())
+                    game.pressFishingControl(challenge.nextInput());
+            }
+            case RHYTHM -> {
+                if(Math.abs(challenge.elapsed()-challenge.beats().get(challenge.presses()))<=challenge.beatTolerance())
+                    game.pressFishingControl(challenge.nextInput());
+            }
+            default -> { }
+        }
     }
     private static void finishChallenge(GameSession game) {
         int before=game.catchCount();
