@@ -154,8 +154,8 @@ public final class WorldRenderer implements Disposable {
     private final PerspectiveCamera renderCamera = new PerspectiveCamera();
     private final ModelInstance boat;
     private float seaRoughness = -1, previousSeaTime, boatHeel;
-    private float waterWarning,waterActive;
-    private int waterSide;
+    private float waterAge,waterActive;
+    private int waterSide=1;
     private final Vector3 temporary = new Vector3();
 
     private final ModelInstance[] rods = new ModelInstance[3];
@@ -376,7 +376,8 @@ public final class WorldRenderer implements Disposable {
         if(seaRoughness<0)seaRoughness=targetRoughness;
         seaRoughness = MathUtils.lerp(seaRoughness,targetRoughness,1-(float)Math.exp(-seaDt*.65f));
         ocean.update(state.time,seaDt,seaRoughness);
-        if(state.balanceSide!=0){waterWarning=state.waveWarning;waterSide=state.balanceSide;}
+        if(state.balanceSide!=0){waterAge=state.waveAge;waterSide=state.waveOriginSide;}
+        else waterAge+=seaDt;
         waterActive=MathUtils.lerp(waterActive,state.balanceSide!=0?1:0,1-(float)Math.exp(-seaDt*2));
         float hullAverage=(ocean.height(-4,0)+ocean.height(4,0)+ocean.height(0,6.5f)+ocean.height(0,-6.5f))*.25f;
         wake.update(state,seaDt,ocean.height(0,0)-hullAverage);
@@ -581,7 +582,7 @@ public final class WorldRenderer implements Disposable {
             ocean.bindDerivatives(hullWaterShader);wake.bind(hullWaterShader);caustics.bind(hullWaterShader);coast.bind(hullWaterShader);
             hullWaterShader.setUniformf("u_roughness",seaRoughness);
             hullWaterShader.setUniformf("u_windSpeed",OceanSpectrum.wind(seaRoughness));
-            hullWaterShader.setUniformf("u_wave",waterWarning,(float)waterSide,waterActive);
+            hullWaterShader.setUniformf("u_wave",waterAge,(float)waterSide,waterActive);
             hullWaterShader.setUniformi("u_hull",1);
             Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);Gdx.gl.glDepthMask(true);Gdx.gl.glDisable(GL20.GL_BLEND);Gdx.gl.glDisable(GL20.GL_CULL_FACE);
             for(Mesh mesh:floodPlane.model.meshes)mesh.render(hullWaterShader,GL20.GL_TRIANGLES);
@@ -672,7 +673,7 @@ public final class WorldRenderer implements Disposable {
         shader.setUniformf("u_waterLod",WaterLod.NEAR*quality.lodDistanceScale(),WaterLod.FAR*quality.lodDistanceScale());
         shader.setUniformf("u_roughness",seaRoughness);
         shader.setUniformf("u_windSpeed",OceanSpectrum.wind(seaRoughness));
-        shader.setUniformf("u_wave",waterWarning,(float)waterSide,waterActive);
+        shader.setUniformf("u_wave",waterAge,(float)waterSide,waterActive);
         shader.setUniformi("u_hull",0);
         shader.setUniformf("u_travelWake",state.travelWake);
         shader.setUniformMatrix("u_hullTransform",boatTransform);
@@ -680,7 +681,7 @@ public final class WorldRenderer implements Disposable {
     }
 
     private float seaHeight(float x, float z, float time) {
-        return ocean.height(x,z)+wake.height(x,z)+WaterHazard.height(x,z,waterWarning,waterSide)*waterActive;
+        return ocean.height(x,z)+wake.height(x,z)+(waterActive>.0001f?WaterHazard.height(x,z,waterAge,waterSide)*waterActive:0);
     }
 
     private void updateBoatPresentation(PerspectiveCamera source, SceneState state) {
@@ -1555,6 +1556,11 @@ public final class WorldRenderer implements Disposable {
         if(name.equals("ocean")||name.equals("hullwater")){String shore=Gdx.files.internal("shaders/coast.glsl").readString();vertex=vertex.replace("#include coast.glsl",shore);fragment=fragment.replace("#include coast.glsl",shore);}
         if(name.equals("sky")||name.equals("ocean")||name.equals("hullwater"))
             fragment=fragment.replace("#include atmosphere.glsl",Gdx.files.internal("shaders/atmosphere.glsl").readString());
+        if(name.equals("ocean")||name.equals("hullwater")) {
+            String waves=Gdx.files.internal("shaders/balance-waves.glsl").readString();
+            vertex=vertex.replace("#include balance-waves.glsl",waves);
+            fragment=fragment.replace("#include balance-waves.glsl",waves);
+        }
         fragment=fragment.replace("#include surf.glsl",Gdx.files.internal("shaders/surf.glsl").readString());
         int line=fragment.indexOf('\n')+1;fragment=fragment.substring(0,line)+defines+fragment.substring(line);
         ShaderProgram program=new ShaderProgram(vertex,fragment);

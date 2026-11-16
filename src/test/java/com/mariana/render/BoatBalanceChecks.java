@@ -19,18 +19,23 @@ public final class BoatBalanceChecks {
             }
             check(minX<.91f&&maxX>.91f&&minY<1.28f&&maxY>1.23f,"Grip overlaps actual inside rail section");
         }
-        check(WaterHazard.height(0,0,0,1)==0,"Ordinary sea receives no emergency height");
-        check(WaterHazard.height(0,0,1,1)>3,"Emergency crest dramatically exceeds baseline calibration");
-        check(WaterHazard.height(1.5f,0,1,1)>1,"Crest has broad shoulders");
-        for(float strength=0;strength<=1;strength+=.025f) for(float x=-15;x<15;x+=.25f) {
-            float h=WaterHazard.height(x,0,strength,1);
-            check(Float.isFinite(h)&&h>=0&&h<4,"Bounded believable crest profile");
-            check(Math.abs(h-WaterHazard.height(-x,0,strength,-1))<.0001f,"Incoming side mirrors water profile");
-            check(Math.abs(h-WaterHazard.height(x+.01f,0,strength,1))<.04f,"Continuous broad wave slopes");
+        check(WaterHazard.height(0,0,0,1)==0,"Incoming swell starts away from the hull");
+        check(WaterHazard.height(26.9f,0,0,1)>2.8f,"First crest starts offshore");
+        check(WaterHazard.height(54.9f,0,0,1)>2.3f && WaterHazard.height(82.9f,0,0,1)>1.8f,
+            "Two more offshore crests travel behind the first");
+        check(WaterHazard.height(2.4f,0,3.5f,1)>2.8f,"First crest reaches the boat");
+        check(WaterHazard.height(2.4f,0,7.5f,1)>2.6f,"Second crest hits the same rail");
+        check(WaterHazard.height(2.4f,0,11.5f,1)>2.4f,"Third crest hits the same rail");
+        check(WaterHazard.height(2.4f,0,15f,1)==0,"All three crests dissipate after impact");
+        for(float age=0;age<=14;age+=.10f) for(float x=-55;x<55;x+=.25f) {
+            float h=WaterHazard.height(x,0,age,1);
+            check(Float.isFinite(h)&&h>=0&&h<4,"Bounded swell profile");
+            check(Math.abs(h-WaterHazard.height(-x,0,age,-1))<.0001f,"Incoming side mirrors water profile");
+            check(Math.abs(h-WaterHazard.height(x+.01f,0,age,1))<.04f,"Continuous broad wave slopes");
         }
         String vertex=Files.readString(Path.of("src/main/resources/shaders/ocean.vert"));
         String fragment=Files.readString(Path.of("src/main/resources/shaders/ocean.frag"));
-        String profile=vertex.substring(vertex.indexOf("float hazard("),vertex.indexOf("void main()"));
-        check(fragment.contains(profile.trim()),"Vertex displacement and fragment normals share hazard profile");
+        check(vertex.contains("#include balance-waves.glsl")&&fragment.contains("#include balance-waves.glsl"),
+            "Vertex displacement and fragment normals share the wave shader");
     }
 }

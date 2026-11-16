@@ -1,11 +1,11 @@
 package com.mariana.model;
 
 /** Boat-relative balance: incoming/raised side -1 = port (A), +1 = starboard (D).
- * The downhill rocking direction is the opposite side, independent of camera yaw. */
+ * All three impacts arrive from the chosen side, independent of camera yaw. */
 public final class WaveHazard extends Hazard {
     public static final float DURATION = 32f, CAPSIZE_DEGREES = 90f;
     public static final float BRACE_X = 0f, BRACE_Z = 1.4f;
-    private static final float WARNING = 3.5f, HALF_CYCLE = 4.5f, RECOVERY_SECONDS = 10f;
+    private static final float WARNING = 3.5f, IMPACT_SPACING = 4f, RECOVERY_SECONDS = 10f;
     private final int initialSide, day;
     private float remaining = DURATION, danger, recovery;
 
@@ -15,13 +15,24 @@ public final class WaveHazard extends Hazard {
         this.day = day;
         initialSide = side < 0 ? -1 : 1;
     }
-    private float rocking() {
-        return initialSide * (float)Math.cos(Math.max(0f, DURATION - remaining - WARNING) * Math.PI / HALF_CYCLE);
+    int initialSide() { return initialSide; }
+    public int requiredSide() { return initialSide; }
+
+    public float waveStrength() {
+        float age=DURATION-remaining;
+        float strength=0f;
+        for (int crest=0;crest<3;crest++) {
+            float distance=(age-WARNING-crest*IMPACT_SPACING)/.76f;
+            strength=Math.max(strength,(float)Math.exp(-distance*distance));
+        }
+        return strength;
     }
-    public int requiredSide() { return rocking() < 0 ? -1 : 1; }
-    public float waveStrength() { return Math.abs(rocking()); }
-    /** Renderer rotates by minus this value: the required side is raised. */
-    public float signedTilt() { return -rocking() * (.10f + danger * .90f) * Math.min(1f,(DURATION-remaining)/WARNING); }
+
+    /** The hull banks away from the side receiving the three impacts. */
+    public float signedTilt() {
+        float strength=Math.max(waveStrength(),Math.max(0f,(danger-.90f)*10f));
+        return -initialSide*strength*(.19f+danger*.81f);
+    }
     @Override public float severity() { return danger; }
     @Override public float progress() { return Math.min(1f, recovery / RECOVERY_SECONDS); }
     @Override public float timeRemaining() { return Math.max(0f, remaining); }

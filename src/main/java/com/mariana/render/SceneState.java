@@ -48,6 +48,8 @@ public final class SceneState {
     public float gearX = -3.0f, gearZ = .4f;
     public com.mariana.model.Tool displacedTool;
     public float gearFromX, gearFromZ, gearFlight = 1;
+    public float waveAge;
+    public int waveOriginSide=1;
     public int balanceSide;
     /** Signed player-controlled lean about the bracing pivot, in degrees. */
     public float counterbalanceLean;
