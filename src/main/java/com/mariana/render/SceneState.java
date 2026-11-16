@@ -41,6 +41,8 @@ public final class SceneState {
     public float heat, boatTilt;
     public float leakDanger, sharkDanger;
     public boolean bailing, heatwave;
+    public float waveAge;
+    public int waveOriginSide=1;
     public int balanceSide;
     /** Signed player-controlled lean about the bracing pivot, in degrees. */
     public float counterbalanceLean;

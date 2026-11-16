@@ -134,6 +134,10 @@ public final class DeveloperToolkitChecks {
         for(int day=1;day<=5;day++){
             GameSession session=practice(day);spawn.invoke(session);
             check(session.hazards().get(0).type()==first[day-1],"natural seeded introduction order day "+day);
+            if (day>1) {
+                spawn.invoke(session);
+                check(session.hazards().stream().anyMatch(h -> h.type()==Hazard.Type.LEAK), "Hull leak is scheduled on day " + day);
+            }
         }
         GameSession a=practice(1),b=practice(1);
         reject(()->a.developerSpawn(Hazard.Type.TYPHOON));
@@ -184,7 +188,7 @@ public final class DeveloperToolkitChecks {
         check(controller.session()==continued&&controller.recipe().equals("checkpoint"),"controller tracks replacement campaign");
         campaign.startDay();campaign.developerSpawn(Hazard.Type.LEAK);
         check(campaign.hazards().size()==1,"sandbox campaign uses actual capped hazard factory");
-        check(campaign.developerFinishDay()&&!campaign.family().history().isEmpty(),"sandbox skip records real family settlement");
+        check(campaign.finishDay()&&!campaign.family().history().isEmpty(),"sandbox skip records real family settlement");
         java.nio.file.Path directory=java.nio.file.Files.createTempDirectory(java.nio.file.Path.of("build"),"cheat-checkpoint-");
         java.nio.file.Path save=directory.resolve("save.properties");
         try {

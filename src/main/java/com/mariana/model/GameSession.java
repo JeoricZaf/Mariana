@@ -128,6 +128,15 @@ public final class GameSession {
         for (Hazard hazard : activeHazards) if (hazard instanceof WaveHazard wave) return wave.requiredSide();
         return 0;
     }
+    public float waveElapsed() {
+        for (Hazard hazard : activeHazards) if (hazard instanceof WaveHazard wave)
+            return WaveHazard.DURATION-wave.timeRemaining();
+        return 0;
+    }
+    public int waveOriginSide() {
+        for (Hazard hazard : activeHazards) if (hazard instanceof WaveHazard wave) return wave.initialSide();
+        return 1;
+    }
     public FamilyState family() { return family; }
     public String familyStory() { return family.feedback(); }
     public Fisherman fisherman() { return fisherman; }
@@ -240,6 +249,7 @@ public final class GameSession {
         ocean.update(dt);
         String oldFeedback=fishing().feedback();
         fishingLine.update(dt);
+        if (fishing().state()==FishingState.BITE) hookBitingFish();
         if(!collectLandedFish()&&!fishing().feedback().equals(oldFeedback)) announce(fishing().feedback());
 
         for (Hazard hazard : activeHazards) hazard.update(dt, hazardContext, braced);
@@ -276,7 +286,10 @@ public final class GameSession {
             // A fresh threat never starts in the last seconds of a day or above the difficulty cap.
             if (timeRemaining() > 60f && activeHazards.size() < day().maxHazards()) {
                 spawnHazard();
-                hazardCountdown = between(eventRandom, day().minEventDelay(), day().maxEventDelay());
+                // Give the carried-over leak a slot before the late-day cutoff.
+                hazardCountdown = introduced.contains(Hazard.Type.LEAK)
+                    ? between(eventRandom, day().minEventDelay(), day().maxEventDelay())
+                    : between(eventRandom, 12f, 18f);
             } else {
                 hazardCountdown = 3f;
             }
@@ -293,12 +306,8 @@ public final class GameSession {
         boolean result=fishingLine.release(dx,dy,dz,clearWaterAim);
         announce(fishing().feedback());return result;
     }
-    public boolean attemptHook() {
-        FishingView view=fishing();
-        if(phase!=Phase.PLAYING||view.state()!=FishingState.BITE)return false;
-        boolean hooked=fishingLine.hook(FishingChallenge.Mode.forCatch(dayNumber,view.species(),!landedToday));
-        if(hooked)announce(fishing().feedback());
-        return hooked;
+    private void hookBitingFish() {
+        fishingLine.hook(FishingChallenge.Mode.forCatch(dayNumber,fishing().species(),!landedToday));
     }
     public boolean pressFishingControl(FishingChallenge.Control control) {
         if(phase!=Phase.PLAYING||fishing().state()!=FishingState.HOOKED)return false;
@@ -370,11 +379,11 @@ public final class GameSession {
 
     /** Developer shortcut, available only in the isolated practice model. */
     public boolean finishPracticeDay() {
-        return practiceMode&&developerFinishDay();
+        return practiceMode&&finishDay();
     }
 
-    /** Explicit sandbox shortcut; normal settlement still owns food, income and family history. */
-    public boolean developerFinishDay() {
+    /** End the active day with the catch already aboard. */
+    public boolean finishDay() {
         if (phase != Phase.PLAYING) return false;
         elapsed = day().durationSeconds();
         finishFishingDay();
@@ -479,7 +488,7 @@ public final class GameSession {
 
     public void developerSpawn(Hazard.Type type) {
         if(phase!=Phase.PLAYING)throw new IllegalArgumentException("Spawn requires an active day");
-        if(activeHazards.size()>=day().maxHazards()||!hazardChoices().contains(type))throw new IllegalArgumentException("Hazard not eligible: check day, active caps, heat, flood and crate catches");
+        if(activeHazards.size()>=day().maxHazards()||!hazardChoices().contains(type))throw new IllegalArgumentException("Hazard not eligible: check day, active caps, heat and flooding");
         createHazard(type);
     }
 
@@ -509,6 +518,8 @@ public final class GameSession {
         Hazard.Type introduction = dayNumber == 2 ? Hazard.Type.WAVE : dayNumber == 3 ? Hazard.Type.HEATWAVE
             : dayNumber >= 4 ? Hazard.Type.TYPHOON : Hazard.Type.LEAK;
         if (!introduced.contains(introduction) && choices.contains(introduction)) type = introduction;
+        else if (!introduced.contains(Hazard.Type.LEAK) && choices.contains(Hazard.Type.LEAK))
+            type = Hazard.Type.LEAK;
         else if(dayNumber>=4&&!introduced.contains(Hazard.Type.SHARK)&&choices.contains(Hazard.Type.SHARK))
             type=Hazard.Type.SHARK;
         else if (type != Hazard.Type.SHARK && dayNumber >= 2 && !introduced.contains(Hazard.Type.WAVE) && choices.contains(Hazard.Type.WAVE))

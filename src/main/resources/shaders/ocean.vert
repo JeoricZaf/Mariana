@@ -15,10 +15,7 @@ varying float v_foam;
 varying vec3 v_surfaceNormal;
 const float sizes[4]=float[4](733.0,157.0,33.3,7.1);
 #include coast.glsl
-float hazard(vec2 p) {
-    float q=p.x*(u_wave.y<0.0?-1.0:1.0)-(9.0-u_wave.x*9.0);
-    return (exp(-pow((q-.15)/1.8,2.0))*2.3+exp(-pow((q+1.0)/3.4,2.0))*.45)*(.45+u_wave.x*.85)*(1.0-smoothstep(9.0,13.0,abs(p.y+1.0)))*smoothstep(0.0,.12,u_wave.x)*u_wave.z;
-}
+#include balance-waves.glsl
 void main() {
     v_surfaceNormal=vec3(0,1,0);
     vec3 d=vec3(0);float foam=0.0;
