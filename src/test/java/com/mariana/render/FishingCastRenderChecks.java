@@ -67,6 +67,7 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
             scene.rodLevel=2;scene.castFlight=1;scene.castKick=0;scene.fishOnLine=true;scene.lineTension=.65f;
             scene.hookedFishId=7;
             scene.balanceSide=frames<108?1:-1;scene.waveWarning=.75f;scene.boatTilt=(frames-96)/23f*.9f;scene.storm=1;
+            scene.counterbalanceLean=frames<108?-18f:18f;
             scene.baitX=-6;scene.bite=false;
             scene.fightSeconds=Math.min(12,frames-96)*.10f;
             scene.fish=List.of(new FishView(7,Fish.Species.SARDINE,scene.baitX,0,90,FishView.Activity.HOOKED));
@@ -194,7 +195,7 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
             var expectedUp=new com.badlogic.gdx.math.Vector3(camera.up).rot(transform).nor();
             if(scene.balanceSide!=0) {
                 expectedDirection.set(camera.direction);
-                expectedUp.set(camera.up).rotate(expectedDirection,scene.balanceSide*scene.waveWarning*10f);
+                expectedUp.set(camera.up).rotate(expectedDirection,scene.counterbalanceLean);
             }
             if(!rendered.position.epsilonEquals(expectedEye,.0001f)||!rendered.direction.epsilonEquals(expectedDirection,.0001f)
                     ||!rendered.up.epsilonEquals(expectedUp,.0001f)
@@ -214,7 +215,7 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
                 if(!rendered.direction.epsilonEquals(camera.direction,.0001f)||!rendered.up.epsilonEquals(camera.up,.0001f)
                         ||!renderer.worldViewDirection(camera,new com.badlogic.gdx.math.Vector3()).epsilonEquals(camera.direction,.0001f))
                     throw new AssertionError("Steady camera must keep view level and aim aligned");
-                System.out.println("PASS synced eye/view/aim across 120 poses, wave direction, strafing roll and steady-camera fallback");
+                System.out.println("PASS synced eye/view/aim across 120 poses, player-directed wave lean, strafing roll and steady-camera fallback");
             }
         } catch(ReflectiveOperationException e) { throw new IllegalStateException(e); }
         frames++;
