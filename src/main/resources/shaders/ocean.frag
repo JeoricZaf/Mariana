@@ -12,6 +12,8 @@ uniform vec2 u_resolution;
 uniform vec3 u_wave;
 uniform int u_flowCount;
 uniform vec4 u_flowImpacts[8];
+uniform int u_fishingSplashCount;
+uniform vec4 u_fishingSplashes[8];
 uniform float u_windSpeed;
 uniform sampler2D u_wake;
 uniform sampler2DArray u_caustics;
@@ -35,6 +37,23 @@ float noise(vec2 p) {
     return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1)),f.x),f.y);
 }
 float fbm(vec2 p) { float v=noise(p)*.55;p=p*2.03+17.4;v+=noise(p)*.26;p=p*2.01-8.2;v+=noise(p)*.13;p=p*2.04+13.1;return v+noise(p)*.06; }
+float fishingFoam(vec2 position) {
+    float result=0.0;
+    for(int i=0;i<u_fishingSplashCount;i++) {
+        vec4 mark=u_fishingSplashes[i];
+        float age=u_time-mark.z;
+        if(age<0.0||age>=.7)continue;
+        vec2 offset=position-mark.xy;
+        float radius=.08+age*(.68+mark.w*.38);
+        if(dot(offset,offset)>pow(radius+.18,2.0))continue;
+        float broken=noise(position*21.0+mark.xy*2.0);
+        float band=abs(length(offset)-radius-(broken-.5)*.065);
+        float ring=1.0-smoothstep(.018,.075,band);
+        float flecks=smoothstep(.40,.75,noise(position*53.0-mark.xy*3.0));
+        result=max(result,ring*flecks*mark.w*(1.0-smoothstep(.05,.7,age)));
+    }
+    return result;
+}
 float fresnel(float c,float eta) {
     c=sat(c);float g2=eta*eta-1.0+c*c;if(g2<0.0)return 1.0;
     float g=sqrt(g2),a=(g-c)/(g+c),b=(c*(g+c)-1.0)/(c*(g-c)+1.0);
@@ -177,6 +196,8 @@ void main() {
     vec3 litFoam=tone(foamCol+sunSpec*.05*smoothstep(.05,.35,depthV));
     vec3 water=mix(tone(mix(transmitted,refl,F)+sunSpec),litFoam,sat(foam));
     if(u_hull==0&&depthV<.02)water=mix(mix(pow(shoreScene,vec3(1.0/2.2)),litFoam,sat(foam)),water,smoothstep(0.0,.02,depthV));
+    if(u_hull==0&&u_fishingSplashCount>0)
+        water=mix(water,max(litFoam,vec3(.63,.72,.74)),fishingFoam(v_world.xz));
     float distanceV=length(v_world.xz-u_cameraPosition.xz);
     vec3 horizon=pow(sky(normalize(vec3(v_world.x-u_cameraPosition.x,.00001,v_world.z-u_cameraPosition.z)))/1.6,vec3(1.0/2.2));
     float fog=1.0-exp(-distanceV*(mix(.0016,.0145,u_storm*u_storm)+u_fogAmount*.14));

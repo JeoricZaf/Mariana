@@ -42,7 +42,7 @@ public final class GameSessionTests {
         run("all five daily challenges land the hooked fish instantly", GameSessionTests::dailyFishingChallenges);
         run("legacy fishing inputs fail on timeout, wrong controls and missed beats", GameSessionTests::legacyFishingLosses);
         run("cast press hold release and menu gating own each physical edge once", GameSessionTests::castInput);
-        run("session gates real casting by phase gear and wave ownership", GameSessionTests::sessionCast);
+        run("session gates real casting by phase and wave ownership", GameSessionTests::sessionCast);
         run("active session retires dog interactions and preserves neutral wave difficulty", GameSessionTests::dogRetirement);
         run("essential stations fit and can be reached from measured floor", GameSessionTests::stationReach);
         run("flood surface fits measured hull and rises monotonically with bounded motion", GameSessionTests::floodSurface);
@@ -76,8 +76,6 @@ public final class GameSessionTests {
         run("boat balance geometry and water profile", com.mariana.render.BoatBalanceChecks::verify);
         run("waves change direction and require held counterbalance", GameSessionTests::waveBehavior);
         run("practice stages isolate selected-day progress and refuse campaign saves", GameSessionTests::practiceStages);
-        run("wind displaces real gear until retrieval", GameSessionTests::windBehavior);
-        run("all four windblown tools block their actions until recovered", GameSessionTests::windTools);
         run("shark warning, repeat bites and deliberate spear response", GameSessionTests::sharkBehavior);
         run("shark session guards, random encounter and dawn retry", GameSessionTests::sharkSession);
         run("shark packs respect caps, spacing and independent damage/hits", GameSessionTests::sharkPacks);
@@ -278,8 +276,11 @@ public final class GameSessionTests {
         GameSession game=new GameSession(27);
         check(!game.beginCast(0,.4f,true),"Story blocks casting");game.startDay();
         check(game.beginCast(0,.4f,true),"Playing session accepts measured-deck charge");game.cancelFishing();
-        game.fisherman().displaceTool(Tool.ROD);
-        check(!game.beginCast(0,.4f,true),"Lost rod blocks charge");
+        game.developerPreviewHazard(Hazard.Type.WAVE);
+        game.braceWave(true);
+        check(!game.beginCast(0,.4f,true),"Bracing blocks charge");
+        game.braceWave(false);
+        check(game.beginCast(0,.4f,true),"Releasing the rails frees the rod");
     }
 
     private static void dogRetirement() {
@@ -290,7 +291,6 @@ public final class GameSessionTests {
         equal(wave.severity(),.045f,.003f,"Ten percent assistance absorbed into neutral baseline");
     }
     private static void stationReach() {
-        check(BoatDeck.contains(BoatDeck.GEAR_X,BoatDeck.GEAR_Z),"Gear rests on floor");
         check(BoatDeck.bailingPoint(.35f,0)&&BoatDeck.shade(0,1.4f),"Bailing and shade within corridor");
         check(!BoatDeck.shade(0,-1)&&!BoatDeck.shade(0,.12f)&&BoatDeck.shade(0,.4f)
             &&BoatDeck.shade(0,3.8f)&&!BoatDeck.shade(0,4.09f),"Shade follows shortened canopy after boat yaw");
@@ -823,69 +823,6 @@ public final class GameSessionTests {
     }
 
 
-    private static void windBehavior() {
-        Boat boat = new Boat();
-        HazardContext context = new HazardContext(boat, s -> {});
-        WindHazard wind = new WindHazard(1, 2.6f, -2f);
-        wind.update(4f, context, false);
-        check(context.fisherman.gearAvailable(), "Warning precedes displacement");
-        wind.update(.6f, context, false);
-        check(!context.fisherman.gearAvailable() && wind.displaced(), "Rod is really unavailable after gust");
-        check(wind.x() == 2.6f && wind.z() == -2f && wind.timeRemaining() == -1f,
-            "Dropped equipment has a recoverable deck location");
-        wind.recover(.8f, context);
-        check(!context.fisherman.gearAvailable() && wind.progress() > 0f, "Recovery takes time");
-        wind.recover(.79f, context);
-        check(!context.fisherman.gearAvailable(), "Gear cannot be retrieved before the full 1.6-second action");
-        wind.recover(.02f, context);
-        check(context.fisherman.gearAvailable() && wind.resolved(), "Recovered gear restores fishing capability");
-        check(context.fisherman.toolAvailable(Tool.ROD), "Recovered rod has no hidden dog dependency");
-
-        GameSession game = successfulFirstDay(171);
-        game.beginNextDay(); game.startDay();
-        game.tick(50f, 0f, .4f, false);
-        Tool lost=game.displacedTool();
-        check(lost!=null && !game.toolAvailable(lost), "Scheduled day-two wind displaces a real tool");
-        if(lost==Tool.ROD)check(!castNear(game, game.fish().get(0).id()), "Cannot cast without rod");
-        game.recoverGear(2f);
-        check(game.toolAvailable(lost), "Session recovery action restores the displaced tool");
-        check(castNear(game, game.fish().get(0).id()), "Can cast again after recovery");
-    }
-
-    private static void windTools() {
-        java.util.EnumSet<Tool> choices=java.util.EnumSet.noneOf(Tool.class);
-        for(int i=0;i<40;i++) {
-            GameSession scheduled=new GameSession(i*0x9E3779B97F4A7C15L);scheduled.startPracticeDay(2);scheduled.startDay();
-            scheduled.tick(50f,0f,.4f,false);Tool lost=scheduled.displacedTool();
-            check(lost!=null,"A scheduled gust displaces a tool");choices.add(lost);
-            scheduled.boat().addWater(100f);scheduled.tick(.01f,0f,.4f,false);scheduled.retryDay();scheduled.startDay();scheduled.tick(50f,0f,.4f,false);
-            check(scheduled.displacedTool()==lost,"Dawn retry chooses the same tool for the same gust");
-        }
-        check(choices.size()==Tool.values().length,"Scheduled gusts can select each of the four tools");
-        for(Tool tool:Tool.values()) {
-            HazardContext context=new HazardContext(new Boat(),text -> {});
-            WindHazard wind=new WindHazard(10,2.6f,-2f,tool);
-            wind.update(4.6f,context,false);
-            check(!context.fisherman.toolAvailable(tool), "Wind removes "+tool);
-            for(Tool other:Tool.values())if(other!=tool)check(context.fisherman.toolAvailable(other),"Other tools stay available");
-            wind.recover(1.5f,context);check(!context.fisherman.toolAvailable(tool),"Partial recovery leaves slot empty");
-            wind.recover(.11f,context);check(context.fisherman.toolAvailable(tool)&&wind.resolved(),"Recovery restores "+tool);
-        }
-        GameSession bucket=new GameSession(7);bucket.startDay();bucket.boat().addWater(30);
-        bucket.fisherman().displaceTool(Tool.BUCKET);bucket.bailWater(1f);equal(bucket.flood(),30f,.001f,"Missing bucket cannot bail");
-        bucket.fisherman().recoverTool(Tool.BUCKET);bucket.bailWater(1f);check(bucket.flood()<30f,"Recovered bucket can bail");
-        GameSession hammer=new GameSession(8);hammer.startDay();hammer.tick(70f,0f,.4f,false);
-        HazardView leak=hammer.hazards().stream().filter(h->h.type()==Hazard.Type.LEAK).findFirst().orElseThrow();
-        hammer.fisherman().displaceTool(Tool.HAMMER);hammer.patchLeak(leak.id(),.2f);
-        equal(hammer.hazards().stream().filter(h->h.id()==leak.id()).findFirst().orElseThrow().progress(),0f,.001f,"Missing hammer cannot patch");
-        hammer.fisherman().recoverTool(Tool.HAMMER);hammer.patchLeak(leak.id(),.2f);
-        check(hammer.hazards().stream().filter(h->h.id()==leak.id()).findFirst().orElseThrow().progress()>0f,"Recovered hammer can patch");
-        GameSession spear=sharkFixture();HazardView shark=shark(spear);spear.cancelFishing();spear.fisherman().displaceTool(Tool.SPEAR);
-        check(!spear.spearShark(shark.id(),shark.x(),shark.z()),"Missing spear cannot attack");
-        spear.fisherman().recoverTool(Tool.SPEAR);check(spear.spearShark(shark.id(),shark.x(),shark.z()),"Recovered spear can attack");
-        for(Tool tool:Tool.values())spear.fisherman().displaceTool(tool);
-        spear.fisherman().reset();for(Tool tool:Tool.values())check(spear.toolAvailable(tool),"Dawn restores every tool");
-    }
 
     private static void sharkBehavior() {
         Boat boat = new Boat();
@@ -924,7 +861,8 @@ public final class GameSessionTests {
         float encounterTime = game.timeRemaining();
         var history = game.family().history();
         float railX = Math.copySign(.35f, encounter.x());
-        check(!game.spearShark(encounter.id(), -4, encounter.z()), "Distant spear rejected");
+        check(!game.spearShark(encounter.id(), encounter.x()+GameSession.SPEAR_RANGE+1, encounter.z()),
+            "Distant spear rejected on either side of the boat");
         check(!game.spearShark(encounter.id(), Float.NaN, encounter.z()), "Invalid position rejected");
         check(!game.spearShark(999999, railX, encounter.z()), "Unknown hazard id rejected");
         check(castNear(game, game.fish().get(0).id()), "Can start cast with shark still circling");
@@ -998,10 +936,9 @@ public final class GameSessionTests {
         game.startDay();
         while (game.phase() == GameSession.Phase.PLAYING) {
             if (game.hazards().stream().anyMatch(h -> h.type() == Hazard.Type.SHARK)) return true;
-            if (varyFishingRandom && game.gearAvailable() && !game.fish().isEmpty()) {
+            if (varyFishingRandom && !game.fish().isEmpty()) {
                 game.beginCast(0,.4f,true); game.cancelFishing();
             }
-            if (game.displacedTool()!=null) game.recoverGear(.1f);
             for (HazardView hazard : game.hazards())
                 if (hazard.type() == Hazard.Type.LEAK) game.patchLeak(hazard.id(), .1f);
             if (game.flood() > 18f) game.bailWater(.1f);
@@ -1514,10 +1451,6 @@ public final class GameSessionTests {
             } else if (cooling) {
                 game.cancelFishing();
                 x = 0f; z = 2.5f; shade = true;
-            } else if (game.displacedTool()!=null) {
-                game.cancelFishing();
-                x = game.gearX(); z = game.gearZ();
-                game.recoverGear(.05f);
             } else if (shark != null) {
                 game.cancelFishing();
                 x = Math.copySign(.35f, shark.x()); z = shark.z();

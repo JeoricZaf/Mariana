@@ -58,15 +58,18 @@ public final class DebugRenderChecks extends ApplicationAdapter {
                 Matrix4 transform=new Matrix4();for(int i=0;i<16;i++)transform.val[i]=data.matrix().get(i);
                 if(!DebugWorldOverlay.geometry(transform,scene,data,false,false,false).isEmpty())
                     throw new AssertionError("disabled geometry");
+                var leak=new SceneState.LeakVisual(BoatDeck.LEAK_X,2.5f,.8f);
+                scene.leaks.add(leak);
                 var spatial=DebugWorldOverlay.geometry(transform,scene,data,true,false,false);
-                if(spatial.size()!=42 || !spatial.get(0).family().equals("deck") ||
+                scene.leaks.clear();
+                if(spatial.size()!=25 || !spatial.get(0).family().equals("deck") ||
                         !spatial.get(4).family().equals("catch bucket exclusion"))throw new AssertionError("deck geometry");
                 Vector3 corner=new Vector3(BoatDeck.MIN_X,BoatDeck.FLOOR_Y,BoatDeck.MIN_Z).mul(transform);
                 var edge=spatial.get(0);
                 if(Math.abs(corner.x-edge.ax())>1e-6f||Math.abs(corner.y-edge.ay())>1e-6f||
                         Math.abs(corner.z-edge.az())>1e-6f)throw new AssertionError("deck transform");
-                Vector3 reach=new Vector3(BoatDeck.GEAR_X+BoatDeck.GEAR_REACH,BoatDeck.FLOOR_Y,BoatDeck.GEAR_Z).mul(transform);
-                var ring=spatial.get(10);
+                Vector3 reach=new Vector3(leak.x+BoatDeck.REPAIR_REACH,BoatDeck.FLOOR_Y,leak.z).mul(transform);
+                var ring=spatial.get(9);
                 if(Math.abs(reach.x-ring.ax())>1e-6f||Math.abs(reach.y-ring.ay())>1e-6f||Math.abs(reach.z-ring.az())>1e-6f)
                     throw new AssertionError("interaction reach transform");
                 if(DebugWorldOverlay.geometry(transform,scene,data,false,true,false).size()!=13)

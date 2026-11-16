@@ -46,10 +46,6 @@ public final class DebugWorldOverlay implements Disposable {
                     BoatDeck.CATCH_BUCKET_X+BoatDeck.CATCH_BUCKET_HALF_X,BoatDeck.CATCH_BUCKET_Z+BoatDeck.CATCH_BUCKET_HALF_Z);
             Vector3 player=point(transform,state.playerX,BoatDeck.FLOOR_Y,state.playerZ);
             line(out,"player",player,new Vector3(player).add(0,.5f,0));
-            float gearX=state.gearLoose?state.gearX:BoatDeck.GEAR_X, gearZ=state.gearLoose?state.gearZ:BoatDeck.GEAR_Z;
-            Vector3 gear=point(transform,gearX,BoatDeck.FLOOR_Y,gearZ);
-            line(out,"gear",gear,new Vector3(gear).add(0,.5f,0));
-            reach(out,transform,gearX,gearZ,BoatDeck.GEAR_REACH);
             for(var leak:state.leaks)reach(out,transform,leak.x,leak.z,BoatDeck.REPAIR_REACH);
             for(var shark:state.sharks)reach(out,transform,shark.x,shark.z,com.mariana.model.GameSession.SPEAR_RANGE);
         }
