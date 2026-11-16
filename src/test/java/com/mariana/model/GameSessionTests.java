@@ -75,7 +75,7 @@ public final class GameSessionTests {
         run("repairs require free hands and water remains bounded", GameSessionTests::freeHands);
         run("leak inheritance behavior and patch completion", GameSessionTests::leakBehavior);
         run("boat balance geometry and water profile", com.mariana.render.BoatBalanceChecks::verify);
-        run("waves change direction and require held counterbalance", GameSessionTests::waveBehavior);
+        run("three same-side wave impacts require held counterbalance", GameSessionTests::waveBehavior);
         run("practice stages isolate selected-day progress and refuse campaign saves", GameSessionTests::practiceStages);
         run("wind displaces real gear until retrieval", GameSessionTests::windBehavior);
         run("all four windblown tools block their actions until recovered", GameSessionTests::windTools);
@@ -233,7 +233,7 @@ public final class GameSessionTests {
             check(castNear(game,game.fish().get(0).id()),"Practice cast for day "+day);
             awaitStrike(game);
             int id=game.fishing().fishId();
-            check(game.attemptHook()&&game.fishing().challenge().mode()==modes.get(day-1),"First hook teaches day "+day);
+            check(game.fishing().challenge().mode()==modes.get(day-1),"First hook teaches day "+day);
             for(int i=0;i<300&&game.fishing().state()==FishingState.HOOKED;i++) {
                 driveChallenge(game);
                 if (game.fishing().state()==FishingState.HOOKED) game.tick(.02f,0,.4f,true);
@@ -726,19 +726,18 @@ public final class GameSessionTests {
             equal(wave.signedTilt(),0f,.0001f,"Emergency roll starts smoothly from level");
             wave.update(3.4f,context,false);
             equal(wave.severity(),0f,.0001f,"Warning provides reaction time");
-            wave.update(2.5f,context,false);
-            equal(wave.requiredSide(),-side,0f,"Direction and cue reverse at neutral roll");
-            check(wave.signedTilt()*wave.requiredSide()<0,"Roll follows changed direction");
             context.waveBraced=true;
-            int switches=0,previous=wave.requiredSide();
-            for(int i=0;i<500&&!wave.resolved();i++) {
-                context.balanceInput=wave.requiredSide();
-                wave.update(.05f,context,false);
-                if(previous!=wave.requiredSide())switches++;
-                previous=wave.requiredSide();
+            context.balanceInput=side;
+            for (int crest=0;crest<3;crest++) {
+                float peak=3.5f+crest*4f;
+                wave.update(peak-(WaveHazard.DURATION-wave.timeRemaining()),context,false);
+                check(wave.requiredSide()==side && wave.signedTilt()*side<-.17f,"Each crest pushes from the chosen side");
+                check(!wave.resolved(),"Bracing cannot end the event before the third impact");
+                wave.update(1.5f,context,false);
+                check(wave.waveStrength()<.04f,"Hull pressure eases between impacts");
             }
+            for(int i=0;i<500&&!wave.resolved();i++) wave.update(.05f,context,false);
             check(wave.resolved()&&wave.progress()==1&&context.fatalReason()==null,"Following cue recovers");
-            check(switches>=2,"Recovery spans several direction changes");
             equal(context.boat.flood(),2f,.001f,"Successful recovery adds bounded water");
         }
         WaveHazard none=new WaveHazard(1,5,1),wrong=new WaveHazard(2,5,1);
@@ -1555,7 +1554,7 @@ public final class GameSessionTests {
                 x=.35f;
                 game.bailWater(.05f);
             } else if (fish) {
-                if (game.fishing().state() == FishingState.BITE||game.fishing().state()==FishingState.HOOKED) driveChallenge(game);
+                if (game.fishing().state()==FishingState.HOOKED) driveChallenge(game);
                 else if (game.fishing().state() == FishingState.NONE && !game.fish().isEmpty())
                     castNear(game, game.fish().get(0).id());
             }
@@ -1584,10 +1583,6 @@ public final class GameSessionTests {
     }
 
     private static void driveChallenge(GameSession game) {
-        if(game.fishing().state()==FishingState.BITE) {
-            game.attemptHook();
-            return;
-        }
         FishingView fish=game.fishing();
         if(fish.state()!=FishingState.HOOKED)return;
         FishingChallenge.View challenge=fish.challenge();
@@ -1611,8 +1606,8 @@ public final class GameSessionTests {
         check(game.catchCount()==before+1,"Controlled reel lands one bitten fish");
     }
     private static void awaitStrike(GameSession game) {
-        for(int i=0;i<300&&game.fishing().state()!=FishingState.BITE;i++)game.tick(.05f,0,.4f,true);
-        check(game.fishing().state()==FishingState.BITE,"Living fish reaches and bites bait");
+        for(int i=0;i<300&&game.fishing().state()!=FishingState.HOOKED;i++)game.tick(.05f,0,.4f,true);
+        check(game.fishing().state()==FishingState.HOOKED,"A bite starts the challenge automatically");
     }
 
     private static List<Fish> fishList(int count) {

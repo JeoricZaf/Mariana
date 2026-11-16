@@ -30,7 +30,8 @@ public final class OceanHullMaskGpuChecks extends ApplicationAdapter {
     }
     @Override public void create() {
         String vertex="#version 130\nattribute vec3 a_position; uniform vec3 test_world; varying vec3 v_world; varying vec2 v_lag; varying float v_foam; varying vec3 v_surfaceNormal; void main(){v_surfaceNormal=vec3(0,1,0);v_world=test_world;v_lag=test_world.xz;v_foam=0.0;gl_Position=vec4(a_position,1.0);}";
-        String fragment=Gdx.files.internal("shaders/ocean.frag").readString().replace("#include coast.glsl",Gdx.files.internal("shaders/coast.glsl").readString())
+        String fragment=Gdx.files.internal("shaders/ocean.frag").readString()
+            .replace("#include balance-waves.glsl",Gdx.files.internal("shaders/balance-waves.glsl").readString()).replace("#include coast.glsl",Gdx.files.internal("shaders/coast.glsl").readString())
             .replace("#include surf.glsl",Gdx.files.internal("shaders/surf.glsl").readString())
             .replace("#include atmosphere.glsl",Gdx.files.internal("shaders/atmosphere.glsl").readString());
         // Retain the production fragment path, but turn any surviving fragment green.

@@ -37,10 +37,7 @@ const float sizes[4]=float[4](733.0,157.0,33.3,7.1);
 #include coast.glsl
 #include surf.glsl
 float sat(float x) { return clamp(x,0.0,1.0); }
-float hazard(vec2 p) {
-    float q=p.x*(u_wave.y<0.0?-1.0:1.0)-(9.0-u_wave.x*9.0);
-    return (exp(-pow((q-.15)/1.8,2.0))*2.3+exp(-pow((q+1.0)/3.4,2.0))*.45)*(.45+u_wave.x*.85)*(1.0-smoothstep(9.0,13.0,abs(p.y+1.0)))*smoothstep(0.0,.12,u_wave.x)*u_wave.z;
-}
+#include balance-waves.glsl
 float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float noise(vec2 p) {
     vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
