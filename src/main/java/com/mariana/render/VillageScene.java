@@ -59,6 +59,7 @@ public final class VillageScene implements Disposable {
     private final IdentityHashMap<com.badlogic.gdx.graphics.g3d.Material, com.badlogic.gdx.graphics.g3d.Material> mirroredMaterials=new IdentityHashMap<>();
     private final Counters counters=new Counters();
     private final Vector3 lastLodPosition=new Vector3();
+    private float lodDistanceScale=1f;
 
     private final Pool<Renderable> renderablesPool=new Pool<Renderable>() {
         @Override
@@ -276,6 +277,13 @@ public final class VillageScene implements Disposable {
         return result;
     }
 
+    void setLodDistanceScale(float scale) {
+        if(!Float.isFinite(scale)||scale<=0)throw new IllegalArgumentException("LOD distance scale must be positive");
+        if(lodDistanceScale==scale)return;
+        lodDistanceScale=scale;
+        cameraLevels.clear();
+    }
+
     /** Call within batch.begin(camera)/end(), with that pass's actual camera. */
     public void render(ModelBatch batch,Environment environment,Camera camera) {
         render(batch,environment,camera,camera.position);
@@ -299,7 +307,7 @@ public final class VillageScene implements Disposable {
             boolean visible=camera.frustum.boundsInFrustum(group.bounds);
             float distance=0;
             if(visible) {
-                distance=distance(lodPosition,group.bounds);
+                distance=distance(lodPosition,group.bounds)/lodDistanceScale;
                 if(group.cullDistance>0&&distance>group.cullDistance)visible=false;
             }
             int lod=0;

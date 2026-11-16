@@ -310,6 +310,7 @@ public final class WorldRenderer implements Disposable {
             caustics.dispose();int level=next.get(com.mariana.model.GameSettings.Key.CAUSTICS);
             caustics=level==2?new WaterCaustics():new WaterCaustics(80,40);
         }
+        village.setLodDistanceScale(next.lodDistanceScale());
         quality=next;setWaterLod(WaterLod.values()[next.get(com.mariana.model.GameSettings.Key.WATER)]);
         java.util.Set<com.badlogic.gdx.graphics.Texture> textures=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         for(Model model:ownedModels)for(Material material:model.materials)for(var attr:material)if(attr instanceof com.badlogic.gdx.graphics.g3d.attributes.TextureAttribute t)textures.add(t.textureDescription.texture);
@@ -521,7 +522,7 @@ public final class WorldRenderer implements Disposable {
         caustics.bind(oceanShader);
         coast.bind(oceanShader);
         oceanShader.setUniformf("u_lodPosition",lodPosition);
-        oceanShader.setUniformf("u_waterLod",waterLod.near,waterLod.far);
+        oceanShader.setUniformf("u_waterLod",WaterLod.NEAR*quality.lodDistanceScale(),WaterLod.FAR*quality.lodDistanceScale());
         oceanShader.setUniformf("u_roughness",seaRoughness);
         oceanShader.setUniformf("u_windSpeed",OceanSpectrum.wind(seaRoughness));
         oceanShader.setUniformf("u_wave",waterWarning,(float)waterSide,waterActive);
