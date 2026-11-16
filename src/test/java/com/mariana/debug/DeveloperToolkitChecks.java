@@ -145,6 +145,18 @@ public final class DeveloperToolkitChecks {
         GameSession capped=practice(5);capped.developerSpawn(Hazard.Type.LEAK);capped.developerSpawn(Hazard.Type.LEAK);
         reject(()->capped.developerSpawn(Hazard.Type.LEAK));
         reject(()->new GameSession(72831).developerSpawn(Hazard.Type.LEAK));
+        for (Hazard.Type type : Hazard.Type.values()) {
+            GameSession preview = practice(1);
+            preview.developerPreviewHazard(type);
+            check(preview.hazards().stream().anyMatch(h -> h.type()==type), "Panel can preview " + type);
+        }
+        GameSession fishPreview = practice(1);
+        for (var species : com.mariana.model.Fish.Species.active()) {
+            int lastId = fishPreview.fish().stream().mapToInt(com.mariana.model.FishView::id).max().orElseThrow();
+            fishPreview.developerSpawnFish(species);
+            check(fishPreview.fish().stream().anyMatch(f -> f.id()>lastId && f.species()==species), "Panel spawns " + species);
+        }
+
     }
 
     private static GameSession practice(int day){GameSession s=new GameSession(72831);s.startPracticeDay(day);s.startDay();return s;}

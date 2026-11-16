@@ -60,7 +60,7 @@ public final class DebugRenderChecks extends ApplicationAdapter {
                     throw new AssertionError("disabled geometry");
                 var spatial=DebugWorldOverlay.geometry(transform,scene,data,true,false,false);
                 if(spatial.size()!=42 || !spatial.get(0).family().equals("deck") ||
-                        !spatial.get(4).family().equals("crate exclusion"))throw new AssertionError("deck geometry");
+                        !spatial.get(4).family().equals("catch bucket exclusion"))throw new AssertionError("deck geometry");
                 Vector3 corner=new Vector3(BoatDeck.MIN_X,BoatDeck.FLOOR_Y,BoatDeck.MIN_Z).mul(transform);
                 var edge=spatial.get(0);
                 if(Math.abs(corner.x-edge.ax())>1e-6f||Math.abs(corner.y-edge.ay())>1e-6f||

@@ -12,6 +12,9 @@ public final class WindHazard extends Hazard {
         super(id, Type.WIND, x, z);this.tool=java.util.Objects.requireNonNull(tool);
     }
     public Tool tool() { return tool; }
+    public static String displacementMessage(Tool tool) {
+        return "The wind blew your equipment! Recover your "+tool.label()+".";
+    }
     public boolean displaced() { return displaced; }
     @Override public float severity() { return displaced ? 1f : Math.max(0f, 1f - warning / 4.5f); }
     @Override public float progress() { return recovery; }
@@ -23,7 +26,7 @@ public final class WindHazard extends Hazard {
         if (warning <= 0f) {
             displaced = true;
             context.fisherman.displaceTool(tool);
-            context.announce("The gust blew your "+tool.label()+" across the deck! Retrieve it to use it again.");
+            context.announce(displacementMessage(tool));
         }
     }
 

@@ -1,6 +1,7 @@
 package com.mariana.render;
 
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
 import org.lwjgl.BufferUtils;
 import java.nio.FloatBuffer;
@@ -11,8 +12,13 @@ final class WaterWake implements Disposable {
     private final int program=SpectralOcean.compute("wake.comp"),state=glGenBuffers(),tmp=glGenBuffers(),texture=glGenTextures();
     private final float[] height=new float[512*512],impulses=new float[32];
     private final FloatBuffer readback=BufferUtils.createFloatBuffer(height.length);
+    private final Vector3 fishSplash=new Vector3();
     private boolean fishing,fishOnLine;
-    private float castFlight,spearKick,catchAmount,lastTime=Float.NaN;
+    private float castFlight,lastTime=Float.NaN;
+    private float catchBurstAt=-100;
+    private int catchSerial, catchBurst=3;
+    private SceneState.SharkStrikeVisual mostRecentStrike;
+    private int fightSplash;
     private int impulseCount;
     final float[] splashes=new float[24];
     private int splashCount;
@@ -35,18 +41,39 @@ final class WaterWake implements Disposable {
         if(scene.time==lastTime)return;lastTime=scene.time;
         java.util.Arrays.fill(impulses,0);impulseCount=0;
         if(pendingBucket) {impulse(bucketX,bucketZ,1.2f,.35f);pendingBucket=false;}
-        if(scene.fishing) {
-            if(scene.castFlight>=1&&(!fishing||castFlight<1))impulse(scene.baitX,scene.baitZ,3,.45f);
-            if(scene.fishOnLine&&!fishOnLine)impulse(scene.baitX,scene.baitZ,4,.7f);
+        boolean fishingNow=scene.fishing&&!scene.cinematic;
+        boolean onLine=fishingNow&&scene.fishOnLine;
+        int splash=(int)(scene.fightSeconds/.30f);
+        if(fishingNow&&scene.castFlight>=1&&(!fishing||castFlight<1))impulse(scene.baitX,scene.baitZ,3,.45f);
+        if(onLine&&(!fishOnLine||splash!=fightSplash)) {
+            FishingMotion.struggle(scene.baitX,scene.baitZ,scene.fightSeconds,fishSplash);
+            impulse(fishSplash.x,fishSplash.z,4.2f,.55f);
+            impulse(fishSplash.x+.20f,fishSplash.z-.18f,2.8f,.32f);
         }
-        if(scene.spearKick>spearKick+.05f&&scene.sharks!=null&&!scene.sharks.isEmpty()) {
-            SceneState.SharkVisual shark=scene.sharks.get(0);impulse(shark.x,shark.z,5,.8f);
+        if(!scene.cinematic&&scene.catchSerial!=catchSerial) {
+            catchSerial=scene.catchSerial;catchBurstAt=scene.time;catchBurst=0;
         }
-        if(scene.catchAmount>catchAmount+.05f)impulse(scene.baitX,scene.baitZ,4,.6f);
+        if(!scene.cinematic&&catchBurst<3&&scene.time-catchBurstAt>=catchBurst*.105f) {
+            for(int i=0;i<5;i++) {
+                double angle=(i+catchBurst*.36)*Math.PI*2/5;
+                float spread=.24f+catchBurst*.25f;
+                impulse(scene.catchX+(float)Math.cos(angle)*spread,scene.catchZ+(float)Math.sin(angle)*spread,
+                    6f-catchBurst,.48f);
+            }
+            catchBurst++;
+        }
+        if(!scene.cinematic&&!scene.sharkStrikes.isEmpty()) {
+            var hit=scene.sharkStrikes.get(scene.sharkStrikes.size()-1);
+            if(hit!=mostRecentStrike) {
+                impulse(hit.x()+Math.signum(hit.x())*.4f,hit.z(),5,.8f);
+                mostRecentStrike=hit;
+            }
+        }
         for(int i=0;i<impulseCount;i++) {
             int s=(splashCount++%8)*3;splashes[s]=impulses[i*4];splashes[s+1]=impulses[i*4+1];splashes[s+2]=scene.time;
         }
-        fishing=scene.fishing;fishOnLine=scene.fishOnLine;castFlight=scene.castFlight;spearKick=scene.spearKick;catchAmount=scene.catchAmount;
+        fishing=fishingNow;fishOnLine=onLine;fightSplash=splash;
+        castFlight=scene.castFlight;
         int old=glGetInteger(GL_CURRENT_PROGRAM);glUseProgram(program);
         glBindBufferBase(GL_SHADER_STORAGE_BUFFER,0,state);glBindBufferBase(GL_SHADER_STORAGE_BUFFER,1,tmp);
         glBindImageTexture(0,texture,0,false,0,GL_WRITE_ONLY,GL_RGBA32F);

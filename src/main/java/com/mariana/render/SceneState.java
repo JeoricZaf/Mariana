@@ -5,8 +5,11 @@ import java.util.List;
 
 public final class SceneState {
     public List<com.mariana.model.FishView> fish = List.of();
-    public List<com.mariana.model.Fish.Species> crateFish = List.of();
+    public List<com.mariana.model.Fish.Species> catchFish = List.of();
     public float baitX,baitZ,castFlight=1,lineTension;
+    public int hookedFishId = -1;
+    public float fightSeconds, catchX, catchZ;
+    public int catchSerial;
     public boolean bite;
     public float rain, wind, castKick, reelKick, workAmount, catchAmount;
     public float playerX,playerZ;
@@ -27,20 +30,26 @@ public final class SceneState {
     public float fogAmount;
     public boolean spearEquipped;
     public float spearKick;
-    public boolean crateLoose;
+    public float swingKick;
     public float repairProgress;
     public boolean cinematic;
     public boolean shore;
     public float boatX, boatZ, boatYaw, travelWake;
     public boolean steadyCamera;
+    /** First-person strafe roll in degrees. */
+    public float strafeRoll;
 
     public boolean rodVisible = true;
-    public float braceAmount, cameraBob, crateProgress;
+    public float braceAmount, cameraBob;
     public float heat, boatTilt;
     public float leakDanger, sharkDanger;
     public boolean gearLoose, bailing, heatwave;
     public float gearX = -3.0f, gearZ = .4f;
+    public com.mariana.model.Tool displacedTool;
+    public float gearFromX, gearFromZ, gearFlight = 1;
     public int balanceSide;
+    public final List<SharkStrikeVisual> sharkStrikes = new ArrayList<>();
+    public record SharkStrikeVisual(float x, float z, float start, boolean repelled) { }
 
     public static final class LeakVisual {
         public final float x, z, severity;
