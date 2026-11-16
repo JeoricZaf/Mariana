@@ -8,6 +8,9 @@ import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.PerspectiveCamera;
 import com.badlogic.gdx.graphics.g3d.ModelInstance;
 import com.badlogic.gdx.graphics.g3d.model.MeshPart;
+import com.badlogic.gdx.math.Matrix4;
+import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.math.collision.BoundingBox;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Map;
@@ -62,12 +65,20 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
         scene.time=frames/60f;
         if(frames>=96) {
             scene.rodLevel=2;scene.castFlight=1;scene.castKick=0;scene.fishOnLine=true;scene.lineTension=.65f;
-            scene.balanceSide=1;scene.boatTilt=(frames-96)/23f*.9f;scene.storm=1;
-            scene.baitX=-6+(frames-96)*.2f;scene.bite=false;
+            scene.hookedFishId=7;
+            scene.balanceSide=frames<108?1:-1;scene.waveWarning=.75f;scene.boatTilt=(frames-96)/23f*.9f;scene.storm=1;
+            scene.baitX=-6;scene.bite=false;
+            scene.fightSeconds=Math.min(12,frames-96)*.10f;
             scene.fish=List.of(new FishView(7,Fish.Species.SARDINE,scene.baitX,0,90,FishView.Activity.HOOKED));
+            if (frames>=108) {
+                scene.fishing=false;scene.fishOnLine=false;scene.fish=List.of();
+                scene.catchAmount=1;scene.catchSerial=1;scene.catchX=scene.baitX;
+            }
         }
         System.out.println("Render cast: rod="+scene.rodLevel+" weather="+weather+" kick="+scene.castKick);
         renderer.render(camera,scene,1/60f);
+        if(frames>=96&&frames<108)verifyHookedFish();
+        if(frames>=108)verifyCatchPose();
         if(frames==0)try {
             Field cameraField=WorldRenderer.class.getDeclaredField("renderCamera");cameraField.setAccessible(true);
             Field matrixField=WorldRenderer.class.getDeclaredField("boatTransform");matrixField.setAccessible(true);
@@ -143,7 +154,7 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
             java.nio.file.Path output=java.nio.file.Path.of(System.getProperty("fishing.output","build/verification/fishing-render"));
             try {java.nio.file.Files.createDirectories(output);}catch(java.io.IOException e){throw new IllegalStateException(e);}
             var pixels=com.badlogic.gdx.graphics.Pixmap.createFromFrameBuffer(0,0,960,540);
-            String name=frames>=96?"retrieval-"+(frames-96):"rod-"+scene.rodLevel+"-weather-"+weather;
+            String name=frames>=96?"catch-"+(frames-96):"rod-"+scene.rodLevel+"-weather-"+weather;
             com.badlogic.gdx.graphics.PixmapIO.writePNG(new com.badlogic.gdx.files.FileHandle(output.resolve(name+".png").toFile()),pixels,-1,true);
             pixels.dispose();
         }
@@ -156,8 +167,17 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
             long segments=obstacles.stream().filter(p->p.surfaces==lineSurface).count();
             if(frames<96&&pose==0&&(segments<1||segments>=5))
                 throw new AssertionError("collapsed cast start must omit singular segments: "+segments);
-            if(pose==CAST_KICKS.length-1&&segments!=5)
+            if(scene.fishing&&pose==CAST_KICKS.length-1&&segments!=5)
                 throw new AssertionError("fully cast line must keep all five physical segments: "+segments);
+            if(!scene.fishing&&segments!=0)
+                throw new AssertionError("Landing a fish must clear all line segments immediately");
+            if(frames==108) {
+                Field wakeField=WorldRenderer.class.getDeclaredField("wake");wakeField.setAccessible(true);
+                float[] splashes=((WaterWake)wakeField.get(renderer)).splashes;
+                int fresh=0;
+                for(int i=2;i<splashes.length;i+=3)if(splashes[i]==scene.time)fresh++;
+                if(fresh<5)throw new AssertionError("A catch should trigger a burst of splashes: "+fresh);
+            }
             for(WeatherSurfaces.Placed obstacle:obstacles) {
                 float determinant=obstacle.transform.det();
                 if(!Float.isFinite(determinant)||determinant==0)
@@ -172,23 +192,66 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
             var expectedEye=new com.badlogic.gdx.math.Vector3(camera.position).mul(transform);
             var expectedDirection=new com.badlogic.gdx.math.Vector3(camera.direction).rot(transform).nor();
             var expectedUp=new com.badlogic.gdx.math.Vector3(camera.up).rot(transform).nor();
+            if(scene.balanceSide!=0) {
+                expectedDirection.set(camera.direction);
+                expectedUp.set(camera.up).rotate(expectedDirection,scene.balanceSide*scene.waveWarning*10f);
+            }
             if(!rendered.position.epsilonEquals(expectedEye,.0001f)||!rendered.direction.epsilonEquals(expectedDirection,.0001f)
                     ||!rendered.up.epsilonEquals(expectedUp,.0001f)
                     ||!renderer.worldViewDirection(camera,new com.badlogic.gdx.math.Vector3()).epsilonEquals(rendered.direction,.0001f))
                 throw new AssertionError("Camera or gameplay aim diverged from rocking boat at frame "+frames);
             if(frames==119) {
+                scene.balanceSide=0;
+                scene.strafeRoll=1.8f;renderer.render(camera,scene,0);
+                expectedEye.set(camera.position).mul(transform);
+                expectedDirection.set(camera.direction).rot(transform).nor();
+                expectedUp.set(camera.up).rot(transform).nor().rotate(expectedDirection,scene.strafeRoll);
+                if(!rendered.position.epsilonEquals(expectedEye,.0001f)||!rendered.direction.epsilonEquals(expectedDirection,.0001f)
+                        ||!rendered.up.epsilonEquals(expectedUp,.0001f)
+                        ||!renderer.worldViewDirection(camera,new com.badlogic.gdx.math.Vector3()).epsilonEquals(expectedDirection,.0001f))
+                    throw new AssertionError("Strafing roll must rotate the rendered up vector and preserve cast aim");
                 scene.steadyCamera=true;renderer.render(camera,scene,0);
                 if(!rendered.direction.epsilonEquals(camera.direction,.0001f)||!rendered.up.epsilonEquals(camera.up,.0001f)
                         ||!renderer.worldViewDirection(camera,new com.badlogic.gdx.math.Vector3()).epsilonEquals(camera.direction,.0001f))
                     throw new AssertionError("Steady camera must keep view level and aim aligned");
-                System.out.println("PASS synced eye/view/aim across 120 poses and steady-camera fallback");
+                System.out.println("PASS synced eye/view/aim across 120 poses, wave direction, strafing roll and steady-camera fallback");
             }
         } catch(ReflectiveOperationException e) { throw new IllegalStateException(e); }
         frames++;
         if(frames==120) {
-            System.out.println("PASS: 96 casting frames across all three rods and four weather states; 24 hooked retrieval frames");
+            System.out.println("PASS: 96 casting frames across all three rods and four weather states; 12 submerged fight and 12 immediate catch frames");
             Gdx.app.exit();
         }
+    }
+
+    @SuppressWarnings("unchecked") private void verifyHookedFish() {
+        try {
+            Field fishField=WorldRenderer.class.getDeclaredField("caughtFish");fishField.setAccessible(true);
+            var fish=((Map<Fish.Species,ModelInstance>)fishField.get(renderer)).get(Fish.Species.SARDINE);
+            Field baitField=WorldRenderer.class.getDeclaredField("bait");baitField.setAccessible(true);
+            var bait=(ModelInstance)baitField.get(renderer);
+            BoundingBox localBounds=fish.calculateBoundingBox(new BoundingBox());
+            Vector3 hook=new Vector3(0,0,localBounds.min.z).mul(fish.transform);
+            if(!hook.epsilonEquals(bait.transform.getTranslation(new Vector3()),.0001f))
+                throw new AssertionError("Bait separated from hooked fish at frame "+frames);
+            Vector3 body=fish.transform.getTranslation(new Vector3());
+            var sea=WorldRenderer.class.getDeclaredMethod("seaHeight",float.class,float.class,float.class);
+            sea.setAccessible(true);
+            float water=(float)sea.invoke(renderer,body.x,body.z,scene.time);
+            if(body.y+localBounds.max.y*1.2f>=water||Math.hypot(hook.x-scene.baitX,hook.z-scene.baitZ)>.49)
+                throw new AssertionError("Hooked fish broke the surface or left the fishing spot before success");
+        } catch(ReflectiveOperationException e) {throw new IllegalStateException(e);}
+    }
+
+    @SuppressWarnings("unchecked") private void verifyCatchPose() {
+        try {
+            Field fishField=WorldRenderer.class.getDeclaredField("caughtFish");fishField.setAccessible(true);
+            var fish=((Map<Fish.Species,ModelInstance>)fishField.get(renderer)).get(Fish.Species.SARDINE);
+            Field pickupField=WorldRenderer.class.getDeclaredField("fishPickupPose");pickupField.setAccessible(true);
+            var pickup=(Matrix4)pickupField.get(renderer);
+            if(!fish.transform.getTranslation(new Vector3()).epsilonEquals(pickup.getTranslation(new Vector3()),.0001f))
+                throw new AssertionError("Catch did not appear immediately in the first-person pose");
+        } catch(ReflectiveOperationException e) {throw new IllegalStateException(e);}
     }
 
     @Override public void dispose() { if(renderer!=null)renderer.dispose(); }

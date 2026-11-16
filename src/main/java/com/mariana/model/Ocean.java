@@ -42,6 +42,15 @@ public final class Ocean {
             swimmers.add(new Swimmer(nextId++,species,x,z,random.nextFloat()*6.28f));
         }
     }
+    void spawnForTesting(Fish.Species species, float playerZ) {
+        if (swimmers.size() >= 30) {
+            var spare = swimmers.stream().filter(f -> f.activity == FishView.Activity.SWIMMING).findFirst();
+            if (spare.isEmpty()) throw new IllegalArgumentException("Fish population limit reached");
+            swimmers.remove(spare.get());
+        }
+        swimmers.add(new Swimmer(nextId++, species, 7.1f, playerZ, random.nextFloat()*6.28f));
+    }
+
     Swimmer find(int id) {return swimmers.stream().filter(f->f.id==id).findFirst().orElse(null);}
     Swimmer nearby(float x,float z,float radius) {
         Swimmer nearest=null;float best=radius*radius;
