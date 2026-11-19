@@ -17,6 +17,18 @@ uniform sampler2D u_wake;
 uniform sampler2DArray u_caustics;
 uniform int u_reflectionSteps,u_causticsEnabled;
 varying vec3 v_world;
+// High-tier sun shadow on the surface; x = 0 means lit (see SunShadow).
+uniform vec4 u_shadowParams;
+uniform mat4 u_shadowMatrix;
+uniform sampler2DShadow u_shadowMap;
+float waterShadow(vec3 p) {
+    if(u_shadowParams.x<2.5)return 1.0;
+    vec4 q=u_shadowMatrix*vec4(p+vec3(0,u_shadowParams.z,0),1.0);
+    if(q.x<=0.0||q.x>=1.0||q.y<=0.0||q.y>=1.0||q.z>=1.0)return 1.0;
+    float t=u_shadowParams.y,sum=0.0;
+    for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)sum+=texture(u_shadowMap,q.xyz+vec3(float(x)*t,float(y)*t,0));
+    return sum/9.0;
+}
 varying vec2 v_lag;
 varying float v_foam;
 varying vec3 v_surfaceNormal;
@@ -142,7 +154,7 @@ void main() {
     float D=alpha2/(PI*den*den);
     float visibility=.5/max(NdL*sqrt(NdV*NdV*(1.0-alpha2)+alpha2)+NdV*sqrt(NdL*NdL*(1.0-alpha2)+alpha2),.0001);
     float warmth=1.0-sin(.055+u_dayProgress*(PI-.11));
-    vec3 sun=mix(vec3(3.2,3.0,2.7),vec3(3.2,1.75,.9),warmth)*(1.0-u_storm*.94)+vec3(.8,1,1.2)*u_lightning;
+    vec3 sun=(mix(vec3(3.2,3.0,2.7),vec3(3.2,1.75,.9),warmth)*(1.0-u_storm*.94)+vec3(.8,1,1.2)*u_lightning)*waterShadow(v_world);
     vec3 sunSpec=sun*min(D*visibility*fresnel(max(dot(V,H),0.0),1.333)*NdL,400.0);
     vec3 Tv=refract(-V,N,1.0/1.333);Tv.y=min(Tv.y,-.15);Tv=normalize(Tv);
     vec2 uv=gl_FragCoord.xy/u_resolution;float dep=texture(u_sceneDepth,uv).r;vec3 ground=worldAt(uv,dep);
