@@ -45,7 +45,7 @@ public final class SettingsMenu {
             hud.text("Window "+Gdx.graphics.getWidth()+" x "+Gdx.graphics.getHeight()+" | backbuffer "+Gdx.graphics.getBackBufferWidth()+" x "+Gdx.graphics.getBackBufferHeight()+" pixels",126,207,14,MUTED);
         } else if(page==1){
             displayRow(hud,"Graphics preset",s.preset(),0,()->edit.draft(s.preset(s.preset().equals("Low")?1:s.preset().equals("Medium")?2:0)),true);
-            GameSettings.Key[] keys={MSAA,SCALE,ANISOTROPY,TEXTURES,WATER,REFLECTIONS,CAUSTICS,FLUID,WEATHER,EFFECTS,FSR,AMBIENT_OCCLUSION,LOD_DISTANCE};
+            GameSettings.Key[] keys={MSAA,SCALE,ANISOTROPY,TEXTURES,WATER,REFLECTIONS,CAUSTICS,FLUID,WEATHER,EFFECTS,FSR,AMBIENT_OCCLUSION,SHADOWS,LOD_DISTANCE};
             for(int i=0;i<keys.length;i++)compactRow(hud,keys[i],i);
             hud.text("MSAA: "+runtime.actualSamples()+"x | anisotropy limit: "+runtime.maxAnisotropy()+"x | FSR overrides world scale; UI stays native.",126,207,14,MUTED);
         } else if(page==2){GameSettings.Key[] keys={MASTER,MUTE,SOUND,AMBIENCE};for(int i=0;i<keys.length;i++)row(hud,keys[i],i);hud.wrap("Sea, rain and wind use Ambience. Creaks and interaction sounds use Effects. Command-line mute overrides sound for this run.",126,277,980,16,MUTED);
