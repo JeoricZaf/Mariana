@@ -1,0 +1,279 @@
+--- a/assets/store_sari/build.py
++++ b/assets/store_sari/build.py
+@@ -124,7 +124,6 @@
+ mat_weathered = aged_material('weathered_wood', 'store_worn_seat', (0.34, 0.29, 0.22), 0.75) # Worn bench seat
+ mat_rust_roof = aged_material('rust_corrugated', 'store_dull_rust', (0.20, 0.18, 0.15), 0.82) # Dull grey-brown rust
+ mat_zinc_roof = aged_material('galvanized_zinc', 'store_old_zinc', (0.27, 0.27, 0.25), 0.55)
+-mat_sign_letter = aged_material('painted_wood_teal', 'store_sign_cobalt', (0.10, 0.22, 0.45), 0.88) # Weathered cobalt blue oil paint
+ mat_steel = sogod_mats.get('painted_steel')
+ mat_plastic = sogod_mats.get('plastic_blue')
+ mat_float_orange = sogod_mats.get('plastic_float_orange')
+@@ -257,17 +256,18 @@
+         v_rd_top = bm_up.verts.new(Vector((gx, 0.20, 3.92)))
+         v_db = bm_up.verts.new(Vector((gx, 0.20, 1.09)))
+         v_dt = bm_up.verts.new(Vector((gx, 0.20, 2.05)))
+-        bm_up.faces.new([v_rb, v_db, v_dt, v_re])
+-        bm_up.faces.new([v_re, v_dt, v_rd_top])
++        # Wound to face -X (outward); single-sided in game, so inward faces vanish from outside.
++        bm_up.faces.new([v_re, v_dt, v_db, v_rb])
++        bm_up.faces.new([v_rd_top, v_dt, v_re])
+ 
+         v_fb = bm_up.verts.new(Vector((gx, 2.40, 1.09)))
+         v_fe = bm_up.verts.new(Vector((gx, 2.40, 2.72)))
+         v_dfb = bm_up.verts.new(Vector((gx, 1.10, 1.09)))
+         v_dft = bm_up.verts.new(Vector((gx, 1.10, 2.05)))
+         v_df_roof = bm_up.verts.new(Vector((gx, 1.10, 3.42)))
+-        bm_up.faces.new([v_dfb, v_fb, v_fe, v_dft])
+-        bm_up.faces.new([v_dft, v_fe, v_df_roof])
+-        bm_up.faces.new([v_dt, v_dft, v_df_roof, v_rd_top])
++        bm_up.faces.new([v_dft, v_fe, v_fb, v_dfb])
++        bm_up.faces.new([v_df_roof, v_fe, v_dft])
++        bm_up.faces.new([v_rd_top, v_df_roof, v_dft, v_dt])
+     else:
+         v0 = bm_up.verts.new(Vector((gx, -2.40, 1.09)))
+         v1 = bm_up.verts.new(Vector((gx, 2.40, 1.09)))
+@@ -515,29 +515,31 @@
+ bm_sg.free()
+ sogod_mats.uv_by_size(obj_sign, tile_m=1.5)
+ 
+-# Single unified hand-painted store lettering mesh (correct orientation, non-mirrored)
+-font_curve = bpy.data.curves.new('sign_text', 'FONT')
+-font_curve.body = 'TINDAHAN'
+-font_curve.size = 0.17
+-font_curve.extrude = 0.0015
+-font_curve.align_x = 'CENTER'
+-font_curve.align_y = 'CENTER'
+-
+-obj_font_temp = bpy.data.objects.new('temp_font_text', font_curve)
+-bpy.context.scene.collection.objects.link(obj_font_temp)
+-# Rotation facing forward +Y, reading left-to-right from front
+-obj_font_temp.rotation_euler = (math.pi/2 - math.radians(15), 0, math.pi)
+-obj_font_temp.location = sign_c + Vector((0.0, 0.035, 0.02))
+-
+-deps = bpy.context.evaluated_depsgraph_get()
+-mesh_letters = bpy.data.meshes.new_from_object(obj_font_temp.evaluated_get(deps))
+-obj_letters = bpy.data.objects.new('signboard_store_letters', mesh_letters)
+-asset_col.objects.link(obj_letters)
+-obj_letters.matrix_world = obj_font_temp.matrix_world.copy()
+-bpy.data.objects.remove(obj_font_temp, do_unlink=True)
+-bpy.data.curves.remove(font_curve)
+-obj_letters.data.materials.append(mat_sign_letter)
+-sogod_mats.uv_by_size(obj_letters, tile_m=1.5)
++# Printed fascia (assets/store_sari/make_fascia.py): flat artwork on the board's own front face,
++# so it is baked into that surface with no separate decal geometry to z-fight.
++mat_fascia = bpy.data.materials.new('M_store_fascia_print')
++mat_fascia.use_nodes = True
++fascia_tree = mat_fascia.node_tree
++fascia_bsdf = fascia_tree.nodes['Principled BSDF']
++fascia_tex = fascia_tree.nodes.new('ShaderNodeTexImage')
++fascia_tex.image = bpy.data.images.load(os.path.join(ROOT, 'library', 'textures', 'store_fascia', 'fascia_print.png'))
++fascia_tex.extension = 'EXTEND'
++fascia_tree.links.new(fascia_tex.outputs['Color'], fascia_bsdf.inputs['Base Color'])
++fascia_bsdf.inputs['Roughness'].default_value = 0.85
++mat_fascia['mariana_texel_scale'] = 4.0  # bake_asset.py: board face gets 4x linear atlas density
++me_sign.materials.append(mat_fascia)
++board_n = rot_sign @ Vector((0, 1, 0))
++board_c = sign_c + rot_sign @ Vector((0, 0.02, 0))
++inv_sign = rot_sign.inverted()
++# add_box_bm winds boxes inward (the bake re-orients closed solids), so select by position, not normal.
++front = [f for f in me_sign.polygons if abs(f.normal.dot(board_n)) > 0.99 and (f.center - board_c).length < 0.005]
++assert len(front) == 1, len(front)
++front[0].material_index = 2
++uv_layer = me_sign.uv_layers.active.data
++for li in front[0].loop_indices:
++    local = inv_sign @ (me_sign.vertices[me_sign.loops[li].vertex_index].co - sign_c)
++    # Viewer faces -Y, so their right is -X: u runs toward -X.
++    uv_layer[li].uv = (0.5 - local.x / 1.82, 0.5 + local.z / 0.36)
+ 
+ # 9. Roof & Front Awning (Dull rust and old zinc per C3 / D2)
+ obj_rust_rf, me_rust_rf = create_mesh_object('roof_sheets_rusted', asset_col, mat_rust_roof)
+@@ -634,7 +636,7 @@
+ bm_zinc.free()
+ 
+ for obj in list(asset_col.objects):
+-    if obj.type != 'MESH' or obj in (obj_rust_rf, obj_zinc_rf, obj_letters, obj_seat):
++    if obj.type != 'MESH' or obj in (obj_rust_rf, obj_zinc_rf, obj_seat):
+         continue
+     bpy.context.view_layer.objects.active = obj
+     bevel = obj.modifiers.new('worn_edges', 'BEVEL')
+--- a/assets/barangay_hall/build.py
++++ b/assets/barangay_hall/build.py
+@@ -613,7 +613,12 @@
+ 
+ obj_sign_txt = bpy.data.objects.new('sign_text', me_txt)
+ asset_col.objects.link(obj_sign_txt)
+-obj_sign_txt.data.materials.append(mat_steel)
++# White letters on the dark steel plates read from the approach; own copy so the bake can give
++# these small faces 4x atlas density (bake_asset.py mariana_texel_scale) instead of ~3 texels per letter.
++mat_sign_letters = mat_trim_cream.copy()
++mat_sign_letters.name = 'M_barangay_hall_sign_letters'
++mat_sign_letters['mariana_texel_scale'] = 4.0
++obj_sign_txt.data.materials.append(mat_sign_letters)
+ # Front porch faces +Y. Looking towards -Y:
+ obj_sign_txt.location = sign_c + Vector((0.0, 0.04, 0.08))
+ obj_sign_txt.rotation_euler = Euler((math.pi * 0.5, 0.0, math.pi))
+--- a/game_export/bake_asset.py
++++ b/game_export/bake_asset.py
+@@ -277,6 +277,20 @@
+             'method':'two-sided exterior rays only allocate texel density; no faces are deleted'}
+ 
+ 
++def texel_scale(o):
++    """Multiply atlas density by the source material's optional mariana_texel_scale (linear)."""
++    scales=[float(m.get('mariana_texel_scale',1.)) if m else 1. for m in o.data.materials]
++    if all(scale==1. for scale in scales):
++        return 0
++    attribute=o.data.attributes['__texel_density']
++    count=len(o.data.polygons)
++    values=np.empty(count,dtype=np.float32);attribute.data.foreach_get('value',values)
++    indices=np.empty(count,dtype=np.int32);o.data.polygons.foreach_get('material_index',indices)
++    factor=np.array(scales,dtype=np.float32)[indices]
++    attribute.data.foreach_set('value',values*factor)
++    return int((factor!=1.).sum())
++
++
+ def weld(o, distance):
+     before = len(o.data.vertices)
+     bm = bmesh.new()
+@@ -753,12 +767,12 @@
+     tiny=[];large=[];degenerate=[]
+     tiny_attribute=mesh.attributes.get('__tiny_uv') or mesh.attributes.new('__tiny_uv','INT','FACE')
+     for faces,world,area in groups:
+-        weight=1. if not density or any(density.data[index].value>a.unseen_density+1e-6 for index in faces) else a.unseen_density
++        weight=max(density.data[index].value for index in faces) if density else 1.
+         loops=[index for face in faces for index in mesh.polygons[face].loop_indices]
+         points=np.array([uv[index].uv[:] for index in loops],dtype=np.float64)
+         item=(faces,loops,points,world,area,weight)
+         if world<1e-12 or area<1e-20:degenerate.append(item)
+-        elif area*size*size<a.tiny_island_pixels:tiny.append(item)
++        elif area*max(weight,1.)**2*size*size<a.tiny_island_pixels:tiny.append(item)  # texel-scaled islands are sized after weighting
+         else:large.append(item)
+     cell=a.tiny_cell_size;columns=size//cell
+     strip_height=math.ceil(len(tiny)/columns)*cell
+@@ -1568,6 +1582,7 @@
+         report.setdefault('welded_vertices_removed', {})[cls] = welded
+         if not is_cutout:
+             report['faces_removed'] = visibility_cleanup(low, a, bounds)
++            report['texel_scaled_faces'] = texel_scale(low)
+             log('visibility', report['faces_removed'])
+             dev, ratio = lod0_simplify(low, game, a)
+             report.setdefault('retained_deviation', {})[cls] = dev
+diff --git a/assets/store_sari/make_fascia.py b/assets/store_sari/make_fascia.py
+new file mode 100644
+--- /dev/null
++++ b/assets/store_sari/make_fascia.py
+@@ -0,0 +1,114 @@
++"""Print artwork for the sari-sari store fascia board -> library/textures/store_fascia/fascia_print.png.
++
++Plain Python + Pillow (not Blender): python assets/store_sari/make_fascia.py
++Original layout: light field with a bold dark TINDAHAN wordmark and a row of
++fictional colour-block adverts, as on painted Leyte/Visayas store fascias.
++Generic Filipino/English words only; no real brands or logos.
++Fonts: Windows Arial Black / Arial Bold (C:/Windows/Fonts).
++"""
++import os, random
++from PIL import Image, ImageDraw, ImageFont, ImageFilter
++
++W, H = 2048, 405            # board face is 1.82 x 0.36 m
++TOP = int(H * .53)          # wordmark band height
++LOW = int(H * .85)          # bottom ~14% sits behind the existing scalloped trim: keep it plain
++# sogod_mats.save() requires every image under library/textures.
++OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'library', 'textures', 'store_fascia', 'fascia_print.png')
++FONTS = 'C:/Windows/Fonts/'
++
++
++def font(name, size):
++    return ImageFont.truetype(FONTS + name, size)
++
++
++def fit(draw, text, name, box, fill, max_size=400, stroke=0, stroke_fill=None):
++    """Largest font that fits box (x0, y0, x1, y1), centred."""
++    x0, y0, x1, y1 = box
++    size = max_size
++    while size > 8:
++        f = font(name, size)
++        l, t, r, b = draw.textbbox((0, 0), text, font=f, stroke_width=stroke)
++        if r - l <= x1 - x0 and b - t <= y1 - y0:
++            break
++        size -= 2
++    draw.text(((x0 + x1 - (r - l)) / 2 - l, (y0 + y1 - (b - t)) / 2 - t), text, font=f, fill=fill,
++              stroke_width=stroke, stroke_fill=stroke_fill)
++
++
++img = Image.new('RGB', (W, H), (236, 233, 222))
++d = ImageDraw.Draw(img)
++pad = 18
++
++# Wordmark band: dark letters on the light field, filling the left three quarters.
++fit(d, 'TINDAHAN', 'ariblk.ttf', (pad + 10, pad, int(W * .735), TOP - 14), (34, 38, 52))
++
++# Top-right block: pale yellow with red lettering (load/remittance style notice).
++x0 = int(W * .755)
++d.rectangle((x0, 10, W - 10, TOP - 8), fill=(246, 214, 86))
++d.rectangle((x0, TOP - 58, W - 10, TOP - 8), fill=(206, 44, 38))
++fit(d, 'LOAD NA DITO', 'ariblk.ttf', (x0 + 22, 26, W - 32, TOP - 74), (198, 38, 34))
++fit(d, 'CASH IN  -  CASH OUT', 'arialbd.ttf', (x0 + 22, TOP - 54, W - 32, TOP - 12), (255, 246, 228))
++
++# Advert row: colour blocks across the full width, as on the photo references.
++y0, y1 = TOP + 4, LOW - 4
++blocks = [  # (fraction start, end, background, draw function)
++    (0.00, 0.17, (28, 50, 112)), (0.17, 0.35, (240, 238, 232)), (0.35, 0.53, (204, 34, 40)),
++    (0.53, 0.63, (240, 238, 232)), (0.63, 0.82, (58, 156, 72)), (0.82, 1.00, (178, 222, 236)),
++]
++xs = [(10 + int(a * (W - 20)), 10 + int(b * (W - 20)), c) for a, b, c in blocks]
++for a, b, c in xs:
++    d.rectangle((a + 4, y0, b - 4, y1), fill=c)
++
++(a, b, _), m = xs[0], (y0 + y1) // 2
++fit(d, 'PADALA', 'ariblk.ttf', (a + 24, y0 + 10, b - 24, m + 6), (255, 255, 255))
++fit(d, 'BILLS PAYMENT', 'arialbd.ttf', (a + 24, m + 12, b - 24, y1 - 12), (250, 214, 70))
++
++a, b, _ = xs[1]  # ribbon banner
++d.polygon([(a + 22, y0 + 26), (b - 22, y0 + 26), (b - 46, m + 4), (b - 22, y1 - 26), (a + 22, y1 - 26), (a + 46, m + 4)],
++          fill=(112, 52, 132))
++fit(d, 'BIGAS', 'ariblk.ttf', (a + 64, y0 + 34, b - 64, y1 - 34), (252, 246, 236))
++
++a, b, _ = xs[2]  # red ice-cream advert with a round white emblem
++r = (y1 - y0) // 2 - 12
++cx, cy = a + 24 + r, m
++d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=(250, 246, 240))
++d.ellipse((cx - r * .55, cy - r * .62, cx + r * .55, cy + r * .2), fill=(204, 34, 40))
++d.polygon([(cx - r * .42, cy - r * .05), (cx + r * .42, cy - r * .05), (cx, cy + r * .78)], fill=(222, 170, 96))
++fit(d, 'ICE CREAM', 'ariblk.ttf', (cx + r + 16, y0 + 12, b - 18, m + 2), (255, 255, 255))
++fit(d, 'MALAMIG', 'arialbd.ttf', (cx + r + 16, m + 10, b - 18, y1 - 14), (255, 220, 214))
++
++a, b, _ = xs[3]
++fit(d, 'PABILI', 'ariblk.ttf', (a + 16, y0 + 12, b - 16, m + 2), (34, 38, 52))
++fit(d, 'PO!', 'ariblk.ttf', (a + 16, m + 8, b - 16, y1 - 14), (204, 34, 40))
++
++a, b, _ = xs[4]
++fit(d, 'CASH IN - CASH OUT', 'ariblk.ttf', (a + 20, y0 + 14, b - 20, m + 4), (255, 255, 255))
++fit(d, 'Available Here!', 'arialbd.ttf', (a + 20, m + 12, b - 20, y1 - 14), (236, 248, 214))
++
++a, b, _ = xs[5]
++fit(d, 'E-LOAD', 'ariblk.ttf', (a + 20, y0 + 12, b - 20, m + 4), (24, 56, 120))
++fit(d, 'ALL NETWORKS', 'arialbd.ttf', (a + 20, m + 12, b - 20, y1 - 14), (198, 38, 34))
++
++# Light weathering to sit with the aged village materials: sun fade, soft grime, drip streaks.
++random.seed(2026)
++grime = Image.new('L', (W // 16, H // 16))
++grime.putdata([random.randint(0, 255) for _ in range(grime.width * grime.height)])
++grime = grime.resize((W, H), Image.BICUBIC).filter(ImageFilter.GaussianBlur(10))
++streaks = Image.new('L', (W, H), 0)
++sd = ImageDraw.Draw(streaks)
++for _ in range(70):
++    x = random.randint(0, W)
++    sd.line((x, 0, x + random.randint(-6, 6), random.randint(H // 5, H)), fill=random.randint(30, 90), width=random.randint(3, 10))
++streaks = streaks.filter(ImageFilter.GaussianBlur(6))
++dirt = Image.new('RGB', (W, H), (92, 82, 66))
++from PIL import ImageChops
++mask = ImageChops.add(grime.point(lambda v: int(max(0, v - 120) * .35)), streaks).point(lambda v: min(70, v))
++img = Image.blend(img, Image.new('RGB', (W, H), (238, 232, 214)), .10)   # sun fade
++img = Image.composite(dirt, img, mask)
++# Darker rim where the timber frame overlaps the print.
++rim = Image.new('L', (W, H), 0)
++ImageDraw.Draw(rim).rectangle((0, 0, W - 1, H - 1), outline=110, width=8)
++img = Image.composite(dirt, img, rim.filter(ImageFilter.GaussianBlur(5)))
++os.makedirs(os.path.dirname(OUT), exist_ok=True)
++img.save(OUT, optimize=True)
++print('wrote', OUT, img.size)
