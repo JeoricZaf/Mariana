@@ -98,6 +98,10 @@ public final class MarianaGame extends ApplicationAdapter {
     private static final Color SARDINE_BLUE=Color.valueOf("84b8d9"), ANCHOVY_SILVER=Color.valueOf("c0d4bf"),
         MACKEREL_BLUE=Color.valueOf("6dabc4");
     private float jumpHeight, jumpSpeed, castKick, reelKick, workAmount, spearKick;
+    private static final float RAIN_SPLASH_LOOP=8f;
+    /** Screen wetness 0..1 that drives the rain splash overlay alpha. */
+    private float rainWetness, rainSplashTime;
+    private final Color splashTint=new Color();
     private Fish latestFish;
     private boolean steadyCamera=false, cursorCaptured=false;
     private float yaw=0, pitch=-7, playerX=0, playerZ=BoatDeck.SPAWN_Z, visualTime=0, walkTime=0, catchFlash=0, impact=0;
@@ -368,6 +372,10 @@ public final class MarianaGame extends ApplicationAdapter {
             session.tick(dt,playerX,playerZ,underShade(),
                 (freeCamera.enabled() || developerFocus() || scriptRunner!=null || (developerEnabled() && !agentMode && debugController.clock().frozen()))?0:(held(GameSettings.Action.RIGHT)?1:0)-(held(GameSettings.Action.LEFT)?1:0));
         }
+        boolean fighting=isPlaying()&&(session.fishing().state()==FishingState.BITE||session.fishing().state()==FishingState.HOOKED);
+        boolean splashed=isPlaying()&&!walkingAshore()&&!fighting;
+        rainWetness=stepWetness(rainWetness,splashed?session.rainIntensity():0f,dt);
+        if(rainWetness>0f)rainSplashTime=(rainSplashTime+dt)%RAIN_SPLASH_LOOP;
     }
     private void resetDebugScenario() {
         recipe=debugController.recipe();setupChanges.clear();setupChanges.add("Seeded practice recipe: "+recipe+"; campaign progression omitted");
@@ -722,6 +730,12 @@ public final class MarianaGame extends ApplicationAdapter {
     private boolean isPlaying() {return session!=null&&session.phase()==GameSession.Phase.PLAYING;}
     private boolean enterPressed() {return !paused&&!help&&!credits&&Gdx.input.isKeyJustPressed(Input.Keys.ENTER);}
     private boolean underShade() {return BoatDeck.shade(playerX,playerZ);}
+    /** Moves the splash overlay's wetness toward the current rain target; 0 hides it. */
+    static float stepWetness(float wetness,float target,float dt) {
+        // ponytail: linear rates, wets in ~0.3s and dries in ~2.5s; swap for an ease if it reads mechanical
+        float rate=target>wetness?3f:.4f;
+        return wetness<target?Math.min(target,wetness+rate*dt):Math.max(target,wetness-rate*dt);
+    }
     private long windowHandle() {return ((Lwjgl3Graphics)Gdx.graphics).getWindow().getWindowHandle();}
     private void captureCursor(boolean capture) {
         if(smoke)return;
@@ -1112,6 +1126,9 @@ public final class MarianaGame extends ApplicationAdapter {
     private void beginDay() {session.startDay();resetPlayer();paused=false;captureCursor(true);}
     private void drawPlay() {
         drawWeatherEffects();
+        Color light=world.ambientLight();
+        splashTint.set(Math.min(1f,light.r*1.6f+.2f),Math.min(1f,light.g*1.6f+.2f),Math.min(1f,light.b*1.6f+.2f),1f);
+        hud.rainSplash(rainWetness,rainSplashTime/RAIN_SPLASH_LOOP,splashTint);
         hud.vignette(.24f+scene.storm*.24f);
         hud.hudPanel(20,648,250,56,.96f);
         hud.text("bold",(session.practiceMode()?"Practice / ":"")+"Day "+session.dayNumber(),32,685,22,PAPER);

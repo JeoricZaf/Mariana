@@ -90,11 +90,16 @@ public final class WorldRenderer implements Disposable {
     private final PointLight porchLight = new PointLight();
     private final PointLight shedLight = new PointLight();
     private final ColorAttribute ambient = new ColorAttribute(ColorAttribute.AmbientLight, Color.WHITE);
+    /** Current scene ambient light; HUD overlays tint by it so they sit in the scene's lighting. */
+    public Color ambientLight() { return ambient.color; }
     private final ColorAttribute bayAmbient = new ColorAttribute(ColorAttribute.AmbientLight, Color.WHITE);
     private final ColorAttribute fog = new ColorAttribute(ColorAttribute.Fog, Color.WHITE);
     private final Mesh skyMesh, horizonMesh, rainMesh;
     private Mesh oceanMesh;
-    private final ShaderProgram skyShader, oceanShader, hullWaterShader, rainShader;
+    private final ShaderProgram skyShader, oceanShader, openOceanShader, hullWaterShader, rainShader;
+    /** Rest-grid half-width of the ocean quads drawn with the hull cut-out; the rest skip its discard. */
+    private static final float HULL_BLOCK=16, HULL_REACH=7.5f;
+    private int hullBlockIndices;
     private final SpectralOcean ocean;
     private final OceanMaterial waterMaterial;
     private final WaterWake wake;
@@ -210,6 +215,7 @@ public final class WorldRenderer implements Disposable {
         breakers = new WaterBreakers(coast);
         skyShader = shader("sky");
         oceanShader = shader("ocean");
+        openOceanShader = shader("ocean","#define OPEN_WATER\n");
         hullWaterShader = shader("hullwater");
         rainShader = shader("rain");
         flows = new WaterFlows();
@@ -513,30 +519,23 @@ public final class WorldRenderer implements Disposable {
         // The water sees the opaque hull / islands through depth and color, before weather and held tools.
         oceanShader.bind();
         waterMaterial.capture(oceanShader);
-        oceanShader.setUniformMatrix("u_projectionView",camera.combined);
-        oceanShader.setUniformMatrix("u_invProjectionView",camera.invProjectionView);
-        common(oceanShader,camera,state,storm);
-        flows.bindImpacts(oceanShader,false);
-        ocean.bind(oceanShader);
-        wake.bind(oceanShader);
-        caustics.bind(oceanShader);
-        coast.bind(oceanShader);
-        oceanShader.setUniformf("u_lodPosition",lodPosition);
-        oceanShader.setUniformf("u_waterLod",WaterLod.NEAR*quality.lodDistanceScale(),WaterLod.FAR*quality.lodDistanceScale());
-        oceanShader.setUniformf("u_roughness",seaRoughness);
-        oceanShader.setUniformf("u_windSpeed",OceanSpectrum.wind(seaRoughness));
-        oceanShader.setUniformf("u_wave",waterWarning,(float)waterSide,waterActive);
-        oceanShader.setUniformi("u_hull",0);
-        oceanShader.setUniformf("u_travelWake",state.travelWake);
-        oceanShader.setUniformMatrix("u_hullTransform",boatTransform);
-        oceanShader.setUniformMatrix("u_inverseHullTransform",inverseBoatTransform.set(boatTransform).inv());
+        configureOcean(oceanShader,camera,state,storm);
         Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);Gdx.gl.glDepthMask(true);Gdx.gl.glDisable(GL20.GL_BLEND);Gdx.gl.glDisable(GL20.GL_CULL_FACE);
         // Extend only the sea to its horizon, retaining the gameplay/opaque camera's far plane.
         org.lwjgl.opengl.GL32.glEnable(org.lwjgl.opengl.GL32.GL_DEPTH_CLAMP);
         // Per-sample record of where the sea is visible, for the sand decal; survives MSAA unlike a depth resolve.
         Gdx.gl.glEnable(GL20.GL_STENCIL_TEST);Gdx.gl.glStencilFunc(GL20.GL_ALWAYS,1,255);Gdx.gl.glStencilOp(GL20.GL_KEEP,GL20.GL_KEEP,GL20.GL_REPLACE);
-        oceanMesh.render(oceanShader,GL20.GL_TRIANGLES);
-        horizonMesh.render(oceanShader,GL20.GL_TRIANGLES);
+        // The hull cut-out's discard disables early depth testing for the whole draw. At sea, only the
+        // quads near the hull can reach it, so the rest of the sea draws with an identical shader without it.
+        float boatOffset=Math.max(Math.abs(boatTransform.val[Matrix4.M03]),Math.abs(boatTransform.val[Matrix4.M23]));
+        boolean split=!state.shore&&boatOffset+HULL_REACH+ocean.maximumDrift<HULL_BLOCK;
+        oceanMesh.render(oceanShader,GL20.GL_TRIANGLES,0,split?hullBlockIndices:oceanMesh.getNumIndices());
+        ShaderProgram open=oceanShader;
+        if(split) {
+            open=openOceanShader;open.bind();waterMaterial.bindScene(open);configureOcean(open,camera,state,storm);
+            oceanMesh.render(open,GL20.GL_TRIANGLES,hullBlockIndices,oceanMesh.getNumIndices()-hullBlockIndices);
+        }
+        horizonMesh.render(open,GL20.GL_TRIANGLES);
         Gdx.gl.glDisable(GL20.GL_STENCIL_TEST);
         org.lwjgl.opengl.GL32.glDisable(org.lwjgl.opengl.GL32.GL_DEPTH_CLAMP);
         if(state.shore&&quality.get(com.mariana.model.GameSettings.Key.EFFECTS)>0)breakers.draw(camera,state,sunDirection,seaRoughness,storm,ocean,waterMaterial,quality.get(com.mariana.model.GameSettings.Key.EFFECTS)==2);
@@ -628,6 +627,26 @@ public final class WorldRenderer implements Disposable {
                 debugOverlay.draw(renderCamera,boatTransform,state,diagnostics,debugSpatial,debugWater,debugFishing);
             }
         }
+    }
+
+    private void configureOcean(ShaderProgram shader, PerspectiveCamera camera, SceneState state, float storm) {
+        shader.setUniformMatrix("u_projectionView",camera.combined);
+        shader.setUniformMatrix("u_invProjectionView",camera.invProjectionView);
+        common(shader,camera,state,storm);
+        flows.bindImpacts(shader,false);
+        ocean.bind(shader);
+        wake.bind(shader);
+        caustics.bind(shader);
+        coast.bind(shader);
+        shader.setUniformf("u_lodPosition",lodPosition);
+        shader.setUniformf("u_waterLod",WaterLod.NEAR*quality.lodDistanceScale(),WaterLod.FAR*quality.lodDistanceScale());
+        shader.setUniformf("u_roughness",seaRoughness);
+        shader.setUniformf("u_windSpeed",OceanSpectrum.wind(seaRoughness));
+        shader.setUniformf("u_wave",waterWarning,(float)waterSide,waterActive);
+        shader.setUniformi("u_hull",0);
+        shader.setUniformf("u_travelWake",state.travelWake);
+        shader.setUniformMatrix("u_hullTransform",boatTransform);
+        shader.setUniformMatrix("u_inverseHullTransform",inverseBoatTransform.set(boatTransform).inv());
     }
 
     private float seaHeight(float x, float z, float time) {
@@ -1338,14 +1357,24 @@ public final class WorldRenderer implements Disposable {
             vertices[v++]=Math.max(.03f,700f*2.35f*(float)Math.pow(Math.max(Math.abs(u),Math.abs(w)),1.35f)*2/n);
             vertices[v++]=Math.signum(w)*(float)Math.pow(Math.abs(w),2.35f)*700f;
         }
-        int t=0;
-        for(int z=0;z<n;z++) for(int x=0;x<n;x++) {
-            short a=(short)(z*side+x),b=(short)(a+1),c=(short)(a+side),d=(short)(c+1);
-            indices[t++]=a;indices[t++]=c;indices[t++]=b;
-            indices[t++]=b;indices[t++]=c;indices[t++]=d;
+        int t=0,block=0;
+        // Quads inside the hull block come first so they can be drawn alone with the hull cut-out.
+        for(int pass=0;pass<2;pass++) {
+            for(int z=0;z<n;z++) for(int x=0;x<n;x++) {
+                short a=(short)(z*side+x),b=(short)(a+1),c=(short)(a+side),d=(short)(c+1);
+                // Any quad touching the block counts, so every outer fragment rests beyond HULL_BLOCK on some axis.
+                int first=(z*side+x)*3,last=first+(side+1)*3;
+                boolean inner=vertices[first]<=HULL_BLOCK&&vertices[last]>=-HULL_BLOCK
+                    &&vertices[first+2]<=HULL_BLOCK&&vertices[last+2]>=-HULL_BLOCK;
+                if(inner!=(pass==0))continue;
+                indices[t++]=a;indices[t++]=c;indices[t++]=b;
+                indices[t++]=b;indices[t++]=c;indices[t++]=d;
+            }
+            if(pass==0)block=t;
         }
         Mesh mesh=new Mesh(true,side*side,indices.length,new VertexAttribute(VertexAttributes.Usage.Position,3,"a_position"));
         mesh.setVertices(vertices);mesh.setIndices(indices);
+        hullBlockIndices=block;
         return mesh;
     }
 
@@ -1371,12 +1400,14 @@ public final class WorldRenderer implements Disposable {
         return true;
     }
 
-    private static ShaderProgram shader(String name) {
+    private static ShaderProgram shader(String name) { return shader(name,""); }
+    private static ShaderProgram shader(String name, String defines) {
         String vertex=Gdx.files.internal("shaders/"+name+".vert").readString(),fragment=Gdx.files.internal("shaders/"+(name.equals("hullwater")?"ocean":name)+".frag").readString();
         if(name.equals("ocean")||name.equals("hullwater")){String shore=Gdx.files.internal("shaders/coast.glsl").readString();vertex=vertex.replace("#include coast.glsl",shore);fragment=fragment.replace("#include coast.glsl",shore);}
         if(name.equals("sky")||name.equals("ocean")||name.equals("hullwater"))
             fragment=fragment.replace("#include atmosphere.glsl",Gdx.files.internal("shaders/atmosphere.glsl").readString());
         fragment=fragment.replace("#include surf.glsl",Gdx.files.internal("shaders/surf.glsl").readString());
+        int line=fragment.indexOf('\n')+1;fragment=fragment.substring(0,line)+defines+fragment.substring(line);
         ShaderProgram program=new ShaderProgram(vertex,fragment);
         if(!program.isCompiled()) {
             String log=program.getLog();program.dispose();
@@ -1409,7 +1440,7 @@ public final class WorldRenderer implements Disposable {
         if(debugOverlay!=null)debugOverlay.dispose();
         batch.dispose();
         skyMesh.dispose();oceanMesh.dispose();horizonMesh.dispose();rainMesh.dispose();
-        skyShader.dispose();oceanShader.dispose();hullWaterShader.dispose();rainShader.dispose();
+        skyShader.dispose();oceanShader.dispose();openOceanShader.dispose();hullWaterShader.dispose();rainShader.dispose();
         worldTarget.dispose();flows.dispose();ocean.dispose();waterMaterial.dispose();wake.dispose();caustics.dispose();breakers.dispose();coast.dispose();
         toolIcons.dispose();
         for(Model model:ownedModels)model.dispose();
