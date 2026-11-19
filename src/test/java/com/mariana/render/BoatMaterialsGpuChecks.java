@@ -19,7 +19,7 @@ import java.util.HashSet;
 
 /** No screenshots, input automation, world renderer, audio or campaign saves.
  * Run with only the isolated JAR (not source resources/classes) on the classpath.
- * Checks GPU upload, filtering and DefaultShader submissions, NOT visual quality.
+ * Checks GPU upload, filtering and asset-shader submissions, NOT visual quality.
  */
 public final class BoatMaterialsGpuChecks extends ApplicationAdapter {
     private Model boat;
@@ -38,6 +38,9 @@ public final class BoatMaterialsGpuChecks extends ApplicationAdapter {
             for (var material : boat.materials) {
                 var attribute = (TextureAttribute) material.get(TextureAttribute.Diffuse);
                 if (attribute == null) throw new AssertionError("Untextured boat part: " + material.id);
+                // The asset shader (and so sun shadows) needs the prefix and both packed maps on every part.
+                if (!material.id.startsWith("real-boat-") || !material.has(TextureAttribute.Normal) || !material.has(TextureAttribute.Specular))
+                    throw new AssertionError("Boat part not on the asset shader: " + material.id);
                 textures.add(attribute.textureDescription.texture);
             }
             if (textures.size() != 1) throw new AssertionError("Expected one shared atlas, got " + textures.size());
@@ -51,7 +54,12 @@ public final class BoatMaterialsGpuChecks extends ApplicationAdapter {
                 Gdx.gl.glGetTexParameteriv(GL20.GL_TEXTURE_2D, 0x813D, level); // GL_TEXTURE_MAX_LEVEL
                 if (level.get(0) != 3) throw new AssertionError("Atlas mip limit must respect 8px gutters");
             }
-            batch = new ModelBatch();
+            batch = new ModelBatch(new com.badlogic.gdx.graphics.g3d.utils.DefaultShaderProvider() {
+                @Override protected com.badlogic.gdx.graphics.g3d.Shader createShader(com.badlogic.gdx.graphics.g3d.Renderable r) {
+                    if (!r.material.id.startsWith("real-boat-")) throw new AssertionError("Boat part on fallback shader: " + r.material.id);
+                    return new RealisticAssets.AssetShader(r, config);
+                }
+            });
             instance = new ModelInstance(boat);
             environment.set(new ColorAttribute(ColorAttribute.AmbientLight, .65f, .65f, .65f, 1));
             environment.add(new DirectionalLight().set(.8f, .8f, .8f, -1, -2, -.5f));
@@ -74,7 +82,7 @@ public final class BoatMaterialsGpuChecks extends ApplicationAdapter {
             batch.begin(camera); batch.render(instance, environment); batch.end();
             if (Gdx.gl.glGetError() != GL20.GL_NO_ERROR) throw new AssertionError("Boat GPU error");
             if (++frames == 6) {
-                System.out.println("PASS boat GPU: shared 4096x2048 albedo, 11 materials, mip cap 3, six DefaultShader submissions, GL_NO_ERROR");
+                System.out.println("PASS boat GPU: shared 4096x2048 albedo, 11 materials, mip cap 3, six asset-shader submissions, GL_NO_ERROR");
                 Gdx.app.exit();
             }
         } catch (Throwable error) { failure = error; Gdx.app.exit(); }
