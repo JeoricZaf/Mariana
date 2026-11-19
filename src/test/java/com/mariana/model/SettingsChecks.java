@@ -22,6 +22,22 @@ public final class SettingsChecks {
             check(GameSettings.from(p).get(AMBIENT_OCCLUSION)==2,"Invalid AO defaults High");
         }
         check(GameSettings.from(new Properties()).get(AMBIENT_OCCLUSION)==2,"Old preferences default AO High");
+        check(defaults.get(SHADOWS)==3,"Shadows default High");
+        for(int tier=0;tier<3;tier++){
+            var s=defaults.preset(tier);
+            check(s.get(SHADOWS)==tier+1,"Preset maps Low/Medium/High to shadow tier");
+            check(GameSettings.from(s.properties()).equals(s),"Shadows survive preference round trip");
+            Properties old=s.properties();old.remove("SHADOWS");
+            check(GameSettings.from(old).get(SHADOWS)==tier+1,"Old file without shadow key keeps its preset tier");
+            check(GameSettings.from(old).preset().equals(s.preset()),"Old file keeps its preset name");
+            old.setProperty("SHADOWS","9");
+            check(GameSettings.from(old).get(SHADOWS)==tier+1,"Invalid shadow value infers tier, not High");
+        }
+        check(defaults.with(SHADOWS,0).preset().equals("Custom"),"Shadows Off is manual only");
+        for(int tier=0;tier<3;tier++)check(defaults.preset(tier).with(SHADOWS,0).preset(tier).get(SHADOWS)==tier+1,"Preset re-enables shadows");
+        Properties custom=defaults.with(AMBIENT_OCCLUSION,1).with(MSAA,8).properties();custom.remove("SHADOWS");
+        check(GameSettings.from(custom).get(SHADOWS)==2,"Custom old file infers shadow tier from AO");
+        check(GameSettings.from(new Properties()).get(SHADOWS)==3,"Missing file keeps High defaults");
         check(defaults.preset().equals("High")&&defaults.get(MSAA)==4&&defaults.get(SCALE)==100&&defaults.get(WATER)==1,"Current visual defaults retained");
         check(defaults.get(SENSITIVITY)==13&&defaults.get(FOV)==75&&!defaults.on(GameSettings.Key.MUTE),"Current input/audio defaults retained");
         for(int i=0;i<3;i++)check(defaults.preset(i).preset().equals(new String[]{"Low","Medium","High"}[i]),"Preset coherent");
