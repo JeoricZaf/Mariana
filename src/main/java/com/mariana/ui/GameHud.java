@@ -11,6 +11,7 @@ import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.NinePatch;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.utils.Align;
@@ -27,10 +28,16 @@ public final class GameHud implements Disposable {
     public static final Color TEAL = Color.valueOf("91C7BB");
     public static final Color RED = Color.valueOf("FF9A84");
     private final SpriteBatch batch = new SpriteBatch();
+    /** Default sprite shading, with alpha thinned near the screen centre so the fishing line stays readable. */
+    private static final String SPLASH_FRAGMENT="#ifdef GL_ES\nprecision mediump float;\n#endif\n"
+        +"varying vec4 v_color;varying vec2 v_texCoords;uniform sampler2D u_texture;uniform vec2 u_screen;"
+        +"void main(){vec2 d=(gl_FragCoord.xy/u_screen-.5)*vec2(u_screen.x/u_screen.y,1.);"
+        +"vec4 c=v_color*texture2D(u_texture,v_texCoords);gl_FragColor=vec4(c.rgb,c.a*mix(.3,1.,smoothstep(.1,.45,length(d))));}";
+    private final ShaderProgram splashShader;
     private final OrthographicCamera camera = new OrthographicCamera();
     private final ScreenViewport viewport = new ScreenViewport(camera);
     private final BitmapFont body, bold, display;
-    private final Texture pixel, disk, hudPanelTexture, primaryTexture, titleTexture, cursor;
+    private final Texture pixel, disk, hudPanelTexture, primaryTexture, titleTexture, cursor, rainSplashTexture;
     private final NinePatch hudPanel, primaryButton;
     private final GlyphLayout layout = new GlyphLayout();
     private final Vector2 mouse = new Vector2();
@@ -55,6 +62,11 @@ public final class GameHud implements Disposable {
         primaryButton.scale(.22f, .22f);
         titleTexture = new Texture(Gdx.files.internal("assets/ui-title.png"));
         titleTexture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        rainSplashTexture = new Texture(Gdx.files.internal("assets/rain-splash-overlay.png"));
+        rainSplashTexture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        ShaderProgram defaults=SpriteBatch.createDefaultShader();
+        splashShader=new ShaderProgram(defaults.getVertexShaderSource(),SPLASH_FRAGMENT);defaults.dispose();
+        if(!splashShader.isCompiled())throw new IllegalStateException("Rain splash shader: "+splashShader.getLog());
         body = new BitmapFont(Gdx.files.internal("assets/body.fnt"));
         bold = new BitmapFont(Gdx.files.internal("assets/bold.fnt"));
         display = new BitmapFont(Gdx.files.internal("assets/display.fnt"));
@@ -221,6 +233,21 @@ public final class GameHud implements Disposable {
         circle(x,y,size*.32f,color,1);circle(x+size*.3f,y+size*.14f,size*.38f,color,1);circle(x+size*.63f,y,size*.28f,color,1);
         for(int i=0;i<3;i++) line(x+i*size*.25f,y-size*.42f,x+i*size*.25f-size*.12f,y-size*.64f,2,color,.8f);
     }
+    /** Two tinted splash layers falling half a loop apart and crossfaded, so coverage never dips; alpha 0 skips the draw. */
+    public void rainSplash(float alpha,float phase,Color tint) {
+        if(alpha<=0f)return;
+        batch.setShader(splashShader);
+        splashShader.setUniformf("u_screen",Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight());
+        splashLayer(alpha,phase,tint,false);splashLayer(alpha,(phase+.5f)%1f,tint,true);
+        batch.setShader(null);
+    }
+    /** One 20%-zoomed layer sliding down through its overscan; triangle weights of the two layers always sum to 1. */
+    private void splashLayer(float alpha,float phase,Color tint,boolean mirrored) {
+        float w=viewport.getWorldWidth(),h=viewport.getWorldHeight(),zw=w*1.2f,zh=h*1.2f;
+        batch.setColor(tint.r,tint.g,tint.b,Math.min(alpha,1f)*.75f*(1f-Math.abs(2f*phase-1f)));
+        batch.draw(rainSplashTexture,left()-(zw-w)/2,bottom()-(zh-h)*phase,zw,zh,
+            0,0,rainSplashTexture.getWidth(),rainSplashTexture.getHeight(),mirrored,false);
+    }
     public void vignette(float strength) {
         float x=left(),y=bottom(),w=viewport.getWorldWidth(),h=viewport.getWorldHeight();
         for(int i=0;i<20;i++) {
@@ -229,5 +256,5 @@ public final class GameHud implements Disposable {
             rect(x,y+i*5,w,5,INK,alpha*6);rect(x,y+h-5-i*5,w,5,INK,alpha*6);
         }
     }
-    public void dispose() { batch.dispose();body.dispose();bold.dispose();display.dispose();pixel.dispose();disk.dispose();hudPanelTexture.dispose();primaryTexture.dispose();titleTexture.dispose();cursor.dispose(); }
+    public void dispose() { batch.dispose();body.dispose();bold.dispose();display.dispose();pixel.dispose();disk.dispose();hudPanelTexture.dispose();primaryTexture.dispose();titleTexture.dispose();cursor.dispose();rainSplashTexture.dispose();splashShader.dispose(); }
 }
