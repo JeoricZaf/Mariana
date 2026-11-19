@@ -65,7 +65,9 @@ bool insideMainHull(vec3 world) {
     return abs(p.x)<max(width-.015,0.0);
 }
 void main() {
+#ifndef OPEN_WATER
     if(u_hull==0 && insideMainHull(v_world)) discard;
+#endif
     vec3 V=normalize(u_cameraPosition-v_world),L=u_sunDirection;
     float footprint=max(length(fwidth(v_lag)),.0001);
     vec2 wind=vec2(.9063,.4226),p=v_lag-wind*u_time*u_windSpeed*.7;
