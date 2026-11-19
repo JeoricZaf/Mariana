@@ -70,6 +70,20 @@ public final class WorldRenderer implements Disposable {
     private WeatherSurfaces.Index weatherIndex;
     private float typhoonFog;
     private boolean skinnedWeather;
+    /** Light/shadow elevation ashore, where the visible sun is pinned ~3 deg up and ground shadows would vanish. */
+    static final float ASHORE_LIGHT_DEGREES = 38f;
+    /** Ashore, shadows on: sun brightness gain and how much of the sunset orange the sun keeps (1 = all). */
+    static final float ASHORE_SUN_GAIN = 1.7f, ASHORE_SUN_WARMTH = .5f;
+    private final SunShadow shadows = new SunShadow();
+    private final Vector3 lightDirection = new Vector3();
+    private final java.util.Set<Material> boatMaterials = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    private final com.badlogic.gdx.utils.Pool<Renderable> shadowPool = new com.badlogic.gdx.utils.Pool<>() {
+        @Override protected Renderable newObject() { return new Renderable(); }
+    };
+    private final com.badlogic.gdx.utils.Array<Renderable> shadowCasters = new com.badlogic.gdx.utils.Array<>();
+    private BoundingBox villageBounds;
+    /** Set just before the main opaque pass at sea: its flush draws the map from the exact submitted transforms. */
+    private boolean seaShadowPending;
     private final ModelBatch batch = new ModelBatch(new DefaultShaderProvider() {
         @Override protected Shader createShader(Renderable renderable) {
             return new RealisticAssets.AssetShader(renderable,config) {
@@ -80,10 +94,17 @@ public final class WorldRenderer implements Disposable {
                     float clearAir = camera==bayCamera ? 1.4e-9f : 1.1881f/(camera.far*camera.far);
                     float density = clearAir+typhoonFog*typhoonFog*.006f;
                     set(u_cameraPosition,camera.position.x,camera.position.y,camera.position.z,density);
+                    // The far bay pass uses a chart-offset camera; it never samples the map.
+                    shadows.bindAsset(program,camera!=bayCamera);
                 }
             };
         }
-    });
+    }) {
+        @Override public void flush() {
+            if(seaShadowPending) { seaShadowPending=false; drawSeaShadow(renderables); }
+            super.flush();
+        }
+    };
     private final Environment environment = new Environment();
     private final Environment bayEnvironment = new Environment();
     private final DirectionalLight sunlight = new DirectionalLight();
@@ -246,6 +267,7 @@ public final class WorldRenderer implements Disposable {
         environment.add(shedLight);
 
         boat = instance(keep(BoatAsset.load()));
+        for(Material material:boat.materials)boatMaterials.add(material);
         bay=instance(keep(assets.loadPath("models/realistic/islands-sogod-bay.g3dj")));
         String bundleOverride=System.getProperty("mariana.villageBundle");
         village=bundleOverride!=null&&!bundleOverride.isBlank()?
@@ -317,6 +339,7 @@ public final class WorldRenderer implements Disposable {
             caustics=level==2?new WaterCaustics():new WaterCaustics(80,40);
         }
         village.setLodDistanceScale(next.lodDistanceScale());
+        shadows.configure(next.get(com.mariana.model.GameSettings.Key.SHADOWS));
         quality=next;setWaterLod(WaterLod.values()[next.get(com.mariana.model.GameSettings.Key.WATER)]);
         java.util.Set<com.badlogic.gdx.graphics.Texture> textures=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         for(Model model:ownedModels)for(Material material:model.materials)for(var attr:material)if(attr instanceof com.badlogic.gdx.graphics.g3d.attributes.TextureAttribute t)textures.add(t.textureDescription.texture);
@@ -396,11 +419,24 @@ public final class WorldRenderer implements Disposable {
         float solarFade=MathUtils.clamp((sunDirection.y-.08f)/.57f,0,1);
         float warmth=1-solarFade*solarFade*(3-2*solarFade);
         ambient.color.set(.53f-storm*.30f+flash*.25f+heat*.07f,.58f-storm*.31f+flash*.25f+heat*.025f,.58f-storm*.25f+flash*.25f-heat*.035f,1);
+        // Ashore the light and shadow rise to a readable angle on the same azimuth; the sky, water
+        // and colour keep the real sun. Off keeps today's light exactly.
+        lightDirection.set(sunDirection);
+        boolean shoreLift=state.shore&&shadows.active();
+        if(shoreLift) {
+            float horizontal=(float)Math.sqrt(sunDirection.x*sunDirection.x+sunDirection.z*sunDirection.z);
+            float elevation=Math.max(MathUtils.atan2(sunDirection.y,horizontal),ASHORE_LIGHT_DEGREES*MathUtils.degreesToRadians);
+            float scale=MathUtils.cos(elevation)/Math.max(horizontal,1e-6f);
+            lightDirection.set(sunDirection.x*scale,MathUtils.sin(elevation),sunDirection.z*scale).nor();
+        }
         sunlight.set(1.02f-storm*.84f+flash*.55f+heat*.10f,.88f-storm*.66f+flash*.58f+heat*.035f,.66f-storm*.37f+flash*.65f-heat*.06f,
-                -sunDirection.x,-sunDirection.y,-sunDirection.z);
+                -lightDirection.x,-lightDirection.y,-lightDirection.z);
         ambient.color.mul(daylight,daylight,daylight,1);
-        sunlight.color.mul(1,.94f-warmth*.18f,.92f-warmth*.30f,1);
+        float sunWarmth=shoreLift?warmth*ASHORE_SUN_WARMTH:warmth;
+        sunlight.color.mul(1,.94f-sunWarmth*.18f,.92f-sunWarmth*.30f,1);
         sunlight.color.mul(daylight,daylight,daylight,1);
+        // Shadows only read if the light they remove is strong; sky and water keep the real sun.
+        if(shoreLift)sunlight.color.mul(ASHORE_SUN_GAIN,ASHORE_SUN_GAIN,ASHORE_SUN_GAIN,1);
         porchLight.intensity=.65f+storm*2.25f+warmth*.75f;
         shedLight.intensity=state.shore?13f:0;
         if(state.shore) {
@@ -429,9 +465,11 @@ public final class WorldRenderer implements Disposable {
         Gdx.gl.glDepthMask(true);
         Gdx.gl.glDepthFunc(GL20.GL_LEQUAL);
 
+        if(state.shore)drawShoreShadow();
         bayAmbient.color.set(ambient.color).add(.13f,.17f,.20f,0);
         drawBay(camera,state.shore);
         weatherObstacles.clear();
+        seaShadowPending=!state.shore&&shadows.active();
         batch.begin(camera);
         // The boat source's +Z bow faces -Z in the scene; the 180 turn is shared by every on-boat object.
         boat.transform.set(boatTransform).rotate(Vector3.Y,180);
@@ -759,6 +797,30 @@ public final class WorldRenderer implements Disposable {
 
     public VillageScene.Counters villageCounters() { return village.counters(); }
 
+    /** Ashore: one map over the whole static village, redrawn only when tier or light changes. */
+    private void drawShoreShadow() {
+        if(!shadows.active())return;
+        if(villageBounds==null)villageBounds=village.bounds(new BoundingBox());
+        Vector3 center=villageBounds.getCenter(new Vector3());
+        float radius=Math.max(villageBounds.getWidth(),villageBounds.getDepth())*.5f+2;
+        if(shadows.reusable(lightDirection,radius))return;
+        if(!shadows.begin(lightDirection,center,radius,true))return;
+        shadowCasters.clear();
+        village.shadowCasters(shadowPool,shadowCasters::add);
+        try { shadows.draw(shadowCasters); }
+        finally { shadowPool.freeAll(shadowCasters);shadowCasters.clear(); }
+    }
+
+    /** At sea: a tight box around the boat, redrawn every frame from the main pass's submissions. */
+    private void drawSeaShadow(com.badlogic.gdx.utils.Array<Renderable> submitted) {
+        temporary.set(boatTransform.val[Matrix4.M03],boatTransform.val[Matrix4.M13],boatTransform.val[Matrix4.M23]);
+        if(!shadows.begin(lightDirection,temporary,shadows.seaRadius(),false))return;
+        shadowCasters.clear();
+        // Low casts only the big static hull; Medium and High cast every opaque submission.
+        for(Renderable r:submitted)if(shadows.allCasters()||boatMaterials.contains(r.material))shadowCasters.add(r);
+        try { shadows.draw(shadowCasters); } finally { shadowCasters.clear(); }
+    }
+
     private void renderSurface(ModelInstance object) {
         batch.render(object,environment);
         collectSurface(object);
@@ -806,6 +868,7 @@ public final class WorldRenderer implements Disposable {
         if(shader.hasUniform("u_causticsEnabled"))shader.setUniformi("u_causticsEnabled",quality.get(com.mariana.model.GameSettings.Key.CAUSTICS)>0?1:0);
         shader.setUniformf("u_cameraPosition",camera.position);
         shader.setUniformf("u_sunDirection",sunDirection);
+        shadows.bindWater(shader);
         shader.setUniformf("u_time",s.time);
         shader.setUniformf("u_storm",storm);
         if(shader.hasUniform("u_dayProgress"))shader.setUniformf("u_dayProgress",MathUtils.clamp(s.dayProgress,0,1));
@@ -1441,7 +1504,7 @@ public final class WorldRenderer implements Disposable {
         batch.dispose();
         skyMesh.dispose();oceanMesh.dispose();horizonMesh.dispose();rainMesh.dispose();
         skyShader.dispose();oceanShader.dispose();openOceanShader.dispose();hullWaterShader.dispose();rainShader.dispose();
-        worldTarget.dispose();flows.dispose();ocean.dispose();waterMaterial.dispose();wake.dispose();caustics.dispose();breakers.dispose();coast.dispose();
+        worldTarget.dispose();shadows.dispose();flows.dispose();ocean.dispose();waterMaterial.dispose();wake.dispose();caustics.dispose();breakers.dispose();coast.dispose();
         toolIcons.dispose();
         for(Model model:ownedModels)model.dispose();
         village.dispose();assets.dispose();

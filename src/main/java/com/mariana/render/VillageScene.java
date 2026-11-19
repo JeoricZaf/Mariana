@@ -366,6 +366,42 @@ public final class VillageScene implements Disposable {
         if(hasBakedGroups)batch.render(instance,environment);
     }
 
+    /** Union of all group bounds (or the model's), for the static ashore shadow box. */
+    public BoundingBox bounds(BoundingBox out) {
+        out.inf();
+        if(groups==null)return instance.calculateBoundingBox(out);
+        for(Group group:groups)out.ext(group.bounds);
+        return out;
+    }
+
+    /**
+     * Shadow casters at full detail, independent of any camera. Touches no LOD history, counters,
+     * node enable flags or the main pass's renderable pool; renderables come from the caller's pool.
+     */
+    void shadowCasters(Pool<Renderable> pool,java.util.function.Consumer<Renderable> out) {
+        if(groups==null) {
+            Array<Renderable> all=new Array<>();
+            instance.getRenderables(all,pool);
+            for(Renderable r:all)out.accept(r);
+            return;
+        }
+        for(Group group:groups) {
+            int lod=group.single?0:Math.max(group.minLod,0);
+            while(lod<2&&!group.available[lod])lod++;
+            for(Entry entry:group.entries) {
+                if(!group.single&&entry.lod!=lod)continue;
+                for(int p=0;p<entry.node.parts.size;p++) {
+                    NodePart part=entry.node.parts.get(p);
+                    Renderable r=pool.obtain();
+                    part.setRenderable(r);
+                    if(group.isInstance)r.worldTransform.set(group.transform);
+                    else r.worldTransform.set(instance.transform).mul(entry.node.globalTransform);
+                    out.accept(r);
+                }
+            }
+        }
+    }
+
     private static float distance(Vector3 eye,BoundingBox box) {
         float x=Math.max(box.min.x-eye.x,Math.max(0,eye.x-box.max.x));
         float y=Math.max(box.min.y-eye.y,Math.max(0,eye.y-box.max.y));

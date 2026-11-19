@@ -30,6 +30,27 @@ struct PointLight { vec3 color; vec3 position; };
 uniform PointLight u_pointLights[numPointLights];
 #endif
 const float PI=3.14159265;
+// Sun shadow: x = tier (0 lit, 1 one tap, 2 four taps, 3 nine taps), y = texel, z = normal offset (m).
+uniform vec4 u_shadowParams;
+uniform mat4 u_shadowMatrix;
+uniform sampler2DShadow u_shadowMap;
+
+float sunShadow(vec3 n,vec3 l) {
+    if(u_shadowParams.x<.5)return 1.0;
+    // Normal offset grows at grazing light, where acne would otherwise appear.
+    float slope=1.0-clamp(dot(n,l),0.0,1.0);
+    vec4 p=u_shadowMatrix*vec4(v_position+n*u_shadowParams.z*(.5+slope),1.0);
+    if(p.x<=0.0||p.x>=1.0||p.y<=0.0||p.y>=1.0||p.z>=1.0)return 1.0;
+    float t=u_shadowParams.y;
+    if(u_shadowParams.x<1.5)return shadow2D(u_shadowMap,p.xyz).r;
+    if(u_shadowParams.x<2.5) {
+        return .25*(shadow2D(u_shadowMap,p.xyz+vec3(-.5*t,-.5*t,0)).r+shadow2D(u_shadowMap,p.xyz+vec3(.5*t,-.5*t,0)).r
+                   +shadow2D(u_shadowMap,p.xyz+vec3(-.5*t,.5*t,0)).r+shadow2D(u_shadowMap,p.xyz+vec3(.5*t,.5*t,0)).r);
+    }
+    float sum=0.0;
+    for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)sum+=shadow2D(u_shadowMap,p.xyz+vec3(float(x)*t,float(y)*t,0)).r;
+    return sum/9.0;
+}
 
 vec3 surfaceNormal() {
     vec3 n=normalize(v_normal);
@@ -81,8 +102,12 @@ void main() {
     #endif
     vec3 color=ambient*albedo*(1.0-metal)*surface.b;
     #if numDirectionalLights > 0
-        for(int i=0;i<numDirectionalLights;i++)
-            color+=directLight(n,v,normalize(-u_dirLights[i].direction+vec3(1e-8)),u_dirLights[i].color*PI,albedo,rough,metal);
+        for(int i=0;i<numDirectionalLights;i++) {
+            vec3 l=normalize(-u_dirLights[i].direction+vec3(1e-8));
+            // Only the sun (light 0) is shadowed; ambient and point lights never are.
+            float lit=i==0?sunShadow(normalize(gl_FrontFacing?v_normal:-v_normal),l):1.0;
+            color+=directLight(n,v,l,u_dirLights[i].color*PI*lit,albedo,rough,metal);
+        }
     #endif
     #if numPointLights > 0
         for(int i=0;i<numPointLights;i++) {
