@@ -68,6 +68,8 @@ public final class GameSessionTests {
         run("state guards and immutable presentation snapshots", GameSessionTests::stateAndSnapshots);
         run("six active fish unlock cumulatively by day with seeded encounters", GameSessionTests::sixSpeciesDistribution);
         run("family fish reserved before surplus sale", GameSessionTests::familyReservation);
+        run("day one father script, shipped lines and time skip", FatherVoiceChecks::verify);
+        run("day one father model has its clips, acting bones and maps", com.mariana.render.FatherModelChecks::verify);
         run("whole-fish allocation preserves maximum surplus value", GameSessionTests::optimalFamilyReservation);
         run("insufficient physical food cannot be replaced by money", GameSessionTests::foodShortage);
         run("wallet and upgrades reject invalid transactions", GameSessionTests::walletRules);

@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx;
 import com.mariana.model.VillageLayout;
 import com.mariana.model.WaveHazard;
 import com.mariana.model.BoatDeck;
+import com.mariana.model.FatherVoice;
 import com.mariana.model.FishView;
 import com.mariana.model.Fish;
 import com.mariana.model.FishingLine;
@@ -169,6 +170,8 @@ public final class WorldRenderer implements Disposable {
     private final ModelInstance crate;
     private final ModelInstance warningRing, floodPlane, line, bobber, bait;
     private final ModelInstance alertSignal, equipmentBag, bucket;
+    private FatherActor father; // ponytail: loaded on Day 1's first frame (behind the black title card), kept after.
+    private final Vector3 fatherPoint=new Vector3();
 
     private final Map<Mesh,float[]> floodVertices=new java.util.IdentityHashMap<>();
     private final Map<Mesh,float[]> floodOriginalVertices=new java.util.IdentityHashMap<>();
@@ -480,6 +483,7 @@ public final class WorldRenderer implements Disposable {
         }
         drawCrate(state);
         drawEquipment(state);
+        drawFather(state,seaDt);
         castObstacles.clear();castObstacles.addAll(weatherObstacles);
         drawFish(state);
         drawLeaks(state);
@@ -895,6 +899,25 @@ public final class WorldRenderer implements Disposable {
             renderOnBoat(alertSignal,false);
         }
     }
+
+    private void drawFather(SceneState s,float dt) {
+        if(!s.father||s.shore)return;
+        if(father==null)father=new FatherActor(keep(assets.loadPath(FatherActor.PATH)));
+        father.place(boatTransform);
+        Vector3 look=switch(s.fatherGaze) {
+            case FLOAT -> temporary.set(s.baitX,seaHeight(s.baitX,s.baitZ,s.time),s.baitZ);
+            case LEAK -> s.leaks.isEmpty()?childEye(s):temporary.set(s.leaks.get(0).x,BoatDeck.FLOOR_Y,s.leaks.get(0).z).mul(boatTransform);
+            case SEA -> temporary.set(6,1.2f,3).mul(boatTransform); // out past the child's shoulder, over the water
+            case CHILD -> childEye(s);
+        };
+        // He points where the child is busy: the leak, the float once it's out, else where the child faces.
+        if(s.fatherGaze==FatherVoice.Gaze.LEAK&&!s.leaks.isEmpty())fatherPoint.set(s.leaks.get(0).x,BoatDeck.FLOOR_Y,s.leaks.get(0).z).mul(boatTransform);
+        else if(s.fishing)fatherPoint.set(s.baitX,0,s.baitZ);
+        else fatherPoint.set(s.playerX,BoatDeck.CHILD_EYE_Y,s.playerZ).mul(boatTransform).mulAdd(renderCamera.direction,8);
+        father.update(dt,look,fatherPoint,s.fatherMouth,s.fatherSpeech,s.fatherGesture);
+        batch.render(father.instance(),environment); // ponytail: no rain/cast collision; add a proxy if it shows.
+    }
+    private Vector3 childEye(SceneState s) {return temporary.set(s.playerX,BoatDeck.CHILD_EYE_Y,s.playerZ).mul(boatTransform);}
 
     private void drawCrate(SceneState s) {
         float shake = s.crateLoose ? MathUtils.sin(s.time*4.7f)*.025f : 0;

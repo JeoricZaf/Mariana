@@ -4,6 +4,10 @@ package com.mariana.model;
 public final class BoatDeck {
     private BoatDeck() { }
     public static final float FLOOR_Y=.688f, EYE_Y=2.15f, DRAFT=-.53f;
+    /** Day 1 is played as a child: eyes about a third lower above the floor. */
+    public static final float CHILD_EYE_Y=1.90f;
+    /** Day 1's father sits on the raised bow deck, legs over its edge; the child keeps aft of his feet. */
+    public static final float FATHER_X=0f, FATHER_EDGE_Z=-2.78f, FATHER_SEAT_Y=1.48f, FATHER_KEEP_Z=-2.15f;
     public static final float SPAWN_X=0f, SPAWN_Z=.4f, CRATE_X=0f, CRATE_Z=3.80f;
     public static final float MIN_X=-.40f, MAX_X=.40f, MIN_Z=-3f, MAX_Z=4.08f;
     public static final float CRATE_HALF_X=.49f, CRATE_HALF_Z=.52f;
