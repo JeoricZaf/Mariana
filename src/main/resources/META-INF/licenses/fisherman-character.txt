@@ -1,0 +1,11 @@
+Fisherman character (models/characters/fisherman-day1.g3dj and models/characters/maps/fisherman-*.png)
+
+Built in the project's MARIANA-CHARACTERS-V_SIFU character pack.
+
+- Base mesh, shape targets, skeleton and low-poly eyes: MakeHuman / MPFB2 system assets, CC0 1.0.
+- Base garment topologies (shirt, shorts, sandals reference), stylized and re-textured:
+  "elvs_male_boho_top1", "elvs_male_trouser_short_2" and "elvs_male_flip_flop_sandals1"
+  by Elvaerwyn, MakeHuman community assets, licensed CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/). Changes: refit, resculpted and repainted.
+- Hair, brows, sandals, cuffs, placket, buttons, pocket, all 27 painted maps, the rig and the
+  Day 1 animation clips: made for this project.
