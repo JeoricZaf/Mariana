@@ -8,6 +8,16 @@ public final class FsrSettingsChecks {
     private static void check(boolean value,String message){if(!value)throw new AssertionError(message);}
     public static void verify(){
         GameSettings defaults=new GameSettings();
+        check(defaults.get(PIXEL_FILTER)==0,"Pixel filter defaults Off");
+        for(int level=0;level<4;level++){
+            GameSettings filtered=defaults.with(PIXEL_FILTER,level);
+            check(GameSettings.from(filtered.properties()).equals(filtered),"Pixel filter survives restart");
+            check(filtered.worldPixels(1919)==1919,"Pixel filter preserves world render resolution");
+        }
+        Properties old=new Properties();
+        check(GameSettings.from(old).get(PIXEL_FILTER)==0,"Old preferences load with filter Off");
+        old.setProperty("PIXEL_FILTER","99");
+        check(GameSettings.from(old).get(PIXEL_FILTER)==0,"Invalid filter falls back to Off");
         check(defaults.get(FSR)==0&&defaults.worldPixels(1919)==1919,"FSR defaults Off/native");
         int[] expected={1919,1476,1279,1128,959};
         for(int i=0;i<expected.length;i++){

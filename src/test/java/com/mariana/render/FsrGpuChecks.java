@@ -17,6 +17,15 @@ public final class FsrGpuChecks extends ApplicationAdapter {
     private static void check(boolean value,String message){if(!value)throw new AssertionError(message);}
     @Override public void render(){
         int w=Gdx.graphics.getBackBufferWidth(),h=Gdx.graphics.getBackBufferHeight();
+        if(Boolean.getBoolean("pixel.only")){
+            pixelFilter();
+            pixelFilterRecovery();
+            check(!target.begin(new GameSettings().with(GameSettings.Key.AMBIENT_OCCLUSION,0)),"Off returns to native");
+            if(frame++==0){Gdx.graphics.setWindowedMode(803,451);return;}
+            target.dispose();check(glGetError()==GL_NO_ERROR,"Pixel filter leaves no GL errors");
+            System.out.println("PASS pixel filter: 2/4/6 pixel blocks, FSR input scale/failure recovery, resize, Off, MSAA and disposal");
+            Gdx.app.exit();return;
+        }
         int read=glGenFramebuffers();
         for(int preset=0;preset<=4;preset++){
             GameSettings settings=new GameSettings().with(GameSettings.Key.AMBIENT_OCCLUSION,0).with(GameSettings.Key.FSR,preset).with(GameSettings.Key.SCALE,preset==0?67:50);
@@ -41,6 +50,8 @@ public final class FsrGpuChecks extends ApplicationAdapter {
             }
             reset();check(glGetError()==GL_NO_ERROR,"GPU error after preset "+preset);
         }
+        pixelFilter();
+        pixelFilterRecovery();
         glDeleteFramebuffers(read);
         check(!target.begin(new GameSettings().with(GameSettings.Key.AMBIENT_OCCLUSION,0)),"Off/native bypasses target");
         if(frame++==0){Gdx.graphics.setWindowedMode(803,451);return;}
@@ -49,9 +60,48 @@ public final class FsrGpuChecks extends ApplicationAdapter {
         System.out.println("FSR GPU PASS: EASU+RCAS, all presets, edges, state/FBO restoration, resize, native and setup/presentation fallback; MSAA "+glGetInteger(GL_SAMPLES));
         Gdx.app.exit();
     }
+    private void pixelFilter(){
+        int w=Gdx.graphics.getBackBufferWidth(),h=Gdx.graphics.getBackBufferHeight();
+        for(int level=1;level<=3;level++){
+            int block=level==1?2:level==2?4:6;
+            GameSettings s=new GameSettings().with(GameSettings.Key.AMBIENT_OCCLUSION,0)
+                .with(GameSettings.Key.PIXEL_FILTER,level);
+            check(target.begin(s),"Filter creates target at native scale");
+            glDisable(GL_SCISSOR_TEST);glClearColor(0,0,0,1);glClear(GL_COLOR_BUFFER_BIT);
+            glEnable(GL_SCISSOR_TEST);glClearColor(1,1,1,1);
+            // One bright source column becomes a uniform half-bright output block.
+            // Block-sized source stripes would also pass if pixelation did nothing.
+            for(int x=0;x<w;x+=block*2){glScissor(x+block/2-1,0,1,h);glClear(GL_COLOR_BUFFER_BIT);}
+            glDisable(GL_SCISSOR_TEST);target.end();
+            var pixels=BufferUtils.createByteBuffer(w*4);glReadPixels(0,h/2,w,1,GL_RGBA,GL_UNSIGNED_BYTE,pixels);
+            for(int x=0;x<w-block;x++)check(Math.abs((pixels.get(x*4)&255)-((x/block)%2==0?128:0))<=1,"Pixelation expands source detail into block width "+block);
+            check(!target.failed(),"Pixel filter GPU presentation");
+        }
+        check(target.begin(new GameSettings().with(GameSettings.Key.AMBIENT_OCCLUSION,0)
+            .with(GameSettings.Key.PIXEL_FILTER,2).with(GameSettings.Key.FSR,2)),"Filter with FSR input scaling");
+        glClear(GL_COLOR_BUFFER_BIT);target.end();
+        check(!target.failed(),"Filter handles FSR preference");
+    }
     private static void reset(){
         glDisable(GL_SCISSOR_TEST);glDisable(GL_STENCIL_TEST);glColorMask(true,true,true,true);glDepthMask(true);
         glPolygonMode(GL_FRONT_AND_BACK,GL_FILL);glActiveTexture(GL_TEXTURE0);
+    }
+    private static void pixelFilterRecovery(){
+        Files original=Gdx.files;
+        WorldTarget broken=new WorldTarget();
+        Gdx.files=(Files)java.lang.reflect.Proxy.newProxyInstance(Files.class.getClassLoader(),new Class<?>[]{Files.class},(proxy,method,args)->{
+            if(method.getName().equals("internal")&&args[0].toString().startsWith("shaders/fsr/"))
+                throw new IllegalStateException("Deliberate FSR initialization failure");
+            try{return method.invoke(original,args);}catch(java.lang.reflect.InvocationTargetException e){throw e.getCause();}
+        });
+        try {
+            GameSettings settings=new GameSettings().with(GameSettings.Key.AMBIENT_OCCLUSION,0).with(GameSettings.Key.FSR,2);
+            check(!broken.begin(settings)&&broken.failed(),"FSR failure latches for the current mode");
+            check(!broken.begin(settings),"Same failed mode does not retry every frame");
+            check(broken.begin(settings.with(GameSettings.Key.PIXEL_FILTER,2)),"Enabling pixel filter recovers from a failed FSR mode");
+            glClearColor(.2f,.4f,.6f,1);glClear(GL_COLOR_BUFFER_BIT);broken.end();
+            check(!broken.failed()&&glGetError()==GL_NO_ERROR,"Recovered pixel presentation has no GPU errors");
+        }finally{Gdx.files=original;broken.dispose();}
     }
     private static void presentationFailure(){
         WorldTarget broken=new WorldTarget();

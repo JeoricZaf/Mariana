@@ -13,21 +13,25 @@ import static org.lwjgl.opengl.GL43.*;
 /** World-only MSAA resolve and spatial presentation; the caller draws the native HUD afterwards. */
 final class WorldTarget implements Disposable {
     private int fbo,color,depth,resolve,texture,easuFbo,easuTexture,width,height,samples,outputWidth,outputHeight;
-    private int outputRead,outputDraw;
+    private int outputRead,outputDraw,pixelSize;
     private final int[] viewport=new int[4];
     private ShaderProgram blit,easu,rcas;
     private Mesh mesh;
     private boolean fsr,failed,active;
     private final AmbientOcclusion ao=new AmbientOcclusion();
 
-    /** All fallible setup completes before the world advances. Failure latches until renderer recreation. */
+    /** All fallible setup completes before the world advances. Failure latches within a presentation mode. */
     boolean begin(GameSettings settings){
         active=false;
+        int nextPixelSize=switch(settings.get(GameSettings.Key.PIXEL_FILTER)){case 1->2;case 2->4;case 3->6;default->0;};
+        // An explicit switch to pixelation may recover from an unsupported FSR shader.
+        if(pixelSize==0&&nextPixelSize>0)failed=false;
+        pixelSize=nextPixelSize;
         boolean useAo=settings.on(GameSettings.Key.AMBIENT_OCCLUSION)&&!ao.failed();
         if(!useAo)ao.dispose();
         int ow=Gdx.graphics.getBackBufferWidth(),oh=Gdx.graphics.getBackBufferHeight();
         if(ow<=0||oh<=0)return false;
-        if(failed||(!useAo&&!settings.on(GameSettings.Key.FSR)&&settings.get(GameSettings.Key.SCALE)==100)){
+        if(failed||(pixelSize==0&&!useAo&&!settings.on(GameSettings.Key.FSR)&&settings.get(GameSettings.Key.SCALE)==100)){
             if(fbo!=0)disposeResources();
             glViewport(0,0,ow,oh);return false;
         }
@@ -35,7 +39,7 @@ final class WorldTarget implements Disposable {
         glGetIntegerv(GL_VIEWPORT,viewport);
         outputRead=glGetInteger(GL_READ_FRAMEBUFFER_BINDING);outputDraw=glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
         int w=settings.worldPixels(ow),h=settings.worldPixels(oh),n=glGetInteger(GL_SAMPLES);
-        boolean useFsr=settings.on(GameSettings.Key.FSR);
+        boolean useFsr=settings.on(GameSettings.Key.FSR)&&pixelSize==0;
         int renderbuffer=glGetInteger(GL_RENDERBUFFER_BINDING);
         FullscreenState setupState=new FullscreenState();
         try {
@@ -95,7 +99,7 @@ final class WorldTarget implements Disposable {
     }
     private void preparePrograms(boolean useFsr){
         String vertex="#version 430\nin vec2 a_position;out vec2 uv;void main(){uv=a_position*.5+.5;gl_Position=vec4(a_position,0,1);}";
-        if(blit==null)blit=program(vertex,"#version 430\nin vec2 uv;uniform sampler2D image;out vec4 color;void main(){color=texture(image,uv);}");
+        if(blit==null)blit=program(vertex,"#version 430\nin vec2 uv;uniform sampler2D image;uniform vec2 outputSize;uniform float pixelSize;out vec4 color;void main(){vec2 sampleUv=uv;if(pixelSize>0.0){sampleUv=(floor(gl_FragCoord.xy/pixelSize)*pixelSize+pixelSize*0.5)/outputSize;}color=texture(image,clamp(sampleUv,vec2(0.0),vec2(1.0)));}");
         if(mesh==null){
             mesh=new Mesh(true,4,6,new VertexAttribute(VertexAttributes.Usage.Position,2,"a_position"));
             mesh.setVertices(new float[]{-1,-1,1,-1,1,1,-1,1});mesh.setIndices(new short[]{0,1,2,2,3,0});
@@ -138,7 +142,7 @@ final class WorldTarget implements Disposable {
         }
     }
     private void draw(ShaderProgram shader,int image){
-        glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,image);shader.bind();shader.setUniformi("image",0);mesh.render(shader,GL_TRIANGLES);
+        glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,image);shader.bind();shader.setUniformi("image",0);if(shader==blit){shader.setUniformf("outputSize",outputWidth,outputHeight);shader.setUniformf("pixelSize",(float)pixelSize);}mesh.render(shader,GL_TRIANGLES);
     }
     void abort(){active=false;restoreFramebuffers();glViewport(viewport[0],viewport[1],viewport[2],viewport[3]);}
     private void restoreFramebuffers(){glBindFramebuffer(GL_READ_FRAMEBUFFER,outputRead);glBindFramebuffer(GL_DRAW_FRAMEBUFFER,outputDraw);}
