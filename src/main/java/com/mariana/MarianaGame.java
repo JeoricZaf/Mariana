@@ -25,6 +25,7 @@ import com.mariana.render.SceneState;
 import com.mariana.render.WorldRenderer;
 import com.mariana.render.WaterLod;
 import com.mariana.ui.SettingsMenu;
+import com.mariana.ui.CatchLogMenu;
 import static com.mariana.model.GameSettings.Key.*;
 import com.mariana.ui.GameHud;
 import java.io.IOException;
@@ -80,6 +81,12 @@ public final class MarianaGame extends ApplicationAdapter {
     private boolean workToggle,braceToggle,actionBlocked=true,bindingInputConsumed,rendering;
     private WaterLod waterLod=WaterLod.NORMAL;
     private GameHud hud;
+    private final CatchLogMenu catchLogMenu=new CatchLogMenu();
+    private boolean catchLogOpen, catchLogWasPaused, unreadLog;
+    private long seenDiscoveries;
+    private float discoveryTime, toolHudTime=5, objectiveTime=5;
+    private Fish.Species discoveredFish;
+    private Tool lastHudTool=Tool.ROD;
     private AudioDirector audio;
     private PerspectiveCamera camera;
     private GameSession session;
@@ -245,6 +252,11 @@ public final class MarianaGame extends ApplicationAdapter {
         if(spawnMenu||agentMode&&(paused||help||credits))dt=0;
         if(!paused&&!help&&!credits)visualTime+=dt;
         if(!paused&&!help&&!credits) {catchFlash=Math.max(0,catchFlash-dt);castKick=Math.max(0,castKick-dt*2.8f);reelKick=Math.max(0,reelKick-dt*2f);spearKick=Math.max(0,spearKick-dt*2.5f);swingKick=Math.max(0,swingKick-dt*2.1f);}
+        if(!paused&&!help&&!credits) {
+            discoveryTime=Math.max(0,discoveryTime-dt);
+            toolHudTime=Math.max(0,toolHudTime-dt);objectiveTime=Math.max(0,objectiveTime-dt);
+        }
+        if(lastHudTool!=equippedTool){lastHudTool=equippedTool;toolHudTime=4;}
         impact=Math.max(0,impact-dt*1.4f);toastTime=Math.max(0,toastTime-dt);
         reactionKeysCaptured=!title&&!paused&&!help&&!credits&&isPlaying()
             &&session.fishing().challenge().mode()==FishingChallenge.Mode.RANDOM_KEY;
@@ -312,7 +324,8 @@ public final class MarianaGame extends ApplicationAdapter {
         hud.begin();
         hud.setInteractive(!freeCamera.enabled()&&!paused&&!help&&!credits&&!villageModalOpened&&!developerFocus());
         if(!freeCamera.enabled()) {
-            if(showingFilm)drawLetterbox();
+            if(catchLogOpen) {hud.setInteractive(!developerFocus());if(catchLogMenu.draw(hud,session))closeCatchLog();}
+            else if(showingFilm)drawLetterbox();
             else if(!paused&&!help&&!credits&&title)drawTitle();
             else if(!paused&&!help&&!credits&&session!=null) {
                 switch(session.phase()) {
@@ -332,9 +345,9 @@ public final class MarianaGame extends ApplicationAdapter {
                     case WON -> { if(homecoming==HomecomingView.DEBRIEF)drawDebrief();else drawWon(); }
                 }
             }
-            if(paused&&!title&&!help) {hud.setInteractive(!developerFocus());drawPause();}
-            if(help) {hud.setInteractive(!developerFocus());drawHelp();}
-            if(credits) {hud.setInteractive(!developerFocus());drawCredits();}
+            if(paused&&!title&&!help&&!catchLogOpen) {hud.setInteractive(!developerFocus());drawPause();}
+            if(help&&!catchLogOpen) {hud.setInteractive(!developerFocus());drawHelp();}
+            if(credits&&!catchLogOpen) {hud.setInteractive(!developerFocus());drawCredits();}
             if(!showingFilm&&toastTime>0) {
                 if(agentUi!=null)agentUi.toast(toast);
                 hud.hudPanel(310,23,660,44,.98f);hud.centered("body",toast,640,51,13,PAPER);
@@ -761,7 +774,7 @@ public final class MarianaGame extends ApplicationAdapter {
         state.put("logicalSize",List.of(Gdx.graphics.getWidth(),Gdx.graphics.getHeight()));state.put("backbufferSize",List.of(Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight()));
         state.put("timingSource","CPU wall frame interval including vsync, not GPU time");state.put("inputTelemetryEnabled",telemetry.enabled());state.put("frameTimesMs",telemetry.frames());
         state.put("inputSamples",telemetry.inputs().stream().map(i->Map.of("timestampNanos",i.timestampNanos(),"x",i.x(),"y",i.y(),"virtualDx",i.rawDx(),"virtualDy",i.rawDy(),"appliedDx",i.appliedDx(),"appliedDy",i.appliedDy(),"captured",i.captured())).toList());state.put("buildIdentity",DebugEvidence.buildIdentity());
-        if(agentUi!=null) {state.put("ui",agentUi.snapshot());state.put("screen",AgentScreen.name(session.phase(),homecoming,title,chooseStage,confirmNew,paused,help,credits));}
+        if(agentUi!=null) {state.put("ui",agentUi.snapshot());state.put("screen",catchLogOpen?"catch-log":AgentScreen.name(session.phase(),homecoming,title,chooseStage,confirmNew,paused,help,credits));}
         return state;
     }
     private boolean held(GameSettings.Action a) {
@@ -809,6 +822,7 @@ public final class MarianaGame extends ApplicationAdapter {
     private void closeSettings(){if(settingsEdit.trial())revertSettings();applyRuntime(settingsEdit.confirmed());settingsEdit.cancel();help=false;captureCursor(!title&&!paused&&(isPlaying()||walkingAshore()));}
     private void shortcut(GameSettings.Key k){var next=preferences.with(k,preferences.on(k)?0:1);applyRuntime(next);settingsEdit.draft(next);settingsEdit.confirm();try{settingsStore.save(next);}catch(IOException e){notifyPlayer("Settings changed, but could not be saved.");}}
     private void globalInput() {
+        if(catchLogOpen){if(Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))closeCatchLog();return;}
         if(homecoming==HomecomingView.CINEMATIC)return;
         if(help){
             if(bindingInputConsumed||settingsMenu.capturing())return;
@@ -824,7 +838,7 @@ public final class MarianaGame extends ApplicationAdapter {
             else if(ashore()&&!paused&&!walkingAshore()) {
                 homecoming=HomecomingView.VILLAGE;captureCursor(true);
             }
-            else if(!title&&(isPlaying()||walkingAshore())){paused=!paused;captureCursor(!paused);if(paused)saveCheckpoint();}
+            else if(!title&&(isPlaying()||walkingAshore())){paused=!paused;captureCursor(!paused);if(paused){hud.resetFocus();saveCheckpoint();}}
             else if(homecoming==HomecomingView.DEBRIEF)return;
             else if(!title)returnToTitle();else if(chooseStage)chooseStage=false;else if(confirmNew)confirmNew=false;
         }
@@ -1120,11 +1134,18 @@ public final class MarianaGame extends ApplicationAdapter {
             ||session.balanceSide()==0&&held(GameSettings.Action.INTERACT)));
     }
     private void observeSession() {
+        if(session.catchCount()!=seenCatch)objectiveTime=5;
         if(session.catchCount()>seenCatch) {
             latestFish=session.catches().get(session.catchCount()-1);catchFlash=3f;reelKick=1;audio.play("catch");
             scene.catchX=session.fishing().baitX();scene.catchZ=session.fishing().baitZ();scene.catchSerial++;
         }
         seenCatch=session.catchCount();
+        if(session.catchLog().discoveries()!=seenDiscoveries) {
+            seenDiscoveries=session.catchLog().discoveries();
+            if(session.catchLog().latestDiscovery()!=null) {
+                discoveredFish=session.catchLog().latestDiscovery();discoveryTime=5;objectiveTime=5;unreadLog=true;
+            }
+        }
         FishingState fs=session.fishing().state();
         if(fs==FishingState.HOOKED&&lastFishing!=FishingState.HOOKED){audio.play("bite");reelKick=1;}
         lastFishing=fs;
@@ -1204,12 +1225,11 @@ public final class MarianaGame extends ApplicationAdapter {
         if(chooseStage) {drawStagePicker();return;}
         hud.vignette(.45f);
         hud.horizontalGradient(0,0,850,720,INK,.98f,0);
-        hud.titlePlaque(48,398,350,228);
-        hud.centered("display","FIFTH",223,585,70,PAPER);
-        hud.centered("display","TIDE",223,495,70,PAPER);
-        hud.waves(70,388,92,TEAL);
-        hud.wrap("Five days.\nA family waiting ashore.",68,356,430,24,PAPER);
-        hud.text("Fish for home. Prepare for the coming storm.",68,282,15,MUTED);
+        hud.text("hand","Mariana",68,608,76,PAPER);
+        hud.inkRule(70,513,270,TEAL,.7f);
+        hud.wrap("Five days.\nA family waiting ashore.",68,470,430,24,PAPER);
+        hud.text("Fish for home. Prepare for the coming storm.",68,367,15,MUTED);
+        if(hasSave&&hud.button("Catch log","Your field notes",68,252,390,60,true,false))openCatchLog();
         if(confirmNew) {
             hud.wrap("Begin again? This replaces your current voyage.",68,224,410,16,GOLD);
             if(hud.button("Start a new voyage","Replace current progress",68,137,390,65,true,true))newGame();
@@ -1261,7 +1281,7 @@ public final class MarianaGame extends ApplicationAdapter {
         session=new GameSession(agentMode?DebugController.SEED:System.nanoTime());title=false;paused=false;help=false;hasSave=true;confirmNew=false;
         seenCatch=0;lastFishing=FishingState.NONE;previousPhase=null;resetPlayer();saveCheckpoint();
     }
-    private void resetPlayer() {scene.counterbalanceLean=0;spawnMenu=false;swingKick=0;previousSharkStrike=null;scene.sharkStrikes.clear();equippedTool=Tool.ROD;scrollSteps=0;bailing=false;spearKick=0;workAmount=0;playerX=BoatDeck.SPAWN_X;playerZ=BoatDeck.SPAWN_Z;yaw=0;pitch=-8;walkTime=0;jumpHeight=0;jumpSpeed=0;castKick=0;reelKick=0;workAmount=0;latestFish=null;seenCatch=0;catchFlash=0;lastFishing=FishingState.NONE;targetAction=Action.NONE;}
+    private void resetPlayer() {catchLogOpen=false;unreadLog=false;discoveryTime=0;seenDiscoveries=session==null?0:session.catchLog().discoveries();toolHudTime=5;objectiveTime=5;scene.counterbalanceLean=0;spawnMenu=false;swingKick=0;previousSharkStrike=null;scene.sharkStrikes.clear();equippedTool=Tool.ROD;scrollSteps=0;bailing=false;spearKick=0;workAmount=0;playerX=BoatDeck.SPAWN_X;playerZ=BoatDeck.SPAWN_Z;yaw=0;pitch=-8;walkTime=0;jumpHeight=0;jumpSpeed=0;castKick=0;reelKick=0;workAmount=0;latestFish=null;seenCatch=0;catchFlash=0;lastFishing=FishingState.NONE;targetAction=Action.NONE;}
     private void drawStory() {
         hud.sheet(48,48,1184,624);
         hud.text("display","Day "+session.dayNumber(),88,630,46,PAPER);
@@ -1286,23 +1306,21 @@ public final class MarianaGame extends ApplicationAdapter {
         splashTint.set(Math.min(1f,light.r*1.6f+.2f),Math.min(1f,light.g*1.6f+.2f),Math.min(1f,light.b*1.6f+.2f),1f);
         hud.rainSplash(rainWetness,rainSplashTime/RAIN_SPLASH_LOOP,splashTint);
         hud.vignette(.24f+scene.storm*.24f);
-        hud.hudPanel(20,648,250,56,.96f);
-        hud.text("bold",(session.practiceMode()?"Practice / ":"")+"Day "+session.dayNumber(),32,685,22,PAPER);
-        hud.hudPanel(1100,604,160,100,.96f);
+        hud.horizontalGradient(0,632,470,88,INK,.62f,0);
+        hud.text("hand",(session.practiceMode()?"Practice / ":"")+"Day "+session.dayNumber(),34,684,25,PAPER);
+        hud.horizontalGradient(875,632,405,88,INK,0,.64f);
         int clockMinutes=300+(int)(session.dayProgress()*720);
-        hud.centered("bold",String.format("%02d:%02d",clockMinutes/60,clockMinutes%60),1190,685,21,PAPER);
-        hud.daylight(1190,631,43,session.dayProgress());
-
-        hud.hudPanel(28,28,214,79,.97f);
-        hud.fishIcon(53,84,15,TEAL);
-        hud.text("For home",80,101,15,PAPER);
-        hud.text("bold",Math.min(session.foodUnits(),session.foodTarget())+" / "+session.foodTarget(),80,77,25,PAPER);
-        if(session.durability()<100||session.flood()>1) {
-            hud.hudPanel(1042,28,210,104,.96f);
-            hud.text("Hull",1058,112,14,session.durability()<35?RED:PAPER);
-            hud.bar(1058,81,178,5,session.durability()/100,session.durability()<35?RED:TEAL);
-            hud.text("Water",1058,70,14,session.flood()>65?RED:PAPER);
-            hud.bar(1058,39,178,5,session.flood()/100,session.flood()>65?RED:TEAL);
+        hud.inkIcon(session.rainIntensity()>.1f?"weather":session.storm()>.45f?"cloud":"sun",921,660,24,PAPER,.9f);
+        hud.text(session.weatherLabel(),962,685,16,PAPER);
+        hud.text("bold",String.format("%02d:%02d",clockMinutes/60,clockMinutes%60),1180,685,20,PAPER);
+        float objectiveAlpha=.32f+.68f*Math.min(1,objectiveTime);
+        hud.text("For home  "+Math.min(session.foodUnits(),session.foodTarget())+" / "+session.foodTarget(),34,648,16,fade(PAPER,objectiveAlpha));
+        hud.horizontalGradient(0,20,310,80,INK,.65f,0);
+        hud.inkIcon("hull",34,53,35,PAPER,1);
+        hud.text("Hull "+Math.round(session.durability())+"%",85,78,18,session.durability()<35?RED:PAPER);
+        hud.bar(85,47,140,2,session.durability()/100,session.durability()<35?RED:TEAL);
+        if(session.flood()>1) {
+            hud.text("Water "+Math.round(session.flood())+"%",85,35,14,session.flood()>65?RED:PAPER);
         }
         if(session.heat()>20) {
             hud.hudPanel(28,144,214,57,.96f);
@@ -1366,6 +1384,13 @@ public final class MarianaGame extends ApplicationAdapter {
             }
         }
         drawHotbar();
+        if(discoveryTime>0&&discoveredFish!=null) {
+            float alpha=Math.min(1,discoveryTime);
+            hud.hudPanel(865,111,390,83,alpha);
+            hud.inkIcon("book",883,144,24,PAPER,alpha);
+            hud.text("New species added to your catch log",924,178,14,fade(PAPER,alpha));
+            hud.text(discoveredFish.displayName(),924,150,15,fade(TEAL,alpha));
+        }
         drawFinishDay();
     }
 
@@ -1423,12 +1448,14 @@ public final class MarianaGame extends ApplicationAdapter {
     }
 
     private void drawHotbar() {
+        float alpha=Math.min(1,toolHudTime);
+        if(alpha<=0)return;
+        String[] icons={"rod","bucket","hammer","spear"};
         for(int i=0;i<4;i++) {
             float x=486+i*78;boolean active=equippedTool.ordinal()==i;
-            hud.hudPanel(x,28,72,68,active?1:.82f);
-            if(active)hud.rect(x+14,32,44,3,TEAL,1);
-            hud.text("bold",key(new GameSettings.Action[]{GameSettings.Action.ROD,GameSettings.Action.BUCKET,GameSettings.Action.HAMMER,GameSettings.Action.SPEAR}[i]),x+7,89,11,active?TEAL:MUTED);
-            hud.image(world.toolIcon(i,scene.rodLevel),x+14,37,51,51,1);
+            hud.inkIcon(icons[i],x+23,42,27,PAPER,alpha*(active?1:.55f));
+            if(active)hud.inkRule(x+14,32,44,TEAL,alpha);
+            hud.text("bold",key(new GameSettings.Action[]{GameSettings.Action.ROD,GameSettings.Action.BUCKET,GameSettings.Action.HAMMER,GameSettings.Action.SPEAR}[i]),x+7,86,11,fade(active?TEAL:MUTED,alpha));
         }
     }
     private Color fishColor(Fish.Species species) {
@@ -1608,16 +1635,27 @@ public final class MarianaGame extends ApplicationAdapter {
         hud.text(kicker,322,112,14,MUTED);
         hud.wrap(subheading,322,512,636,18,MUTED);
     }
+    private static Color fade(Color color,float alpha) {return new Color(color.r,color.g,color.b,alpha);}
+    private void openCatchLog() {
+        if(session==null)return;
+        catchLogWasPaused=paused;paused=true;catchLogOpen=true;unreadLog=false;
+        catchLogMenu.open(session.catchLog());hud.resetFocus();captureCursor(false);
+    }
+    private void closeCatchLog() {
+        catchLogOpen=false;paused=catchLogWasPaused;hud.resetFocus();
+        captureCursor(!title&&!paused&&(isPlaying()||walkingAshore()));
+    }
     private void drawPause() {
+        hud.horizontalGradient(0,0,910,720,INK,.94f,0);
+        hud.text("display","At anchor",88,570,43,PAPER);
+        hud.inkRule(90,486,100,TEAL,.6f);
+        hud.text("The voyage is paused.",90,446,18,PAPER);
+        if(hud.button(walkingAshore()?"Return to the village":"Return to the deck","",90,335,420,60,true,true)) {paused=false;captureCursor(true);}
+        if(hud.button("Settings","",90,271,420,48,true,false))openSettings();
+        if(hud.button(unreadLog?"Catch log / new entry":"Catch log",session.catchLog().entries().size()+" fish groups recorded",90,210,420,50,true,false))openCatchLog();
+        if(developerEnabled()&&hud.button("Developer spawn menu","F12",90,42,420,40,true,false))toggleSpawnMenu();
+        if(hud.button(session.practiceMode()?"Leave practice":"Save and return to harbor",session.practiceMode()?"Your voyage is separate":walkingAshore()?"Resume at the landing":"Resume this day from dawn",90,120,420,68,true,false))returnToTitle();
         drawFinishDay();
-        hud.sheet(390,116,500,498);
-        hud.text("display","At anchor",426,570,43,PAPER);
-        hud.waves(430,478,76,TEAL);
-        hud.text("The voyage is paused.",430,446,18,PAPER);
-        if(hud.button(walkingAshore()?"Return to the village":"Return to the deck","",430,335,420,60,true,true)) {paused=false;captureCursor(true);}
-        if(hud.button("Settings","",430,271,420,48,true,false))openSettings();
-        if(developerEnabled()&&hud.button("Developer spawn menu","F12",430,110,420,48,true,false))toggleSpawnMenu();
-        if(hud.button(session.practiceMode()?"Leave practice":"Save and return to harbor",session.practiceMode()?"Your voyage is separate":walkingAshore()?"Resume at the landing":"Resume this day from dawn",430,172,420,68,true,false))returnToTitle();
     }
     private String bindingText(String text){
         var pattern=java.util.regex.Pattern.compile("LEFT CLICK|[Cc]lick|\\bE\\b|\\bQ\\b|\\(2\\)|1 Rod   2 Bucket   3 Hammer   4 Spear");

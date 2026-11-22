@@ -21,6 +21,7 @@ public final class GameSessionTests {
     private static int failed;
 
     public static void main(String[] args) throws Exception {
+        run("catch log discoveries, checkpoint rollback, legacy migration and content", GameSessionTests::catchLogRules);
         run("binary mesh arrays match stock reader and preserve structure", com.mariana.render.MeshUBJsonChecks::verify);
         run("audio active loops voices categories mute and device failure", com.mariana.AudioDirectorChecks::verify);
         run("settings validation persistence presets bindings audio transactions and recovery", SettingsChecks::verify);
@@ -1401,7 +1402,7 @@ public final class GameSessionTests {
             Settlement result = game.settle();
             check(!result.success() && game.phase() == GameSession.Phase.SHOP, "Poor catch still settles");
             game.save(path);
-            check(Files.readString(path).contains("schema=2"), "New baseline uses save schema two");
+            check(Files.readString(path).contains("schema=3"), "Catch log uses save schema three");
             GameSession restored = GameSession.load(path);
             check(restored.family().history().equals(game.family().history()), "Family history survives save/load");
             check(!restored.settlement().success() && restored.coins() == 0, "Shortfall summary has no invented sale");
@@ -1506,6 +1507,48 @@ public final class GameSessionTests {
         playDay(game, true);
         check(game.settle().success(), "First-day fixture succeeded");
         return game;
+    }
+
+    private static void catchLogRules() throws Exception {
+        CatchLog log=new CatchLog();
+        check(log.record(Fish.Species.SARDINE,1),"First landing discovers a fish");
+        check(!log.record(Fish.Species.SARDINE,2),"Repeat landing is silent");
+        check(log.entry(Fish.Species.SARDINE).count()==2&&log.entry(Fish.Species.SARDINE).firstDay()==1,"Count and first day retained");
+        check(log.discoveries()==1,"Only discovery increments notification serial");
+        expect(UnsupportedOperationException.class,()->log.entries().clear());
+        for(var species:Fish.Species.active()) {
+            var page=FishGuide.page(species);
+            check(!page.habitat().isBlank()&&!page.diet().isBlank()&&!page.note().isBlank()&&!page.sources().isEmpty(),"Complete guide for "+species);
+            check(page.sources().stream().allMatch(source->source.url().startsWith("https://")),"Source attribution");
+        }
+        GameSession game=new GameSession(217);
+        game.startDay();catchOne(game);
+        check(game.catchLog().entries().size()==1,"Real catch path records discovery");
+        Path file=Files.createTempFile("catch-log-", ".properties");
+        try {
+            game.save(file);
+            check(GameSession.load(file).catchLog().entries().isEmpty(),"At-sea load rolls back discovery with the day");
+            game.retryDay();check(game.catchLog().entries().isEmpty(),"Retry rolls back discovery");
+            game.startDay();catchOne(game);game.finishDay();
+            var saved=game.catchLog().entries();game.save(file);
+            var restored=GameSession.load(file);
+            check(restored.catchLog().entries().equals(saved),"Completed catch log round trip");
+            check(restored.catchLog().discoveries()==0,"Loading does not announce discoveries");
+            check(restored.beginNextDay(),"Next day opens");restored.startDay();catchOne(restored);restored.retryDay();
+            check(restored.catchLog().entries().equals(saved),"Later retry retains previous day records");
+            Properties props=new Properties();try(var in=Files.newInputStream(file)){props.load(in);}
+            props.setProperty("schema","2");props.remove("catchLog");try(var out=Files.newOutputStream(file)){props.store(out,"");}
+            var legacy=GameSession.load(file);
+            check(!legacy.catchLog().entries().isEmpty()&&legacy.catchLog().entries().stream().allMatch(e->e.firstDay()==0),"Legacy settlement recovered without invented first day");
+            legacy.save(file);check(GameSession.load(file).catchLog().entries().equals(legacy.catchLog().entries()),"Migrated log survives saving");
+            props.setProperty("schema","3");props.setProperty("catchLog","SARDINE:1:2,SARDINE:1:3");
+            try(var out=Files.newOutputStream(file)){props.store(out,"");}expect(IOException.class,()->GameSession.load(file));
+            props.setProperty("catchLog","TUNA:5:1");try(var out=Files.newOutputStream(file)){props.store(out,"");}expect(IOException.class,()->GameSession.load(file));
+            var practice=new GameSession(217);practice.startPracticeDay(1);practice.startDay();catchOne(practice);
+            check(!practice.catchLog().entries().isEmpty(),"Practice has its own field notes");
+            expect(IOException.class,()->practice.save(file));
+            check(game.catchLog().entries().equals(saved),"Practice cannot change campaign knowledge");
+        } finally {Files.deleteIfExists(file);}
     }
 
     private static void catchOne(GameSession game) {

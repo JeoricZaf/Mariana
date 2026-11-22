@@ -42,6 +42,7 @@ public final class GameSession {
     private final Boat boat = new Boat();
     private final Fisherman fisherman = new Fisherman();
     private final FamilyState family = new FamilyState();
+    private final CatchLog catchLog = new CatchLog();
     private final Ocean ocean = new Ocean(0);
     private final List<Fish> catches = new ArrayList<>();
     private boolean landedToday;
@@ -137,6 +138,14 @@ public final class GameSession {
         return 1;
     }
     public FamilyState family() { return family; }
+    public CatchLog catchLog() { return catchLog; }
+    public String weatherLabel() {
+        if (hasHazard(Hazard.Type.TYPHOON) || dayNumber == 5) return "Typhoon rain";
+        if (hasHazard(Hazard.Type.HEATWAVE)) return "Hot and clear";
+        if (rainIntensity() > .65f) return "Heavy rain";
+        if (rainIntensity() > .1f) return "Passing rain";
+        return storm() > .45f ? "Overcast" : "Fair breaks";
+    }
     public String familyStory() { return family.feedback(); }
     public Fisherman fisherman() { return fisherman; }
     public int coins() { return wallet.balance(); }
@@ -318,6 +327,8 @@ public final class GameSession {
         Fish landed = fishingLine.takeCatch();
         if (landed == null) return false;
         catches.add(landed);
+        if (catchLog.record(landed.species(), dayNumber) && eventObserver != null)
+            eventObserver.accept("discovery", landed.species().name());
         landedToday = true;
         if (eventObserver != null) eventObserver.accept("catch", landed.name());
         announce(landed.name()+" caught! "+landed.species().rarity()+"; PHP "+landed.saleValue()+" if surplus.");
@@ -446,6 +457,7 @@ public final class GameSession {
         wallet.restore(dawn.coins);
         for (UpgradeId id : UpgradeId.values()) restoreUpgrade(id, dawn.levels.get(id));
         family.restore(dawn.familyHistory);
+        catchLog.restore(dawn.catchEntries);
         resetDay();
         announce("Day " + dayNumber + " restored to dawn. Previous days and upgrades are safe.");
     }
@@ -619,7 +631,7 @@ public final class GameSession {
     private Dawn snapshotDawn() {
         EnumMap<UpgradeId, Integer> levels = new EnumMap<>(UpgradeId.class);
         for (UpgradeId id : UpgradeId.values()) levels.put(id, upgradeLevel(id));
-        return new Dawn(dayNumber, coins(), Map.copyOf(levels), family.history());
+        return new Dawn(dayNumber, coins(), Map.copyOf(levels), family.history(), catchLog.entries());
     }
 
     private void restoreUpgrade(UpgradeId id, int level) {
@@ -642,7 +654,8 @@ public final class GameSession {
         boolean completed = phase == Phase.SHOP || phase == Phase.WON;
         Dawn state = completed ? snapshotDawn() : dawn;
         Properties data = new Properties();
-        data.setProperty("schema", "2");
+        data.setProperty("schema", "3");
+        data.setProperty("catchLog", encodeLog(state.catchEntries));
         data.setProperty("economy", Integer.toString(settlementEconomy));
         data.setProperty("seed", Long.toString(seed));
         data.setProperty("phase", completed ? phase.name() : Phase.STORY.name());
@@ -662,7 +675,7 @@ public final class GameSession {
         Path temporary = absolute.resolveSibling(absolute.getFileName() + ".tmp");
         try {
             try (OutputStream stream = Files.newOutputStream(temporary)) {
-                data.store(stream, "Mariana - proposal baseline dawn checkpoint v2");
+                data.store(stream, "Mariana - proposal baseline dawn checkpoint v3");
             }
             try {
                 Files.move(temporary, absolute, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
@@ -680,8 +693,9 @@ public final class GameSession {
         Properties data = new Properties();
         try (InputStream stream = Files.newInputStream(path)) { data.load(stream); }
         try {
-            if (!"2".equals(required(data, "schema")))
-                throw new IllegalArgumentException("This proposal-baseline build needs a version 2 save; begin a new voyage");
+            String schema = required(data, "schema");
+            if (!schema.equals("2") && !schema.equals("3"))
+                throw new IllegalArgumentException("Unsupported save version");
             int economy = Integer.parseInt(data.getProperty("economy", "1"));
             if (economy < 1 || economy > CURRENT_ECONOMY)
                 throw new IllegalArgumentException("Unknown economy version");
@@ -702,6 +716,7 @@ public final class GameSession {
             int completedDays = savedPhase == Phase.STORY ? day - 1 : day;
             if (familyHistory.size() != completedDays) throw new IllegalArgumentException("Family history does not match campaign progress");
             session.family.restore(familyHistory);
+            if (schema.equals("3")) session.catchLog.restore(decodeLog(required(data, "catchLog"), day));
             session.dawn = session.snapshotDawn();
             session.resetDay();
             if (savedPhase == Phase.SHOP || savedPhase == Phase.WON) {
@@ -724,10 +739,15 @@ public final class GameSession {
                     familyDay.target(), saleIncome, balance);
                 session.catches.addAll(reserved);
                 session.catches.addAll(sold);
+                if (schema.equals("2")) {
+                    for (Fish fish : session.catches) session.catchLog.record(fish.species(), 0);
+                    session.catchLog.restore(session.catchLog.entries());
+                }
                 session.phase = savedPhase;
                 session.announce(savedPhase == Phase.WON ? "Your five-day voyage is complete."
                     : "Day " + day + " completed. Your purchases are saved; prepare for tomorrow.");
             }
+            session.dawn = session.snapshotDawn();
             return session;
         } catch (IllegalArgumentException | ArithmeticException e) {
             throw new IOException("This save is invalid or incompatible: " + e.getMessage(), e);
@@ -785,7 +805,25 @@ public final class GameSession {
     private static boolean validDuration(float dt) { return Float.isFinite(dt) && dt > 0f && dt <= 3600f; }
     private static float clamp(float value, float min, float max) { return Math.max(min, Math.min(max, value)); }
     private static float between(Random random, float min, float max) { return min + random.nextFloat() * (max - min); }
-    private record Dawn(int day, int coins, Map<UpgradeId, Integer> levels, List<FamilyDay> familyHistory) {}
+    private static String encodeLog(List<CatchLog.Entry> entries) {
+        return entries.stream().map(e -> e.species().name()+":"+e.firstDay()+":"+e.count())
+            .collect(java.util.stream.Collectors.joining(","));
+    }
+    private static List<CatchLog.Entry> decodeLog(String encoded, int day) {
+        List<CatchLog.Entry> entries = new ArrayList<>();
+        if (encoded.isEmpty()) return entries;
+        for (String value : encoded.split(",", -1)) {
+            String[] fields = value.split(":", -1);
+            if (fields.length != 3) throw new IllegalArgumentException("Malformed catch log");
+            CatchLog.Entry entry = new CatchLog.Entry(Fish.Species.valueOf(fields[0]),
+                Integer.parseInt(fields[1]), Integer.parseInt(fields[2]));
+            if (entry.firstDay() > day) throw new IllegalArgumentException("Catch log is ahead of voyage");
+            entries.add(entry);
+        }
+        return entries;
+    }
+    private record Dawn(int day, int coins, Map<UpgradeId, Integer> levels, List<FamilyDay> familyHistory,
+                        List<CatchLog.Entry> catchEntries) {}
 
 
 }

@@ -8,7 +8,7 @@ import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
-import com.badlogic.gdx.graphics.g2d.NinePatch;
+import com.mariana.model.Fish;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
@@ -36,9 +36,8 @@ public final class GameHud implements Disposable {
     private final ShaderProgram splashShader;
     private final OrthographicCamera camera = new OrthographicCamera();
     private final ScreenViewport viewport = new ScreenViewport(camera);
-    private final BitmapFont body, bold, display;
-    private final Texture pixel, disk, hudPanelTexture, primaryTexture, titleTexture, cursor, rainSplashTexture;
-    private final NinePatch hudPanel, primaryButton;
+    private final BitmapFont body, bold, display, hand;
+    private final Texture pixel, disk, paperTexture, cursor, rainSplashTexture;
     private final GlyphLayout layout = new GlyphLayout();
     private final Vector2 mouse = new Vector2();
     private final float[] gradientVertices = new float[20];
@@ -52,16 +51,6 @@ public final class GameHud implements Disposable {
 
 
     public GameHud() {
-        hudPanelTexture = new Texture(Gdx.files.internal("assets/hud-panel.png"));
-        hudPanelTexture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
-        hudPanel = new NinePatch(hudPanelTexture, 48, 48, 48, 48);
-        hudPanel.scale(.3f, .3f);
-        primaryTexture = new Texture(Gdx.files.internal("assets/ui-primary.png"));
-        primaryTexture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
-        primaryButton = new NinePatch(primaryTexture, 65, 65, 52, 52);
-        primaryButton.scale(.22f, .22f);
-        titleTexture = new Texture(Gdx.files.internal("assets/ui-title.png"));
-        titleTexture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         rainSplashTexture = new Texture(Gdx.files.internal("assets/rain-splash-overlay.png"));
         rainSplashTexture.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
         ShaderProgram defaults=SpriteBatch.createDefaultShader();
@@ -70,7 +59,8 @@ public final class GameHud implements Disposable {
         body = new BitmapFont(Gdx.files.internal("assets/body.fnt"));
         bold = new BitmapFont(Gdx.files.internal("assets/bold.fnt"));
         display = new BitmapFont(Gdx.files.internal("assets/display.fnt"));
-        for (BitmapFont font : new BitmapFont[]{body,bold,display}) {
+        hand = new BitmapFont(Gdx.files.internal("assets/hand.fnt"));
+        for (BitmapFont font : new BitmapFont[]{body,bold,display,hand}) {
             font.getRegion().getTexture().setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
             font.setUseIntegerPositions(false);
         }
@@ -86,6 +76,15 @@ public final class GameHud implements Disposable {
         p.setColor(Color.BLACK);p.fillTriangle(1,1,1,24,18,17);p.fillTriangle(7,16,13,27,18,25);
         p.setColor(Color.WHITE);p.fillTriangle(3,5,3,21,14,16);p.fillTriangle(10,18,14,25,15,24);
         cursor=new Texture(p);p.dispose();
+        p = new Pixmap(512,512,Pixmap.Format.RGBA8888);
+        java.util.Random grain = new java.util.Random(713);
+        for(int y=0;y<512;y++) for(int x=0;x<512;x++) {
+            float n=grain.nextFloat()*.025f;
+            float edge=Math.min(1,Math.min(Math.min(x,511-x),Math.min(y,511-y))/18f);
+            p.setColor(.91f+n-.04f*(1-edge),.865f+n-.05f*(1-edge),.75f+n-.06f*(1-edge),1);
+            p.drawPixel(x,y);
+        }
+        paperTexture=new Texture(p);p.dispose();
     }
     public void resize(int width,int height) {
         if(width<=0||height<=0)return;
@@ -142,17 +141,15 @@ public final class GameHud implements Disposable {
         rect(x,y+h-1,w,1,PAPER,alpha*.16f);
     }
     public void hudPanel(float x,float y,float w,float h,float alpha) {
-        batch.setColor(1,1,1,alpha);
-        hudPanel.draw(batch,x,y,w,h);
+        horizontalGradient(x,y,w,h,INK,alpha*.78f,alpha*.38f);
     }
     public void titlePlaque(float x,float y,float w,float h) {
-        batch.setColor(Color.WHITE); batch.draw(titleTexture,x,y,w,h);
+        inkRule(x,y+h*.15f,w*.6f,TEAL,.7f);
     }
     /** Shared chart-table treatment for menus; the live sea remains visible at the edges. */
     public void sheet(float x,float y,float w,float h) {
         rect(left(),bottom(),viewport.getWorldWidth(),viewport.getWorldHeight(),INK,.64f);
-        hudPanel(x,y,w,h,1);
-        rect(x+14,y+14,w-28,h-28,INK,.78f);
+        panel(x,y,w,h,.94f);
     }
     public void waves(float x,float y,float width,Color color) {
         for(int row=0;row<3;row++) for(int i=0;i<24;i++) {
@@ -179,9 +176,9 @@ public final class GameHud implements Disposable {
         batch.setColor(color.r,color.g,color.b,alpha); batch.draw(disk,x-radius,y-radius,2*radius,2*radius);
     }
     private BitmapFont font(String type,float size) {
-        BitmapFont f = type.equals("display") ? display : type.equals("bold") ? bold : body;
-        float nativeSize=type.equals("display")?112:type.equals("bold")?30:28;
-        f.getData().setScale(size/nativeSize*(type.equals("display")?1:1.12f)); return f;
+        BitmapFont f = type.equals("hand") ? hand : type.equals("display") ? display : type.equals("bold") ? bold : body;
+        float nativeSize=type.equals("hand")?80:type.equals("display")?112:type.equals("bold")?30:28;
+        f.getData().setScale(size/nativeSize*(type.equals("display")||type.equals("hand")?1:1.12f)*textScale); return f;
     }
     public void text(String text,float x,float top,float size,Color color) { text("body",text,x,top,size,color); }
     public void text(String type,String text,float x,float top,float size,Color color) {
@@ -206,16 +203,25 @@ public final class GameHud implements Disposable {
         int index=buttonIndex++;
         boolean focused=keyboard&&index==focus;
         boolean hover=interactive&&mouse.x>=x&&mouse.x<=x+w&&mouse.y>=y&&mouse.y<=y+h;
-        batch.setColor(1,1,1,enabled?1:.45f);
-        if(primary) primaryButton.draw(batch,x,y,w,h);
-        else hudPanel.draw(batch,x,y,w,h);
-        if(enabled&&hover) rect(x+12,y+7,w-24,h-14,primary?PAPER:TEAL,.18f);
-        Color fg=enabled?(primary?INK:PAPER):MUTED;
+        boolean highlight=enabled&&(hover||focused||primary);
+        rect(x,y,w,h,highlight?PANEL:INK,highlight?.75f:.28f);
+        if(highlight)rect(x,y,2,h,TEAL,1);
+        else rect(x+12,y,w-24,1,MUTED,.16f);
+        Color fg=enabled?PAPER:MUTED;
         BitmapFont f=font("bold",16);layout.setText(f,label);
         float size=16*Math.min(1,(w-44)/Math.max(1,layout.width));
-        text("bold",label,x+18,y+h-(sub.isEmpty()?(h-16)/2:12),size,fg);
-        if(!sub.isEmpty())text(sub,x+18,y+22,13,primary?INK:MUTED);
-        if(focused){rect(x,y,w,2,GOLD,1);rect(x,y+h-2,w,2,GOLD,1);rect(x,y,2,h,GOLD,1);rect(x+w-2,y,2,h,GOLD,1);}
+        float top=y+h-(sub.isEmpty()?(h-16)/2:12);
+        int split=label.indexOf(": ");
+        if(split>0&&sub.isEmpty()) {
+            String name=label.substring(0,split),value=label.substring(split+2);
+            float available=w*.44f-24;
+            layout.setText(font("body",14),value);
+            float valueSize=14*Math.min(1,available/Math.max(1,layout.width));
+            text("body",name,x+18,top,14,fg);
+            text("body",value,x+w*.56f,top,valueSize,TEAL);
+        } else text("bold",label,x+18,top,size,fg);
+        if(!sub.isEmpty())text(sub,x+18,y+22,13,MUTED);
+        if(focused)rect(x+8,y+4,w-16,1,TEAL,1);
         if(enabled&&interactive&&((hover&&clicked)||(focused&&activate))) {clicked=false;activate=false;focus=index;return true;}
         return false;
     }
@@ -248,6 +254,87 @@ public final class GameHud implements Disposable {
         batch.draw(rainSplashTexture,left()-(zw-w)/2,bottom()-(zh-h)*phase,zw,zh,
             0,0,rainSplashTexture.getWidth(),rainSplashTexture.getHeight(),mirrored,false);
     }
+    public void inkRule(float x,float y,float width,Color color,float alpha) {
+        for(int i=0;i<12;i++)line(x+width*i/12,y+MathUtils.sin(i*1.7f)*.45f,
+            x+width*(i+1)/12,y+MathUtils.sin((i+1)*1.7f)*.45f,1,color,alpha);
+    }
+    public void paper(float x,float y,float w,float h) {
+        rect(x+6,y-6,w,h,Color.BLACK,.3f);
+        batch.setColor(Color.WHITE);batch.draw(paperTexture,x,y,w,h);
+        for(float row=y+35;row<y+h-25;row+=32)line(x+22,row,x+w-22,row,1,INK,.065f);
+    }
+    public float handWrap(String text,float x,float top,float width,float size,Color color) {
+        if(inventory!=null)inventory.text(text);
+        BitmapFont f=font("hand",size);layout.setText(f,text,color,width,Align.left,true);
+        f.draw(batch,layout,x,top);return layout.height;
+    }
+    /** A small, original pen-drawn vocabulary shared by the HUD and journal. */
+    public void inkIcon(String kind,float x,float y,float size,Color c,float alpha) {
+        if(kind.equals("sun")) {
+            for(int i=0;i<20;i++) {
+                float a=i*MathUtils.PI2/20,b=(i+1)*MathUtils.PI2/20;
+                line(x+size*(.5f+.24f*MathUtils.cos(a)),y+size*(.5f+.24f*MathUtils.sin(a)),
+                    x+size*(.5f+.24f*MathUtils.cos(b)),y+size*(.5f+.24f*MathUtils.sin(b)),1.2f,c,alpha);
+            }
+            for(int i=0;i<8;i++){float a=i*MathUtils.PI/4;
+                line(x+size*(.5f+.34f*MathUtils.cos(a)),y+size*(.5f+.34f*MathUtils.sin(a)),
+                    x+size*(.5f+.48f*MathUtils.cos(a)),y+size*(.5f+.48f*MathUtils.sin(a)),1,c,alpha);}
+            return;
+        }
+        float[][] points=switch(kind) {
+            case "hull" -> new float[][]{{0,.35f},{.2f,0},{.8f,0},{1,.35f},{0,.35f},{.23f,.35f},{.33f,.65f},{.62f,.65f},{.75f,.35f}};
+            case "cloud", "weather" -> new float[][]{{0,.4f},{.1f,.65f},{.3f,.65f},{.4f,.9f},{.64f,1},{.8f,.85f},{.8f,.65f},{1,.6f},{1,.4f},{0,.4f}};
+            case "bucket" -> new float[][]{{.15f,.8f},{.28f,0},{.75f,0},{.88f,.8f},{.15f,.8f},{.18f,1},{.8f,1},{.88f,.8f}};
+            case "hammer" -> new float[][]{{.25f,0},{.65f,.8f},{.3f,.95f},{.35f,1},{.95f,.8f},{.9f,.7f},{.65f,.8f}};
+            case "spear" -> new float[][]{{.1f,0},{.8f,.85f},{.64f,.75f},{1,1},{.84f,.64f},{.8f,.85f}};
+            case "book" -> new float[][]{{.5f,0},{0,.12f},{0,.9f},{.5f,.78f},{1,.9f},{1,.12f},{.5f,0},{.5f,.78f}};
+            default -> new float[][]{{.15f,0},{.8f,1},{.64f,.12f},{.4f,.3f}};
+        };
+        for(int i=1;i<points.length;i++)line(x+points[i-1][0]*size,y+points[i-1][1]*size,
+            x+points[i][0]*size,y+points[i][1]*size,1.25f,c,alpha);
+        if(kind.equals("weather"))for(int i=0;i<3;i++)line(x+size*(.2f+i*.25f),y+size*.25f,x+size*(.13f+i*.25f),y+size*.08f,1,c,alpha);
+    }
+    /** Schematic fish-group sketches, deliberately not species identification plates. */
+    public void fishSketch(Fish.Species species,float x,float y,float w,Color c) {
+        float depth=switch(species){case TREVALLY,MEDIUM,LARGE,SNAPPER->.24f;case TUNA->.19f;default->.13f;};
+        for(int side=-1;side<=1;side+=2)for(int pass=0;pass<2;pass++)for(int i=0;i<40;i++) {
+            float t=i/40f,u=(i+1)/40f;
+            float profile=(float)Math.pow(MathUtils.sin(t*MathUtils.PI),.8f)*(1-.45f*t);
+            float next=(float)Math.pow(MathUtils.sin(u*MathUtils.PI),.8f)*(1-.45f*u);
+            float wobble=pass*.65f;
+            line(x+w*(.08f+.71f*t),y+side*w*depth*profile+wobble,
+                x+w*(.08f+.71f*u),y+side*w*depth*next+wobble,1,c,pass==0?.9f:.2f);
+        }
+        line(x+w*.77f,y,x+w*.98f,y+w*.16f,1.2f,c,.9f);
+        line(x+w*.98f,y+w*.16f,x+w*.92f,y,1.2f,c,.9f);
+        line(x+w*.92f,y,x+w*.98f,y-w*.16f,1.2f,c,.9f);
+        line(x+w*.98f,y-w*.16f,x+w*.77f,y,1.2f,c,.9f);
+        circle(x+w*.18f,y+w*.035f,w*.013f,c,1);
+        line(x+w*.28f,y+w*depth*.7f,x+w*.3f,y-w*depth*.7f,1,c,.6f);
+        line(x+w*.35f,y+w*depth*.78f,x+w*.5f,y+w*(depth+.12f),1,c,.8f);
+        line(x+w*.5f,y+w*(depth+.12f),x+w*.65f,y+w*depth*.4f,1,c,.8f);
+        for(int i=0;i<16;i++) {
+            float at=.32f+i*.025f;
+            line(x+w*at,y-w*depth*.65f,x+w*(at+.055f),y+w*depth*.65f,1,c,.14f);
+        }
+        line(x+w*.31f,y,x+w*.46f,y-w*.075f,1,c,.6f);
+        line(x+w*.46f,y-w*.075f,x+w*.38f,y+w*.025f,1,c,.6f);
+        if(species==Fish.Species.MACKEREL)for(int i=0;i<10;i++) {
+            float at=.34f+i*.035f;
+            line(x+w*at,y+w*depth*.55f,x+w*(at-.02f),y+w*depth*.15f,1,c,.45f);
+        }
+        if(species==Fish.Species.SARDINE||species==Fish.Species.ROUND_SCAD)
+            line(x+w*.3f,y,x+w*.77f,y,1,c,.4f);
+        if(species==Fish.Species.TUNA)for(int i=0;i<5;i++) {
+            float at=.63f+i*.028f;
+            line(x+w*at,y+w*.04f,x+w*(at+.015f),y+w*.065f,1,c,.65f);
+        }
+        if(species==Fish.Species.FLYING_FISH) {
+            line(x+w*.36f,y,x+w*.72f,y+w*.33f,1,c,.85f);
+            line(x+w*.72f,y+w*.33f,x+w*.62f,y,1,c,.85f);
+            for(int i=0;i<6;i++)line(x+w*.36f,y,x+w*(.62f+i*.02f),y+w*(.1f+i*.04f),1,c,.3f);
+        }
+    }
     public void vignette(float strength) {
         float x=left(),y=bottom(),w=viewport.getWorldWidth(),h=viewport.getWorldHeight();
         for(int i=0;i<20;i++) {
@@ -256,5 +343,5 @@ public final class GameHud implements Disposable {
             rect(x,y+i*5,w,5,INK,alpha*6);rect(x,y+h-5-i*5,w,5,INK,alpha*6);
         }
     }
-    public void dispose() { batch.dispose();body.dispose();bold.dispose();display.dispose();pixel.dispose();disk.dispose();hudPanelTexture.dispose();primaryTexture.dispose();titleTexture.dispose();cursor.dispose();rainSplashTexture.dispose();splashShader.dispose(); }
+    public void dispose() { batch.dispose();body.dispose();bold.dispose();display.dispose();pixel.dispose();disk.dispose();paperTexture.dispose();hand.dispose();cursor.dispose();rainSplashTexture.dispose();splashShader.dispose(); }
 }
