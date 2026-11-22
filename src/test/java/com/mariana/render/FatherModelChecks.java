@@ -5,28 +5,28 @@ import com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader;
 import com.badlogic.gdx.utils.JsonReader;
 import com.mariana.model.FatherVoice;
 import java.util.HashSet;
+import java.util.List;
 
-/** The shipped father model carries every clip the game plays, keys the live-acting bones, and finds its maps. */
+/** Both fisherman exports load, and the Day 1 model carries the clips and live-acting tracks. */
 public final class FatherModelChecks {
     public static void verify() {
         var files = new Lwjgl3Files();
-        var file = files.classpath(FatherActor.PATH);
-        if (!file.exists()) throw new AssertionError("Missing " + FatherActor.PATH);
-        var data = new G3dModelLoader(new JsonReader()).loadModelData(file);
+        var loader = new G3dModelLoader(new JsonReader());
+        var base = loader.loadModelData(files.classpath("models/characters/fisherman.g3dj"));
+        var data = loader.loadModelData(files.classpath(FatherActor.PATH));
+        if (!base.animations.isEmpty()) throw new AssertionError("Expected a base model without clips");
         var clips = new HashSet<String>();
         for (var clip : data.animations) {
-            clips.add(clip.id);
+            if (!clips.add(clip.id)) throw new AssertionError("Duplicate Day 1 clip " + clip.id);
             var keyed = new HashSet<String>();
             for (var track : clip.nodeAnimations) keyed.add(track.nodeId);
             for (String bone : FatherActor.LAYERED)
                 if (!keyed.contains(bone)) throw new AssertionError(clip.id + " must key " + bone + " for gaze, blinks and the jaw");
         }
-        for (String clip : FatherActor.CLIPS) if (!clips.contains(clip)) throw new AssertionError("Missing clip " + clip);
-        for (String moment : FatherVoice.MOMENTS) {
-            String gesture = FatherVoice.gesture(moment);
-            if (!gesture.isEmpty() && !clips.contains(gesture)) throw new AssertionError(moment + " gestures " + gesture + ", which has no clip");
-        }
-        for (var material : data.materials) for (var texture : material.textures)
-            if (!files.classpath(texture.fileName).exists()) throw new AssertionError("Missing map " + texture.fileName);
+        if (!clips.equals(FatherVoice.clips()))
+            throw new AssertionError("Day 1 clips differ from the acting cues: " + clips);
+        for (var model : List.of(base, data))
+            for (var material : model.materials) for (var texture : material.textures)
+                if (!files.classpath(texture.fileName).exists()) throw new AssertionError("Missing map " + texture.fileName);
     }
 }

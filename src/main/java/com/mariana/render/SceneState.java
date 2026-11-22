@@ -30,12 +30,12 @@ public final class SceneState {
     public boolean crateLoose;
     public float repairProgress;
     public boolean cinematic;
-    /** Day 1's father on the bow deck: where he looks, how open his mouth is, and the speech he is on. */
+    /** Day 1's father on the bow deck: where he looks, his mouth and smile, the clip he acts and the loop he rests in. */
     public boolean father;
     public com.mariana.model.FatherVoice.Gaze fatherGaze = com.mariana.model.FatherVoice.Gaze.CHILD;
-    public float fatherMouth;
-    public int fatherSpeech;
-    public String fatherGesture = "";
+    public float fatherMouth, fatherSmile, fatherActTime;
+    public int fatherActs;
+    public String fatherAct = "", fatherBase = "sit-idle";
     public boolean shore;
     public float boatX, boatZ, boatYaw, travelWake;
     public boolean steadyCamera;

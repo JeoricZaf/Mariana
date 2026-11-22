@@ -1,4 +1,4 @@
-Fisherman character (models/characters/fisherman-day1.g3dj and models/characters/maps/fisherman-*.png)
+Fisherman character (models/characters/fisherman.g3dj, models/characters/fisherman-day1.g3dj and models/characters/maps/fisherman-*.png)
 
 Built in the project's MARIANA-CHARACTERS-V_SIFU character pack.
 

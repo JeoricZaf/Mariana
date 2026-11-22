@@ -16,15 +16,16 @@ public final class FatherVoiceChecks {
 
     private static void acting() {
         FatherVoice dad = new FatherVoice(script("bad_aim.1=Out there.", "quiet.1=Your Lolo built this. | Every board.",
-            "catch.1=Maayo!"));
+            "catch.1=Maayo!", "first_catch.1=Hala! | I dropped mine. | Lolo laughed all the way home."));
         GameSession game = new GameSession(7);
         game.startDay();
         dad.update(.01f, game);
         check(dad.mouth() == 0 && dad.gaze() == FatherVoice.Gaze.SEA, "Quiet and idle, he watches the sea with his mouth shut");
-        int before = dad.speeches();
+        int before = dad.speeches(), acts = dad.acts();
         dad.say("bad_aim");
-        check(dad.speeches() == before + 1 && dad.moment().equals("bad_aim") && dad.gesture().equals("point"),
-            "A pointing tip starts a new speech with its gesture");
+        dad.update(.01f, game);
+        check(dad.speeches() == before + 1 && dad.moment().equals("bad_aim") && dad.acts() == acts + 1 && dad.act().equals("point"),
+            "A pointing tip starts a new speech and points");
         check(dad.mouth() == 1, "The first letter of \"Out\" is a vowel: mouth open");
         dad.update(2.5f / 14, game);
         check(dad.mouth() == .35f, "A consonant (the t of \"Out\") half-closes the mouth");
@@ -33,13 +34,62 @@ public final class FatherVoiceChecks {
         dad.update(1.2f, game);
         check(dad.mouth() == 0 && dad.speaking(), "He finishes mouthing before the subtitle leaves");
         play(dad, game, 6);
-        check(!dad.speaking() && dad.moment().isEmpty() && dad.gesture().isEmpty(), "Silence clears the moment");
+        check(!dad.speaking() && dad.moment().isEmpty(), "Silence clears the moment");
         dad.say("quiet");
         dad.update(.01f, game);
         check(dad.gaze() == FatherVoice.Gaze.SEA, "A story starts out at the sea");
         play(dad, game, 3.4f);
         check(dad.line().equals("Every board.") && dad.gaze() == FatherVoice.Gaze.CHILD, "...and turns to the child for its point");
-        check(FatherVoice.gesture("catch").isEmpty() && FatherVoice.gesture("leak").equals("point"), "Only tips point");
+        play(dad, game, 6);
+
+        dad.say("catch");
+        play(dad, game, 4);
+        acts = dad.acts();
+        dad.say("catch");
+        dad.update(.01f, game);
+        check(!dad.speaking() && dad.acts() == acts + 1 && dad.act().equals("nod"), "Out of lines, he still reacts to a catch");
+        play(dad, game, 4);
+        dad.say("first_catch");
+        dad.update(.01f, game);
+        check(dad.act().equals("cheer") && dad.smile() == 0, "The first fish: a cheer, which brings its own smile (no stacking)");
+        play(dad, game, 3.4f);
+        check(dad.smile() > .5f, "...and the warmth stays in his face while he keeps talking");
+        play(dad, game, 3.6f);
+        check(dad.line().startsWith("Lolo laughed") && dad.act().equals("laugh"), "The third beat of the first catch is a laugh");
+
+        FatherVoice burst = new FatherVoice(script("bite.1=Now!", "hooked.1=Slowly."));
+        burst.update(.01f, game);
+        burst.say("bite");
+        burst.update(.2f, game);
+        burst.say("hooked");
+        burst.update(.2f, game);
+        check(burst.act().equals("point"), "A gesture is not cut off the moment it starts");
+        burst.update(.9f, game);
+        check(burst.act().equals("reel"), "...the newer one follows once it has had its second");
+        FatherVoice talking = new FatherVoice(script("start.1=A long morning greeting.", "first_cast.1=Draw it back."));
+        talking.update(.01f, game);
+        talking.say("start");
+        talking.say("first_cast");
+        talking.update(.01f, game);
+        int once = talking.acts();
+        for (int i = 0; i < 30; i++) { talking.say("first_cast"); talking.update(.1f, game); }
+        check(talking.acts() == once && talking.act().equals("cast"), "Waiting to speak a tip, he coaches with his hands once, not over and over");
+                check(FatherVoice.act("catch", 0, 0).equals("nod") && FatherVoice.act("leak", 1, 1).equals("knock")
+            && FatherVoice.act("quiet", 1, 0).isEmpty(), "Acts by moment, line and beat");
+
+        FatherVoice resting = new FatherVoice(script("start.1=Morning."));
+        GameSession day = new GameSession(7);
+        day.startDay();
+        play(resting, day, 78);
+        check(resting.base().equals("sit-idle") && resting.acts() == 0, "After his greeting Dad stays seated on a quiet day");
+
+        FatherVoice goodbye = new FatherVoice(script("day_end.1=That's it. | Anak... | Come home."));
+        goodbye.update(.01f, day);
+        goodbye.say("day_end");
+        play(goodbye, day, 4);
+        check(goodbye.act().equals("shoulder") && goodbye.base().equals("shoulder-hold"), "On the second beat of goodbye he reaches for the child's shoulder");
+        play(goodbye, day, 2);
+        check(goodbye.touch() == 1, "...and his hand stays there");
     }
 
     private static void plainText() {

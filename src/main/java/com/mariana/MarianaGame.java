@@ -119,7 +119,7 @@ public final class MarianaGame extends ApplicationAdapter {
     /** Day 1 film: the father's voice, the black title card, the fade onto the boat and the time skip. */
     private final FatherVoice father=FatherVoice.load();
     private final TimeSkip timeSkip=new TimeSkip();
-    private float firstMorningCard, intro, bars;
+    private float firstMorningCard, intro, bars, watchingFather;
     private final Color fadeInk=new Color();
     private VillageLayout.Point villagePosition=VillageLayout.LANDING;
     private boolean villageModalOpened;
@@ -275,8 +275,9 @@ public final class MarianaGame extends ApplicationAdapter {
             }
         }
         scene.father=!title&&firstMorning();scene.fatherGaze=father.gaze();scene.fatherMouth=father.mouth();
-        scene.fatherSpeech=father.speeches();scene.fatherGesture=father.gesture();
-        scene.time=visualTime;scene.cinematic=!inWorld&&!timeSkip.beforeBlack();scene.rodVisible=(inWorld||timeSkip.beforeBlack())&&session.gearAvailable();
+        scene.fatherSmile=father.smile();scene.fatherAct=father.act();scene.fatherActs=father.acts();scene.fatherActTime=father.actTime();
+        scene.fatherBase=father.base();
+        scene.time=visualTime;scene.cinematic=!inWorld&&!timeSkip.beforeBlack();scene.rodVisible=inWorld&&session.gearAvailable(); // the rod is put down for the goodbye
         scene.equippedTool=equippedTool.name();
         scene.selectedToolAvailable=!inWorld||session.toolAvailable(equippedTool);
         scene.spearEquipped=inWorld&&equippedTool==Tool.SPEAR&&session.toolAvailable(Tool.SPEAR);
@@ -647,6 +648,7 @@ public final class MarianaGame extends ApplicationAdapter {
         state.put("lodReferencePosition",world.debugLodPosition());
         state.put("macro",Map.of("active",macro,"result",macroResult,"remaining",macroRemaining));
         state.put("cutscene",Map.of("shot",director.shotNumber(),"seconds",director.elapsed(),"shots",5));
+        state.put("father",Map.of("act",father.act(),"actTime",father.actTime(),"base",father.base(),"gaze",father.gaze().name(),"line",father.line()));
         state.put("targets",targets());state.put("selectedTarget",selectedTarget);state.put("skipped",List.copyOf(setupChanges));
         state.put("schemaVersion",1);state.put("scenario",recipe);state.put("seed",session.seed());
         state.put("fixedStepCount",debugController.clock().steps());state.put("simulationTime",debugController.clock().time());
@@ -783,6 +785,7 @@ public final class MarianaGame extends ApplicationAdapter {
         }
         if(pressed(GameSettings.Action.JUMP)&&session.fishing().state()==FishingState.NONE&&jumpHeight==0) {
             jumpSpeed=3.7f;session.jump(playerX,playerZ);
+            if(firstMorning())father.playful();
         }
         if(jumpSpeed!=0||jumpHeight>0) {
             boolean fastFall=held(GameSettings.Action.FALL)||(preferences.binding(GameSettings.Action.FALL)==Input.Keys.CONTROL_LEFT&&Gdx.input.isKeyPressed(Input.Keys.CONTROL_RIGHT));
@@ -1151,19 +1154,38 @@ public final class MarianaGame extends ApplicationAdapter {
         boolean card=session.phase()==GameSession.Phase.STORY&&firstMorning()&&!timeSkip.active();
         if(card) {
             float before=firstMorningCard;firstMorningCard+=dt;
+            if(before==0)world.warmFather(); // the card is still black: hide the model load here
             if(before<openingAt()&&firstMorningCard>=openingAt())father.say("opening");
         } else firstMorningCard=0;
         intro=isPlaying()?Math.max(0,intro-dt/7f):0;
         if(timeSkip.active()) {
             if(!cursorCaptured)captureCursor(true);
-            if(timeSkip.beforeBlack())pitch+=(4-pitch)*Math.min(1,dt*.35f);
+            if(timeSkip.beforeBlack())faceFather(dt);
             // The save moves to the next morning while the screen is black, before the card can be interrupted.
             if(timeSkip.advance(dt,father.speaking()))nextDay();
             if(!timeSkip.active()){captureCursor(false);hud.resetFocus();}
         }
         boolean film=timeSkip.beforeBlack()||isPlaying()&&intro>0;
         bars+=((film?1:0)-bars)*Math.min(1,dt*2.2f);
+        if(isPlaying()&&firstMorning())watchFather(dt);
         father.update(dt,session);
+    }
+    /** The goodbye is face to face: the child is walked up to Tatay, close enough for his hand to reach a shoulder. */
+    private void faceFather(float dt) {
+        float k=Math.min(1,dt*1.1f);
+        playerX+=(BoatDeck.FAREWELL_X-playerX)*k;playerZ+=(BoatDeck.FAREWELL_Z-playerZ)*k;
+        float turn=((0-yaw)%360+540)%360-180;
+        yaw+=turn*k;
+        // Up at his face; a small dip while his hand rests on the child's shoulder.
+        pitch+=(BoatDeck.FAREWELL_PITCH-2.5f*father.touch()-pitch)*k;
+    }
+    /** Looking straight at Tatay's face for a while makes him wink. */
+    private void watchFather(float dt) {
+        float dx=BoatDeck.FATHER_X-playerX,dy=BoatDeck.FATHER_EYE_Y-eyeY(),dz=BoatDeck.FATHER_EYE_Z-playerZ;
+        float d=(float)Math.sqrt(dx*dx+dy*dy+dz*dz);
+        float cos=(MathUtils.sinDeg(yaw)*MathUtils.cosDeg(pitch)*dx+MathUtils.sinDeg(pitch)*dy-MathUtils.cosDeg(yaw)*MathUtils.cosDeg(pitch)*dz)/d;
+        watchingFather=cos>MathUtils.cosDeg(7)?watchingFather+dt:0;
+        if(watchingFather>2.5f){watchingFather=0;father.noticed();}
     }
     private float openingAt() {return 2.4f+father.lines("card").size()*1.2f+.6f;}
     private Color fade(Color color,float alpha) {fadeInk.set(color);fadeInk.a=alpha;return fadeInk;}
