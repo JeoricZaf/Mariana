@@ -900,9 +900,12 @@ public final class WorldRenderer implements Disposable {
         }
     }
 
+    /** Loads Tatay ahead of time (about half a second): call while the screen is black. */
+    public void warmFather() {if(father==null)father=new FatherActor(keep(assets.loadPath(FatherActor.PATH)));}
+
     private void drawFather(SceneState s,float dt) {
         if(!s.father||s.shore)return;
-        if(father==null)father=new FatherActor(keep(assets.loadPath(FatherActor.PATH)));
+        warmFather();
         father.place(boatTransform);
         Vector3 look=switch(s.fatherGaze) {
             case FLOAT -> temporary.set(s.baitX,seaHeight(s.baitX,s.baitZ,s.time),s.baitZ);
@@ -914,9 +917,10 @@ public final class WorldRenderer implements Disposable {
         if(s.fatherGaze==FatherVoice.Gaze.LEAK&&!s.leaks.isEmpty())fatherPoint.set(s.leaks.get(0).x,BoatDeck.FLOOR_Y,s.leaks.get(0).z).mul(boatTransform);
         else if(s.fishing)fatherPoint.set(s.baitX,0,s.baitZ);
         else fatherPoint.set(s.playerX,BoatDeck.CHILD_EYE_Y,s.playerZ).mul(boatTransform).mulAdd(renderCamera.direction,8);
-        father.update(dt,look,fatherPoint,s.fatherMouth,s.fatherSpeech,s.fatherGesture);
+        father.update(dt,look,fatherPoint,s.fatherMouth,s.fatherSmile,s.fatherBase,s.fatherActs,s.fatherAct,s.fatherActTime);
         batch.render(father.instance(),environment); // ponytail: no rain/cast collision; add a proxy if it shows.
     }
+
     private Vector3 childEye(SceneState s) {return temporary.set(s.playerX,BoatDeck.CHILD_EYE_Y,s.playerZ).mul(boatTransform);}
 
     private void drawCrate(SceneState s) {
