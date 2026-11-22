@@ -23,9 +23,14 @@ final class WaterWake implements Disposable {
     void bucketImpact(float x,float z) { pendingBucket=true;bucketX=x;bucketZ=z; }
     WaterWake() {
         for(int i=2;i<splashes.length;i+=3)splashes[i]=-100;
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER,state);glBufferData(GL_SHADER_STORAGE_BUFFER,BufferUtils.createFloatBuffer(512*512*4),GL_DYNAMIC_COPY);
+        FloatBuffer zero=BufferUtils.createFloatBuffer(512*512*4);
+        glBindBuffer(GL_SHADER_STORAGE_BUFFER,state);glBufferData(GL_SHADER_STORAGE_BUFFER,zero,GL_DYNAMIC_COPY);
         glBindBuffer(GL_SHADER_STORAGE_BUFFER,tmp);glBufferData(GL_SHADER_STORAGE_BUFFER,512L*512*8,GL_DYNAMIC_COPY);
         glBindTexture(GL_TEXTURE_2D,texture);glTexStorage2D(GL_TEXTURE_2D,10,GL_RGBA32F,512,512);
+        // Start from zero: ocean.vert samples the wake even while update() is skipped ashore, and
+        // recycled VRAM (e.g. after a renderer is disposed and rebuilt) holds old texels, not zeros.
+        glTexSubImage2D(GL_TEXTURE_2D,0,0,0,512,512,GL_RGBA,GL_FLOAT,zero);
+        glGenerateMipmap(GL_TEXTURE_2D);
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
         glBindTexture(GL_TEXTURE_2D,0);glBindBuffer(GL_SHADER_STORAGE_BUFFER,0);

@@ -109,14 +109,20 @@ final class RealisticAssets implements Disposable {
 
     static class AssetShader extends DefaultShader {
         private final boolean village;
+        private final boolean beach;
 
         AssetShader(Renderable renderable, Config fallback) {
             super(renderable,config(renderable,fallback));
             village=isVillage(renderable);
+            beach=isBeach(renderable);
         }
 
         private static boolean isVillage(Renderable renderable) {
             return renderable.material.id.startsWith("real-village-");
+        }
+
+        private static boolean isBeach(Renderable renderable) {
+            return renderable.material.id.startsWith("real-village-beach-");
         }
 
         private static Config config(Renderable renderable, Config fallback) {
@@ -126,12 +132,20 @@ final class RealisticAssets implements Disposable {
                 config.vertexShader="#define villageCentroidUV\n"+config.vertexShader;
                 config.fragmentShader="#define villageCentroidUV\n"+config.fragmentShader;
             }
+            if(isBeach(renderable))config.fragmentShader="#define villageBeach\n"+config.fragmentShader;
             return config;
         }
 
         @Override public boolean canRender(Renderable renderable) {
             // DefaultShader's material mask does not distinguish shader variants by ID.
-            return village==isVillage(renderable)&&super.canRender(renderable);
+            return village==isVillage(renderable)&&beach==isBeach(renderable)&&super.canRender(renderable);
+        }
+
+        protected void bindBeachTextures(Renderable renderable) {}
+
+        @Override public void render(Renderable renderable) {
+            if(beach)bindBeachTextures(renderable);
+            super.render(renderable);
         }
     }
 

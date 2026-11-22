@@ -42,14 +42,16 @@ Unmodified source files used for the adaptation are retained in
 
 `OceanSpectrum`, `fft.comp` and `SpectralOcean` translate OceanFFT's PCG/JONSWAP/TMA
 spectrum, four cascade sizes, packed transforms, derivatives and Jacobian foam to
-Java/OpenGL. `ocean.vert`, `ocean.frag`, `foam.comp` and `OceanMaterial` adapt
+Java/OpenGL. `ocean.vert`, `ocean.frag` and `OceanMaterial` adapt
 WaterSurface, WaterMaterial and FoamTexture. `WaterWake`/`wake.comp` adapt WakeSim's
 pressure forcing, deep-water spectral operator and absorbing boundary to the
 stationary boat and fishing interactions. `WaterCoast`/`coast.glsl` adapt
 ShoreWaves' shoaling, plunging/bore profiles and whitewater to the existing rocky
 silhouettes; their submerged skirt is an approximation, not Tidewater's island
 terrain/travel-time field. `WaterBreakers` reconstructs Breakers' crest transects,
-ballistic lip curtains and impact spray. `WaterCaustics` and its shaders translate Caustics'
+ballistic lip curtains and impact spray. `ShoreSim`/`shoresim.comp`,
+`SurfFoamLace`/`lace.comp` and `WaterSpray`/`spray.comp`, `spray.vert` and
+`spray.frag` are further Tidewater-derived coastal files. `WaterCaustics` and its shaders translate Caustics'
 two-scale, two-depth refracted photon splatting. The existing campaign and world
 remain Mariana's. No Tidewater characters, assets, UI or progression are used.
 

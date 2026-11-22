@@ -53,6 +53,7 @@ public final class GameSessionTests {
         run("a reeled fish lifts continuously clear of measured floats and raised ends", GameSessionTests::retrievalClearance);
         run("ocean inverse FFT matches direct inverse DFT", com.mariana.render.SpectralTransformChecks::verify);
         run("water LOD presets are validated and bounded", com.mariana.render.WaterLodChecks::verify);
+        run("surf sky light follows the sky and crests change gently along their length", com.mariana.render.SurfLookChecks::verify);
         run("rain follows physical surfaces", com.mariana.render.WeatherChecks::verify);
         run("flood contour stays within actual runtime hull triangles", () -> com.mariana.render.BoatAssetChecks.main(new String[0]));
         run("realistic assets retain complete maps, valid geometry and rod coordinates", com.mariana.render.RealisticAssetChecks::verify);

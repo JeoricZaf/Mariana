@@ -1,11 +1,11 @@
-#version 130
+#version 430
 // Hull-local surface; water lighting is shared with ocean.frag.
-attribute vec3 a_position,a_normal;
+in vec3 a_position,a_normal;
 uniform mat4 u_projectionView,u_hullTransform;
-varying vec3 v_world;
-varying vec2 v_lag;
-varying float v_foam;
-varying vec3 v_surfaceNormal;
+out vec3 v_world;
+out vec2 v_lag;
+out float v_foam;
+out vec3 v_surfaceNormal;
 void main() {
     v_lag=a_position.xz;
     v_foam=0.0;
