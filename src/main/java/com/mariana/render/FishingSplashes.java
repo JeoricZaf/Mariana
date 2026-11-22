@@ -9,13 +9,14 @@ final class FishingSplashes {
     private static final float LIFETIME = .7f;
     private final float[] marks = new float[LIMIT * 4];
     private final Vector3 struggle = new Vector3();
-    private int count, lastCatch, lastFightPulse;
-    private boolean castLanded, onLine;
+    private int count, lastCatch, lastFightPulse = -1;
+    private boolean castLanded;
 
     void update(SceneState scene) {
         if (scene.cinematic) {
             count = 0;
-            castLanded = onLine = false;
+            castLanded = false;
+            lastFightPulse = -1;
             lastCatch = scene.catchSerial;
             return;
         }
@@ -29,13 +30,11 @@ final class FishingSplashes {
         if (landed && !castLanded) add(scene.baitX, scene.baitZ, scene.time, .55f);
         castLanded = landed;
 
-        boolean fighting = scene.fishing && scene.fishOnLine;
-        int pulse = (int)(scene.fightSeconds / .32f);
-        if (fighting && (!onLine || pulse != lastFightPulse)) {
+        int pulse = scene.fightSplashPulse();
+        if (pulse >= 0 && pulse != lastFightPulse) {
             FishingMotion.struggle(scene.baitX, scene.baitZ, scene.fightSeconds, struggle);
             add(struggle.x, struggle.z, scene.time, .75f);
         }
-        onLine = fighting;
         lastFightPulse = pulse;
 
         if (scene.catchSerial != lastCatch) {

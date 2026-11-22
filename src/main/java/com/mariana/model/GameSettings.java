@@ -25,6 +25,7 @@ public final class GameSettings {
         FOV("Field of view",75,60,65,70,75,80,85,90,95,100),
         FLASHING("Reduced flashing",0,"Off","On"), UI_SCALE("Text scale",100,100,110,120),
         TOGGLE_WORK("Bail / patch / crate input",0,"Hold","Toggle"),
+        // Retained in settings files for compatibility. Wave bracing now always toggles.
         TOGGLE_BRACE("Wave brace input",0,"Hold","Toggle");
         public final String label;
         public final int defaultValue;
@@ -65,8 +66,10 @@ public final class GameSettings {
     private GameSettings(EnumMap<Key,Integer> v,EnumMap<Action,Integer> b,Display d){values=v;bindings=b;display=d;}
     public int get(Key k){return values.get(k);} public boolean on(Key k){return get(k)!=0;} public int binding(Action a){return bindings.get(a);} public Display display(){return display;}
     public FsrPreset fsrPreset(){return FsrPreset.values()[get(Key.FSR)];}
-    /** FSR selects its input size independently of the world scale. */
-    public int worldPixels(int output){return on(Key.FSR)?fsrPreset().pixels(output):Math.max(1,Math.max(1,output)*get(Key.SCALE)/100);}
+    /** Integer output pixels per world pixel; zero keeps the normal scaling path. */
+    public int pixelScale(){return switch(get(Key.PIXEL_FILTER)){case 1->2;case 2->4;case 3->6;default->0;};}
+    /** Pixelation owns the world resolution; otherwise FSR takes precedence over world scale. */
+    public int worldPixels(int output){int scale=pixelScale();return scale>0?1+(Math.max(1,output)-1)/scale:on(Key.FSR)?fsrPreset().pixels(output):Math.max(1,Math.max(1,output)*get(Key.SCALE)/100);}
     public GameSettings with(Key k,int v){if(!k.accepts(v))throw new IllegalArgumentException("Unsupported "+k.label);if(k==Key.FULLSCREEN)return withDisplay(new Display(v!=0,v==0?display.windowWidth:display.width,v==0?display.windowHeight:display.height,display.monitor,display.hz));var m=new EnumMap<>(values);m.put(k,v);return new GameSettings(m,new EnumMap<>(bindings),k==Key.FULLSCREEN?new Display(v!=0,display.width,display.height,display.monitor,display.hz):display);}
     public GameSettings withDisplay(Display d){if(d.fullscreen)d=new Display(true,d.width,d.height,d.monitor,d.hz,display.windowWidth,display.windowHeight);var m=new EnumMap<>(values);m.put(Key.FULLSCREEN,d.fullscreen?1:0);return new GameSettings(m,new EnumMap<>(bindings),d);}
     public static boolean bindable(int code){return code>=-5&&code<=255&&code!=0&&code!=66&&code!=61&&code!=111&&code!=19&&code!=20&&code!=21&&code!=22&&!(code>=132&&code<=140);}

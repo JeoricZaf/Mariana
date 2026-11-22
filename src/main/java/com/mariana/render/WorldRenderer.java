@@ -69,6 +69,7 @@ public final class WorldRenderer implements Disposable {
 
     private WeatherSurfaces.Index weatherIndex;
     private float typhoonFog;
+    private boolean retroWorld;
     private boolean skinnedWeather;
     private final ModelBatch batch = new ModelBatch(new DefaultShaderProvider() {
         @Override protected Shader createShader(Renderable renderable) {
@@ -78,8 +79,10 @@ public final class WorldRenderer implements Disposable {
                     // DefaultShader encodes fog range in this component. Override its
                     // density without clipping geometry or changing gameplay targeting.
                     float clearAir = camera==bayCamera ? 1.4e-9f : 1.1881f/(camera.far*camera.far);
+                    if(retroWorld)clearAir=camera==bayCamera ? clearAir*1.65f : clearAir+.000035f;
                     float density = clearAir+typhoonFog*typhoonFog*.006f;
                     set(u_cameraPosition,camera.position.x,camera.position.y,camera.position.z,density);
+                    if(program.hasUniform("u_retro"))program.setUniformi("u_retro",retroWorld?1:0);
                 }
             };
         }
@@ -129,7 +132,7 @@ public final class WorldRenderer implements Disposable {
     private final ModelInstance boat;
     private float seaRoughness = -1, previousSeaTime, boatHeel;
     private float waterAge,waterActive;
-    private int waterSide=1;
+    private int waterPortMask;
     private final Vector3 temporary = new Vector3();
 
     private final ModelInstance[] rods = new ModelInstance[3];
@@ -145,7 +148,7 @@ public final class WorldRenderer implements Disposable {
     private final Fish.Species[] catchContentSpecies=new Fish.Species[12];
     private final RodFlex[] rodFlex = new RodFlex[3];
     private float rodTension, rodBend, rodSway;
-    private final ModelInstance hammer, spear, shark, sharkTail;
+    private final ModelInstance hammer, spear, shark, sharkTail, retreatingShark, retreatingSharkTail;
     private final ModelInstance catchBucket, sharkBlood;
     private final ModelInstance warningRing, floodPlane, line, bobber, bait;
     private final ModelInstance alertSignal, bucket;
@@ -267,6 +270,8 @@ public final class WorldRenderer implements Disposable {
         spear=instance(keep(assets.load("spear")));
         shark=instance(keep(assets.load("shark")));
         sharkTail=instance(keep(assets.load("shark-tail")));
+        retreatingShark=fadingSharkPart(shark);
+        retreatingSharkTail=fadingSharkPart(sharkTail);
         alertSignal = instance(buildAlertSignal());
         bucket = instance(keep(assets.load("bucket")));
         for(Mesh mesh:bucket.model.meshes) {
@@ -326,9 +331,13 @@ public final class WorldRenderer implements Disposable {
     public void render(PerspectiveCamera gameplayCamera, SceneState state, float dt) {
         if(disposed)return;
         boolean scaled=worldTarget.begin(quality),rendered=false;
+        retroWorld=scaled&&quality.pixelScale()>0;
         try {renderWorld(gameplayCamera,state,dt);rendered=true;}
         finally {if(scaled){if(rendered)worldTarget.end();else worldTarget.abort();}}
     }
+    public boolean bucketScoopStarted() { return bucketCycle.scoopStarted(); }
+    public boolean bucketPourStarted() { return bucketCycle.pourStarted(); }
+
     private void renderWorld(PerspectiveCamera gameplayCamera, SceneState state, float dt) {
         if (disposed) return;
         typhoonFog=MathUtils.clamp(state.fogAmount,0,1);
@@ -341,14 +350,14 @@ public final class WorldRenderer implements Disposable {
         if(seaRoughness<0)seaRoughness=targetRoughness;
         seaRoughness = MathUtils.lerp(seaRoughness,targetRoughness,1-(float)Math.exp(-seaDt*.65f));
         ocean.update(state.time,seaDt,seaRoughness);
-        if(state.balanceSide!=0){waterAge=state.waveAge;waterSide=state.waveOriginSide;}
+        if(state.balanceSide!=0){waterAge=state.waveAge;waterPortMask=state.wavePortMask;}
         else waterAge+=seaDt;
         waterActive=MathUtils.lerp(waterActive,state.balanceSide!=0?1:0,1-(float)Math.exp(-seaDt*2));
         float hullAverage=(ocean.height(-4,0)+ocean.height(4,0)+ocean.height(0,6.5f)+ocean.height(0,-6.5f))*.25f;
         wake.update(state,seaDt,ocean.height(0,0)-hullAverage);
         float heelTarget = -MathUtils.clamp(state.boatTilt,-1,1)*WaveHazard.CAPSIZE_DEGREES;
         // The player's weight lowers that rail, but the hull follows more slowly than the player.
-        if (state.balanceSide!=0) heelTarget -= state.counterbalanceLean*.30f;
+        if (state.braceAmount>0) heelTarget -= state.counterbalanceLean*.30f;
         float heelRate = state.balanceSide!=0 ? 2.8f : 7f;
         boatHeel = MathUtils.lerp(boatHeel,heelTarget,1-(float)Math.exp(-seaDt*heelRate));
         updateBoatPresentation(gameplayCamera,state);
@@ -357,7 +366,7 @@ public final class WorldRenderer implements Disposable {
         hullWaterMotion.advance(seaDt,boatMatrix[Matrix4.M10]/Math.max(.1f,boatMatrix[Matrix4.M11]),
                 boatMatrix[Matrix4.M12]/Math.max(.1f,boatMatrix[Matrix4.M11]));
         hullRipples.advance(seaDt,state.flood);
-        bucketCycle.advance(seaDt,state.bailing&&state.flood>0);
+        bucketCycle.advance(seaDt,state.bailing&&!state.cinematic);
         float pull=state.fishOnLine?MathUtils.clamp(state.lineTension,0,1):state.bite?.18f:0;
         float landing=MathUtils.sin(MathUtils.clamp(state.reelKick,0,1)*MathUtils.PI);
         rodTension=MathUtils.lerp(rodTension,Math.max(pull,landing*.85f),1-(float)Math.exp(-seaDt*12f));
@@ -511,7 +520,8 @@ public final class WorldRenderer implements Disposable {
         oceanShader.setUniformf("u_waterLod",waterLod.near,waterLod.far);
         oceanShader.setUniformf("u_roughness",seaRoughness);
         oceanShader.setUniformf("u_windSpeed",OceanSpectrum.wind(seaRoughness));
-        oceanShader.setUniformf("u_wave",waterAge,(float)waterSide,waterActive);
+        oceanShader.setUniformf("u_wave",waterAge,waterActive,WaveHazard.FIRST_IMPACT,WaveHazard.IMPACT_SPACING);
+        oceanShader.setUniformi("u_wavePattern",waterPortMask,WaveHazard.CREST_COUNT);
         oceanShader.setUniformi("u_hull",0);
         oceanShader.setUniformf("u_travelWake",state.travelWake);
         oceanShader.setUniformMatrix("u_hullTransform",boatTransform);
@@ -540,7 +550,6 @@ public final class WorldRenderer implements Disposable {
             ocean.bindDerivatives(hullWaterShader);wake.bind(hullWaterShader);caustics.bind(hullWaterShader);coast.bind(hullWaterShader);
             hullWaterShader.setUniformf("u_roughness",seaRoughness);
             hullWaterShader.setUniformf("u_windSpeed",OceanSpectrum.wind(seaRoughness));
-            hullWaterShader.setUniformf("u_wave",waterAge,(float)waterSide,waterActive);
             hullWaterShader.setUniformi("u_hull",1);
             Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);Gdx.gl.glDepthMask(true);Gdx.gl.glDisable(GL20.GL_BLEND);Gdx.gl.glDisable(GL20.GL_CULL_FACE);
             for(Mesh mesh:floodPlane.model.meshes)mesh.render(hullWaterShader,GL20.GL_TRIANGLES);
@@ -560,6 +569,7 @@ public final class WorldRenderer implements Disposable {
         flows.draw(camera,state,sunDirection,waterMaterial);
         if (!state.cinematic && !state.sharkStrikes.isEmpty()) {
             batch.begin(camera);
+            drawRetreatingSharks(state);
             drawSharkBlood(state);
             batch.end();
         }
@@ -619,7 +629,7 @@ public final class WorldRenderer implements Disposable {
     }
 
     private float seaHeight(float x, float z, float time) {
-        return ocean.height(x,z)+wake.height(x,z)+(waterActive>.0001f?WaterHazard.height(x,z,waterAge,waterSide)*waterActive:0);
+        return ocean.height(x,z)+wake.height(x,z)+(waterActive>.0001f?WaterHazard.height(x,z,waterAge,waterPortMask)*waterActive:0);
     }
 
     private void updateBoatPresentation(PerspectiveCamera source, SceneState state) {
@@ -655,7 +665,7 @@ public final class WorldRenderer implements Disposable {
         renderCamera.direction.set(source.direction);
         renderCamera.up.set(source.up);
         steadyView=state.steadyCamera;
-        balanceView=state.balanceSide!=0&&!state.cinematic;
+        balanceView=state.braceAmount>0&&!state.cinematic;
         if(!state.cinematic) {
             worldEye(source,renderCamera.position);
             if(balanceView) {
@@ -784,6 +794,7 @@ public final class WorldRenderer implements Disposable {
     }
 
     private void common(ShaderProgram shader, PerspectiveCamera camera, SceneState s, float storm) {
+        if(shader.hasUniform("u_retro"))shader.setUniformi("u_retro",retroWorld?1:0);
         if(shader.hasUniform("u_reflectionSteps"))shader.setUniformi("u_reflectionSteps",new int[]{0,12,24}[quality.get(com.mariana.model.GameSettings.Key.REFLECTIONS)]);
         if(shader.hasUniform("u_causticsEnabled"))shader.setUniformi("u_causticsEnabled",quality.get(com.mariana.model.GameSettings.Key.CAUSTICS)>0?1:0);
         shader.setUniformf("u_cameraPosition",camera.position);
@@ -903,34 +914,57 @@ public final class WorldRenderer implements Disposable {
             float x=hazard.x+side*(.55f-approach*.20f);
             float z=hazard.z+MathUtils.sin(phase*.9f)*.22f;
             float y=seaHeight(x,z,s.time)+.12f;
-            drawShark(x,y,z,facing,phase*7f,true);
+            poseShark(shark,sharkTail,x,y,z,facing,phase*7f);
+            renderSurface(shark);
+            renderSurface(sharkTail);
             float pulse=.85f+MathUtils.sin(s.time*5f)*.035f;
             warningRing.transform.setToTranslation(x,y+.12f,z).rotate(Vector3.Y,facing).scale(pulse,1,pulse*1.35f);
             batch.render(warningRing,environment);
             alertSignal.transform.setToTranslation(x,y+1.2f+MathUtils.sin(s.time*5f)*.05f,z);
             batch.render(alertSignal,environment);
         }
+    }
+
+    private void drawRetreatingSharks(SceneState s) {
         for (var hit:s.sharkStrikes) {
-            if (!hit.repelled()) continue;
+            if (!hit.repelled() || hit.expired(s.time)) continue;
             float age=s.time-hit.start(),side=Math.signum(hit.x());
-            float x=hit.x()+side*(.37f+age*age*2.3f),z=hit.z()+age*.65f;
-            float y=seaHeight(x,z,s.time)+.12f-Math.max(0,age-.60f)*1.4f;
+            float distance=hit.outboardDistance(s.time);
+            float opacity=hit.retreatOpacity(distance);
+            float x=hit.x()+side*(.37f+distance),z=hit.z()+age*.65f;
+            float y=seaHeight(x,z,s.time)+.12f;
             float facing=side*(90-180*FishingMotion.ease(age/.58f));
-            drawShark(x,y,z,facing,s.time*15f,false);
+            poseShark(retreatingShark,retreatingSharkTail,x,y,z,facing,s.time*15f);
+            drawFadingSharkPart(retreatingShark,opacity);
+            drawFadingSharkPart(retreatingSharkTail,opacity);
+            // The next retreat can reuse these materials at a different opacity.
+            batch.flush();
         }
     }
 
-    private void drawShark(float x,float y,float z,float facing,float tailPhase,boolean physical) {
-        shark.transform.setToTranslation(x,y,z).rotate(Vector3.Y,facing).scale(1.1f,1.1f,1.1f);
-        sharkTail.transform.set(shark.transform).translate(0,0,.83f).rotate(Vector3.Y,MathUtils.sin(tailPhase)*24f);
-        if (physical) { renderSurface(shark);renderSurface(sharkTail); }
-        else { batch.render(shark,environment);batch.render(sharkTail,environment); }
+    private void drawFadingSharkPart(ModelInstance part,float opacity) {
+        for (Material material : part.materials)
+            material.get(BlendingAttribute.class,BlendingAttribute.Type).opacity=opacity;
+        batch.render(part,environment);
+    }
+
+    private static void poseShark(ModelInstance body,ModelInstance tail,float x,float y,float z,float facing,float tailPhase) {
+        body.transform.setToTranslation(x,y,z).rotate(Vector3.Y,facing).scale(1.1f,1.1f,1.1f);
+        tail.transform.set(body.transform).translate(0,0,.83f).rotate(Vector3.Y,MathUtils.sin(tailPhase)*24f);
+    }
+
+    private static ModelInstance fadingSharkPart(ModelInstance part) {
+        ModelInstance fading=instance(part.model);
+        for (Material material : fading.materials)
+            material.set(new BlendingAttribute(GL20.GL_SRC_ALPHA,GL20.GL_ONE_MINUS_SRC_ALPHA,1f),
+                new DepthTestAttribute(GL20.GL_LEQUAL,false),IntAttribute.createCullFace(GL20.GL_BACK));
+        return fading;
     }
 
     private void drawSharkBlood(SceneState s) {
         for (var hit:s.sharkStrikes) {
             float age=s.time-hit.start(),side=Math.signum(hit.x());
-            float fade=Math.max(0,1-age/1.3f);
+            float fade=Math.max(0,1-age/SceneState.SharkStrikeVisual.BLOOD_SECONDS);
             if(fade==0)continue;
             for(int i=0;i<8;i++) {
                 float angle=i*137.5f;

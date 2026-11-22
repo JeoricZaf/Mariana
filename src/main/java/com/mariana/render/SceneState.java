@@ -15,7 +15,7 @@ public final class SceneState {
     public float playerX,playerZ;
     public int rodLevel;
     public com.mariana.model.Fish.Species catchSpecies=com.mariana.model.Fish.Species.SARDINE;
-    public float time, storm, dayProgress, flood, waveWarning, waveImpact, lightning;
+    public float time, storm, dayProgress, flood, waveImpact, lightning;
     public int day = 1;
     public boolean fishing;
     public boolean fishOnLine;
@@ -42,12 +42,30 @@ public final class SceneState {
     public float leakDanger, sharkDanger;
     public boolean bailing, heatwave;
     public float waveAge;
-    public int waveOriginSide=1;
+    public int wavePortMask, waveImpactSide=1;
     public int balanceSide;
     /** Signed player-controlled lean about the bracing pivot, in degrees. */
     public float counterbalanceLean;
     public final List<SharkStrikeVisual> sharkStrikes = new ArrayList<>();
-    public record SharkStrikeVisual(float x, float z, float start, boolean repelled) { }
+
+    public int fightSplashPulse() { return fishing && fishOnLine ? (int)(fightSeconds / .32f) : -1; }
+
+    public record SharkStrikeVisual(float x, float z, float start, boolean repelled) {
+        private static final float RETREAT_SPEED = 1.4f;
+        private static final float FADE_START_DISTANCE = 3f, FADE_END_DISTANCE = 6f;
+        static final float BLOOD_SECONDS = 1.3f;
+
+        // Measure how far the shark has swum outboard from its position at the hit.
+        float outboardDistance(float now) { return Math.max(0f, now - start) * RETREAT_SPEED; }
+
+        float retreatOpacity(float distance) {
+            return 1f - FishingMotion.ease((distance - FADE_START_DISTANCE) / (FADE_END_DISTANCE - FADE_START_DISTANCE));
+        }
+
+        public boolean expired(float now) {
+            return repelled ? outboardDistance(now) >= FADE_END_DISTANCE : now - start >= BLOOD_SECONDS;
+        }
+    }
 
     public static final class LeakVisual {
         public final float x, z, severity;

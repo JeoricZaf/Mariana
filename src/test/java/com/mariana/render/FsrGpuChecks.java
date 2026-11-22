@@ -23,7 +23,7 @@ public final class FsrGpuChecks extends ApplicationAdapter {
             check(!target.begin(new GameSettings().with(GameSettings.Key.AMBIENT_OCCLUSION,0)),"Off returns to native");
             if(frame++==0){Gdx.graphics.setWindowedMode(803,451);return;}
             target.dispose();check(glGetError()==GL_NO_ERROR,"Pixel filter leaves no GL errors");
-            System.out.println("PASS pixel filter: 2/4/6 pixel blocks, FSR input scale/failure recovery, resize, Off, MSAA and disposal");
+            System.out.println("PASS pixel filter: reduced resolution, dithered 2/4/6 pixel blocks, FSR recovery, resize, Off and MSAA");
             Gdx.app.exit();return;
         }
         int read=glGenFramebuffers();
@@ -66,19 +66,36 @@ public final class FsrGpuChecks extends ApplicationAdapter {
             int block=level==1?2:level==2?4:6;
             GameSettings s=new GameSettings().with(GameSettings.Key.AMBIENT_OCCLUSION,0)
                 .with(GameSettings.Key.PIXEL_FILTER,level);
-            check(target.begin(s),"Filter creates target at native scale");
-            glDisable(GL_SCISSOR_TEST);glClearColor(0,0,0,1);glClear(GL_COLOR_BUFFER_BIT);
-            glEnable(GL_SCISSOR_TEST);glClearColor(1,1,1,1);
-            // One bright source column becomes a uniform half-bright output block.
-            // Block-sized source stripes would also pass if pixelation did nothing.
-            for(int x=0;x<w;x+=block*2){glScissor(x+block/2-1,0,1,h);glClear(GL_COLOR_BUFFER_BIT);}
-            glDisable(GL_SCISSOR_TEST);target.end();
-            var pixels=BufferUtils.createByteBuffer(w*4);glReadPixels(0,h/2,w,1,GL_RGBA,GL_UNSIGNED_BYTE,pixels);
-            for(int x=0;x<w-block;x++)check(Math.abs((pixels.get(x*4)&255)-((x/block)%2==0?128:0))<=1,"Pixelation expands source detail into block width "+block);
+            glViewport(3,5,w-7,h-9);
+            check(target.begin(s),"Filter creates a low resolution target");
+            int[] vp=new int[4];glGetIntegerv(GL_VIEWPORT,vp);
+            int lowW=(w+block-1)/block,lowH=(h+block-1)/block;
+            check(vp[0]==0&&vp[1]==0&&vp[2]==lowW&&vp[3]==lowH,"World renders at the reduced resolution");
+            reset();glClearColor(0,0,.25f,1);glClear(GL_COLOR_BUFFER_BIT);
+            glEnable(GL_SCISSOR_TEST);glClearColor(1,0,.25f,1);
+            for(int x=0;x<lowW;x+=2){glScissor(x,0,1,lowH);glClear(GL_COLOR_BUFFER_BIT);}
+            glColorMask(false,true,false,false);glClearColor(0,1,0,1);
+            for(int y=0;y<lowH;y+=2){glScissor(0,y,lowW,1);glClear(GL_COLOR_BUFFER_BIT);}
+            glColorMask(true,true,true,true);glDisable(GL_SCISSOR_TEST);target.end();
+            glGetIntegerv(GL_VIEWPORT,vp);
+            check(vp[0]==3&&vp[1]==5&&vp[2]==w-7&&vp[3]==h-9,"Pixel filter restores the caller viewport");
+            var pixels=BufferUtils.createByteBuffer(w*h*4);glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,pixels);
+            boolean darker=false,lighter=false;
+            for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+                int offset=(y*w+x)*4;
+                int blue=pixels.get(offset+2)&255;
+                int blockStart=((y-y%block)*w+x-x%block)*4;
+                check((pixels.get(offset)&255)==((x/block)%2==0?255:0)
+                    &&(pixels.get(offset+1)&255)==((y/block)%2==0?255:0)
+                    &&blue==(pixels.get(blockStart+2)&255),"Dithering preserves square blocks including partial edges");
+                check(blue==58||blue==66,"Dithering uses the two nearest five-bit blue values");
+                darker|=blue==58;lighter|=blue==66;
+            }
+            check(darker&&lighter,"Dither varies across world pixels on a solid source color");
             check(!target.failed(),"Pixel filter GPU presentation");
         }
         check(target.begin(new GameSettings().with(GameSettings.Key.AMBIENT_OCCLUSION,0)
-            .with(GameSettings.Key.PIXEL_FILTER,2).with(GameSettings.Key.FSR,2)),"Filter with FSR input scaling");
+            .with(GameSettings.Key.PIXEL_FILTER,2).with(GameSettings.Key.FSR,2)),"Filter takes precedence over FSR");
         glClear(GL_COLOR_BUFFER_BIT);target.end();
         check(!target.failed(),"Filter handles FSR preference");
     }

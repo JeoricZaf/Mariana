@@ -16,14 +16,12 @@ public final class CatchLogMenu {
         else if(!log.entries().isEmpty())selected=log.entries().get(0).species();
         sources=false;
     }
+    public int initialFocus(){return Math.max(0,Fish.Species.active().indexOf(selected));}
     public boolean draw(GameHud h, GameSession session) {
-        h.sheet(58,36,1164,648);
-        h.paper(75,55,1128,609);
-        h.rect(517,55,22,609,PEN,.13f);
-        h.line(529,72,529,644,1,PEN,.2f);
-        h.text("hand","Mariana / Catch log",106,644,30,PEN);
+        h.journal(40,35,1200,650);
+        h.text("hand","Mariana / Catch log",118,626,32,PEN);
         long discovered=Fish.Species.active().stream().filter(s->session.catchLog().entry(s)!=null).count();
-        h.text("Fish groups found  "+discovered+" / "+Fish.Species.active().size(),107,595,16,PEN);
+        h.text("Fish groups found  "+discovered+" / "+Fish.Species.active().size(),120,578,15,PEN);
         List<Fish.Species> list=new ArrayList<>(Fish.Species.active());
         for(var e:session.catchLog().entries())if(!list.contains(e.species()))list.add(e.species());
         // Six active groups, followed by preserved legacy records on a separate page.
@@ -31,47 +29,48 @@ public final class CatchLogMenu {
         List<Fish.Species> visible=list.stream().filter(s->legacy?!Fish.Species.active().contains(s):Fish.Species.active().contains(s)).toList();
         for(int i=0;i<visible.size();i++) {
             var species=visible.get(i);boolean known=session.catchLog().entry(species)!=null;
-            float y=508-i*58;
-            if(h.button(known?species.displayName():"Undiscovered fish","",103,y,383,47,true,selected==species)){selected=species;sources=false;}
+            float y=500-i*57;
+            if(h.journalChoice(known?species.displayName():"Undiscovered fish",118,y,470,49,selected==species)){selected=species;sources=false;}
+            h.fishSketch(known?species:Fish.Species.SARDINE,129,y+25,70,known?PEN:new Color(1,1,1,.2f));
         }
-        if(list.size()>6&&h.button(legacy?"Current fish groups":"Earlier voyage records","",103,119,383,36,true,false)) {
+        if(list.size()>6&&h.button(legacy?"Current fish groups":"Earlier voyage records","",118,139,470,36,true,false)) {
             selected=legacy?list.get(0):list.get(6);sources=false;
         }
-        if(h.button("Close catch log","Esc / Back",103,66,383,48,true,false))return true;
+        if(h.button("Close catch log","Esc / Back",118,76,470,49,true,false))return true;
         CatchLog.Entry entry=session.catchLog().entry(selected);
-        h.text("hand",entry==null?"Still to discover":selected.displayName(),568,640,30,PEN);
+        h.text("hand",entry==null?"Still to discover":selected.displayName(),695,626,33,PEN);
         if(entry==null) {
-            h.fishSketch(selected,636,448,440,FAINT);
-            h.handWrap("A blank page, waiting for a catch. Land this fish to add its story to your field guide.",580,295,560,23,PEN);
+            h.fishSketch(Fish.Species.SARDINE,704,465,430,new Color(1,1,1,.22f));
+            h.handWrap("A blank page, waiting for a catch. Land this fish to add its story to your field guide.",704,318,438,22,PEN);
         } else {
             FishGuide.Page page=FishGuide.page(selected);
-            h.text(page.group(),570,592,15,FAINT);
+            h.text(page.group(),700,581,14,FAINT);
             if(sources) {
-                h.text("hand","Reading and sources",574,537,26,PEN);
+                h.text("hand","Reading and sources",704,533,26,PEN);
                 float y=484;
                 for(var source:page.sources()) {
-                    y-=h.wrap(source.title(),575,y,570,17,PEN)+14;
-                    y-=h.wrap(source.url(),575,y,570,13,FAINT)+25;
+                    y-=h.wrap(source.title(),704,y,438,16,PEN)+14;
+                    y-=h.wrap(source.url(),704,y,438,12,FAINT)+25;
                 }
-                if(page.sources().isEmpty())h.wrap("This older game label has no species-level identification.",575,466,560,20,PEN);
-                h.wrap("These entries describe fish groups. The sketches are field-guide studies, not identification keys.",575,224,560,17,FAINT);
+                if(page.sources().isEmpty())h.wrap("This older game label has no species-level identification.",704,466,438,18,PEN);
+                h.wrap("These entries describe fish groups. The sketches are field-guide studies, not identification keys.",704,233,438,15,FAINT);
             } else {
-                h.fishSketch(selected,605,476,510,PEN);
-                h.text("Schematic group study",575,374,12,FAINT);
-                float y=342;
+                h.fishSketch(selected,696,472,458,PEN);
+                h.text("A field-guide study",704,374,12,FAINT);
+                float y=351;
                 String[] labels={"Habitat", "Diet", "Field note"};
                 String[] copy={page.habitat(),page.diet(),page.note()};
                 for(int i=0;i<3;i++) {
-                    h.text("bold",labels[i],575,y,15,PEN);
-                    float height=h.handWrap(copy[i],687,y+3,460,18,PEN);
-                    y-=Math.max(46,height+20);
+                    h.text("bold",labels[i],704,y,14,PEN);
+                    float height=h.handWrap(copy[i],704,y-21,438,18,PEN);
+                    y-=height+33;
                 }
-                h.inkRule(575,133,574,PEN,.22f);
-                h.text("First catch: "+(entry.firstDay()==0?"unknown (earlier save)":"Day "+entry.firstDay())+"   /   Recorded: "+entry.count(),575,119,15,PEN);
+                h.inkRule(704,128,438,PEN,.22f);
+                h.text("First catch: "+(entry.firstDay()==0?"unknown (earlier save)":"Day "+entry.firstDay())+"   /   Recorded: "+entry.count(),704,113,13,PEN);
             }
-            if(h.button(sources?"Back to field notes":"Sources and reading","",914,66,251,36,true,false))sources=!sources;
+            if(h.button(sources?"Back to field notes":"Sources and reading","",917,65,230,34,true,false))sources=!sources;
         }
-        if(session.practiceMode())h.text("Practice notes / separate from your voyage",107,175,13,FAINT);
+        if(session.practiceMode())h.text("Practice notes / separate from your voyage",120,176,12,FAINT);
         return false;
     }
 }

@@ -9,10 +9,16 @@ public final class FsrSettingsChecks {
     public static void verify(){
         GameSettings defaults=new GameSettings();
         check(defaults.get(PIXEL_FILTER)==0,"Pixel filter defaults Off");
+        int[] pixelScales={0,2,4,6},pixelWidths={1919,960,480,320};
         for(int level=0;level<4;level++){
             GameSettings filtered=defaults.with(PIXEL_FILTER,level);
             check(GameSettings.from(filtered.properties()).equals(filtered),"Pixel filter survives restart");
-            check(filtered.worldPixels(1919)==1919,"Pixel filter preserves world render resolution");
+            check(filtered.pixelScale()==pixelScales[level]&&filtered.worldPixels(1919)==pixelWidths[level],"Pixel filter reduces world resolution with integer output blocks");
+            check(filtered.worldPixels(0)==1&&filtered.worldPixels(1)==1,"Pixel filter keeps tiny dimensions positive");
+            if(level>0){
+                check(filtered.with(FSR,2).with(SCALE,50).worldPixels(1919)==pixelWidths[level],"Pixel filter overrides FSR and scale");
+                check(filtered.with(PIXEL_FILTER,0).with(FSR,2).worldPixels(1919)==1279,"Off restores FSR input resolution");
+            }
         }
         Properties old=new Properties();
         check(GameSettings.from(old).get(PIXEL_FILTER)==0,"Old preferences load with filter Off");

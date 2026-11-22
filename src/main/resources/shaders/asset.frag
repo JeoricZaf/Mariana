@@ -11,8 +11,12 @@ varying vec2 v_uv;
 uniform sampler2D u_diffuseTexture;
 uniform sampler2D u_specularTexture;
 uniform sampler2D u_normalTexture;
+uniform int u_retro;
 #ifdef alphaTestFlag
 uniform float u_alphaTest;
+#endif
+#ifdef blendedFlag
+uniform float u_opacity;
 #endif
 uniform vec4 u_cameraPosition;
 #ifdef ambientCubemapFlag
@@ -67,11 +71,16 @@ void main() {
     #ifdef alphaTestFlag
         if(base.a<u_alphaTest)discard;
     #endif
+    bool retro=u_retro!=0;
+    // Use coarser mip levels for color while keeping cutout silhouettes intact.
+    if(retro)base.rgb=texture2D(u_diffuseTexture,v_uv,2.0).rgb;
     vec3 albedo=pow(base.rgb,vec3(2.2));
     // Packed channels are roughness, metalness, occlusion (linear data).
     vec3 surface=texture2D(u_specularTexture,v_uv).rgb;
     float rough=clamp(surface.r,.12,.96), metal=surface.g;
-    vec3 n=surfaceNormal(), v=normalize(u_cameraPosition.xyz-v_position);
+    vec3 meshNormal=normalize(gl_FrontFacing?v_normal:-v_normal);
+    vec3 n=retro?meshNormal:surfaceNormal();
+    vec3 v=normalize(u_cameraPosition.xyz-v_position);
     vec3 ambient=vec3(.28);
     #ifdef ambientCubemapFlag
         vec3 sq=n*n;
@@ -79,29 +88,41 @@ void main() {
               +sq.y*u_ambientCubemap[n.y>=0.0?2:3]
               +sq.z*u_ambientCubemap[n.z>=0.0?4:5];
     #endif
-    vec3 color=ambient*albedo*(1.0-metal)*surface.b;
+    vec3 color=retro ? max(ambient,vec3(.16))*albedo : ambient*albedo*(1.0-metal)*surface.b;
     #if numDirectionalLights > 0
-        for(int i=0;i<numDirectionalLights;i++)
-            color+=directLight(n,v,normalize(-u_dirLights[i].direction+vec3(1e-8)),u_dirLights[i].color*PI,albedo,rough,metal);
+        for(int i=0;i<numDirectionalLights;i++) {
+            vec3 light=normalize(-u_dirLights[i].direction+vec3(1e-8));
+            if(retro)color+=albedo*u_dirLights[i].color*max(dot(n,light),0.0);
+            else color+=directLight(n,v,light,u_dirLights[i].color*PI,albedo,rough,metal);
+        }
     #endif
     #if numPointLights > 0
         for(int i=0;i<numPointLights;i++) {
             vec3 delta=u_pointLights[i].position-v_position;
             float distance2=dot(delta,delta);
-            color+=directLight(n,v,normalize(delta+vec3(1e-8)),u_pointLights[i].color*PI/(1.0+distance2),albedo,rough,metal);
+            vec3 light=normalize(delta+vec3(1e-8));
+            vec3 radiance=u_pointLights[i].color/(1.0+distance2);
+            if(retro)color+=albedo*radiance*max(dot(n,light),0.0);
+            else color+=directLight(n,v,light,radiance*PI,albedo,rough,metal);
         }
     #endif
     // Broad sky/deck reflections keep polished metal legible between sun highlights.
-    vec3 reflected=reflect(-v,n);
-    vec3 sky=mix(vec3(.12,.13,.115),vec3(.56,.66,.70),smoothstep(-.3,.7,reflected.y));
-    vec3 f0=mix(vec3(.04),albedo,metal);
-    vec3 fresnel=f0+(max(vec3(1.0-rough),f0)-f0)*pow(1.0-max(dot(n,v),0.0),5.0);
-    color+=sky*ambient*fresnel*(1.0-.65*rough)*surface.b;
+    if(!retro) {
+        vec3 reflected=reflect(-v,n);
+        vec3 sky=mix(vec3(.12,.13,.115),vec3(.56,.66,.70),smoothstep(-.3,.7,reflected.y));
+        vec3 f0=mix(vec3(.04),albedo,metal);
+        vec3 fresnel=f0+(max(vec3(1.0-rough),f0)-f0)*pow(1.0-max(dot(n,v),0.0),5.0);
+        color+=sky*ambient*fresnel*(1.0-.65*rough)*surface.b;
+    }
     color=pow(max(color,vec3(0.0)),vec3(1.0/2.2));
     #ifdef fogFlag
         vec3 delta=u_cameraPosition.xyz-v_position;
         float fog=min(dot(delta,delta)*u_cameraPosition.w,1.0);
         color=mix(color,u_fogColor.rgb,fog);
     #endif
-    gl_FragColor=vec4(color,1.0);
+    #ifdef blendedFlag
+        gl_FragColor=vec4(color,u_opacity);
+    #else
+        gl_FragColor=vec4(color,1.0);
+    #endif
 }

@@ -5,7 +5,6 @@ uniform mat4 u_projectionView;
 uniform sampler2DArray u_displacement;
 uniform vec3 u_cameraPosition;
 uniform vec3 u_lodPosition;
-uniform vec3 u_wave;
 uniform float u_time;
 uniform vec2 u_waterLod;
 uniform sampler2D u_wake;

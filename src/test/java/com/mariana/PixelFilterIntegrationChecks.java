@@ -62,6 +62,19 @@ public final class PixelFilterIntegrationChecks extends ApplicationAdapter {
         Pixmap p=Pixmap.createFromFrameBuffer(0,0,Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight());
         try{PixmapIO.writePNG(Gdx.files.absolute(root.resolve(name+".png").toAbsolutePath().toString()),p,-1,true);}finally{p.dispose();}
     }
+    private void checkWorldResolution() throws Exception {
+        GameSettings s=(GameSettings)field("preferences");Object world=field("world");
+        var materialField=world.getClass().getDeclaredField("waterMaterial");materialField.setAccessible(true);
+        Object material=materialField.get(world);
+        for(String dimension:new String[]{"width","height"}){
+            var f=material.getClass().getDeclaredField(dimension);f.setAccessible(true);
+            int output=dimension.equals("width")?Gdx.graphics.getBackBufferWidth():Gdx.graphics.getBackBufferHeight();
+            check(f.getInt(material)==s.worldPixels(output),"Water capture follows the reduced world resolution");
+        }
+        var targetField=world.getClass().getDeclaredField("worldTarget");targetField.setAccessible(true);
+        Object target=targetField.get(world);var failed=target.getClass().getDeclaredField("failed");failed.setAccessible(true);
+        check(!failed.getBoolean(target),"Pixel renderer did not silently fall back to native resolution");
+    }
     @Override public void render(){
         if(running)return;running=true;
         try {
@@ -74,7 +87,7 @@ public final class PixelFilterIntegrationChecks extends ApplicationAdapter {
                 check(!edit().trial(),"Filter applies immediately without display confirmation");
                 check(new SettingsStore(root.resolve("settings.properties")).load().get(PIXEL_FILTER)==level,"Filter persists on disk");
                 check(((GameSettings)field("preferences")).get(PIXEL_FILTER)==level,"Apply updates renderer preferences");
-                call("closeSettings");draw();capture("world-"+level);
+                call("closeSettings");draw();checkWorldResolution();capture("world-"+level);
                 var hud=(GameHud)field("hud");var v=GameHud.class.getDeclaredField("viewport");v.setAccessible(true);
                 var vp=(com.badlogic.gdx.utils.viewport.Viewport)v.get(hud);int[] actual=new int[4];glGetIntegerv(GL_VIEWPORT,actual);
                 check(actual[2]==com.badlogic.gdx.graphics.glutils.HdpiUtils.toBackBufferX(vp.getScreenWidth())

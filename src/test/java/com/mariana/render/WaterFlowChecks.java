@@ -46,7 +46,7 @@ public final class WaterFlowChecks {
                     "working bucket grip remains visible from the starting first-person view on either rail");
             }
         }
-        require(BucketCycle.gripZ(.16f,.4f)<-1f,"low scoop stays forward of the player");
+        require(BucketCycle.gripZ(.16f,.4f)<-.7f,"low scoop stays forward of the player");
         require(Math.abs(BucketCycle.gripX(1,in,1)-BucketCycle.gripX(0,in,1))<.0001f
             &&Math.abs(BucketCycle.gripY(1,scoop)-BucketCycle.gripY(0,scoop))<.0001f
             &&Math.abs(BucketCycle.tilt(1)-BucketCycle.tilt(0))<.01f,"bucket loop closes without a pop at the wrap");

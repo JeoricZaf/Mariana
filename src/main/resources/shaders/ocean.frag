@@ -9,7 +9,6 @@ uniform mat4 u_hullTransform,u_inverseHullTransform;
 uniform float u_travelWake;
 uniform int u_hull;
 uniform vec2 u_resolution;
-uniform vec3 u_wave;
 uniform int u_flowCount;
 uniform vec4 u_flowImpacts[8];
 uniform int u_fishingSplashCount;
@@ -18,6 +17,7 @@ uniform float u_windSpeed;
 uniform sampler2D u_wake;
 uniform sampler2DArray u_caustics;
 uniform int u_reflectionSteps,u_causticsEnabled;
+uniform int u_retro;
 varying vec3 v_world;
 varying vec2 v_lag;
 varying float v_foam;
@@ -82,6 +82,7 @@ bool insideMainHull(vec3 world) {
 }
 void main() {
     if(u_hull==0 && insideMainHull(v_world)) discard;
+    bool retro=u_retro!=0&&u_hull==0;
     vec3 V=normalize(u_cameraPosition-v_world),L=u_sunDirection;
     float footprint=max(length(fwidth(v_lag)),.0001);
     vec2 wind=vec2(.9063,.4226),p=v_lag-wind*u_time*u_windSpeed*.7;
@@ -92,12 +93,16 @@ void main() {
     float rough=mix(.5,1.5,gust)*(1.0-slick*.8)*(1.0-streak*1.5);
     vec4 d=vec4(0);
     float seaDepth=coastDepth(v_lag);
-    for(int c=0;c<4;c++)d+=texture(u_derivatives,vec3(v_lag/sizes[c],float(c)))*(c>=2?rough:c==1?mix(1.0,rough,.4):1.0)*(u_hull==1?.035:attenuate(c,seaDepth));
+    for(int c=0;c<4;c++) {
+        float detail=retro&&c>=2?(c==2?.65:.25):1.0;
+        d+=texture(u_derivatives,vec3(v_lag/sizes[c],float(c)))*(c>=2?rough:c==1?mix(1.0,rough,.4):1.0)
+            *(u_hull==1?.035:attenuate(c,seaDepth))*detail;
+    }
     vec2 slopes=d.xy/max(d.zw+1.0,vec2(.2));
     float nearV=(1.0-smoothstep(.01,.04,footprint))*rough;
     mat2 r1=mat2(.808,.589,-.589,.808),r2=mat2(-.539,.843,-.843,-.539);
     vec2 g1=texture(u_derivatives,vec3(r1*v_lag*7.3/7.1,3)).xy,g2=texture(u_derivatives,vec3(r2*v_lag*3.1/7.1,3)).xy;
-    slopes+=(transpose(r1)*g1*.55+transpose(r2)*g2*.35)*nearV*(u_hull==1?.035:1.0);
+    slopes+=(transpose(r1)*g1*.55+transpose(r2)*g2*.35)*nearV*(u_hull==1?.035:retro?.22:1.0);
     if(u_hull==0&&seaDepth<26.0)slopes+=vec2(coastWave(v_lag+vec2(.15,0)).y-coastWave(v_lag-vec2(.15,0)).y,coastWave(v_lag+vec2(0,.15)).y-coastWave(v_lag-vec2(0,.15)).y)/.3;
     vec4 wake=u_hull==1?vec4(0):texture(u_wake,clamp(v_world.xz/204.8+.5,0.0,1.0));slopes+=wake.yz;
     float hazardH=u_hull==1?0.0:hazard(v_world.xz);
@@ -134,6 +139,7 @@ void main() {
     float turbid=u_hull==1?0.0:1.0-smoothstep(.5,6.0,seaDepth);
     if(u_hull==0&&seaDepth<9.0)foam=surfFoam(v_world.xz,v_lag);
     float NdV=max(dot(N,V),.0001),F=fresnel(NdV,1.333);
+    if(u_hull==1)F=mix(F,1.0,.08);
     float mss=.003+u_windSpeed*.00512,unresolved=sat(log2(110.0/(PI/footprint))/9.0);
     float alpha2=.035*.035+mss*2.0*unresolved*rough*rough+foam*.2;
     vec3 Rraw=reflect(-V,N),R=normalize(vec3(Rraw.x,max(Rraw.y,.004)+sqrt(mss*unresolved)*1.3*(1.0-max(Rraw.y,0.0)),Rraw.z));
@@ -158,6 +164,19 @@ void main() {
     float warmth=1.0-sin(.055+u_dayProgress*(PI-.11));
     vec3 sun=mix(vec3(3.2,3.0,2.7),vec3(3.2,1.75,.9),warmth)*(1.0-u_storm*.94)+vec3(.8,1,1.2)*u_lightning;
     vec3 sunSpec=sun*min(D*visibility*fresnel(max(dot(V,H),0.0),1.333)*NdL,400.0);
+    if(retro) {
+        // Emphasize broad reflected sky and sun bands over subpixel glints.
+        F=mix(.28,1.0,F);
+        refl*=1.12;
+        vec2 towardSun=normalize(L.xz);
+        vec2 fromEye=v_lag-u_cameraPosition.xz;
+        float along=dot(fromEye,towardSun)*.72;
+        float acrossSun=dot(fromEye,vec2(-towardSun.y,towardSun.x))*.18;
+        float ripple=smoothstep(.38,.65,noise(vec2(along-u_time*.65,acrossSun)));
+        float banding=mix(1.0,mix(.24,1.0,ripple),1.0-smoothstep(.3,1.6,fwidth(along)));
+        float sunBand=pow(NdH,43.0)*smoothstep(.0,.12,NdL);
+        sunSpec=sun*vec3(1.1,1.0,.82)*(.8*sunBand*banding)+min(sunSpec,vec3(1.0))*.12;
+    }
     vec3 Tv=refract(-V,N,1.0/1.333);Tv.y=min(Tv.y,-.15);Tv=normalize(Tv);
     vec2 uv=gl_FragCoord.xy/u_resolution;float dep=texture(u_sceneDepth,uv).r;vec3 ground=worldAt(uv,dep);
     float depthV=dep<.99999?max(v_world.y-ground.y,0.0):500.0,path=min(depthV/max(-Tv.y,.15),500.0);
@@ -197,7 +216,7 @@ void main() {
         water=mix(water,max(litFoam,vec3(.63,.72,.74)),fishingFoam(v_world.xz));
     float distanceV=length(v_world.xz-u_cameraPosition.xz);
     vec3 horizon=pow(sky(normalize(vec3(v_world.x-u_cameraPosition.x,.00001,v_world.z-u_cameraPosition.z)))/1.6,vec3(1.0/2.2));
-    float fog=1.0-exp(-distanceV*(mix(.0016,.0145,u_storm*u_storm)+u_fogAmount*.14));
+    float fog=1.0-exp(-distanceV*(mix(.0016,.0145,u_storm*u_storm)+u_fogAmount*.14+(retro?.0035:0.0)));
     water=mix(water,horizon,fog);water=mix(water,water*vec3(1.08,1.025,.89),u_heat*(1.0-u_storm)*.5);
     vec3 color=water+vec3(.25,.33,.39)*u_lightning;
     gl_FragColor=vec4(color,1);
