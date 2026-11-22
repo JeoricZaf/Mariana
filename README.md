@@ -2,6 +2,8 @@
 
 A Java/LibGDX first-person fishing game set in the Philippines.
 
+**Writing Mariana’s story?** [Start here for the story outline and Word templates](docs/START-HERE-STORY.md).
+
 ## Play
 
 Install a Java 17+ JDK and Python 3.9+. On Windows double-click `play.bat`; elsewhere run `python tools/playtest.py`. This builds the current source and runs it with a separate save in `build/playtest-save/`.
