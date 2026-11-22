@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.Camera;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.g3d.Environment;
+import com.badlogic.gdx.graphics.g3d.Material;
 import com.badlogic.gdx.graphics.g3d.Model;
 import com.badlogic.gdx.graphics.g3d.ModelBatch;
 import com.badlogic.gdx.graphics.g3d.ModelInstance;
@@ -253,7 +254,13 @@ public final class VillageScene implements Disposable {
             }
         }
         // WorldRenderer routes real-* materials through the packed-map asset shader.
-        for(int i=0;i<instance.materials.size;i++)instance.materials.get(i).id="real-village-"+instance.materials.get(i).id;
+        for(int i=0;i<instance.materials.size;i++) {
+            Material material=instance.materials.get(i);
+            String prefix=material.id.equals("material_036")||material.id.equals("material_037")
+                ||material.id.equals("material_038")||material.id.equals("material_013")
+                ?"real-village-beach-":"real-village-";
+            material.id=prefix+material.id;
+        }
         Group[] result=byId.values().toArray(Group[]::new);
         Vector3 tmp=new Vector3();
         for(Group group:result) {

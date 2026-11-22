@@ -34,6 +34,25 @@ const float PI=3.14159265;
 uniform vec4 u_shadowParams;
 uniform mat4 u_shadowMatrix;
 uniform sampler2DShadow u_shadowMap;
+#ifdef villageBeach
+uniform sampler2D u_shoreSim;
+uniform sampler2D u_laceTex;
+uniform vec4 u_shoreSimBounds;
+uniform float u_shoreSimEnabled;
+uniform float u_beachEffectsTier;
+
+float beachHash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float beachNoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = beachHash(i), b = beachHash(i + vec2(1.0, 0.0));
+    float c = beachHash(i + vec2(0.0, 1.0)), d = beachHash(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+#endif
 
 float sunShadow(vec3 n,vec3 l) {
     if(u_shadowParams.x<.5)return 1.0;
@@ -93,6 +112,59 @@ void main() {
     vec3 surface=texture2D(u_specularTexture,v_uv).rgb;
     float rough=clamp(surface.r,.12,.96), metal=surface.g;
     vec3 n=surfaceNormal(), v=normalize(u_cameraPosition.xyz-v_position);
+    #ifdef villageBeach
+        float beachFp=length(fwidth(v_position.xz))/3.5*512.0;
+        if(u_shoreSimEnabled>0.5&&v_position.x>-7.0&&v_position.y<1.6&&n.y>0.55) {
+            vec2 simUV=(v_position.xz-u_shoreSimBounds.xy)*u_shoreSimBounds.zw;
+            if(simUV.x>0.0&&simUV.x<1.0&&simUV.y>0.0&&simUV.y<1.0) {
+                float inside=smoothstep(0.0,0.02,simUV.x)*(1.0-smoothstep(0.98,1.0,simUV.x))
+                            *smoothstep(0.0,0.02,simUV.y)*(1.0-smoothstep(0.98,1.0,simUV.y));
+                vec4 sim=texture2D(u_shoreSim,simUV)*inside;
+                float hAboveSea=v_position.y+0.13;
+                float landW=smoothstep(-0.6,0.12,hAboveSea);
+                float wet=clamp(sim.g,0.0,1.0)*landW;
+                // Static damp band near the waterline (Tidewater Terrain.js). Sand the swash wetted stays
+                // wet as it dries (monotone in the simulated wetness): mottling it by large noise blobs
+                // read as dry pockets inside the wet tide. Only a fine grain varies the drying sheen.
+                float mottleN=beachNoise(v_position.xz*0.55)*0.65+beachNoise(v_position.xz*1.9)*0.35;
+                float damp=(1.0-smoothstep(0.25,1.15,hAboveSea+mottleN*0.25))*mix(0.18,0.42,mottleN)*landW;
+                float grain=beachNoise(v_position.xz*7.3)*0.5+beachNoise(v_position.xz*15.1)*0.5;
+                float drying=smoothstep(0.0,0.6,wet)*(1.0-smoothstep(0.6,1.0,wet));
+                float wetK=clamp(max(wet*(1.0-drying*grain*0.18),damp),0.0,1.0);
+                if(wetK>0.005) {
+                    float rillMod=1.0;
+                    if(u_beachEffectsTier>1.5) {
+                        float rillK=smoothstep(0.2,0.9,wet)*smoothstep(0.05,0.55,hAboveSea);
+                        if(rillK>0.005) {
+                            vec2 slopeDir=normalize(n.xz+vec2(1e-4,0.0));
+                            vec2 rillUV=vec2(dot(v_position.xz,slopeDir)/3.2,dot(v_position.xz,vec2(-slopeDir.y,slopeDir.x))/0.3);
+                            float rill=beachNoise(rillUV*3.0);
+                            rillMod=1.0+(rill-0.5)*0.25*rillK;
+                        }
+                    }
+                    vec3 dark=albedo*0.46;
+                    float lum=dot(dark,vec3(0.2126,0.7152,0.0722));
+                    vec3 wetAlbedo=mix(vec3(lum),dark,1.15)*vec3(0.97,0.98,1.0)*rillMod;
+                    albedo=mix(albedo,wetAlbedo,wetK);
+                    rough=mix(rough,mix(0.42,0.16,wet),wetK);
+                }
+                float r=clamp(sim.b,0.0,1.0)*landW;
+                if(u_beachEffectsTier>0.5&&r>0.015) {
+                    vec2 laceUV=(v_position.xz+vec2(11.3))/3.5;
+                    vec4 lace=texture2D(u_laceTex,laceUV);
+                    float cellId=texture2D(u_laceTex,(floor(fract(laceUV)*512.0)+0.5)/512.0).a;
+                    float near=1.0-smoothstep(1.2,3.0,beachFp);
+                    float keep=smoothstep(cellId*0.55,cellId*0.55+0.08,r);
+                    float lw=r*0.1+0.06;
+                    float strand=(1.0-smoothstep(lw,lw+0.07,lace.r))*(lace.b*0.5+0.6);
+                    float lines=max(strand*smoothstep(0.02,0.25,r)*keep,lace.g*keep*0.8);
+                    float sandFoam=mix(smoothstep(0.08,0.6,r)*0.12,lines,near)*0.85;
+                    albedo=mix(albedo,vec3(0.755,0.793,0.793),sandFoam);
+                    rough=mix(rough,0.70,sandFoam);
+                }
+            }
+        }
+    #endif
     vec3 ambient=vec3(.28);
     #ifdef ambientCubemapFlag
         vec3 sq=n*n;

@@ -25,7 +25,7 @@ void main() {
         // Advected small-scale corrugations; geometry carries the large fluid silhouette.
         vec2 flow=type<.5?vec2((v_world.x+v_world.z)*3.0,v_world.y*6.0-u_time*7.0)
             :vec2(v_uv.x*4.0,v_uv.y-u_time*7.0+v_water.z);
-        vec2 noise=texture(u_foamPattern,flow*(type<.5?1.8:.13)).rg-.5;
+        vec2 noise=texture(u_foamPattern,flow*(type<.5?1.8:.13)).rb-.5;
         N=normalize(N+vec3(noise.x,noise.y,-noise.x)*(type<.5?.38:.09));
         if(type>.5)mask=1.0-smoothstep(.58,1.0,v_uv.y);
         if(type>2.5)mask*=smoothstep(0.0,.22,v_uv.y);
