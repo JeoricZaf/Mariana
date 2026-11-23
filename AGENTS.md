@@ -2,9 +2,21 @@
 Java 17 + LibGDX desktop game. Read the code and tests; ask the owner when intent is unclear.
 
 - Test with `python tools/build.py --test`. Gradle `test` alone skips the suite.
-- Never run against the personal save: pass `--save-dir` under `build/`.
+- For visual, animation, or control changes, check the affected behavior in a representative rendered scene or playtest. Report any details or interactions you couldn't verify, including checks that timed out.
 - Don't overwrite the JAR of a running game.
 - Commit or push only when asked. Never discard uncommitted work.
+- Before pushing, use descriptive commit subjects and add a body when it can explain why the change was made.
 - Gameplay and persistence live in the pure-Java model; render, input and HUD call into it.
-- Existing saves must keep loading. Ask before changing the save schema.
 - Logs, screenshots and reports go under `build/`. Don't add docs unless asked.
+
+## Assets
+One path for every model and texture, on any machine or agent.
+
+- Source lives in `assets/source/<kind>/<slug>/`; runtime output lives in `src/main/resources/models/`. Never hand-edit runtime output: change the source, re-export.
+- `<kind>/<slug>` = lowercase `a-z0-9-`. The folder's contract doc (`ASSET_CONTRACT.md`, `ASSETS.md`, `README.md`) is the law for that kind: read it first; a new kind gets one before any export.
+- Export, validate and probe with `tools/asset_pipeline/pipeline.py` (or that kind's script it names). Pass `--blender` explicitly; don't assume one on PATH.
+- Units are metres. Runtime axes: X right, Y up, -Z forward. Textures are PNG: `-color` sRGB, `-surface` and `-normal` linear (OpenGL +green).
+- Every new third-party file gets a `PROVENANCE.md`/`SOURCES.md` entry with source URL and license. No license, no commit.
+- Keep supplied originals byte-exact in `originals/`. `.g3db` goes through Git LFS; run `git lfs install` before cloning or committing.
+- Done means: pipeline validate passes, `python tools/build.py --test` passes, and an in-game screenshot under `build/` shows the asset. Attach the screenshot path in your report.
+- Scratch exports, renders and probes go under `build/`, never beside source.
