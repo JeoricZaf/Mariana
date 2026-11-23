@@ -34,7 +34,7 @@ public final class SettingsMenu {
             if(hud.button("Revert","",650,280,380,64,true,false))host.revert();return;
         }
         String[] tabs={"Display","Graphics","Audio","Comfort","Bindings"};
-        for(int i=0;i<tabs.length;i++)if(hud.button(tabs[i],"",106+i*214,566,202,44,true,page==i)){page=i;capturing=null;hud.resetFocus();}
+        for(int i=0;i<tabs.length;i++)if(hud.tab(tabs[i],106+i*214,566,202,44,page==i)){page=i;capturing=null;}
         GameSettings s=edit.draft();
         if(page==0){
             row(hud,FULLSCREEN,0);displayRow(hud,"Monitor",runtime.monitorLabel(s.display().monitor()),1,()->{var d=s.display();edit.draft(s.withDisplay(new GameSettings.Display(d.fullscreen(),d.width(),d.height(),(d.monitor()+1)%runtime.monitors().size(),0)));},runtime.monitors().size()>1);
