@@ -25,7 +25,6 @@ public final class SceneState {
     public List<SharkVisual> sharks = new ArrayList<>();
     /** Selected hotbar tool: ROD, BUCKET, HAMMER or SPEAR. */
     public String equippedTool = "ROD";
-    public boolean selectedToolAvailable = true;
     /** Typhoon-only marine fog; zero leaves normal weather visibility intact. */
     public float fogAmount;
     public boolean spearEquipped;
@@ -44,10 +43,7 @@ public final class SceneState {
     public float braceAmount, cameraBob, crateProgress;
     public float heat, boatTilt;
     public float leakDanger, sharkDanger;
-    public boolean gearLoose, bailing, heatwave;
-    public float gearX = -3.0f, gearZ = .4f;
-    public com.mariana.model.Tool displacedTool;
-    public float gearFromX, gearFromZ, gearFlight = 1;
+    public boolean bailing, heatwave;
     public float waveAge;
     public int waveOriginSide=1;
     public int balanceSide;

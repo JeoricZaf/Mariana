@@ -32,7 +32,7 @@ public final class DeveloperCommands {
         Map.entry("overlay","Sight: overlay spatial|water|fishing|interaction|collision|regions|ui on|off"),
         Map.entry("targets","Sight: targets [id-prefix]; visible village sample or up to32 manifest matches; select/inspect full id"),Map.entry("select","Sight: select <id>|none|pick (crosshair; village bounds ray)"),
         Map.entry("scenario","Setup: scenario calm|rough|fishing|practice:1..5; replaces isolated session"),
-        Map.entry("reset","Setup: repeat seeded recipe, or reload saved sandbox campaign checkpoint"),Map.entry("spawn","Setup: spawn leak|wave|crate|wind|shark|heatwave|typhoon (normal eligibility/caps)"),
+        Map.entry("reset","Setup: repeat seeded recipe, or reload saved sandbox campaign checkpoint"),Map.entry("spawn","Setup: spawn leak|wave|shark|heatwave|typhoon (normal eligibility/caps)"),
         Map.entry("skip","Setup: skip fishing (real settlement/history, no invented catch)")));
     private final BiFunction<String,String,Object> handler;
     private final ArrayDeque<String> recent=new ArrayDeque<>();

@@ -59,7 +59,6 @@ public final class GameSession {
     private float hazardCountdown;
     private int nextHazardId;
     private Random eventRandom;
-    private Random windToolRandom;
     private final FishingLine fishingLine = new FishingLine(ocean, rod);
     private boolean heatWarned;
     private String message = "";
@@ -117,15 +116,7 @@ public final class GameSession {
     public float durability() { return boat.durability(); }
     public float heat() { return fisherman.heatStatus().intensity(); }
     public boolean inShade() { return fisherman.inShade(); }
-    public boolean gearAvailable() { return fisherman.gearAvailable(); }
-    public boolean toolAvailable(Tool tool) { return fisherman.toolAvailable(tool); }
     /** A displaced tool remains tied to its marked, recoverable deck location. */
-    public Tool displacedTool() {
-        return activeHazards.stream().filter(h -> h instanceof WindHazard w && w.displaced())
-            .map(h -> ((WindHazard)h).tool()).findFirst().orElse(null);
-    }
-    public float gearX() { return activeHazards.stream().filter(h -> h.type() == Hazard.Type.WIND).map(Hazard::x).findFirst().orElse(0f); }
-    public float gearZ() { return activeHazards.stream().filter(h -> h.type() == Hazard.Type.WIND).map(Hazard::z).findFirst().orElse(0f); }
     public float boatTilt() {
         if (phase == Phase.FAILED && failedBoatTilt != 0f) return failedBoatTilt;
         for (Hazard hazard : activeHazards) if (hazard instanceof WaveHazard wave) return wave.signedTilt();
@@ -263,7 +254,6 @@ public final class GameSession {
         if (hazardContext.fatalReason() != null) failedBoatTilt = boatTilt();
         activeHazards.removeIf(Hazard::resolved);
         if (balanceSide() == 0) braceWave(false);
-        if (!fisherman.gearAvailable() && fishing().state() != FishingState.NONE) clearFishing();
         if (boat.flood() > 50f) boat.damageHull((boat.flood() - 50f) / 50f * 1.2f * dt);
         if (heat() > 70f && !heatWarned) { announce("Heat stress: put the line away and rest under the canopy."); heatWarned = true; }
         if (heat() < 35f) heatWarned = false;
@@ -305,12 +295,12 @@ public final class GameSession {
     }
 
     public boolean beginCast(float x,float z,boolean shade) {
-        if(phase!=Phase.PLAYING||waveBraced()||!gearAvailable())return false;
+        if(phase!=Phase.PLAYING||waveBraced())return false;
         if(!fishingLine.begin(x,z))return false;
         fisherman.setPosition(x,z,shade);return true;
     }
     public boolean releaseCast(float dx,float dy,float dz,boolean clearWaterAim) {
-        if(phase!=Phase.PLAYING||waveBraced()||!gearAvailable()) {clearFishing();return false;}
+        if(phase!=Phase.PLAYING||waveBraced()) {clearFishing();return false;}
         boolean result=fishingLine.release(dx,dy,dz,clearWaterAim);
         announce(fishing().feedback());return result;
     }
@@ -341,7 +331,7 @@ public final class GameSession {
     private void clearFishing() {fishingLine.cancel();}
 
     public void patchLeak(int id, float dt) {
-        if (!canWork(dt) || !toolAvailable(Tool.HAMMER)) return;
+        if (!canWork(dt)) return;
         for (Hazard hazard : activeHazards) {
             if (hazard.id() == id && hazard instanceof LeakHazard leak) {
                 leak.patch(dt, hazardContext);
@@ -353,7 +343,7 @@ public final class GameSession {
 
     /** Attacking needs the available spear, free hands and a nearby rail. */
     public boolean spearShark(int id, float x, float z) {
-        if (phase != Phase.PLAYING || waveBraced() || fishing().state() != FishingState.NONE || !toolAvailable(Tool.SPEAR)
+        if (phase != Phase.PLAYING || waveBraced() || fishing().state() != FishingState.NONE
             || !Float.isFinite(x) || !Float.isFinite(z)) return false;
         for (Hazard hazard : activeHazards) {
             if (hazard.id() != id || !(hazard instanceof SharkHazard shark)) continue;
@@ -369,21 +359,14 @@ public final class GameSession {
     }
 
     public void pump(float dt) {
-        if (!canWork(dt) || !toolAvailable(Tool.BUCKET)) return;
+        if (!canWork(dt)) return;
         boat.pump(dt);
     }
 
     public void bailWater(float dt) { pump(dt); }
 
-    public void recoverGear(float dt) {
-        if (!canWork(dt)) return;
-        for (Hazard hazard : activeHazards)
-            if (hazard instanceof WindHazard wind) wind.recover(dt, hazardContext);
-        activeHazards.removeIf(Hazard::resolved);
-    }
-
     public void secureCrate(float dt) {
-        if (!canWork(dt) || !toolAvailable(Tool.HAMMER)) return;
+        if (!canWork(dt)) return;
         for (Hazard hazard : activeHazards)
             if (hazard instanceof CrateHazard crate) crate.secure(dt, hazardContext);
         activeHazards.removeIf(Hazard::resolved);
@@ -470,7 +453,6 @@ public final class GameSession {
     private void resetDay() {
         long dailySeed = seed ^ ((long) dayNumber * 0x9E3779B97F4A7C15L);
         eventRandom = new Random(dailySeed ^ 0xE7E47123L);
-        windToolRandom = new Random(dailySeed ^ 0x7001B10FL);
         ocean.reset(dailySeed ^ 0xF15A2026L,dayNumber);
         rainOffset = new Random(dailySeed ^ 0x2A1700L).nextFloat() * 60f;
         phase = Phase.STORY;
@@ -500,7 +482,6 @@ public final class GameSession {
             choices.add(Hazard.Type.WAVE);
         if (dayNumber >= 3 && catches.size() >= 2
             && activeHazards.stream().noneMatch(h -> h.type() == Hazard.Type.CRATE)) choices.add(Hazard.Type.CRATE);
-        if (dayNumber >= 2 && !hasHazard(Hazard.Type.WIND)) choices.add(Hazard.Type.WIND);
         if (dayNumber >= 2 && activeHazards.stream().filter(h->h.type()==Hazard.Type.SHARK).count()<MAX_SHARKS) {
             // Three entries make sharks more likely without bypassing the active-hazard cap.
             for(int weight=0;weight<3;weight++)choices.add(Hazard.Type.SHARK);
@@ -541,7 +522,7 @@ public final class GameSession {
         if (choices.isEmpty()) return;
         Hazard.Type type = choices.get(eventRandom.nextInt(choices.size()));
         // Each level introduces its new response reliably before weighted variations.
-        Hazard.Type introduction = dayNumber == 2 ? Hazard.Type.WIND : dayNumber == 3 ? Hazard.Type.HEATWAVE
+        Hazard.Type introduction = dayNumber == 2 ? Hazard.Type.WAVE : dayNumber == 3 ? Hazard.Type.HEATWAVE
             : dayNumber >= 4 ? Hazard.Type.TYPHOON : Hazard.Type.LEAK;
         if (!introduced.contains(introduction) && choices.contains(introduction)) type = introduction;
         else if (!introduced.contains(Hazard.Type.LEAK) && choices.contains(Hazard.Type.LEAK))
@@ -550,8 +531,6 @@ public final class GameSession {
             type=Hazard.Type.SHARK;
         else if (type != Hazard.Type.SHARK && dayNumber >= 2 && !introduced.contains(Hazard.Type.WAVE) && choices.contains(Hazard.Type.WAVE))
             type = Hazard.Type.WAVE;
-        else if (dayNumber == 5 && !introduced.contains(Hazard.Type.WIND) && choices.contains(Hazard.Type.WIND))
-            type = Hazard.Type.WIND;
         else if (dayNumber == 5 && !introduced.contains(Hazard.Type.HEATWAVE) && choices.contains(Hazard.Type.HEATWAVE))
             type = Hazard.Type.HEATWAVE;
         createHazard(type);
@@ -579,15 +558,6 @@ public final class GameSession {
             case CRATE -> {
                 activeHazards.add(new CrateHazard(nextHazardId++, boat.crate()));
                 announce("Catch crate loose! Select the hammer and hold LEFT CLICK or E by the crate before your fish wash away.");
-            }
-            case WIND -> {
-                float x = eventRandom.nextBoolean() ? -BoatDeck.GEAR_X : BoatDeck.GEAR_X;
-                float z = eventRandom.nextBoolean() ? BoatDeck.GEAR_Z : 2.4f;
-                List<Tool> tools = java.util.Arrays.stream(Tool.values()).filter(this::toolAvailable).toList();
-                if (tools.isEmpty()) return;
-                Tool tool = tools.get(windToolRandom.nextInt(tools.size()));
-                activeHazards.add(new WindHazard(nextHazardId++, x, z, tool));
-                announce("Strong gust coming. Watch where the wind carries your equipment.");
             }
             case HEATWAVE -> {
                 activeHazards.add(new HeatwaveHazard(nextHazardId++));
