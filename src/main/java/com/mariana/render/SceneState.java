@@ -54,7 +54,7 @@ public final class SceneState {
     public int fightSplashPulse() { return fishing && fishOnLine ? (int)(fightSeconds / .32f) : -1; }
 
     public record SharkStrikeVisual(float x, float z, float start, boolean repelled) {
-        private static final float RETREAT_SPEED = 1.4f;
+        private static final float RETREAT_SPEED = 2.6f;
         private static final float FADE_START_DISTANCE = 3f, FADE_END_DISTANCE = 6f;
         static final float BLOOD_SECONDS = 1.3f;
 
