@@ -43,8 +43,8 @@ public final class GameHud implements Disposable {
     private final CoastalArt art=new CoastalArt();
     private final NinePatch menuSurface=new NinePatch(art.panel,64,64,64,64);
     private boolean paperMode, menuMode;
-    private float labelInset=18;
     private static final Color PEN=Color.valueOf("3A3833"), PENCIL=Color.valueOf("706B5D");
+    private static final Color MENU_IVORY=Color.valueOf("FFF1D6"), JOURNAL_INK=Color.valueOf("315F62");
     private final GlyphLayout layout = new GlyphLayout();
     private final Vector2 mouse = new Vector2();
     private final float[] gradientVertices = new float[20];
@@ -259,35 +259,43 @@ public final class GameHud implements Disposable {
         rect(x,y,width*MathUtils.clamp(fraction,0,1),height,color,1);
     }
     public boolean button(String label,String sub,float x,float y,float w,float h,boolean enabled,boolean primary) {
+        return button(label,sub,x,y,w,h,enabled,primary,false,18);
+    }
+    boolean tab(String label,float x,float y,float w,float h,boolean selected) {
+        return button(label,"",x,y,w,h,true,false,selected,18);
+    }
+    private boolean button(String label,String sub,float x,float y,float w,float h,boolean enabled,boolean primary,boolean selected,float labelInset) {
         if(inventory!=null) {Vector2 a=viewport.project(new Vector2(x,y+h)),b=viewport.project(new Vector2(x+w,y));inventory.button(label,a.x,Gdx.graphics.getHeight()-a.y,b.x-a.x,a.y-b.y,enabled&&interactive);}
         int index=buttonIndex++;
         boolean focused=keyboard&&index==focus;
         boolean hover=interactive&&mouse.x>=x&&mouse.x<=x+w&&mouse.y>=y&&mouse.y<=y+h;
-        boolean highlight=enabled&&(hover||focused||primary);
-        if(paperMode) {
-            if(enabled&&(hover||primary))rect(x,y,w,h,TEAL,.22f);
-            rect(x+8,y,w-16,1,PEN,.12f);
-        } else if(highlight) {
-            horizontalGradient(x,y,w,h,PANEL,menuMode?.55f:.85f,menuMode?0:.4f);
-            rect(x,y+5,2,h-10,TEAL,.9f);
-        } else if(!menuMode)rect(x+12,y,w-24,1,MUTED,.1f);
-        Color fg=paperMode?(enabled?PEN:PENCIL):(enabled?PAPER:MUTED);
-        String type=paperMode?"hand":"body";
+        boolean emphasize = enabled && (hover || focused || primary || selected);
+        Color fg = paperMode ? (enabled ? (emphasize ? JOURNAL_INK : PEN) : PENCIL)
+            : (enabled ? (emphasize ? MENU_IVORY : PAPER) : MUTED);
+        String type = paperMode ? "hand" : enabled && (primary || selected) ? "bold" : "body";
         float baseSize=paperMode?22:menuMode?22:16;
-        BitmapFont f=font(type,baseSize);layout.setText(f,label);
-        float size=baseSize*Math.min(1,(w-labelInset-18)/Math.max(1,layout.width));
-        float top=y+h-(sub.isEmpty()?(h-size*.76f)/2:10);
         int split=label.indexOf(": ");
-        if(split>0&&sub.isEmpty()&&!paperMode&&!menuMode) {
-            String name=label.substring(0,split),value=label.substring(split+2);
+        boolean hasValue = split>0&&sub.isEmpty()&&!paperMode&&!menuMode;
+        String name = hasValue ? label.substring(0,split).stripTrailing() : label;
+        BitmapFont f=font(type,hasValue?14:baseSize);
+        layout.setText(f,name);
+        float labelWidth = Math.min(w-labelInset-18,layout.width);
+        float size = baseSize * Math.min(1,(w-labelInset-18)/Math.max(1,layout.width));
+        float top=y+h-(sub.isEmpty()?(h-size*.76f)/2:10);
+        if(paperMode || hasValue) rect(x+12,y,w-24,1,paperMode?PEN:MUTED,paperMode?.12f:.1f);
+        if(hasValue) {
+            String value=label.substring(split+2);
             float available=w*.44f-24;
             layout.setText(font("body",14),value);
             float valueSize=14*Math.min(1,available/Math.max(1,layout.width));
-            text("body",name,x+18,top,14,fg);
-            text("body",value,x+w*.56f,top,valueSize,TEAL);
+            text(type,name,x+18,top,14,fg);
+            text("body",value,x+w*.56f,top,valueSize,enabled?TEAL:MUTED);
         } else text(type,label,x+labelInset,top,size,fg);
         if(!sub.isEmpty())text(sub,x+18,y+20,12,paperMode?PENCIL:MUTED);
-        if(focused)rect(x+12,y+3,w-24,1,paperMode?PEN:TEAL,.7f);
+        if(enabled && (selected || focused)) {
+            Color ink = paperMode ? (selected ? JOURNAL_INK : PEN) : (selected ? TEAL : MENU_IVORY);
+            inkRule(x+labelInset,y+5,Math.min(labelWidth,selected?112:56),ink,1);
+        }
         if(enabled&&interactive&&((hover&&clicked)||(focused&&activate))) {clicked=false;activate=false;focus=index;return true;}
         return false;
     }
@@ -333,8 +341,7 @@ public final class GameHud implements Disposable {
         dim(.35f);image(art.paper,x,y,w,h,1);paperMode=true;menuMode=false;
     }
     public boolean journalChoice(String label,float x,float y,float w,float h,boolean selected) {
-        labelInset=94;
-        boolean result=button(label,"",x,y,w,h,true,selected);labelInset=18;return result;
+        return button(label,"",x,y,w,h,true,false,selected,94);
     }
     public float handWrap(String text,float x,float top,float width,float size,Color color) {
         if(inventory!=null)inventory.text(text);
