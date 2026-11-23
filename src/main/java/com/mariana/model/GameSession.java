@@ -60,6 +60,7 @@ public final class GameSession {
     private float hazardCountdown;
     private int nextHazardId;
     private Random eventRandom;
+    private Random fishingRandom;
     private final FishingLine fishingLine = new FishingLine(ocean, rod);
     private boolean heatWarned;
     private String message = "";
@@ -130,11 +131,15 @@ public final class GameSession {
     }
     public float waveElapsed() {
         for (Hazard hazard : activeHazards) if (hazard instanceof WaveHazard wave)
-            return WaveHazard.DURATION-wave.timeRemaining();
+            return wave.elapsed();
         return 0;
     }
-    public int waveOriginSide() {
-        for (Hazard hazard : activeHazards) if (hazard instanceof WaveHazard wave) return wave.initialSide();
+    public int wavePortMask() {
+        for (Hazard hazard : activeHazards) if (hazard instanceof WaveHazard wave) return wave.portMask();
+        return 0;
+    }
+    public int waveImpactSide() {
+        for (Hazard hazard : activeHazards) if (hazard instanceof WaveHazard wave) return wave.impactSide();
         return 1;
     }
     public FamilyState family() { return family; }
@@ -168,6 +173,7 @@ public final class GameSession {
     }
 
     public SharkStrike sharkStrike() { return sharkStrike; }
+    public int sharkBiteCount() { return hazardContext.sharkBites(); }
 
     public FishingView fishing() { return fishingLine.view(); }
 
@@ -204,8 +210,8 @@ public final class GameSession {
     public boolean waveBraced() {
         return phase == Phase.PLAYING && balanceSide() != 0 && hazardContext.waveBraced;
     }
-    public void braceWave(boolean held) {
-        hazardContext.waveBraced = held && phase == Phase.PLAYING && balanceSide() != 0;
+    public void braceWave(boolean bracing) {
+        hazardContext.waveBraced = bracing && phase == Phase.PLAYING && balanceSide() != 0;
         if (waveBraced()) {
             clearFishing();
             fisherman.setPosition(WaveHazard.BRACE_X, WaveHazard.BRACE_Z, true);
@@ -314,7 +320,8 @@ public final class GameSession {
         announce(fishing().feedback());return result;
     }
     private void hookBitingFish() {
-        fishingLine.hook(FishingChallenge.Mode.forCatch(dayNumber,fishing().species(),!landedToday));
+        fishingLine.hook(landedToday ? FishingChallenge.Mode.randomUnlocked(dayNumber, fishingRandom)
+            : FishingChallenge.Mode.featured(dayNumber));
     }
     public boolean pressFishingControl(FishingChallenge.Control control) {
         if(phase!=Phase.PLAYING||fishing().state()!=FishingState.HOOKED)return false;
@@ -465,6 +472,7 @@ public final class GameSession {
     private void resetDay() {
         long dailySeed = seed ^ ((long) dayNumber * 0x9E3779B97F4A7C15L);
         eventRandom = new Random(dailySeed ^ 0xE7E47123L);
+        fishingRandom = new Random(dailySeed ^ 0xC47C4L);
         ocean.reset(dailySeed ^ 0xF15A2026L,dayNumber);
         rainOffset = new Random(dailySeed ^ 0x2A1700L).nextFloat() * 60f;
         phase = Phase.STORY;
@@ -563,9 +571,10 @@ public final class GameSession {
                 announce("Hull leak! Select the hammer, aim at the spraying seam and hold LEFT CLICK or E.");
             }
             case WAVE -> {
-                int side = eventRandom.nextBoolean() ? -1 : 1;
-                activeHazards.add(new WaveHazard(nextHazardId++, dayNumber, side));
-                announce("Wave! Hold E to grip both inside rails. Hold the indicated A or D against the rocking; release E to use tools.");
+                // Exclude the two patterns that send every crest to the same side.
+                int portMask = 1 + eventRandom.nextInt((1 << WaveHazard.CREST_COUNT) - 2);
+                activeHazards.add(new WaveHazard(nextHazardId++, dayNumber, portMask));
+                announce("Wave! Press E to brace, then hold the indicated A or D. Press E again to let go.");
             }
             case CRATE -> {
                 activeHazards.add(new CrateHazard(nextHazardId++, boat.crate()));

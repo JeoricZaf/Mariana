@@ -23,11 +23,26 @@ public final class CoastalUiGpuChecks extends ApplicationAdapter {
         try {PixmapIO.writePNG(Gdx.files.absolute(root.resolve(name+".png").toString()),pixels,-1,true);}finally{pixels.dispose();}
     }
     private static void check(boolean value,String message){if(!value)throw new AssertionError(message);}
+    private void renderFishingInput(int key,boolean freshPress,boolean click) {
+        Input original=Gdx.input;
+        Gdx.input=(Input)Proxy.newProxyInstance(Input.class.getClassLoader(),new Class[]{Input.class},(p,m,a)->switch(m.getName()) {
+            case "isKeyPressed" -> (int)a[0]==key;
+            case "isKeyJustPressed" -> freshPress&&(int)a[0]==key;
+            case "isButtonPressed","isButtonJustPressed" -> click&&(int)a[0]==Input.Buttons.LEFT;
+            // A captured cursor can have coordinates over the bottom-right shortcut hint.
+            case "getX" -> Gdx.graphics.getWidth()*9/10;
+            case "getY" -> Gdx.graphics.getHeight()*15/16;
+            default -> m.invoke(original,a);
+        });
+        try{game.render();}finally{Gdx.input=original;}
+    }
     @Override public void create() {
         try {
             root=Files.createTempDirectory(Files.createDirectories(Path.of("build/verification/coastal-ui")),"run-");
             System.out.println("UI_CAPTURES "+root.toAbsolutePath());
-            game=new MarianaGame(root.resolve("save.properties"),root,false,true);game.create();
+            game=new MarianaGame(root.resolve("save.properties"),root,false,true,false,null,
+                new com.mariana.model.SettingsStore(root.resolve("settings.properties")),
+                new com.mariana.model.GameSettings().with(com.mariana.model.GameSettings.Key.MSAA,0));game.create();
         } catch(Exception e){throw new IllegalStateException(e);}
     }
     @Override public void resize(int w,int h){if(game!=null)game.resize(w,h);}
@@ -73,7 +88,17 @@ public final class CoastalUiGpuChecks extends ApplicationAdapter {
             }
             if(frame==16){call("closeCatchLog");call("newGame");call("openCatchLog");}
             if(frame>=8)((com.mariana.ui.GameHud)get("hud")).textScale(1.2f);
-            game.render();
+            if(frame==17){
+                call("closeCatchLog");call("beginDay");session=(GameSession)get("session");
+                check((boolean)get("cursorCaptured"),"Fishing captures the cursor");
+                check(session.beginCast(BoatDeck.SPAWN_X,BoatDeck.SPAWN_Z,true),"Start fishing before pressing D");
+            }
+            if(frame>=17&&frame<=19)renderFishingInput(Input.Keys.D,frame==17,frame==19);
+            else if(frame==20)renderFishingInput(Input.Keys.M,true,false);
+            else game.render();
+            if(frame>=17&&frame<=18)check(session.phase()==GameSession.Phase.PLAYING,"Holding D keeps the day active");
+            if(frame==19)check(session.phase()==GameSession.Phase.PLAYING,"Captured fishing click cannot activate Finish Day");
+            if(frame==20)check(session.phase()==GameSession.Phase.SHOP,"Pressing M settles the active day");
             switch(frame) {
                 case 0 -> capture("title");case 1 -> capture("hud");case 2 -> capture("catch-log");
                 case 4 -> capture("settings");case 5 -> capture("pause");case 6 -> capture("discovery");
@@ -92,7 +117,7 @@ public final class CoastalUiGpuChecks extends ApplicationAdapter {
             if(frame>=9&&frame<=14)capture("large-text-"+Fish.Species.active().get(frame-9).name().toLowerCase());
             if(frame==15)capture("sources");
             if(frame==16)capture("undiscovered");
-            if(frame++==17){System.out.println("PASS coastal UI modal ownership and rendering");Gdx.app.exit();}
+            if(frame++==20){System.out.println("PASS coastal UI modal ownership, fishing input, and rendering");Gdx.app.exit();}
         } catch(Exception e){throw new IllegalStateException(e);}finally{busy=false;}
     }
     @Override public void dispose(){if(game!=null)game.dispose();}

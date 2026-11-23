@@ -4,6 +4,7 @@ from pathlib import Path
 import math, wave, shutil
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+from generate_fishing_audio import generate as generate_fishing_audio
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / 'src/main/resources/assets'
@@ -61,7 +62,7 @@ def noise_loop(seconds, smooth, amount):
 save_sound('sea',noise_loop(8,55,1.6))
 save_sound('wind',noise_loop(8,18,.65))
 save_sound('rain',noise_loop(6,3,.2))
-for name,notes,length in [('catch',[659.25,880,1318.5],.7),('buy',[440,659.25],.32),('bite',[880,1174.66],.22),('fail',[196,146.83],.5)]:
+for name,notes,length in [('buy',[440,659.25],.32),('fail',[196,146.83],.5)]:
     t=np.arange(int(length*RATE))/RATE; sig=np.zeros_like(t)
     for j,freq in enumerate(notes):
         start=j*length/(len(notes)*2)
@@ -79,6 +80,7 @@ for start in [0,.28]:
  envelope=(t>=start)*(1-np.exp(-a*120))*np.exp(-a*22)
  bark+=envelope*(.22*np.sin(2*np.pi*155*a)+.13*np.sin(2*np.pi*310*a)+.08*rng.standard_normal(len(t)))
 save_sound('bark',bark)
+generate_fishing_audio(DEST)
 print('Generated fonts and original procedural audio in',DEST)
 
 

@@ -1,6 +1,7 @@
 package com.mariana.model;
 
 import java.util.List;
+import java.util.Random;
 
 /** Post-hook rules for the fishing challenges. A press is one input edge. */
 public final class FishingChallenge {
@@ -9,6 +10,7 @@ public final class FishingChallenge {
         TIMING("Timing band"), ALTERNATE("Side-to-side"), RHYTHM("Rhythm");
 
         private final String label;
+        private static final List<Mode> UNLOCK_ORDER = List.of(TENSION, MASH, RANDOM_KEY, TIMING, ALTERNATE, RHYTHM);
 
         Mode(String label) { this.label = label; }
 
@@ -25,16 +27,8 @@ public final class FishingChallenge {
             };
         }
 
-        static Mode forCatch(int day, Fish.Species species, boolean firstCatch) {
-            if (firstCatch) return featured(day);
-            return switch (species) {
-                case SARDINE -> MASH;
-                case FLYING_FISH -> day >= 2 ? RANDOM_KEY : TENSION;
-                case TREVALLY -> day >= 3 ? TIMING : TENSION;
-                case MACKEREL -> day >= 4 ? ALTERNATE : TENSION;
-                case TUNA -> day >= 5 ? RHYTHM : TENSION;
-                default -> TENSION;
-            };
+        static Mode randomUnlocked(int day, Random random) {
+            return UNLOCK_ORDER.get(random.nextInt(day + 1));
         }
     }
 

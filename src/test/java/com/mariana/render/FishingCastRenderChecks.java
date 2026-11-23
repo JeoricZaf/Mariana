@@ -66,7 +66,7 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
         if(frames>=96) {
             scene.rodLevel=2;scene.castFlight=1;scene.castKick=0;scene.fishOnLine=true;scene.lineTension=.65f;
             scene.hookedFishId=7;
-            scene.balanceSide=frames<108?1:-1;scene.waveWarning=.75f;scene.boatTilt=(frames-96)/23f*.9f;scene.storm=1;
+            scene.balanceSide=frames<108?1:-1;scene.boatTilt=(frames-96)/23f*.9f;scene.storm=1;
             scene.counterbalanceLean=frames<108?-18f:18f;
             scene.baitX=-6;scene.bite=false;
             scene.fightSeconds=Math.min(12,frames-96)*.10f;
@@ -193,15 +193,21 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
             var expectedEye=new com.badlogic.gdx.math.Vector3(camera.position).mul(transform);
             var expectedDirection=new com.badlogic.gdx.math.Vector3(camera.direction).rot(transform).nor();
             var expectedUp=new com.badlogic.gdx.math.Vector3(camera.up).rot(transform).nor();
-            if(scene.balanceSide!=0) {
-                expectedDirection.set(camera.direction);
-                expectedUp.set(camera.up).rotate(expectedDirection,scene.counterbalanceLean);
-            }
             if(!rendered.position.epsilonEquals(expectedEye,.0001f)||!rendered.direction.epsilonEquals(expectedDirection,.0001f)
                     ||!rendered.up.epsilonEquals(expectedUp,.0001f)
                     ||!renderer.worldViewDirection(camera,new com.badlogic.gdx.math.Vector3()).epsilonEquals(rendered.direction,.0001f))
                 throw new AssertionError("Camera or gameplay aim diverged from rocking boat at frame "+frames);
             if(frames==119) {
+                scene.braceAmount=1;
+                renderer.render(camera,scene,0);
+                expectedEye.set(camera.position).mul(transform);
+                expectedDirection.set(camera.direction);
+                expectedUp.set(camera.up).rotate(expectedDirection,scene.counterbalanceLean);
+                if(!rendered.position.epsilonEquals(expectedEye,.0001f)||!rendered.direction.epsilonEquals(expectedDirection,.0001f)
+                        ||!rendered.up.epsilonEquals(expectedUp,.0001f)
+                        ||!renderer.worldViewDirection(camera,new com.badlogic.gdx.math.Vector3()).epsilonEquals(expectedDirection,.0001f))
+                    throw new AssertionError("Braced camera keeps its heading and leans with balance input");
+                scene.braceAmount=0;
                 scene.balanceSide=0;
                 scene.strafeRoll=1.8f;renderer.render(camera,scene,0);
                 expectedEye.set(camera.position).mul(transform);
