@@ -8,6 +8,7 @@ Java 17 + LibGDX desktop game. Read the code and tests; ask the owner when inten
 - Before pushing, use descriptive commit subjects and add a body when it can explain why the change was made.
 - Gameplay and persistence live in the pure-Java model; render, input and HUD call into it.
 - Logs, screenshots and reports go under `build/`. Don't add docs unless asked.
+- Actively offload support, helper, grunt, and high-volume tasks to subagents running either GPT 6 Luna or Haiku 5.5 (both on medium effort).
 
 ## Assets
 One path for every model and texture, on any machine or agent.
