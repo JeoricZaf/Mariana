@@ -177,7 +177,7 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
                 float[] splashes=((WaterWake)wakeField.get(renderer)).splashes;
                 int fresh=0;
                 for(int i=2;i<splashes.length;i+=3)if(splashes[i]==scene.time)fresh++;
-                if(fresh<5)throw new AssertionError("A catch should trigger a burst of splashes: "+fresh);
+                if(fresh!=0)throw new AssertionError("Fishing must leave the water still: "+fresh);
             }
             for(WeatherSurfaces.Placed obstacle:obstacles) {
                 float determinant=obstacle.transform.det();
