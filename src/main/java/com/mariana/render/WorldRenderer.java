@@ -6,7 +6,6 @@ import com.mariana.model.WaveHazard;
 import com.mariana.model.BoatDeck;
 import com.mariana.model.FishView;
 import com.mariana.model.Fish;
-import com.mariana.model.Tool;
 import com.mariana.model.FishingLine;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Camera;
@@ -173,7 +172,6 @@ public final class WorldRenderer implements Disposable {
     private float rodTension, rodBend, rodSway;
     private final ModelInstance hammer, spear, shark, sharkTail;
     private final ModelInstance crate, sharkBlood;
-    private final Map<Tool,ModelInstance> driftingGear=new EnumMap<>(Tool.class);
     private final ModelInstance warningRing, floodPlane, line, bobber, bait;
     private final ModelInstance alertSignal, bucket;
 
@@ -310,10 +308,6 @@ public final class WorldRenderer implements Disposable {
         }
         crate = instance(keep(assets.load("crate")));
         sharkBlood=instance(buildDisc(transparent("shark-blood", "ad1328", .66f)));
-        driftingGear.put(Tool.ROD,new ModelInstance(rods[0].model));
-        driftingGear.put(Tool.BUCKET,new ModelInstance(bucket.model));
-        driftingGear.put(Tool.HAMMER,new ModelInstance(hammer.model));
-        driftingGear.put(Tool.SPEAR,new ModelInstance(spear.model));
         warningRing = instance(buildRing(emissive("warning", "f6bc69", .60f), .80f, .91f));
         Material floodMaterial = transparent("deck-water", "598a96", .2f);
         floodMaterial.set(ColorAttribute.createSpecular(.45f,.60f,.65f,1),FloatAttribute.createShininess(28),
@@ -407,10 +401,10 @@ public final class WorldRenderer implements Disposable {
         ModelInstance rod=rods[MathUtils.clamp(state.rodLevel,0,2)];
         boolean firstPerson=freeCamera==null||!freeCamera.enabled();
         boolean freeHands=firstPerson&&state.braceAmount<.5f;
-        boolean showBucket=freeHands&&state.selectedToolAvailable&&"BUCKET".equals(viewmodel.tool());
-        boolean showSpear=freeHands&&state.selectedToolAvailable&&"SPEAR".equals(viewmodel.tool());
-        boolean showHammer=freeHands&&state.selectedToolAvailable&&"HAMMER".equals(viewmodel.tool());
-        boolean showRod=freeHands&&state.rodVisible&&state.selectedToolAvailable&&"ROD".equals(viewmodel.tool());
+        boolean showBucket=freeHands&&"BUCKET".equals(viewmodel.tool());
+        boolean showSpear=freeHands&&"SPEAR".equals(viewmodel.tool());
+        boolean showHammer=freeHands&&"HAMMER".equals(viewmodel.tool());
+        boolean showRod=freeHands&&state.rodVisible&&"ROD".equals(viewmodel.tool());
         boolean bucketAction=showBucket&&state.bailing&&state.flood>.0001f;
         if(showBucket) {
             viewmodel.place(bucket);
@@ -495,7 +489,6 @@ public final class WorldRenderer implements Disposable {
             collectSurface(village.instance());
         }
         drawCrate(state);
-        drawEquipment(state);
         castObstacles.clear();castObstacles.addAll(weatherObstacles);
         drawFish(state);
         drawLeaks(state);
@@ -888,25 +881,6 @@ public final class WorldRenderer implements Disposable {
 
     private float presentationHeat(SceneState s) {
         return MathUtils.clamp(s.heatwave ? Math.max(.55f,s.heat) : s.heat*.38f,0,1);
-    }
-
-    private void drawEquipment(SceneState s) {
-        if(!s.gearLoose||s.displacedTool==null)return;
-        float phase=s.gearFlight;
-        float x=MathUtils.lerp(s.gearFromX,s.gearX,phase)+MathUtils.sin(phase*MathUtils.PI)*.65f;
-        float z=MathUtils.lerp(s.gearFromZ,s.gearZ,phase);
-        float height=MathUtils.lerp(1.05f,.10f,phase)+MathUtils.sin(phase*MathUtils.PI)*1.1f;
-        ModelInstance item=driftingGear.get(s.displacedTool);
-        item.transform.setToTranslation(x,BoatDeck.FLOOR_Y+height,z)
-            .rotate(Vector3.Y,35+phase*360).rotate(Vector3.Z,42+phase*240).scale(.57f,.57f,.57f);
-        renderOnBoat(item,false);
-        if(phase>=1) {
-            float pulse=.72f+MathUtils.sin(s.time*4f)*.045f;
-            warningRing.transform.setToTranslation(x,BoatDeck.FLOOR_Y+.01f,z).scale(pulse*.3f,1,pulse*.3f);
-            renderOnBoat(warningRing,false);
-            alertSignal.transform.setToTranslation(x,1.90f+MathUtils.sin(s.time*4f)*.04f,z);
-            renderOnBoat(alertSignal,false);
-        }
     }
 
     private void drawCrate(SceneState s) {
