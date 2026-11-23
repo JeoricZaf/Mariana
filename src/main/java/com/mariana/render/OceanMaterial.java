@@ -8,16 +8,7 @@ import static org.lwjgl.opengl.GL43.*;
 /** Opaque-scene resolve for depth-aware water, including multisampled game windows. */
 final class OceanMaterial implements Disposable {
     private int width,height,color,depth,framebuffer;
-    private final int foam;
-    OceanMaterial() {
-        foam=glGenTextures();glBindTexture(GL_TEXTURE_2D,foam);glTexStorage2D(GL_TEXTURE_2D,11,GL_RGBA16F,1024,1024);
-        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR_MIPMAP_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
-        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_REPEAT);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_REPEAT);
-        int old=glGetInteger(GL_CURRENT_PROGRAM),p=SpectralOcean.compute("foam.comp");
-        glUseProgram(p);glBindImageTexture(0,foam,0,false,0,GL_WRITE_ONLY,GL_RGBA16F);glDispatchCompute(128,128,1);
-        glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT|GL_TEXTURE_UPDATE_BARRIER_BIT);glGenerateMipmap(GL_TEXTURE_2D);
-        glUseProgram(old);glDeleteProgram(p);glBindTexture(GL_TEXTURE_2D,0);
-    }
+    private final SurfFoamLace lace=new SurfFoamLace();
     void capture(ShaderProgram shader) {
         int[] viewport=new int[4];glGetIntegerv(GL_VIEWPORT,viewport);int w=viewport[2],h=viewport[3];
         int read=glGetInteger(GL_READ_FRAMEBUFFER_BINDING),draw=glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
@@ -41,7 +32,7 @@ final class OceanMaterial implements Disposable {
     /** Binds the last capture without resolving again. */
     void bindScene(ShaderProgram shader) {
         shader.bind();if(shader.hasUniform("u_resolution"))shader.setUniformf("u_resolution",(float)width,(float)height);
-        bind(shader,"u_sceneColor",color,6);if(shader.hasUniform("u_sceneDepth"))bind(shader,"u_sceneDepth",depth,7);if(shader.hasUniform("u_foamPattern"))bind(shader,"u_foamPattern",foam,8);
+        bind(shader,"u_sceneColor",color,6);if(shader.hasUniform("u_sceneDepth"))bind(shader,"u_sceneDepth",depth,7);if(shader.hasUniform("u_foamPattern"))bind(shader,"u_foamPattern",lace.texture(),8);
         glActiveTexture(GL_TEXTURE0);
     }
     private int sceneTexture(int internal,int format,int type) {
@@ -50,7 +41,8 @@ final class OceanMaterial implements Disposable {
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);return tex;
     }
     private static void bind(ShaderProgram shader,String name,int tex,int unit) { glActiveTexture(GL_TEXTURE0+unit);glBindTexture(GL_TEXTURE_2D,tex);shader.setUniformi(name,unit); }
-    int foamTexture() { return foam; }
+    int foamTexture() { return lace.texture(); }
+    SurfFoamLace lace() { return lace; }
     private void releaseScene() { glDeleteTextures(color);glDeleteTextures(depth);glDeleteFramebuffers(framebuffer); }
-    @Override public void dispose() { releaseScene();glDeleteTextures(foam); }
+    @Override public void dispose() { releaseScene();lace.dispose(); }
 }

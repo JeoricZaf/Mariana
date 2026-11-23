@@ -150,6 +150,13 @@ public final class GameHud implements Disposable {
     public void rect(float x,float y,float w,float h,Color color,float alpha) {
         batch.setColor(color.r,color.g,color.b,alpha); batch.draw(pixel,x,y,w,h);
     }
+    /** Covers the whole window, including space beyond 16:9. */
+    public void fill(Color color,float alpha) { rect(left(),bottom(),viewport.getWorldWidth(),viewport.getWorldHeight(),color,alpha); }
+    /** Film bars at the real top and bottom window edges. */
+    public void letterbox(float height) {
+        float x=left(),w=viewport.getWorldWidth(),b=bottom();
+        rect(x,b,w,height,Color.BLACK,1);rect(x,b+viewport.getWorldHeight()-height,w,height,Color.BLACK,1);
+    }
     public void horizontalGradient(float x,float y,float w,float h,Color color,float leftAlpha,float rightAlpha) {
         if(y==0&&h==720){y=bottom();h=viewport.getWorldHeight();}
         if(x+w==1280)w-=left();
@@ -252,6 +259,11 @@ public final class GameHud implements Disposable {
     public float wrap(String text,float x,float top,float width,float size,Color color) {
         if(inventory!=null)inventory.text(text);
         BitmapFont f=font("body",size); layout.setText(f,text,color,width,Align.left,true); f.draw(batch,layout,x,top); return layout.height;
+    }
+    /** Wraps within {@code width}, each line centered on {@code x}. Returns the block height. */
+    public float centeredWrap(String type,String text,float x,float top,float width,float size,Color color) {
+        if(inventory!=null)inventory.text(text);
+        BitmapFont f=font(type,size); layout.setText(f,text,color,width,Align.center,true); f.draw(batch,layout,x-width/2,top); return layout.height;
     }
     public void label(String text,float x,float top,Color color) { text("bold",text,x,top,11,color); }
     public void bar(float x,float y,float width,float height,float fraction,Color color) {

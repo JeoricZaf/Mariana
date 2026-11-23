@@ -1,0 +1,96 @@
+#version 430
+// Port of Tidewater ShoreSim.js (MIT (c) 2026 DRG Software Solutions LLC).
+// Eulerian state over Malitbog's surf and swash zone (64 m x 160 m), one step per dispatch:
+//   r = foam carried by the water (bore roller, plunge point, swash front, spray falling back;
+//       advected with the flow, thinned where the flow spreads it out)
+//   g = sand wetness (1 while covered, dries over ~half a minute)
+//   b = foam stranded on the sand when the water drains away (pops over a few seconds)
+//   a = depth-averaged flow speed along the local wave direction (m/s)
+layout(local_size_x = 8, local_size_y = 8) in;
+#include coast.glsl
+uniform sampler2D u_simIn;   // unit 0: previous state (linear, clamp to edge)
+uniform sampler2D u_laceTex; // unit 8: SurfFoamLace (b = mottling)
+layout(rgba16f, binding = 0) uniform writeonly image2D u_simOut;
+// Spray drops that fell back here since the last step (WaterSpray atomics), consumed below.
+layout(std430, binding = 4) buffer Deposits { uint deposits[]; };
+uniform ivec2 u_simSize;
+uniform vec4 u_simBounds; // (x0, z0, sx, sz)
+uniform float u_time, u_dt, u_roughness;
+
+const float DRY_TIME = 28.0;
+const float FOAM_LIFE = 4.5;      // on the thin swash sheet
+const float SURF_FOAM_LIFE = 2.6; // in the turbulent surf zone
+const float RESIDUE_LIFE = 5.0;
+const float FOAM_GEN = 1.0;
+const float DEPOSIT_GAIN = 0.02;  // foam per drop
+const float LACE_TILE = 3.5;
+
+vec4 simAt(vec2 uv) {
+    vec4 s = textureLod(u_simIn, uv, 0.0);
+    return (any(isnan(s)) || any(isinf(s))) ? vec4(0.0) : s;
+}
+
+void main() {
+    ivec2 g = ivec2(gl_GlobalInvocationID.xy);
+    if (g.x >= u_simSize.x || g.y >= u_simSize.y) return;
+    vec2 res = vec2(u_simSize);
+    vec2 uv = (vec2(g) + 0.5) / res;
+    vec2 p = u_simBounds.xy + uv * u_simBounds.zw;
+    float dt = u_dt;
+
+    vec4 here = texelFetch(u_simIn, g, 0);
+    if (any(isnan(here)) || any(isinf(here))) here = vec4(0.0);
+    // read and clear the deposit counter in one atomic (no separate clear pass)
+    float drops = float(atomicExchange(deposits[uint(g.y) * uint(u_simSize.x) + uint(g.x)], 0u));
+
+    // far from the surf and swash zone nothing happens: just let everything decay
+    vec4 ter = shoreTerrainSample(p);
+    float depth = u_seaLevel - ter.r;
+    if (depth > 7.0 || ter.r - u_seaLevel > 3.2) {
+        float k = exp(-dt / 2.0);
+        imageStore(u_simOut, g, vec4(here.x * k, here.y * exp(-dt / DRY_TIME), here.z * k, 0.0));
+        return;
+    }
+
+    ShoreEval sw = shoreEvaluateWorld(p, u_time, u_roughness);
+    // texel size (m); the texels are a little taller (z) than wide (x)
+    vec2 texel = u_simBounds.zw / res;
+    float h = 0.5 * (texel.x + texel.y);
+
+    // fraction of this texel covered by water: open water, or the swash sheet up to its leading
+    // edge (soft over one texel, so no stored field shows the texel grid)
+    float cov = depth > 0.03 ? 1.0 : _shoreSat((sw.runup - sw.inland) / h + 0.5);
+    vec2 vel = cov > 0.5 ? sw.flow : vec2(0.0);
+
+    // semi-Lagrangian advection (backtrace)
+    vec4 prev = simAt(uv - vel * dt / u_simBounds.zw);
+
+    // foam: made where the bore roller / plunge point / swash front pass, torn into patches by the
+    // lace mottling, then it decays (bubbles rising and popping) and drains into the sand
+    float mott = textureLod(u_laceTex, p / (LACE_TILE * 4.3), 2.0).b;
+    float patchK = smoothstep(0.25, 0.75, mott) * 0.8 + 0.35;
+    float swashy = 1.0 - smoothstep(0.05, 0.35, depth);
+    // dense foam collapses within a second or two, the lace it leaves lingers
+    float laceLife = mix(SURF_FOAM_LIFE, FOAM_LIFE, swashy);
+    float life = mix(0.7, mix(laceLife, 0.8, smoothstep(0.3, 0.8, prev.x)), cov);
+    float gen = (sw.foam * 2.2 + sw.swashFoam * 1.4) * patchK * cov;
+    // diluted where the flow spreads it out: d(foam)/dt = -foam * du/ds along the flow
+    vec2 dirH = sw.dir * h / u_simBounds.zw;
+    float uAhead = simAt(uv + dirH).w;
+    float uBehind = simAt(uv - dirH).w;
+    float spreadRate = max((uAhead - uBehind) / (2.0 * h), 0.0);
+    float splash = drops * DEPOSIT_GAIN * cov;
+    float foam = min(prev.x * exp(-dt * (1.0 / life + spreadRate)) + gen * FOAM_GEN * dt + splash, 1.0);
+
+    // wetness: saturated while covered, then dries
+    float wet = max(here.y * exp(-dt / DRY_TIME), cov);
+
+    // residue: foam stranded on the sand when the water leaves; washed away by the next uprush
+    // (Tidewater keeps 0.85 per 60 Hz frame under water; pow keeps that rate at 30 Hz too)
+    float stranded = min(here.x * 2.4, 1.0) * (1.0 - cov);
+    float residue = max(here.z * mix(exp(-dt / RESIDUE_LIFE), pow(0.85, dt * 60.0), cov), stranded);
+
+    vec4 o = vec4(max(foam, 0.0), wet, residue, dot(vel, sw.dir));
+    if (any(isnan(o)) || any(isinf(o))) o = vec4(0.0);
+    imageStore(u_simOut, g, o);
+}

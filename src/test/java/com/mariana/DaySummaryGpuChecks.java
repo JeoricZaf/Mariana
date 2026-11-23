@@ -58,6 +58,9 @@ public final class DaySummaryGpuChecks extends ApplicationAdapter {
                 campaign=(GameSession)get("session");
                 var f=GameSession.class.getDeclaredField("catches");f.setAccessible(true);
                 var catches=(List<Fish>)f.get(campaign);
+                // Day 1 ends with the time skip, so the summary is checked on Day 2.
+                campaign.startDay();campaign.finishDay();campaign.settle();campaign.beginNextDay();campaign.startDay();
+                check(campaign.dayNumber()==2&&campaign.phase()==GameSession.Phase.PLAYING,"Campaign reaches Day 2");set("previousPhase",campaign.phase());
                 catches.addAll(DaySummaryChecks.fixture().reservedFish());catches.addAll(DaySummaryChecks.fixture().soldFish());
                 call("finishDay");balance=campaign.coins();
             }
