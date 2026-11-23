@@ -11,6 +11,7 @@ final class HazardContext {
     boolean waveBraced;
     int balanceInput;
     private String fatalReason;
+    private int sharkBites;
 
     HazardContext(Boat boat, Consumer<String> announcements) {
         this(boat, new java.util.ArrayList<>(), announcements);
@@ -32,9 +33,11 @@ final class HazardContext {
     }
 
     void announce(String text) { announcements.accept(text); }
+    void biteHull(float damage) { boat.damageHull(damage); sharkBites++; }
+    int sharkBites() { return sharkBites; }
     void fatal(String reason) { fatalReason = reason; }
     String fatalReason() { return fatalReason; }
-    void reset() { fatalReason = null; waveBraced = false; balanceInput = 0; }
+    void reset() { fatalReason = null; waveBraced = false; balanceInput = 0; sharkBites = 0; }
 
     int loseCatch(float fraction) {
         int lost = Math.min(catchFish.size(), (int) Math.ceil(catchFish.size() * fraction));

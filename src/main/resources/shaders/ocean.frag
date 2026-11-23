@@ -9,7 +9,6 @@ uniform mat4 u_hullTransform,u_inverseHullTransform;
 uniform float u_travelWake;
 uniform int u_hull;
 uniform vec2 u_resolution;
-uniform vec3 u_wave;
 uniform int u_flowCount;
 uniform vec4 u_flowImpacts[8];
 uniform float u_windSpeed;
@@ -129,6 +128,7 @@ void main() {
     float turbid=u_hull==1?0.0:1.0-smoothstep(.5,6.0,seaDepth);
     if(u_hull==0&&seaDepth<9.0)foam=surfFoam(v_world.xz,v_lag);
     float NdV=max(dot(N,V),.0001),F=fresnel(NdV,1.333);
+    if(u_hull==1)F=mix(F,1.0,.08);
     float mss=.003+u_windSpeed*.00512,unresolved=sat(log2(110.0/(PI/footprint))/9.0);
     float alpha2=.035*.035+mss*2.0*unresolved*rough*rough+foam*.2;
     vec3 Rraw=reflect(-V,N),R=normalize(vec3(Rraw.x,max(Rraw.y,.004)+sqrt(mss*unresolved)*1.3*(1.0-max(Rraw.y,0.0)),Rraw.z));
