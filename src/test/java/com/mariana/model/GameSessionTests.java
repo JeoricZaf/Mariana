@@ -34,7 +34,7 @@ public final class GameSessionTests {
         run("debug evidence", com.mariana.debug.DebugEvidenceChecks::verify);
         run("developer shared console, camera, recipes, clock, hazard factory and crops", com.mariana.debug.DeveloperToolkitChecks::verify);
         run("measured floor excludes benches outriggers and raised pointed ends", GameSessionTests::measuredFloor);
-        run("swept walking slides and cannot tunnel through catch bucket or deck edge", GameSessionTests::sweptWalking);
+        run("swept walking slides and cannot tunnel through crate or deck edge", GameSessionTests::sweptWalking);
         run("living fish spawn in bounded deterministic groups beyond the hull", GameSessionTests::livingFish);
         run("held charge and water direction independently control cast endpoint", GameSessionTests::chargedCast);
         run("a living fish visibly approaches and contacts bait before a bite", GameSessionTests::fishContact);
@@ -87,6 +87,7 @@ public final class GameSessionTests {
         run("shade recovery requires putting the fishing line away", GameSessionTests::shadeRecoveryNeedsRest);
         run("overlapping heat and wave allow a feasible response", GameSessionTests::combinedHeatAndWave);
         run("typhoon water can be bailed and roof reduces ingress", GameSessionTests::typhoonBehavior);
+        run("crate response protects actual catches", GameSessionTests::crateBehavior);
         run("boat components improve their own systems", GameSessionTests::componentUpgrades);
         run("sunset shortage continues and records family consequences", GameSessionTests::sunsetFailure);
         run("village movement respects the shore, footprints and landing", GameSessionTests::villageWalking);
@@ -123,7 +124,7 @@ public final class GameSessionTests {
         var edge=BoatDeck.move(0,0,10,2);
         check(BoatDeck.contains(edge.x(),edge.z())&&edge.z()>1.9f,"Slide along rail");
         var crate=BoatDeck.move(0,2.8f,0,8);
-        check(BoatDeck.contains(crate.x(),crate.z())&&crate.z()<3.3f,"Cannot tunnel through catch bucket");
+        check(BoatDeck.contains(crate.x(),crate.z())&&crate.z()<3.3f,"Cannot tunnel through crate");
         check(BoatDeck.contains(WaveHazard.BRACE_X,WaveHazard.BRACE_Z),"Brace on measured floor");
         for(float z=-2.8f;z<=3.2f;z+=.1f) check(BoatDeck.contains(0,z),"Continuous station route");
     }
@@ -286,11 +287,13 @@ public final class GameSessionTests {
     private static void dogRetirement() {
         check(java.util.Arrays.stream(GameSession.class.getMethods()).noneMatch(m->m.getName().equals("dog")||m.getName().equals("petDog")),"No active dog interactions or spotting");
         WaveHazard wave=new WaveHazard(1,5,1);
-        HazardContext context=new HazardContext(new Boat(),text->{});
+        HazardContext context=new HazardContext(new Boat(),new ArrayList<>(),text->{});
         wave.update(4.5f,context,false);
         equal(wave.severity(),.045f,.003f,"Ten percent assistance absorbed into neutral baseline");
     }
     private static void stationReach() {
+        CrateHazard crate=new CrateHazard(1,new CatchCrate());
+        check(BoatDeck.contains(0,3)&&Math.hypot(crate.x(),crate.z()-3)<1.3,"Crate reachable from clear floor");
         check(BoatDeck.contains(BoatDeck.GEAR_X,BoatDeck.GEAR_Z),"Gear rests on floor");
         check(BoatDeck.bailingPoint(.35f,0)&&BoatDeck.shade(0,1.4f),"Bailing and shade within corridor");
         check(!BoatDeck.shade(0,-1)&&!BoatDeck.shade(0,.12f)&&BoatDeck.shade(0,.4f)
@@ -350,8 +353,8 @@ public final class GameSessionTests {
     private static void rainAccounting() {
         Boat one=new Boat(),many=new Boat();
         TyphoonHazard a=new TyphoonHazard(1,5),b=new TyphoonHazard(1,5);
-        a.update(10,new HazardContext(one,s->{}),false);
-        HazardContext context=new HazardContext(many,s->{});
+        a.update(10,new HazardContext(one,new ArrayList<>(),s->{}),false);
+        HazardContext context=new HazardContext(many,new ArrayList<>(),s->{});
         for(int i=0;i<100;i++)b.update(.1f,context,false);
         equal(one.flood(),10.5f,.01f,"Five warning seconds produce no water");
         equal(one.flood(),many.flood(),.02f,"No duplicated rain across warning boundary");
@@ -703,7 +706,7 @@ public final class GameSessionTests {
     private static void leakBehavior() {
         Boat boat = new Boat();
         List<String> messages = new ArrayList<>();
-        HazardContext context = new HazardContext(boat, messages::add);
+        HazardContext context = new HazardContext(boat, new ArrayList<>(), messages::add);
         LeakHazard leak = new LeakHazard(1, -3.6f, .5f, 2);
         Hazard polymorphic = leak;
         polymorphic.update(10f, context, false);
@@ -718,7 +721,7 @@ public final class GameSessionTests {
     private static void waveBehavior() {
         for(int side:new int[]{-1,1}) {
             WaveHazard wave=new WaveHazard(1,5,side);
-            HazardContext context=new HazardContext(new Boat(),text->{});
+            HazardContext context=new HazardContext(new Boat(),new ArrayList<>(),text->{});
             equal(wave.requiredSide(),side,0f,"Initial key follows incoming side");
             equal(wave.signedTilt(),0f,.0001f,"Emergency roll starts smoothly from level");
             wave.update(3.4f,context,false);
@@ -739,8 +742,8 @@ public final class GameSessionTests {
             equal(context.boat.flood(),2f,.001f,"Successful recovery adds bounded water");
         }
         WaveHazard none=new WaveHazard(1,5,1),wrong=new WaveHazard(2,5,1);
-        HazardContext nc=new HazardContext(new Boat(),text->{});
-        HazardContext wc=new HazardContext(new Boat(),text->{});
+        HazardContext nc=new HazardContext(new Boat(),new ArrayList<>(),text->{});
+        HazardContext wc=new HazardContext(new Boat(),new ArrayList<>(),text->{});
         wc.waveBraced=true;
         for(int i=0;i<200;i++) {
             wc.balanceInput=-wrong.requiredSide();
@@ -750,11 +753,11 @@ public final class GameSessionTests {
         while(!none.resolved())none.update(.05f,nc,false);
         check(nc.fatalReason()!=null&&none.severity()==1,"No input capsizes");
         WaveHazard ungripped=new WaveHazard(3,5,1);
-        HazardContext uc=new HazardContext(new Boat(),text->{});
+        HazardContext uc=new HazardContext(new Boat(),new ArrayList<>(),text->{});
         for(int i=0;i<200;i++) {uc.balanceInput=ungripped.requiredSide();ungripped.update(.05f,uc,false);}
         equal(ungripped.progress(),0f,.0001f,"Direction without E grip does not recover");
         WaveHazard partial=new WaveHazard(4,2,-1);
-        HazardContext pc=new HazardContext(new Boat(),text->{});
+        HazardContext pc=new HazardContext(new Boat(),new ArrayList<>(),text->{});
         pc.waveBraced=true;
         for(int i=0;i<700&&!partial.resolved();i++) {
             pc.balanceInput=i%10<4?partial.requiredSide():0;
@@ -824,9 +827,26 @@ public final class GameSessionTests {
     }
 
 
+    private static void crateBehavior() {
+        Boat boat = new Boat();
+        List<Fish> catchFish = fishList(10);
+        HazardContext context = new HazardContext(boat, catchFish, s -> {});
+        CrateHazard unattended = new CrateHazard(1, boat.crate());
+        unattended.update(13f, context, false);
+        check(catchFish.size() == 6, "Loose crate loses 40 percent of catches");
+        CrateHazard secured = new CrateHazard(2, boat.crate());
+        secured.secure(3f, context);
+        check(secured.resolved() && catchFish.size() == 6, "Securing protects existing fish");
+        boat.crate().restore(2);
+        CrateHazard upgraded = new CrateHazard(3, boat.crate());
+        check(upgraded.timeRemaining() == 18f, "Upgrade gives longer warning");
+        upgraded.update(19f, context, false);
+        check(catchFish.size() == 4, "Upgraded crate reduces fraction lost (rounded upward)");
+    }
+
     private static void windBehavior() {
         Boat boat = new Boat();
-        HazardContext context = new HazardContext(boat, s -> {});
+        HazardContext context = new HazardContext(boat, new ArrayList<>(), s -> {});
         WindHazard wind = new WindHazard(1, 2.6f, -2f);
         wind.update(4f, context, false);
         check(context.fisherman.gearAvailable(), "Warning precedes displacement");
@@ -1014,7 +1034,7 @@ public final class GameSessionTests {
 
     private static void heatBehavior() {
         Boat boat = new Boat();
-        HazardContext context = new HazardContext(boat, s -> {});
+        HazardContext context = new HazardContext(boat, new ArrayList<>(), s -> {});
         HeatwaveHazard heat = new HeatwaveHazard(1);
         for (int i = 0; i < 150; i++) {
             context.fisherman.heatStatus().cool(.1f, false, boat.roof());
@@ -1065,7 +1085,7 @@ public final class GameSessionTests {
 
     private static void combinedHeatAndWave() {
         Boat boat = new Boat();
-        HazardContext context = new HazardContext(boat, s -> {});
+        HazardContext context = new HazardContext(boat, new ArrayList<>(), s -> {});
         HeatwaveHazard heat = new HeatwaveHazard(1);
         heat.update(5f, context, false); // The heatwave is already active when the wave arrives.
         context.fisherman.heatStatus().expose(59f - context.fisherman.heatStatus().intensity());
@@ -1127,11 +1147,13 @@ public final class GameSessionTests {
         Boat upgraded = new Boat();
         upgraded.hull().restore(2);
         upgraded.pump().restore(2);
+        upgraded.crate().restore(2);
         stock.addWater(20f);
         upgraded.addWater(20f);
         check(upgraded.flood() < stock.flood(), "Hull reduces water ingress");
         check(upgraded.pump().waterPerSecond() > stock.pump().waterPerSecond(), "Pump stronger");
         check(upgraded.pump().patchSeconds() < stock.pump().patchSeconds(), "Repair kit faster");
+        check(upgraded.crate().secureSeconds() < stock.crate().secureSeconds(), "Crate faster to secure");
         FishingRod stockRod = new FishingRod();
         FishingRod betterRod = new FishingRod();
         betterRod.restore(2);
@@ -1328,9 +1350,8 @@ public final class GameSessionTests {
         Path path = folder.resolve("save.properties");
         try {
             GameSession game = successfulFirstDay(12);
-            check(!game.buyUpgrade(UpgradeId.CRATE), "Retired upgrade cannot be purchased");
+            check(game.buyUpgrade(UpgradeId.CRATE), "Buy crate in shop");
             game.save(path);
-            Files.writeString(path, Files.readString(path).replace("upgrade.CRATE=0", "upgrade.CRATE=1"));
             GameSession restored = GameSession.load(path);
             check(restored.phase() == GameSession.Phase.SHOP && restored.dayNumber() == 1, "Completed-day shop restored");
             check(restored.coins() == game.coins() && restored.upgradeLevel(UpgradeId.CRATE) == 1,
@@ -1502,7 +1523,7 @@ public final class GameSessionTests {
             check(game.fish().size() <= 24, "Concurrent fishing spot cap");
             HazardView shark = game.hazards().stream().filter(h -> h.type() == Hazard.Type.SHARK).findFirst().orElse(null);
             HazardView task = game.hazards().stream()
-                .filter(h -> h.type() == Hazard.Type.LEAK)
+                .filter(h -> h.type() == Hazard.Type.LEAK || h.type() == Hazard.Type.CRATE)
                 .findFirst().orElse(null);
             float x = 0f, z = .4f;
             boolean shade = false;
@@ -1525,8 +1546,10 @@ public final class GameSessionTests {
                 game.spearShark(shark.id(), x, z);
             } else if (task != null) {
                 game.cancelFishing();
-                x=Math.copySign(.35f,task.x());z=task.z();
-                game.patchLeak(task.id(), .05f);
+                x=task.type()==Hazard.Type.LEAK?Math.copySign(.35f,task.x()):0;
+                z=task.type()==Hazard.Type.LEAK?task.z():3f;
+                if (task.type() == Hazard.Type.LEAK) game.patchLeak(task.id(), .05f);
+                else game.secureCrate(.05f);
             } else if (game.flood() > 18f) {
                 game.cancelFishing();
                 x=.35f;

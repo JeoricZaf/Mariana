@@ -45,11 +45,10 @@ public final class GameSession {
     private final Ocean ocean = new Ocean(0);
     private final List<Fish> catches = new ArrayList<>();
     private boolean landedToday;
-    private int legacyCrateLevel;
     public record SharkStrike(float x, float z, boolean repelled) { }
     private SharkStrike sharkStrike;
     private final List<Hazard> activeHazards = new ArrayList<>();
-    private final HazardContext hazardContext = new HazardContext(boat, fisherman, this::announce);
+    private final HazardContext hazardContext = new HazardContext(boat, catches, fisherman, this::announce);
     private final EnumSet<Hazard.Type> introduced = EnumSet.noneOf(Hazard.Type.class);
     private Phase phase = Phase.STORY;
     private int dayNumber = 1;
@@ -166,7 +165,6 @@ public final class GameSession {
     public List<UpgradeOffer> upgrades() {
         List<UpgradeOffer> offers = new ArrayList<>();
         for (UpgradeId id : UpgradeId.values()) {
-            if (id == UpgradeId.CRATE) continue;
             int level = upgradeLevel(id);
             int cost = id.costAtLevel(level);
             offers.add(new UpgradeOffer(id, id.title(), id.description(), level, id.maxLevel(), cost,
@@ -180,7 +178,7 @@ public final class GameSession {
             case ROD -> rod.level();
             case HULL -> boat.hull().level();
             case PUMP -> boat.pump().level();
-            case CRATE -> legacyCrateLevel;
+            case CRATE -> boat.crate().level();
             case ROOF -> boat.roof().level();
         };
     }
@@ -375,6 +373,13 @@ public final class GameSession {
         activeHazards.removeIf(Hazard::resolved);
     }
 
+    public void secureCrate(float dt) {
+        if (!canWork(dt) || !toolAvailable(Tool.HAMMER)) return;
+        for (Hazard hazard : activeHazards)
+            if (hazard instanceof CrateHazard crate) crate.secure(dt, hazardContext);
+        activeHazards.removeIf(Hazard::resolved);
+    }
+
     private boolean canWork(float dt) {
         return phase == Phase.PLAYING && !waveBraced() && fishing().state() == FishingState.NONE && validDuration(dt);
     }
@@ -419,7 +424,7 @@ public final class GameSession {
     }
 
     public boolean buyUpgrade(UpgradeId id) {
-        if (phase != Phase.SHOP || id == null || id == UpgradeId.CRATE) return false;
+        if (phase != Phase.SHOP || id == null) return false;
         int level = upgradeLevel(id);
         if (level >= id.maxLevel()) {
             announce(id.title() + " is already fully upgraded.");
@@ -484,6 +489,8 @@ public final class GameSession {
         if (leakCount < 2) choices.add(Hazard.Type.LEAK);
         if (dayNumber >= 2 && !hasHazard(Hazard.Type.WAVE) && heat() < 60f)
             choices.add(Hazard.Type.WAVE);
+        if (dayNumber >= 3 && catches.size() >= 2
+            && activeHazards.stream().noneMatch(h -> h.type() == Hazard.Type.CRATE)) choices.add(Hazard.Type.CRATE);
         if (dayNumber >= 2 && !hasHazard(Hazard.Type.WIND)) choices.add(Hazard.Type.WIND);
         if (dayNumber >= 2 && activeHazards.stream().filter(h->h.type()==Hazard.Type.SHARK).count()<MAX_SHARKS) {
             // Three entries make sharks more likely without bypassing the active-hazard cap.
@@ -557,6 +564,10 @@ public final class GameSession {
                 int side = eventRandom.nextBoolean() ? -1 : 1;
                 activeHazards.add(new WaveHazard(nextHazardId++, dayNumber, side));
                 announce("Wave! Hold E to grip both inside rails. Hold the indicated A or D against the rocking; release E to use tools.");
+            }
+            case CRATE -> {
+                activeHazards.add(new CrateHazard(nextHazardId++, boat.crate()));
+                announce("Catch crate loose! Select the hammer and hold LEFT CLICK or E by the crate before your fish wash away.");
             }
             case WIND -> {
                 float x = eventRandom.nextBoolean() ? -BoatDeck.GEAR_X : BoatDeck.GEAR_X;
@@ -635,7 +646,7 @@ public final class GameSession {
             case ROD -> rod.restore(level);
             case HULL -> boat.hull().restore(level);
             case PUMP -> boat.pump().restore(level);
-            case CRATE -> legacyCrateLevel = level;
+            case CRATE -> boat.crate().restore(level);
             case ROOF -> boat.roof().restore(level);
         }
     }

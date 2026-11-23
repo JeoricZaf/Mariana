@@ -1,7 +1,7 @@
 package com.mariana.model;
 
 public abstract class Hazard {
-    public enum Type { LEAK, WAVE, WIND, HEATWAVE, TYPHOON, SHARK }
+    public enum Type { LEAK, WAVE, CRATE, WIND, HEATWAVE, TYPHOON, SHARK }
 
     private final int id;
     private final Type type;

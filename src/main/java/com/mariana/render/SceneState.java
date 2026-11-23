@@ -31,6 +31,7 @@ public final class SceneState {
     public boolean spearEquipped;
     public float spearKick;
     public float swingKick;
+    public boolean crateLoose;
     public float repairProgress;
     public boolean cinematic;
     public boolean shore;
@@ -40,7 +41,7 @@ public final class SceneState {
     public float strafeRoll;
 
     public boolean rodVisible = true;
-    public float braceAmount, cameraBob;
+    public float braceAmount, cameraBob, crateProgress;
     public float heat, boatTilt;
     public float leakDanger, sharkDanger;
     public boolean gearLoose, bailing, heatwave;
