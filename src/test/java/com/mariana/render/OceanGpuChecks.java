@@ -132,18 +132,16 @@ public final class OceanGpuChecks extends ApplicationAdapter {
         WaterCoast coast=new WaterCoast();float[] points=new float[128];
         for(int i=0;i<64;i++) {
             float z=-46+i*1.5f;
-            points[i*2]=com.mariana.model.VillageLayout.shoreX(z)+com.mariana.model.VillageLayout.FORESHORE_WIDTH+.6f+(i%8)*1.15f;
+            points[i*2]=com.mariana.model.VillageLayout.shoreX(z)+com.mariana.model.VillageLayout.FORESHORE_WIDTH+4f+(i%8)*2.0f;
             points[i*2+1]=z;
         }
-        String source="#version 430\nlayout(local_size_x=64)in;uniform float u_time;const float sizes[4]=float[4](733,157,33.3,7.1);\n"+
-            Gdx.files.internal("shaders/coast.glsl").readString()+"\nlayout(std430,binding=0)readonly buffer P{vec2 p[];};layout(std430,binding=1)buffer R{vec4 r[];};void main(){uint i=gl_GlobalInvocationID.x;r[i]=coastWave(p[i]);}";
+        String source="#version 430\nlayout(local_size_x=64)in;uniform float u_time,u_roughness;\n"+
+            Gdx.files.internal("shaders/coast.glsl").readString()+"\nlayout(std430,binding=0)readonly buffer P{vec2 p[];};layout(std430,binding=1)buffer R{vec4 r[];};void main(){uint i=gl_GlobalInvocationID.x;ShoreEval e=shoreEvaluateNoNormal(p[i],u_time,u_roughness);r[i]=vec4(e.disp,e.depth);}";
         int program=SpectralOcean.computeSource(source),input=glGenBuffers(),output=glGenBuffers();
         glBindBuffer(GL_SHADER_STORAGE_BUFFER,input);glBufferData(GL_SHADER_STORAGE_BUFFER,points,GL_STATIC_DRAW);glBindBufferBase(GL_SHADER_STORAGE_BUFFER,0,input);
         glBindBuffer(GL_SHADER_STORAGE_BUFFER,output);glBufferData(GL_SHADER_STORAGE_BUFFER,64*16L,GL_DYNAMIC_READ);glBindBufferBase(GL_SHADER_STORAGE_BUFFER,1,output);
-        glUseProgram(program);glActiveTexture(GL_TEXTURE0);try {
-            var textureField=WaterCoast.class.getDeclaredField("texture");textureField.setAccessible(true);glBindTexture(GL_TEXTURE_2D,textureField.getInt(coast));
-        }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
-        glUniform1i(glGetUniformLocation(program,"u_coast"),0);glUniform1f(glGetUniformLocation(program,"u_time"),7.5f);glUniform1f(glGetUniformLocation(program,"u_roughness"),.7f);
+        glUseProgram(program);coast.bindCompute(program);
+        glUniform1f(glGetUniformLocation(program,"u_time"),7.5f);glUniform1f(glGetUniformLocation(program,"u_roughness"),.7f);
         glDispatchCompute(1,1,1);glMemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT);float[] result=new float[256];glGetBufferSubData(GL_SHADER_STORAGE_BUFFER,0,result);
         float error=0, movement=0;
         for(int i=0;i<64;i++) {
@@ -154,7 +152,7 @@ public final class OceanGpuChecks extends ApplicationAdapter {
         if(error>.02||movement<.005f)throw new AssertionError("coast CPU/GPU error "+error+", shore motion "+movement);
         coast.nearShore=false;
         if(coast.depth(0,0)!=500)throw new AssertionError("offshore scene must use deep water");
-        glUseProgram(0);glDeleteProgram(program);glDeleteBuffers(input);glDeleteBuffers(output);coast.dispose();System.out.println("PASS coast CPU/GPU displacement max error="+error);
+        glUseProgram(0);glDeleteProgram(program);glDeleteBuffers(input);glDeleteBuffers(output);coast.dispose();System.out.println("PASS coast CPU/GPU displacement max error="+error+" movement="+movement);
     }
     public static void main(String[] args) {
         var c=new Lwjgl3ApplicationConfiguration();c.setTitle("Mariana ocean numerical verification");c.setWindowedMode(64,64);c.setInitialVisible(false);c.disableAudio(true);c.useVsync(false);c.setForegroundFPS(0);

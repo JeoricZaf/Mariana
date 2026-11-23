@@ -34,7 +34,7 @@ void main() {
     vec3 world=(u_inverseView*vec4(p,1)).xyz,V=normalize(u_cameraPosition-world);
     if(dot(N,V)<0.0)N=-N;
     if(u_debug>0){gl_FragColor=vec4(u_debug==1?N*.5+.5:vec3(thickness*15.0),1);return;}
-    vec2 micro=texture(u_foamPattern,world.xy*2.0+vec2(u_time*.6,-u_time*1.7)).rg-.5;
+    vec2 micro=texture(u_foamPattern,world.xy*2.0+vec2(u_time*.6,-u_time*1.7)).rb-.5;
     N=normalize(N+vec3(micro.x,micro.y,-micro.x)*.08);
     float F=.02037+.97963*pow(1.0-max(dot(N,V),0.0),5.0);
     vec3 T=refract(normalize(p),normalize(cross(right,up)),1.0/1.333);

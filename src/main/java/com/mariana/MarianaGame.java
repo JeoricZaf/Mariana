@@ -31,6 +31,7 @@ import com.mariana.ui.DaySummaryMenu;
 import static com.mariana.model.GameSettings.Key.*;
 import com.mariana.ui.GameHud;
 import com.mariana.ui.FishingChallengeHud;
+import com.mariana.ui.TimeSkip;
 import java.io.IOException;
 import java.nio.IntBuffer;
 import java.nio.file.Files;
@@ -135,6 +136,10 @@ public final class MarianaGame extends ApplicationAdapter {
     public enum HomecomingView { NONE, SUMMARY, CINEMATIC, DEBRIEF, VILLAGE, SHOP, DEPARTURE }
     private HomecomingView homecoming=HomecomingView.NONE;
     private final HomecomingDirector director=new HomecomingDirector();
+    /** Day 1 film: the father's voice, the black title card, the fade onto the boat and the time skip. */
+    private final FatherVoice father=FatherVoice.load();
+    private final TimeSkip timeSkip=new TimeSkip();
+    private float firstMorningCard, intro, bars, watchingFather;
     private VillageLayout.Point villagePosition=VillageLayout.LANDING;
     private boolean villageModalOpened;
     private int smokeShot;
@@ -277,6 +282,7 @@ public final class MarianaGame extends ApplicationAdapter {
         if(!freeCamera.enabled()&&!developerFocus()&&walkingAshore()&&!paused&&!help&&!smoke&&scriptRunner==null)moveAshore(dt);
         if(session!=null&&!title) {
             observeSession();
+            updateStory(dt);
             updateScene();
         } else {
             scene.day=1;scene.storm=.12f;scene.dayProgress=.26f;scene.flood=0;
@@ -291,7 +297,7 @@ public final class MarianaGame extends ApplicationAdapter {
         scene.boatX=0;scene.boatZ=0;scene.boatYaw=0;scene.travelWake=0;scene.shore=false;
         if(showingFilm)director.frame(camera,scene);
         else if(showingShore)shoreCamera();
-        else updateCamera(!inWorld&&!showingSummary);
+        else updateCamera(!inWorld&&!showingSummary&&!timeSkip.beforeBlack());
         if(inWorld){findInteraction();interaction=bindingText(interaction);interactionDetail=bindingText(interactionDetail);}
         scene.toolTarget=false;
         if(inWorld&&targetAction==Action.CRATE) {
@@ -301,7 +307,10 @@ public final class MarianaGame extends ApplicationAdapter {
                 scene.toolTarget=true;scene.toolTargetX=hazard.x();scene.toolTargetY=BoatDeck.FLOOR_Y+.12f;scene.toolTargetZ=hazard.z();break;
             }
         }
-        scene.time=visualTime;scene.cinematic=!inWorld;scene.rodVisible=inWorld;
+        scene.father=!title&&firstMorning();scene.fatherGaze=father.gaze();scene.fatherMouth=father.mouth();
+        scene.fatherSmile=father.smile();scene.fatherAct=father.act();scene.fatherActs=father.acts();scene.fatherActTime=father.actTime();
+        scene.fatherBase=father.base();
+        scene.time=visualTime;scene.cinematic=!inWorld&&!timeSkip.beforeBlack();scene.rodVisible=inWorld;
         scene.equippedTool=equippedTool.name();
         scene.spearEquipped=inWorld&&equippedTool==Tool.SPEAR;
         boolean typhoon=(inWorld||showingFilm||showingShore||showingSummary)&&(session.dayNumber()==5||session.hazards().stream().anyMatch(h->h.type()==Hazard.Type.TYPHOON));
@@ -333,7 +342,7 @@ public final class MarianaGame extends ApplicationAdapter {
         Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
         hud.keyboard(spawnMenu||!freeCamera.enabled()&&!developerFocus()&&(help||title||paused||credits||!isPlaying()&&!walkingAshore())&&!settingsMenu.capturing()&&!bindingInputConsumed&&!villageModalOpened);
         hud.begin();
-        hud.setInteractive(!freeCamera.enabled()&&!paused&&!help&&!credits&&!villageModalOpened&&!developerFocus());
+        hud.setInteractive(!freeCamera.enabled()&&!paused&&!help&&!credits&&!villageModalOpened&&!developerFocus()&&!timeSkip.active());
         if(!freeCamera.enabled()) {
             if(catchLogOpen) {hud.setInteractive(!developerFocus());if(catchLogMenu.draw(hud,session))closeCatchLog();}
             else if(showingFilm)drawLetterbox();
@@ -341,8 +350,8 @@ public final class MarianaGame extends ApplicationAdapter {
             else if(showingSummary&&!paused&&!help&&!credits)drawDaySummary();
             else if(!paused&&!help&&!credits&&session!=null) {
                 switch(session.phase()) {
-                    case STORY -> drawStory();
-                    case PLAYING -> drawPlay();
+                    case STORY -> {if(firstMorning()&&!timeSkip.active())drawFirstMorning();else drawStory();}
+                    case PLAYING -> {if(intro<=0)drawPlay();}
                     case DAY_END -> { }
                     case SHOP -> {
                         switch(homecoming) {
@@ -356,6 +365,7 @@ public final class MarianaGame extends ApplicationAdapter {
                     case FAILED -> drawFailed();
                     case WON -> { if(homecoming==HomecomingView.DEBRIEF)drawDebrief();else drawWon(); }
                 }
+                drawCinema();
             }
             if(paused&&!title&&!help&&!catchLogOpen) {hud.setInteractive(!developerFocus());drawPause();}
             if(help&&!catchLogOpen) {hud.setInteractive(!developerFocus());drawHelp();}
@@ -381,7 +391,7 @@ public final class MarianaGame extends ApplicationAdapter {
             if(scriptRunner!=null)scriptRunner.captured(captured);
         }
         if(scriptRunner!=null)scriptRunner.afterFrame();
-        audio.update(scene.storm,(inWorld||showingFilm)&&!paused&&!help,showingFilm?.23f:Math.abs(scene.boatTilt));
+        audio.update(scene.storm,(inWorld||showingFilm)&&!paused&&!help,showingFilm?.23f:Math.abs(scene.boatTilt),1-timeSkip.black());
         audio.updateFishFight(!title&&isPlaying()?scene.fightSplashPulse():-1,!paused&&!help&&!credits);
         if(scriptRunner==null&&!developerFocus()&&pressed(GameSettings.Action.CAPTURE)) capture("capture-"+System.currentTimeMillis());
         if(smoke)smokeCapture();
@@ -490,7 +500,7 @@ public final class MarianaGame extends ApplicationAdapter {
             case "aim_at" -> {
                 if(freeCamera.enabled())throw new IllegalArgumentException("Disable freecam before aiming the body");
                 for(var target:targets(argument))if(target.get("id").equals(argument)&&target.containsKey("position")){
-                    var p=(List<?>)target.get("position");Vector3 delta=new Vector3(((Number)p.get(0)).floatValue(),((Number)p.get(1)).floatValue(),((Number)p.get(2)).floatValue()).sub(world.debugWorldPoint(playerX,BoatDeck.EYE_Y,playerZ));
+                    var p=(List<?>)target.get("position");Vector3 delta=new Vector3(((Number)p.get(0)).floatValue(),((Number)p.get(1)).floatValue(),((Number)p.get(2)).floatValue()).sub(world.debugWorldPoint(playerX,eyeY(),playerZ));
                     yaw=(float)Math.toDegrees(Math.atan2(delta.x,-delta.z));pitch=MathUtils.clamp((float)Math.toDegrees(Math.atan2(delta.y,Math.hypot(delta.x,delta.z))),-75,72);return "Aimed body at "+argument;
                 }throw new IllegalArgumentException("Unknown world target; use targets");
             }
@@ -738,6 +748,7 @@ public final class MarianaGame extends ApplicationAdapter {
         state.put("lodReferencePosition",world.debugLodPosition());
         state.put("macro",Map.of("active",macro,"result",macroResult,"remaining",macroRemaining));
         state.put("cutscene",Map.of("shot",director.shotNumber(),"seconds",director.elapsed(),"shots",5));
+        state.put("father",Map.of("act",father.act(),"actTime",father.actTime(),"base",father.base(),"gaze",father.gaze().name(),"line",father.line()));
         state.put("targets",targets());state.put("selectedTarget",selectedTarget);state.put("skipped",List.copyOf(setupChanges));
         state.put("schemaVersion",1);state.put("scenario",recipe);state.put("seed",session.seed());
         state.put("fixedStepCount",debugController.clock().steps());state.put("simulationTime",debugController.clock().time());
@@ -847,7 +858,7 @@ public final class MarianaGame extends ApplicationAdapter {
     private void shortcut(GameSettings.Key k){var next=preferences.with(k,preferences.on(k)?0:1);applyRuntime(next);settingsEdit.draft(next);settingsEdit.confirm();try{settingsStore.save(next);}catch(IOException e){notifyPlayer("Settings changed, but could not be saved.");}}
     private void globalInput() {
         if(catchLogOpen){if(Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))closeCatchLog();return;}
-        if(homecoming==HomecomingView.CINEMATIC)return;
+        if(homecoming==HomecomingView.CINEMATIC||timeSkip.active())return;
         if(help){
             if(bindingInputConsumed||settingsMenu.capturing())return;
             if(Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)){if(settingsEdit.trial())revertSettings();else closeSettings();}return;
@@ -911,6 +922,7 @@ public final class MarianaGame extends ApplicationAdapter {
         if(!macroForward)lookAround();
         if(pressed(GameSettings.Action.JUMP)&&session.fishing().state()==FishingState.NONE&&jumpHeight==0) {
             jumpSpeed=3.7f;session.jump(playerX,playerZ);
+            if(firstMorning())father.playful();
         }
         advanceJump(dt,underShade());
         float f=0,s=0;
@@ -929,7 +941,7 @@ public final class MarianaGame extends ApplicationAdapter {
             float dz=(-MathUtils.cosDeg(yaw)*f+MathUtils.sinDeg(yaw)*s)*speed*dt;
             BoatDeck.Position next=BoatDeck.move(playerX,playerZ,dx,dz);
             trackStrafe(next.x()-playerX,next.z()-playerZ,s,speed*dt);
-            playerX=next.x();playerZ=next.z();
+            playerX=next.x();playerZ=firstMorning()?Math.max(next.z(),BoatDeck.FATHER_KEEP_Z):next.z();
             walkTime+=dt*speed*2.8f;
         }
     }
@@ -1030,7 +1042,7 @@ public final class MarianaGame extends ApplicationAdapter {
             camera.up.set(0,1,0);camera.direction.set(0,-.27f,-1).nor();
         } else {
             float bob=steadyCamera?0:(float)Math.sin(walkTime)*.025f;
-            camera.position.set(playerX,BoatDeck.EYE_Y+bob+jumpHeight,playerZ);
+            camera.position.set(playerX,(session.waveBraced()?Math.min(1.9f,eyeY()):eyeY())+bob+jumpHeight,playerZ);
             camera.direction.set(MathUtils.sinDeg(yaw)*MathUtils.cosDeg(pitch),MathUtils.sinDeg(pitch),-MathUtils.cosDeg(yaw)*MathUtils.cosDeg(pitch));
             camera.up.set(0,1,0);
         }
@@ -1196,9 +1208,10 @@ public final class MarianaGame extends ApplicationAdapter {
             previousPhase=session.phase();
             if(previousPhase!=GameSession.Phase.PLAYING) {captureCursor(false);saveCheckpoint();}
             if(justSettled) {
-                openDaySummary();
+                if(firstMorningOver())startTimeSkip(false);
+                else openDaySummary();
                 if(smoke)smokeEvents.add("Settled day "+session.dayNumber()+" phase="+session.phase());
-            } else if(previousPhase==GameSession.Phase.SHOP)enterVillage();
+            } else if(previousPhase==GameSession.Phase.SHOP)arriveAshore();
             else homecoming=HomecomingView.NONE;
             if(previousPhase==GameSession.Phase.FAILED) {hud.resetFocus();audio.play("fail");}
         }
@@ -1268,7 +1281,7 @@ public final class MarianaGame extends ApplicationAdapter {
         } else if(hasSave) {
             if(hud.button("Continue voyage","Day "+session.dayNumber()+" of 5",88,388,410,65,true,true)) {
                 title=false;paused=false;previousPhase=session.phase();resetPlayer();seenCatch=session.catchCount();
-                if(session.phase()==GameSession.Phase.SHOP)enterVillage();else captureCursor(isPlaying());
+                if(session.phase()==GameSession.Phase.SHOP)arriveAshore();else captureCursor(isPlaying());
             }
             if(hud.button("New voyage","",88,324,410,50,true,false))confirmNew=true;
             if(hud.button("Catch log","Your field notes",88,256,410,58,true,false))openCatchLog();
@@ -1330,7 +1343,98 @@ public final class MarianaGame extends ApplicationAdapter {
         hud.wrap(session.familyStory(),824,411,360,17,PAPER);
         hud.text("Esc  Return to the harbor",824,110,13,MUTED);
     }
-    private void beginDay() {session.startDay();resetPlayer();paused=false;captureCursor(true);}
+    private void beginDay() {session.startDay();resetPlayer();paused=false;captureCursor(true);if(firstMorning())intro=1;}
+    /** The campaign's Day 1, played as the child. Practice stages and debug scenarios stay as before. */
+    private boolean firstMorning() {return session!=null&&session.dayNumber()==1&&!session.practiceMode();}
+    private float eyeY() {return firstMorning()?BoatDeck.CHILD_EYE_Y:BoatDeck.EYE_Y;}
+    /** Day 1 ends with the time skip instead of the homecoming, shop and village. */
+    private boolean firstMorningOver() {
+        return !smoke&&session.dayNumber()==1&&!session.practiceMode()&&session.phase()==GameSession.Phase.SHOP;
+    }
+    private void arriveAshore() {if(firstMorningOver())startTimeSkip(true);else enterVillage();}
+    /** {@code resumed}: a save from after Day 1 ended goes straight to the black card. */
+    private void startTimeSkip(boolean resumed) {
+        timeSkip.start(resumed);homecoming=HomecomingView.NONE;equippedTool=Tool.ROD;bailing=false;workAmount=0;
+        if(!resumed)father.say("day_end");
+    }
+    private void updateStory(float dt) {
+        if(paused||help||credits)return;
+        boolean card=session.phase()==GameSession.Phase.STORY&&firstMorning()&&!timeSkip.active();
+        if(card) {
+            float before=firstMorningCard;firstMorningCard+=dt;
+            if(before==0)world.warmFather(); // the card is still black: hide the model load here
+            if(before<openingAt()&&firstMorningCard>=openingAt())father.say("opening");
+        } else firstMorningCard=0;
+        intro=isPlaying()?Math.max(0,intro-dt/7f):0;
+        if(timeSkip.active()) {
+            if(!cursorCaptured)captureCursor(true);
+            if(timeSkip.beforeBlack())faceFather(dt);
+            // The save moves to the next morning while the screen is black, before the card can be interrupted.
+            if(timeSkip.advance(dt,father.speaking()))nextDay();
+            if(!timeSkip.active()){captureCursor(false);hud.resetFocus();}
+        }
+        boolean film=timeSkip.beforeBlack()||isPlaying()&&intro>0;
+        bars+=((film?1:0)-bars)*Math.min(1,dt*2.2f);
+        if(isPlaying()&&firstMorning())watchFather(dt);
+        father.update(dt,session);
+    }
+    /** The goodbye is face to face: the child is walked up to Tatay, close enough for his hand to reach a shoulder. */
+    private void faceFather(float dt) {
+        float k=Math.min(1,dt*1.1f);
+        playerX+=(BoatDeck.FAREWELL_X-playerX)*k;playerZ+=(BoatDeck.FAREWELL_Z-playerZ)*k;
+        float turn=((0-yaw)%360+540)%360-180;
+        yaw+=turn*k;
+        // Up at his face; a small dip while his hand rests on the child's shoulder.
+        pitch+=(BoatDeck.FAREWELL_PITCH-2.5f*father.touch()-pitch)*k;
+    }
+    /** Looking straight at Tatay's face for a while makes him wink. */
+    private void watchFather(float dt) {
+        float dx=BoatDeck.FATHER_X-playerX,dy=BoatDeck.FATHER_EYE_Y-eyeY(),dz=BoatDeck.FATHER_EYE_Z-playerZ;
+        float d=(float)Math.sqrt(dx*dx+dy*dy+dz*dz);
+        float cos=(MathUtils.sinDeg(yaw)*MathUtils.cosDeg(pitch)*dx+MathUtils.sinDeg(pitch)*dy-MathUtils.cosDeg(yaw)*MathUtils.cosDeg(pitch)*dz)/d;
+        watchingFather=cos>MathUtils.cosDeg(7)?watchingFather+dt:0;
+        if(watchingFather>2.5f){watchingFather=0;father.noticed();}
+    }
+    private float openingAt() {return 2.4f+father.lines("card").size()*1.2f+.6f;}
+    private static float ramp(float t,float start,float duration) {
+        float x=MathUtils.clamp((t-start)/duration,0,1);return x*x*(3-2*x);
+    }
+    /** Black title card before Day 1: the title, place lines, Dad's voice in the dark, then the prompt. */
+    private void drawFirstMorning() {
+        float t=firstMorningCard;
+        hud.fill(Color.BLACK,1);
+        hud.centered("display",father.text("card.title",session.day().name()),640,476,44,fade(PAPER,ramp(t,.8f,1.6f)));
+        List<String> lines=father.lines("card");
+        for(int i=0;i<lines.size();i++)hud.centered("body",lines.get(i),640,410-i*30,18,fade(MUTED,ramp(t,2.4f+i*1.2f,1.4f)));
+        float promptAt=openingAt()+3f;
+        if(t<promptAt)return;
+        float pulse=.62f+.38f*MathUtils.sin(visualTime*2.1f);
+        hud.centered("body",father.text("card.prompt","Click to begin"),640,124,15,fade(MUTED,ramp(t,promptAt,1.2f)*pulse));
+        if(Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)||enterPressed()||Gdx.input.isKeyJustPressed(Input.Keys.SPACE))beginDay();
+    }
+    /** Film layer over Day 1: letterbox, fades, the years-later card and Dad's subtitle on top. */
+    private void drawCinema() {
+        if(bars>.002f)hud.letterbox(56*bars);
+        float black=Math.max(timeSkip.black(),ramp(intro,.45f,.55f));
+        if(black>0)hud.fill(Color.BLACK,black);
+        float later=timeSkip.text();
+        if(later>0) {
+            List<String> lines=father.lines("later");
+            if(lines.isEmpty())lines=List.of("Years later");
+            hud.centered("display",lines.get(0),640,392,36,fade(PAPER,later));
+            for(int i=1;i<lines.size();i++)hud.centered("body",lines.get(i),640,340-(i-1)*28,17,fade(MUTED,later));
+        }
+        boolean heard=isPlaying()||timeSkip.beforeBlack()||session.phase()==GameSession.Phase.STORY&&firstMorning();
+        float a=father.alpha();String line=father.line();
+        if(!heard||a<=0||line.isEmpty())return;
+        // Below the crosshair so the float stays visible; above the fishing and tool prompts.
+        // In film-bar scenes the HUD is gone, so drop to just above the bar and keep Tatay himself clear.
+        float y=-118*bars;
+        hud.horizontalGradient(200,222+y,440,88,Color.BLACK,0,.38f*a);
+        hud.horizontalGradient(640,222+y,440,88,Color.BLACK,.38f*a,0);
+        hud.centered("bold",father.speaker().toUpperCase(java.util.Locale.ROOT),640,292+y,13,fade(GOLD,a));
+        hud.centeredWrap("body",line,640,270+y,860,21,fade(PAPER,a));
+    }
     private void drawPlay() {
         drawWeatherEffects();
         Color light=world.ambientLight();

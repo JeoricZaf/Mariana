@@ -56,6 +56,7 @@ public final class GameSessionTests {
         run("typhoon ingress counts only active rain time across a large step", GameSessionTests::rainAccounting);
         run("ocean inverse FFT matches direct inverse DFT", com.mariana.render.SpectralTransformChecks::verify);
         run("water LOD presets are validated and bounded", com.mariana.render.WaterLodChecks::verify);
+        run("surf sky light follows the sky and crests change gently along their length", com.mariana.render.SurfLookChecks::verify);
         run("rain follows physical surfaces", com.mariana.render.WeatherChecks::verify);
         run("flood contour stays within actual runtime hull triangles", () -> com.mariana.render.BoatAssetChecks.main(new String[0]));
         run("realistic assets retain complete maps, valid geometry and rod coordinates", com.mariana.render.RealisticAssetChecks::verify);
@@ -71,6 +72,8 @@ public final class GameSessionTests {
         run("state guards and immutable presentation snapshots", GameSessionTests::stateAndSnapshots);
         run("six active fish unlock cumulatively by day with seeded encounters", GameSessionTests::sixSpeciesDistribution);
         run("family fish reserved before surplus sale", GameSessionTests::familyReservation);
+        run("day one father script, shipped lines and time skip", FatherVoiceChecks::verify);
+        run("day one father model has its clips, acting bones and maps", com.mariana.render.FatherModelChecks::verify);
         run("whole-fish allocation preserves maximum surplus value", GameSessionTests::optimalFamilyReservation);
         run("insufficient physical food cannot be replaced by money", GameSessionTests::foodShortage);
         run("wallet and upgrades reject invalid transactions", GameSessionTests::walletRules);

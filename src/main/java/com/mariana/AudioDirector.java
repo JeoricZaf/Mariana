@@ -32,14 +32,17 @@ public final class AudioDirector implements Disposable {
     }
     public void update(float storm,boolean playing) { update(storm,playing,0); }
     /** Tilt is the normalized magnitude used by the boat's balance warning. */
-    public void update(float storm,boolean playing,float tilt) {
+    public void update(float storm,boolean playing,float tilt) { update(storm,playing,tilt,1); }
+    /** {@code level} 0..1 fades the whole soundscape, e.g. to silence on a black screen. */
+    public void update(float storm,boolean playing,float tilt,float level) {
         if(sounds.isEmpty())return;
-        float volume=settings.gain(true,forcedMute)*(playing?1:.45f);
+        level=Math.max(0,Math.min(1,level));
+        float volume=settings.gain(true,forcedMute)*(playing?1:.45f)*level;
         sounds.get("sea").setVolume(sea,volume*(.20f+storm*.18f));
         sounds.get("wind").setVolume(wind,volume*storm*.18f);
         sounds.get("rain").setVolume(rain,volume*Math.max(0,storm-.2f)*.26f);
         float strain=Math.max(0,Math.min(1,(Math.abs(tilt)-.08f)/.92f));
-        float target=playing&&!muted&&strain>0?(.10f+strain*.46f)*settings.gain(false,forcedMute):0;
+        float target=playing&&!muted&&strain>0?(.10f+strain*.46f)*settings.gain(false,forcedMute)*level:0;
         // Stop immediately for menus/mute; ease changing strain so the hull does not pop.
         if(target==0)creakVolume=0;
         else creakVolume+=(target-creakVolume)*Math.min(1,Gdx.graphics.getDeltaTime()*7f);
