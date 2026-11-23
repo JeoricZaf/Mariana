@@ -44,7 +44,7 @@ public final class GameSettings {
         USE("Cast / reel / tool",-1), INTERACT("Interact / brace / alternate tool",33),
         REEL("Put line away",45), JUMP("Jump",62), SPRINT("Walk faster",59), FALL("Fast fall",129),
         ROD("Equip rod",8), BUCKET("Equip bucket",9), HAMMER("Equip hammer",10), SPEAR("Equip spear",11),
-        MUTE("Mute shortcut",41), STEADY("Steady camera shortcut",50), FULLSCREEN("Fullscreen shortcut",141),
+        STEADY("Steady camera shortcut",50), FULLSCREEN("Fullscreen shortcut",141),
         HELP("Help / settings shortcut",131), CAPTURE("Screenshot",142);
         public final String label;public final int initial;
         Action(String label,int initial){this.label=label;this.initial=initial;}

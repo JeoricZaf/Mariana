@@ -853,7 +853,6 @@ public final class MarianaGame extends ApplicationAdapter {
             if(Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)){if(settingsEdit.trial())revertSettings();else closeSettings();}return;
         }
         if(!title&&isPlaying()&&!credits&&Gdx.input.isKeyJustPressed(Input.Keys.M)) {finishDay();return;}
-        if(pressed(GameSettings.Action.MUTE)){shortcut(MUTE);notifyPlayer(audio.muted()?"Sound muted":"Sound on");}
         if(pressed(GameSettings.Action.STEADY)){shortcut(STEADY);notifyPlayer(steadyCamera?"Steady camera on":"Gentle camera motion on");}
         if(pressed(GameSettings.Action.FULLSCREEN)){openSettings();settingsEdit.draft(settingsRuntime.shortcutDisplay(preferences));applySettings();return;}
         if(!credits&&pressed(GameSettings.Action.HELP)){openSettings();return;}
@@ -1283,7 +1282,7 @@ public final class MarianaGame extends ApplicationAdapter {
         hud.text("A family waiting ashore.",88,145,18,PAPER);
         if(!confirmNew&&hud.button("Practice a day","Separate from your voyage",954,64,258,62,true,false))chooseStage=true;
         hud.text("University of San Carlos  /  CIS 2103",68,28,11,MUTED);
-        hud.text(key(GameSettings.Action.FULLSCREEN)+" Fullscreen   "+key(GameSettings.Action.MUTE)+" Sound   "+key(GameSettings.Action.HELP)+" Settings",800,28,11,PAPER);
+        hud.text(key(GameSettings.Action.FULLSCREEN)+" Fullscreen   "+key(GameSettings.Action.HELP)+" Settings",800,28,11,PAPER);
         hud.menuStyle(false);
     }
     private void drawStagePicker() {
