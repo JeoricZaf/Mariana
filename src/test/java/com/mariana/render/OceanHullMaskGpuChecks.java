@@ -29,19 +29,21 @@ public final class OceanHullMaskGpuChecks extends ApplicationAdapter {
         if(clear!=hidden)throw new AssertionError("ocean visibility wrong local="+local+" hull="+hull+" expectedHidden="+hidden+" pixel="+(pixel.get(0)&255)+","+(pixel.get(1)&255)+","+(pixel.get(2)&255));
     }
     @Override public void create() {
-        String vertex="#version 130\nattribute vec3 a_position; uniform vec3 test_world; varying vec3 v_world; varying vec2 v_lag; varying float v_foam; varying vec3 v_surfaceNormal; void main(){v_surfaceNormal=vec3(0,1,0);v_world=test_world;v_lag=test_world.xz;v_foam=0.0;gl_Position=vec4(a_position,1.0);}";
-        String fragment=Gdx.files.internal("shaders/ocean.frag").readString().replace("#include coast.glsl",Gdx.files.internal("shaders/coast.glsl").readString())
+        String vertex="#version 430\nin vec3 a_position; uniform vec3 test_world; out vec3 v_world; out vec2 v_lag; out float v_foam; out vec3 v_surfaceNormal; out vec3 v_shoreN; out vec4 v_shoreData; out vec3 v_shoreExtra; void main(){v_surfaceNormal=vec3(0,1,0);v_world=test_world;v_lag=test_world.xz;v_foam=0.0;v_shoreN=vec3(0,1,0);v_shoreData=vec4(0,0,0,500);v_shoreExtra=vec3(0,0,-500);gl_Position=vec4(a_position,1.0);}";
+        String fragment=Gdx.files.internal("shaders/ocean.frag").readString()
+            .replace("#include balance-waves.glsl",Gdx.files.internal("shaders/balance-waves.glsl").readString()).replace("#include coast.glsl",Gdx.files.internal("shaders/coast.glsl").readString())
             .replace("#include surf.glsl",Gdx.files.internal("shaders/surf.glsl").readString())
             .replace("#include atmosphere.glsl",Gdx.files.internal("shaders/atmosphere.glsl").readString());
         // Retain the production fragment path, but turn any surviving fragment green.
-        fragment=fragment.replace("void main() {","void oceanMain() {")+"\nvoid main(){oceanMain();gl_FragColor=vec4(0,1,0,1);}\n";
+        fragment=fragment.replace("void main() {","void oceanMain() {")+"\nvoid main(){oceanMain();fragColor=vec4(0,1,0,1);}\n";
         ShaderProgram.pedantic=false;ShaderProgram shader=new ShaderProgram(vertex,fragment);
         if(!shader.isCompiled())throw new AssertionError(shader.getLog());
         Mesh mesh=new Mesh(true,3,0,new VertexAttribute(VertexAttributes.Usage.Position,3,"a_position"));
         mesh.setVertices(new float[]{-1,-1,0,3,-1,0,-1,3,0});
         shader.bind();shader.setUniformi("u_derivatives",0);shader.setUniformi("u_caustics",0);
         shader.setUniformi("u_sceneColor",1);shader.setUniformi("u_sceneDepth",1);shader.setUniformi("u_foamPattern",1);
-        shader.setUniformi("u_wake",1);shader.setUniformi("u_coast",1);
+        shader.setUniformi("u_wake",1);shader.setUniformi("u_shoreField",1);shader.setUniformi("u_terrainTex",1);shader.setUniformi("u_shoreSim",1);
+        shader.setUniformf("u_shoreEnabled",0f);shader.setUniformf("u_shoreSimEnabled",0f);shader.setUniformf("u_effectsTier",2f);
         shader.setUniformf("u_cameraPosition",0,5,0);shader.setUniformf("u_sunDirection",0,1,0);
         shader.setUniformf("u_resolution",32,32);shader.setUniformMatrix("u_projectionView",new Matrix4());shader.setUniformMatrix("u_invProjectionView",new Matrix4());
         int array=glGenTextures();glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D_ARRAY,array);glTexImage3D(GL_TEXTURE_2D_ARRAY,0,GL_RGBA8,1,1,4,0,GL_RGBA,GL_UNSIGNED_BYTE,(ByteBuffer)null);

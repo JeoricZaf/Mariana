@@ -14,6 +14,9 @@ uniform sampler2D u_normalTexture;
 #ifdef alphaTestFlag
 uniform float u_alphaTest;
 #endif
+#ifdef blendedFlag
+uniform float u_opacity;
+#endif
 uniform vec4 u_cameraPosition;
 #ifdef ambientCubemapFlag
 uniform vec3 u_ambientCubemap[6];
@@ -30,6 +33,46 @@ struct PointLight { vec3 color; vec3 position; };
 uniform PointLight u_pointLights[numPointLights];
 #endif
 const float PI=3.14159265;
+// Sun shadow: x = tier (0 lit, 1 one tap, 2 four taps, 3 nine taps), y = texel, z = normal offset (m).
+uniform vec4 u_shadowParams;
+uniform mat4 u_shadowMatrix;
+uniform sampler2DShadow u_shadowMap;
+#ifdef villageBeach
+uniform sampler2D u_shoreSim;
+uniform sampler2D u_laceTex;
+uniform vec4 u_shoreSimBounds;
+uniform float u_shoreSimEnabled;
+uniform float u_beachEffectsTier;
+
+float beachHash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+
+float beachNoise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = beachHash(i), b = beachHash(i + vec2(1.0, 0.0));
+    float c = beachHash(i + vec2(0.0, 1.0)), d = beachHash(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+#endif
+
+float sunShadow(vec3 n,vec3 l) {
+    if(u_shadowParams.x<.5)return 1.0;
+    // Normal offset grows at grazing light, where acne would otherwise appear.
+    float slope=1.0-clamp(dot(n,l),0.0,1.0);
+    vec4 p=u_shadowMatrix*vec4(v_position+n*u_shadowParams.z*(.5+slope),1.0);
+    if(p.x<=0.0||p.x>=1.0||p.y<=0.0||p.y>=1.0||p.z>=1.0)return 1.0;
+    float t=u_shadowParams.y;
+    if(u_shadowParams.x<1.5)return shadow2D(u_shadowMap,p.xyz).r;
+    if(u_shadowParams.x<2.5) {
+        return .25*(shadow2D(u_shadowMap,p.xyz+vec3(-.5*t,-.5*t,0)).r+shadow2D(u_shadowMap,p.xyz+vec3(.5*t,-.5*t,0)).r
+                   +shadow2D(u_shadowMap,p.xyz+vec3(-.5*t,.5*t,0)).r+shadow2D(u_shadowMap,p.xyz+vec3(.5*t,.5*t,0)).r);
+    }
+    float sum=0.0;
+    for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)sum+=shadow2D(u_shadowMap,p.xyz+vec3(float(x)*t,float(y)*t,0)).r;
+    return sum/9.0;
+}
 
 vec3 surfaceNormal() {
     vec3 n=normalize(v_normal);
@@ -72,6 +115,59 @@ void main() {
     vec3 surface=texture2D(u_specularTexture,v_uv).rgb;
     float rough=clamp(surface.r,.12,.96), metal=surface.g;
     vec3 n=surfaceNormal(), v=normalize(u_cameraPosition.xyz-v_position);
+    #ifdef villageBeach
+        float beachFp=length(fwidth(v_position.xz))/3.5*512.0;
+        if(u_shoreSimEnabled>0.5&&v_position.x>-7.0&&v_position.y<1.6&&n.y>0.55) {
+            vec2 simUV=(v_position.xz-u_shoreSimBounds.xy)*u_shoreSimBounds.zw;
+            if(simUV.x>0.0&&simUV.x<1.0&&simUV.y>0.0&&simUV.y<1.0) {
+                float inside=smoothstep(0.0,0.02,simUV.x)*(1.0-smoothstep(0.98,1.0,simUV.x))
+                            *smoothstep(0.0,0.02,simUV.y)*(1.0-smoothstep(0.98,1.0,simUV.y));
+                vec4 sim=texture2D(u_shoreSim,simUV)*inside;
+                float hAboveSea=v_position.y+0.13;
+                float landW=smoothstep(-0.6,0.12,hAboveSea);
+                float wet=clamp(sim.g,0.0,1.0)*landW;
+                // Static damp band near the waterline (Tidewater Terrain.js). Sand the swash wetted stays
+                // wet as it dries (monotone in the simulated wetness): mottling it by large noise blobs
+                // read as dry pockets inside the wet tide. Only a fine grain varies the drying sheen.
+                float mottleN=beachNoise(v_position.xz*0.55)*0.65+beachNoise(v_position.xz*1.9)*0.35;
+                float damp=(1.0-smoothstep(0.25,1.15,hAboveSea+mottleN*0.25))*mix(0.18,0.42,mottleN)*landW;
+                float grain=beachNoise(v_position.xz*7.3)*0.5+beachNoise(v_position.xz*15.1)*0.5;
+                float drying=smoothstep(0.0,0.6,wet)*(1.0-smoothstep(0.6,1.0,wet));
+                float wetK=clamp(max(wet*(1.0-drying*grain*0.18),damp),0.0,1.0);
+                if(wetK>0.005) {
+                    float rillMod=1.0;
+                    if(u_beachEffectsTier>1.5) {
+                        float rillK=smoothstep(0.2,0.9,wet)*smoothstep(0.05,0.55,hAboveSea);
+                        if(rillK>0.005) {
+                            vec2 slopeDir=normalize(n.xz+vec2(1e-4,0.0));
+                            vec2 rillUV=vec2(dot(v_position.xz,slopeDir)/3.2,dot(v_position.xz,vec2(-slopeDir.y,slopeDir.x))/0.3);
+                            float rill=beachNoise(rillUV*3.0);
+                            rillMod=1.0+(rill-0.5)*0.25*rillK;
+                        }
+                    }
+                    vec3 dark=albedo*0.46;
+                    float lum=dot(dark,vec3(0.2126,0.7152,0.0722));
+                    vec3 wetAlbedo=mix(vec3(lum),dark,1.15)*vec3(0.97,0.98,1.0)*rillMod;
+                    albedo=mix(albedo,wetAlbedo,wetK);
+                    rough=mix(rough,mix(0.42,0.16,wet),wetK);
+                }
+                float r=clamp(sim.b,0.0,1.0)*landW;
+                if(u_beachEffectsTier>0.5&&r>0.015) {
+                    vec2 laceUV=(v_position.xz+vec2(11.3))/3.5;
+                    vec4 lace=texture2D(u_laceTex,laceUV);
+                    float cellId=texture2D(u_laceTex,(floor(fract(laceUV)*512.0)+0.5)/512.0).a;
+                    float near=1.0-smoothstep(1.2,3.0,beachFp);
+                    float keep=smoothstep(cellId*0.55,cellId*0.55+0.08,r);
+                    float lw=r*0.1+0.06;
+                    float strand=(1.0-smoothstep(lw,lw+0.07,lace.r))*(lace.b*0.5+0.6);
+                    float lines=max(strand*smoothstep(0.02,0.25,r)*keep,lace.g*keep*0.8);
+                    float sandFoam=mix(smoothstep(0.08,0.6,r)*0.12,lines,near)*0.85;
+                    albedo=mix(albedo,vec3(0.755,0.793,0.793),sandFoam);
+                    rough=mix(rough,0.70,sandFoam);
+                }
+            }
+        }
+    #endif
     vec3 ambient=vec3(.28);
     #ifdef ambientCubemapFlag
         vec3 sq=n*n;
@@ -81,14 +177,20 @@ void main() {
     #endif
     vec3 color=ambient*albedo*(1.0-metal)*surface.b;
     #if numDirectionalLights > 0
-        for(int i=0;i<numDirectionalLights;i++)
-            color+=directLight(n,v,normalize(-u_dirLights[i].direction+vec3(1e-8)),u_dirLights[i].color*PI,albedo,rough,metal);
+        for(int i=0;i<numDirectionalLights;i++) {
+            vec3 l=normalize(-u_dirLights[i].direction+vec3(1e-8));
+            // Only the sun (light 0) is shadowed; ambient and point lights never are.
+            float lit=i==0?sunShadow(normalize(gl_FrontFacing?v_normal:-v_normal),l):1.0;
+            color+=directLight(n,v,l,u_dirLights[i].color*PI*lit,albedo,rough,metal);
+        }
     #endif
     #if numPointLights > 0
         for(int i=0;i<numPointLights;i++) {
             vec3 delta=u_pointLights[i].position-v_position;
             float distance2=dot(delta,delta);
-            color+=directLight(n,v,normalize(delta+vec3(1e-8)),u_pointLights[i].color*PI/(1.0+distance2),albedo,rough,metal);
+            vec3 light=normalize(delta+vec3(1e-8));
+            vec3 radiance=u_pointLights[i].color/(1.0+distance2);
+            color+=directLight(n,v,light,radiance*PI,albedo,rough,metal);
         }
     #endif
     // Broad sky/deck reflections keep polished metal legible between sun highlights.
@@ -103,5 +205,9 @@ void main() {
         float fog=min(dot(delta,delta)*u_cameraPosition.w,1.0);
         color=mix(color,u_fogColor.rgb,fog);
     #endif
-    gl_FragColor=vec4(color,1.0);
+    #ifdef blendedFlag
+        gl_FragColor=vec4(color,u_opacity);
+    #else
+        gl_FragColor=vec4(color,1.0);
+    #endif
 }

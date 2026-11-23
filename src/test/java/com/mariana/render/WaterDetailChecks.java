@@ -18,12 +18,12 @@ public final class WaterDetailChecks extends ApplicationAdapter {
     private int crestFrame,activeMax;
     @Override public void create(){renderer=new WorldRenderer();renderer.resize(1280,720);camera=new PerspectiveCamera(55,1280,720);camera.near=.05f;camera.far=500;scene.dayProgress=.35f;scene.cinematic=true;scene.baitX=-7;scene.baitZ=0;}
     @Override public void render() {
-        int view=frame/90;scene.time=frame/60f;scene.storm=view==1?.7f:0;
+        int view=frame/90;scene.time=frame/60f;scene.storm=view==1?.7f:0;scene.shore=view==1;
         camera.up.set(0,1,0);
         if(view==0){camera.position.set(7,1.6f,-2);camera.lookAt(0,-.3f,0);}
         else if(view==1){
             if(crestFound){camera.position.set(crest).mulAdd(crestDirection,-4).add(-crestDirection.z*10,4,crestDirection.x*10);camera.lookAt(crest);}
-            else {camera.position.set(-180,5,-230);camera.lookAt(-150,-.13f,-207);}
+            else {camera.position.set(18,5,0);camera.lookAt(2,-.13f,0);}
         }
         else {camera.position.set(-3.4f,2.65f,0);camera.lookAt(-7,0,0);scene.fishing=true;scene.cinematic=false;scene.steadyCamera=true;scene.castKick=frame<230?.6f:0;}
         camera.update();renderer.render(camera,scene,1/60f);
@@ -45,7 +45,7 @@ public final class WaterDetailChecks extends ApplicationAdapter {
             int active=0;
             for(int i=0;i<data.length;i+=12)if(data[i+11]>.5&&data[i+3]>.02&&data[i+3]<1.2) {
                 active++;
-                if(!crestFound&&data[i]<-140&&data[i+2]<-180){crest.set(data[i],data[i+1],data[i+2]);crestDirection.set(data[i+8],0,data[i+9]);crestFound=true;crestFrame=frame;}
+                if(!crestFound&&data[i]>-10&&data[i]<60&&Math.abs(data[i+2])<70){crest.set(data[i],data[i+1],data[i+2]);crestDirection.set(data[i+8],0,data[i+9]);crestFound=true;crestFrame=frame;}
             }
             activeMax=Math.max(activeMax,active);
         }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
