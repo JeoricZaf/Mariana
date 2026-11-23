@@ -77,7 +77,7 @@ public final class WaveHazard extends Hazard {
                 context.announce("The boat is level. You can move freely again.");
                 resolve();
             } else if (danger >= 1f) {
-                context.fatal("The boat capsized. Press E to brace, then hold the indicated A or D against the roll.");
+                context.fatal("The boat capsized. Hold E to brace and hold the indicated A or D against the roll.");
                 resolve();
             } else if (remaining <= 0f) {
                 context.boat.addWater(9f);

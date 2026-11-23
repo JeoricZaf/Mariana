@@ -28,14 +28,14 @@ public final class FishingChallengeHud {
         String prompt;
         boolean mousePrompt = false;
         switch(challenge.mode()) {
-            case TENSION -> {
+            case TENSION, FINE_TENSION -> {
                 float tension = fish.tension();
-                prompt = tension > .85f ? "Release to ease off"
+                prompt = tension > challenge.targetEnd() ? "Release to ease off"
                     : (click ? "Hold" : "Hold " + use) + " to reel. Release to ease off.";
-                mousePrompt = click && tension <= .85f;
+                mousePrompt = click && tension <= challenge.targetEnd();
                 ruler(hud);
-                band(hud, .15f, .85f);
-                marker(hud, tension, tension < .15f || tension > .85f ? CAUTION : TEXT);
+                band(hud, challenge.targetStart(), challenge.targetEnd());
+                marker(hud, tension, tension < challenge.targetStart() || tension > challenge.targetEnd() ? CAUTION : TEXT);
             }
             case TIMING -> {
                 title = "Timing";
@@ -60,18 +60,17 @@ public final class FishingChallengeHud {
                 marker(hud, challenge.marker(), TEXT);
             }
             case MASH -> {
-                prompt = click ? "Click quickly" : "Tap " + use + " quickly";
-                mousePrompt = click;
+                prompt = "Tap Space quickly";
                 countMarks(hud, challenge);
             }
+            case SINGLE_TAP -> prompt = "Tap Space once";
             case ALTERNATE -> {
                 boolean left = challenge.nextInput() == FishingChallenge.Control.LEFT;
-                String next = SettingsMenu.binding(settings, left ? GameSettings.Action.LEFT : GameSettings.Action.RIGHT);
-                prompt = (left ? "Left" : "Right") + " next  /  " + next;
+                prompt = left ? "Tap A" : "Tap D";
                 countMarks(hud, challenge);
             }
             case RANDOM_KEY -> {
-                hud.fishingLabel(challenge.nextInput().name(), CENTER, 155, 28, TEXT, true);
+                hud.fishingLabel(challenge.nextInput().label(), CENTER, 155, 28, TEXT, true);
                 prompt = "Press the shown key";
             }
             default -> throw new IllegalStateException("Fishing challenge has no display");

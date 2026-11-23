@@ -56,7 +56,7 @@ public final class FishingLine {
             if(d-move<=.025f) {
                 state=FishingState.BITE;fish.activity=FishView.Activity.BITING;
                 biteSeconds=rod.strikeWindow()*fish.species.hookWindowMultiplier();
-                feedback="The float dips! Click once to set the hook.";
+                feedback="The float dips!";
             }
         }
         else if(state==FishingState.BITE) {
@@ -66,13 +66,16 @@ public final class FishingLine {
         if(state==FishingState.HOOKED) {
             fightSeconds+=dt;
             pull=.5f+.5f*(float)Math.sin(fightSeconds*2.1f+fish.id*.83f);
-            if(challenge.mode()==FishingChallenge.Mode.TENSION) updateTension(dt);
+            if(challenge.mode().usesTension()) updateTension(dt);
             else apply(challenge.update(dt));
         }
     }
     private void updateTension(float dt) {
-        tension=Math.max(0,Math.min(1,tension+dt*(reeling?(.24f+.24f*pull)*(1-rod.level()*.1f):-.50f+.12f*pull)));
-        over=tension>.95f?over+dt:0;slack=tension<.08f?slack+dt:0;
+        boolean fine = challenge.mode()==FishingChallenge.Mode.FINE_TENSION;
+        float rate = reeling ? (.24f+.24f*pull)*(1-rod.level()*.1f) : -.50f+.12f*pull;
+        tension=Math.max(0,Math.min(1,tension+dt*rate*(fine?.60f:1f)));
+        over=tension>(fine?.75f:.95f)?over+dt:0;
+        slack=tension<(fine?.25f:.08f)?slack+dt:0;
         if(over>=.8f||slack>=1.8f) {
             fail(over>=.8f?"The strained line broke. Release sooner.":"Slack line: the fish shook the hook.");
             return;
@@ -80,10 +83,10 @@ public final class FishingLine {
         distance=Math.max(1.35f,distance+dt*(reeling?-rod.reelSpeed():.18f*pull));
         if(distance<=1.35f) landFish();
     }
-    boolean hook(FishingChallenge.Mode mode) {
+    boolean hook(FishingChallenge.Mode mode, int reactionSeed) {
         if(state!=FishingState.BITE)return false;
         state=FishingState.HOOKED;fish.activity=FishView.Activity.HOOKED;tension=.32f;age=0;
-        challenge=new FishingChallenge(mode,rod.level(),(int)(fish.phase*1_000_003));
+        challenge=new FishingChallenge(mode,rod.level(),reactionSeed);
         feedback=challenge.instruction();return true;
     }
     boolean press(FishingChallenge.Control control) {

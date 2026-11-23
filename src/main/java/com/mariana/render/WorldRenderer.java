@@ -654,7 +654,8 @@ public final class WorldRenderer implements Disposable {
         // Imported floats span y=.13..67: their .40 centre is the model's physical waterline.
         // Shift the complete presentation (including feet/props), retaining deck-local domain coordinates.
         if(state.shore&&state.travelWake==0)motion*=.2f;
-        boatTransform.idt().translate(x,BoatDeck.DRAFT+heave*motion,z).rotate(Vector3.Y,state.boatYaw)
+        float draft = BoatDeck.DRAFT - BoatDeck.floodDraft(state.flood);
+        boatTransform.idt().translate(x,draft+heave*motion,z).rotate(Vector3.Y,state.boatYaw)
                 .rotate(Vector3.Z,MathUtils.clamp(roll*motion*(state.balanceSide!=0?0:1-Math.abs(state.boatTilt))+boatHeel,-WaveHazard.CAPSIZE_DEGREES,WaveHazard.CAPSIZE_DEGREES)).rotate(Vector3.X,pitch*motion);
         renderCamera.fieldOfView=source.fieldOfView;
         renderCamera.viewportWidth=source.viewportWidth;
@@ -931,7 +932,7 @@ public final class WorldRenderer implements Disposable {
             float age=s.time-hit.start(),side=Math.signum(hit.x());
             float distance=hit.outboardDistance(s.time);
             float opacity=hit.retreatOpacity(distance);
-            float x=hit.x()+side*(.37f+distance),z=hit.z()+age*.65f;
+            float x=hit.x()+side*(.37f+distance),z=hit.z()+distance*.46f;
             float y=seaHeight(x,z,s.time)+.12f;
             float facing=side*(90-180*FishingMotion.ease(age/.58f));
             poseShark(retreatingShark,retreatingSharkTail,x,y,z,facing,s.time*15f);

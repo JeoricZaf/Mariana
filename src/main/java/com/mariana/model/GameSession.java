@@ -45,7 +45,6 @@ public final class GameSession {
     private final CatchLog catchLog = new CatchLog();
     private final Ocean ocean = new Ocean(0);
     private final List<Fish> catches = new ArrayList<>();
-    private boolean landedToday;
     private int legacyCrateLevel;
     public record SharkStrike(float x, float z, boolean repelled) { }
     private SharkStrike sharkStrike;
@@ -322,8 +321,7 @@ public final class GameSession {
         announce(fishing().feedback());return result;
     }
     private void hookBitingFish() {
-        fishingLine.hook(landedToday ? FishingChallenge.Mode.randomUnlocked(dayNumber, fishingRandom)
-            : FishingChallenge.Mode.featured(dayNumber));
+        fishingLine.hook(FishingChallenge.Mode.roll(fishingRandom), fishingRandom.nextInt());
     }
     public boolean pressFishingControl(FishingChallenge.Control control) {
         if(phase!=Phase.PLAYING||fishing().state()!=FishingState.HOOKED)return false;
@@ -338,7 +336,6 @@ public final class GameSession {
         catches.add(landed);
         if (catchLog.record(landed.species(), dayNumber) && eventObserver != null)
             eventObserver.accept("discovery", landed.species().name());
-        landedToday = true;
         if (eventObserver != null) eventObserver.accept("catch", landed.name());
         announce(landed.name()+" caught! "+landed.species().rarity()+"; PHP "+landed.saleValue()+" if surplus.");
         return true;
@@ -479,7 +476,6 @@ public final class GameSession {
         introduced.clear();
         heatWarned = false;
         catches.clear();
-        landedToday = false;
         sharkStrike = null;
         activeHazards.clear();
         clearFishing();fishingLine.takeCatch();
@@ -567,7 +563,7 @@ public final class GameSession {
                 // Exclude the two patterns that send every crest to the same side.
                 int portMask = 1 + eventRandom.nextInt((1 << WaveHazard.CREST_COUNT) - 2);
                 activeHazards.add(new WaveHazard(nextHazardId++, dayNumber, portMask));
-                announce("Wave! Press E to brace, then hold the indicated A or D. Press E again to let go.");
+                announce("Wave! Hold E to brace and follow the A or D cue through all five waves.");
             }
             case HEATWAVE -> {
                 activeHazards.add(new HeatwaveHazard(nextHazardId++));
