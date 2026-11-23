@@ -7,34 +7,37 @@ import java.util.Random;
 public final class FishingChallenge {
     public enum Mode {
         NONE(""), TENSION("Line tension"), MASH("Rapid taps"), RANDOM_KEY("Reaction key"),
-        TIMING("Timing band"), ALTERNATE("Side-to-side"), RHYTHM("Rhythm");
+        TIMING("Timing band"), ALTERNATE("Side-to-side"), RHYTHM("Rhythm"),
+        SINGLE_TAP("Single tap"), FINE_TENSION("Fine line tension");
 
         private final String label;
-        private static final List<Mode> UNLOCK_ORDER = List.of(TENSION, MASH, RANDOM_KEY, TIMING, ALTERNATE, RHYTHM);
+        private static final List<Mode> COMMON = List.of(TENSION, MASH, SINGLE_TAP, TIMING);
+        private static final List<Mode> UNCOMMON = List.of(RHYTHM, RANDOM_KEY, FINE_TENSION, ALTERNATE);
 
         Mode(String label) { this.label = label; }
 
         public String label() { return label; }
 
-        public static Mode featured(int day) {
-            return switch (day) {
-                case 1 -> MASH;
-                case 2 -> RANDOM_KEY;
-                case 3 -> TIMING;
-                case 4 -> ALTERNATE;
-                case 5 -> RHYTHM;
-                default -> throw new IllegalArgumentException("Invalid fishing day: " + day);
-            };
-        }
+        public boolean usesTension() { return this == TENSION || this == FINE_TENSION; }
 
-        static Mode randomUnlocked(int day, Random random) {
-            return UNLOCK_ORDER.get(random.nextInt(day + 1));
+        static Mode roll(Random random) {
+            List<Mode> tier = random.nextInt(4) == 0 ? UNCOMMON : COMMON;
+            return tier.get(random.nextInt(tier.size()));
         }
     }
 
-    public enum Control { USE, LEFT, RIGHT, F, G, H, J, K, L }
+    public enum Control {
+        USE, SPACE, LEFT, RIGHT, A, S, D, F, G, H, J, K, L,
+        SEMICOLON(";"), APOSTROPHE("'"), BACKSLASH("\\");
 
-    public static final List<Control> REACTION_KEYS = List.of(Control.F, Control.G, Control.H, Control.J, Control.K, Control.L);
+        private final String label;
+        Control() { label = name(); }
+        Control(String label) { this.label = label; }
+        public String label() { return label; }
+    }
+
+    public static final List<Control> REACTION_KEYS = List.of(Control.A, Control.S, Control.D, Control.F,
+        Control.G, Control.H, Control.J, Control.K, Control.L, Control.SEMICOLON, Control.APOSTROPHE, Control.BACKSLASH);
     private static final List<Float> RHYTHM_BEATS = List.of(.8f, 1.45f, 2.1f, 2.75f);
     private static final View INACTIVE = new View(Mode.NONE, 0, 0, 0, 0, null, 0, 0, 0, List.of(), 0);
 
@@ -55,13 +58,21 @@ public final class FishingChallenge {
         reactionKey = REACTION_KEYS.get(Math.floorMod(reactionSeed, REACTION_KEYS.size()));
         duration = switch (mode) {
             case MASH, ALTERNATE -> 3f + rodLevel * .2f;
-            case RANDOM_KEY -> 2f + rodLevel * .2f;
+            case RANDOM_KEY, SINGLE_TAP -> 2f + rodLevel * .2f;
             case TIMING -> 2.8f + rodLevel * .2f;
             case RHYTHM -> 3.1f;
             default -> 0;
         };
-        targetStart = .38f - rodLevel * .035f;
-        targetEnd = .65f + rodLevel * .035f;
+        targetStart = switch (mode) {
+            case TENSION -> .15f;
+            case FINE_TENSION -> .30f;
+            default -> .38f - rodLevel * .035f;
+        };
+        targetEnd = switch (mode) {
+            case TENSION -> .85f;
+            case FINE_TENSION -> .70f;
+            default -> .65f + rodLevel * .035f;
+        };
         beatTolerance = .16f + rodLevel * .035f;
     }
 
@@ -76,11 +87,12 @@ public final class FishingChallenge {
 
     String instruction() {
         return switch (mode) {
-            case TENSION -> "Hold to reel; release when the line strains. Keep some tension.";
-            case MASH -> "Tap the hook control rapidly to tire the fish.";
+            case TENSION, FINE_TENSION -> "Hold to reel and keep the tension in the band.";
+            case MASH -> "Tap Space rapidly to tire the fish.";
+            case SINGLE_TAP -> "Tap Space once before the fish escapes.";
             case RANDOM_KEY -> "Press the shown key before the fish escapes.";
             case TIMING -> "Press the hook control when the marker enters the band.";
-            case ALTERNATE -> "Alternate the indicated left and right controls.";
+            case ALTERNATE -> "Alternate A and D to tire the fish.";
             case RHYTHM -> "Tap the hook control as the marker crosses each beat.";
             case NONE -> "";
         };
@@ -104,8 +116,9 @@ public final class FishingChallenge {
 
     private Control nextInput() {
         return switch (mode) {
-            case NONE, TENSION -> null;
-            case MASH, TIMING, RHYTHM -> Control.USE;
+            case NONE, TENSION, FINE_TENSION -> null;
+            case MASH, SINGLE_TAP -> Control.SPACE;
+            case TIMING, RHYTHM -> Control.USE;
             case RANDOM_KEY -> reactionKey;
             case ALTERNATE -> presses % 2 == 0 ? Control.LEFT : Control.RIGHT;
         };
@@ -116,7 +129,7 @@ public final class FishingChallenge {
             case MASH -> 6;
             case ALTERNATE -> 8;
             case RHYTHM -> RHYTHM_BEATS.size();
-            case RANDOM_KEY, TIMING -> 1;
+            case RANDOM_KEY, TIMING, SINGLE_TAP -> 1;
             default -> 0;
         };
     }

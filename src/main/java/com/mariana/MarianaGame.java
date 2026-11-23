@@ -126,7 +126,7 @@ public final class MarianaGame extends ApplicationAdapter {
     private int targetLeak=-1, targetShark=-1, seenCatch=0;
     private Action targetAction=Action.NONE;
     private FishingState lastFishing=FishingState.NONE;
-    private boolean reactionKeysCaptured;
+    private FishingChallenge.Mode fishingKeyMode=FishingChallenge.Mode.NONE;
     private boolean spawnMenu, spawnFishTab;
     private float swingKick;
     private GameSession.SharkStrike previousSharkStrike;
@@ -265,8 +265,8 @@ public final class MarianaGame extends ApplicationAdapter {
         }
         if(lastHudTool!=equippedTool){lastHudTool=equippedTool;toolHudTime=4;}
         toastTime=Math.max(0,toastTime-dt);
-        reactionKeysCaptured=!title&&!paused&&!help&&!credits&&isPlaying()
-            &&session.fishing().challenge().mode()==FishingChallenge.Mode.RANDOM_KEY;
+        fishingKeyMode=!title&&!paused&&!help&&!credits&&isPlaying()
+            ?session.fishing().challenge().mode():FishingChallenge.Mode.NONE;
         if(scriptRunner==null&&!developerFocus()&&!freeCamera.enabled()&&(!agentMode||scriptedInput.active()))globalInput();
         mouseLook.advance(freeCamera.enabled()&&!agentMode?Math.min(.05f,Gdx.graphics.getDeltaTime()):dt);
         strafeAmount=0;
@@ -403,8 +403,8 @@ public final class MarianaGame extends ApplicationAdapter {
             else if(scriptRunner==null && !freeCamera.enabled()&&!developerFocus() && (agentMode || !developerEnabled() || !debugController.clock().frozen())) {
                 boolean anyAction=held(GameSettings.Action.USE)||held(GameSettings.Action.INTERACT);
                 if(actionBlocked&&!anyAction)actionBlocked=false;
-                if(!actionBlocked&&session.balanceSide()!=0&&pressed(GameSettings.Action.INTERACT))
-                    session.braceWave(!session.waveBraced());
+                session.braceWave(!actionBlocked&&held(GameSettings.Action.INTERACT));
+                if(session.waveBraced()) fishingKeyMode=FishingChallenge.Mode.NONE;
                 selectTool();
                 sampleFishingButtons();
                 movePlayer(dt);
@@ -792,18 +792,30 @@ public final class MarianaGame extends ApplicationAdapter {
     private boolean held(GameSettings.Action a) {
         if(macroForward)return a==GameSettings.Action.FORWARD;
         int binding=preferences.binding(a);
-        if(reactionOwnsKey(binding))return false;
+        if(fishingOwnsKey(binding)&&!(a==GameSettings.Action.INTERACT&&session.balanceSide()!=0))return false;
         return binding<0?Gdx.input.isButtonPressed(-1-binding):Gdx.input.isKeyPressed(binding);
     }
     private boolean pressed(GameSettings.Action a) {
         if(macroForward)return false;
         int binding=preferences.binding(a);
-        if(reactionOwnsKey(binding))return false;
+        if(fishingOwnsKey(binding))return false;
         return binding<0?Gdx.input.isButtonJustPressed(-1-binding):Gdx.input.isKeyJustPressed(binding);
     }
-    private boolean reactionOwnsKey(int binding) {
-        if(!reactionKeysCaptured)return false;
-        return FishingChallenge.REACTION_KEYS.stream().anyMatch(control->Input.Keys.valueOf(control.name())==binding);
+    private boolean fishingOwnsKey(int binding) {
+        return switch(fishingKeyMode) {
+            case MASH, SINGLE_TAP -> binding==Input.Keys.SPACE;
+            case ALTERNATE -> binding==Input.Keys.A||binding==Input.Keys.D;
+            case RANDOM_KEY -> FishingChallenge.REACTION_KEYS.stream().anyMatch(control->reactionKeyCode(control)==binding);
+            default -> false;
+        };
+    }
+    private static int reactionKeyCode(FishingChallenge.Control control) {
+        return switch(control) {
+            case SEMICOLON -> Input.Keys.SEMICOLON;
+            case APOSTROPHE -> Input.Keys.APOSTROPHE;
+            case BACKSLASH -> Input.Keys.BACKSLASH;
+            default -> Input.Keys.valueOf(control.name());
+        };
     }
     private String key(GameSettings.Action a){return SettingsMenu.binding(preferences,a);}
     private void openSettings(){settingsRuntime.refreshMonitorNames();settingsMenu.message("Changes are pending until Apply. * Takes effect on next launch.");settingsEdit.cancel();help=true;hud.resetFocus();captureCursor(false);workToggle=false;actionBlocked=true;}
@@ -1044,7 +1056,7 @@ public final class MarianaGame extends ApplicationAdapter {
     private void findInteraction() {
         targetAction=Action.NONE;targetLeak=-1;targetShark=-1;interaction="";interactionDetail="";interactionProgress=0;
         if(!isPlaying()||paused||help)return;
-        if(session.waveBraced()) {interaction="Hold "+(session.balanceSide()<0?key(GameSettings.Action.LEFT):key(GameSettings.Action.RIGHT))+" against the roll";interactionDetail="Both hands on inside rails. Press E again to move or use tools.";return;}
+        if(session.waveBraced()) {interaction="Hold "+(session.balanceSide()<0?key(GameSettings.Action.LEFT):key(GameSettings.Action.RIGHT))+" against the roll";interactionDetail="Both hands on inside rails. Release E to move or use tools.";return;}
         if(session.fishing().state()!=FishingState.NONE) {
             interaction="Watch the fish and float";
             interactionDetail="A bite starts the challenge. Right-click or Q puts the line away.";return;
@@ -1136,12 +1148,13 @@ public final class MarianaGame extends ApplicationAdapter {
     private void handleFishingChallenge() {
         FishingChallenge.View challenge=session.fishing().challenge();
         FishingChallenge.Control control=switch(challenge.mode()) {
-            case MASH, TIMING, RHYTHM -> fishingButtons.pressed()?FishingChallenge.Control.USE:null;
+            case MASH, SINGLE_TAP -> Gdx.input.isKeyJustPressed(Input.Keys.SPACE)?FishingChallenge.Control.SPACE:null;
+            case TIMING, RHYTHM -> fishingButtons.pressed()?FishingChallenge.Control.USE:null;
             case RANDOM_KEY -> FishingChallenge.REACTION_KEYS.stream()
-                .filter(key->Gdx.input.isKeyJustPressed(Input.Keys.valueOf(key.name())))
+                .filter(key->Gdx.input.isKeyJustPressed(reactionKeyCode(key)))
                 .min(java.util.Comparator.comparing(key->key==challenge.nextInput())).orElse(null);
             case ALTERNATE -> {
-                boolean left=pressed(GameSettings.Action.LEFT),right=pressed(GameSettings.Action.RIGHT);
+                boolean left=Gdx.input.isKeyJustPressed(Input.Keys.A),right=Gdx.input.isKeyJustPressed(Input.Keys.D);
                 if(left&&right)yield challenge.nextInput()==FishingChallenge.Control.LEFT?FishingChallenge.Control.RIGHT:FishingChallenge.Control.LEFT;
                 yield left?FishingChallenge.Control.LEFT:right?FishingChallenge.Control.RIGHT:null;
             }
@@ -1309,7 +1322,6 @@ public final class MarianaGame extends ApplicationAdapter {
         hud.wrap(session.day().story(),88,522,640,20,PAPER);
         hud.text("bold","Today's forecast",88,270,17,TEAL);
         hud.wrap(session.day().forecast(),88,240,640,16,MUTED);
-        hud.text("bold","First catch  /  "+FishingChallenge.Mode.featured(session.dayNumber()).label(),88,172,16,GOLD);
         if(hud.button("Step onto the deck","Begin Day "+session.dayNumber()+" at 05:00",88,88,640,62,true,true))beginDay();
         hud.hudPanel(824,484,368,130,1);
         hud.fishIcon(858,572,16,TEAL);
@@ -1365,13 +1377,13 @@ public final class MarianaGame extends ApplicationAdapter {
         }
         if(session.balanceSide()!=0) {
             hud.hudPanel(500,session.waveBraced()?450:471,280,session.waveBraced()?79:58,.96f);
-            hud.centered("bold",session.waveBraced()?"Hold "+(session.balanceSide()<0?key(GameSettings.Action.LEFT):key(GameSettings.Action.RIGHT)):"Press "+key(GameSettings.Action.INTERACT)+" to brace",640,508,22,GOLD);
+            hud.centered("bold",session.waveBraced()?"Hold "+(session.balanceSide()<0?key(GameSettings.Action.LEFT):key(GameSettings.Action.RIGHT)):"Hold "+key(GameSettings.Action.INTERACT)+" to brace",640,508,22,GOLD);
             if(session.waveBraced()) {
                 float direction=session.balanceSide()<0?-1:1;
                 hud.line(640,482,640+direction*93,482,3,GOLD,1);
                 hud.line(640+direction*93,482,640+direction*84,488,2,GOLD,1);
                 hud.line(640+direction*93,482,640+direction*84,476,2,GOLD,1);
-                hud.centered("body","Press "+key(GameSettings.Action.INTERACT)+" again to let go",640,467,15,PAPER);
+                hud.centered("body","Release "+key(GameSettings.Action.INTERACT)+" to let go",640,467,15,PAPER);
             }
         }
         boolean aimed=targetAction==Action.FISH||targetAction==Action.SPEAR;
@@ -1826,8 +1838,8 @@ public final class MarianaGame extends ApplicationAdapter {
         FishingView fishing=session.fishing();
         FishingChallenge.View challenge=fishing.challenge();
         switch(challenge.mode()) {
-            case TENSION -> session.setFishingHeld(fishing.tension()<.65f);
-            case MASH, RANDOM_KEY, ALTERNATE -> session.pressFishingControl(challenge.nextInput());
+            case TENSION, FINE_TENSION -> session.setFishingHeld(fishing.tension()<challenge.targetEnd()-.15f);
+            case MASH, SINGLE_TAP, RANDOM_KEY, ALTERNATE -> session.pressFishingControl(challenge.nextInput());
             case TIMING -> {
                 if(challenge.marker()>=challenge.targetStart()&&challenge.marker()<=challenge.targetEnd())
                     session.pressFishingControl(challenge.nextInput());

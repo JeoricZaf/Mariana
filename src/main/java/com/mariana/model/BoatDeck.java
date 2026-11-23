@@ -9,6 +9,10 @@ public final class BoatDeck {
     public static final float CRATE_HALF_X=.49f, CRATE_HALF_Z=.52f;
     public static final float CRATE_REACH=1.8f, REPAIR_REACH=1.9f;
     public static final float LEAK_X=.74f;
+    /** Extra draft as water loads the hull past half capacity. */
+    public static float floodDraft(float fraction) {
+        return .70f * Math.max(0f, Math.min(1f, (fraction - .50f) * 2f));
+    }
     public static boolean contains(float x, float z) {
         return Float.isFinite(x)&&Float.isFinite(z)&&x>=MIN_X&&x<=MAX_X&&z>=MIN_Z&&z<=MAX_Z
             && !(Math.abs(x-CRATE_X)<CRATE_HALF_X&&Math.abs(z-CRATE_Z)<CRATE_HALF_Z);

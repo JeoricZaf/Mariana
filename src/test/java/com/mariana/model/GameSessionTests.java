@@ -42,7 +42,7 @@ public final class GameSessionTests {
         run("a living fish visibly approaches and contacts bait before a bite", GameSessionTests::fishContact);
         run("hook and controlled reeling land the same fish exactly once", GameSessionTests::fishFight);
         run("missed bites strain slack and cancellation release fish without reward", GameSessionTests::fishingLosses);
-        run("all five daily challenges land the hooked fish instantly", GameSessionTests::dailyFishingChallenges);
+        run("both fishing tiers are evenly weighted within each tier and all challenges land fish", GameSessionTests::fishingChallenges);
         run("legacy fishing inputs fail on timeout, wrong controls and missed beats", GameSessionTests::legacyFishingLosses);
         run("cast press hold release and menu gating own each physical edge once", GameSessionTests::castInput);
         run("session gates real casting by phase and wave ownership", GameSessionTests::sessionCast);
@@ -208,8 +208,8 @@ public final class GameSessionTests {
     private static void fishFight() {
         Ocean ocean=new Ocean(27);FishingLine line=biteLine(ocean);
         int id=line.view().fishId();Fish.Species species=line.view().species();
-        check(line.hook(FishingChallenge.Mode.TENSION)&&line.view().state()==FishingState.HOOKED,"Fresh response hooks bitten fish");
-        check(!line.hook(FishingChallenge.Mode.TENSION),"Extra hooks cannot duplicate ownership");
+        check(line.hook(FishingChallenge.Mode.TENSION,0)&&line.view().state()==FishingState.HOOKED,"Fresh response hooks bitten fish");
+        check(!line.hook(FishingChallenge.Mode.TENSION,0),"Extra hooks cannot duplicate ownership");
         float start=line.view().distance();
         float x=line.view().baitX(),z=line.view().baitZ();
         line.reel(true);line.update(.2f);check(line.view().distance()<start&&line.view().tension()>.3f,"Reeling pulls fish and loads line");
@@ -232,9 +232,9 @@ public final class GameSessionTests {
             FishingLine line=mode==1?biteLine(ocean,.35f,2.6f,1.05f):biteLine(ocean);
             int id=line.view().fishId();
             if(mode==0)line.update(2);
-            else if(mode==1) {line.hook(FishingChallenge.Mode.TENSION);line.reel(true);line.update(4);}
-            else if(mode==2) {line.hook(FishingChallenge.Mode.TENSION);line.reel(false);line.update(5);}
-            else {line.hook(FishingChallenge.Mode.TENSION);line.cancel();}
+            else if(mode==1) {line.hook(FishingChallenge.Mode.TENSION,0);line.reel(true);line.update(4);}
+            else if(mode==2) {line.hook(FishingChallenge.Mode.TENSION,0);line.reel(false);line.update(5);}
+            else {line.hook(FishingChallenge.Mode.TENSION,0);line.cancel();}
             check(line.view().state()==FishingState.NONE&&line.takeCatch()==null,"Loss mode "+mode+" clears bait without reward");
             check(ocean.find(id)!=null&&ocean.find(id).activity==FishView.Activity.SWIMMING,"Escaped fish remains alive and unlocked");
         }
@@ -243,26 +243,41 @@ public final class GameSessionTests {
         noBite.update(20);check(noBite.view().state()==FishingState.NONE&&noBite.takeCatch()==null,"No-bite wait bounded");
     }
 
-    private static void dailyFishingChallenges() {
-        List<FishingChallenge.Mode> modes=List.of(FishingChallenge.Mode.MASH,FishingChallenge.Mode.RANDOM_KEY,
-            FishingChallenge.Mode.TIMING,FishingChallenge.Mode.ALTERNATE,FishingChallenge.Mode.RHYTHM);
-        for(int day=1;day<=5;day++) {
-            GameSession game=new GameSession(27);
-            game.startPracticeDay(day);
+    private static void fishingChallenges() {
+        var common=java.util.EnumSet.of(FishingChallenge.Mode.TENSION,FishingChallenge.Mode.MASH,
+            FishingChallenge.Mode.SINGLE_TAP,FishingChallenge.Mode.TIMING);
+        var counts=new EnumMap<FishingChallenge.Mode,Integer>(FishingChallenge.Mode.class);
+        var seeds=new java.util.Random(27);
+        for(int i=0;i<16000;i++)counts.merge(FishingChallenge.Mode.roll(seeds),1,Integer::sum);
+        check(counts.size()==8&&!counts.containsKey(FishingChallenge.Mode.NONE),"Eight playable challenges can roll");
+        counts.forEach((mode,count)->check(Math.abs(count-(common.contains(mode)?3000:1000))<225,
+            "Expected tier chance for "+mode));
+        var completed=java.util.EnumSet.noneOf(FishingChallenge.Mode.class);
+        for(int attempt=0;attempt<128&&completed.size()<8;attempt++) {
+            GameSession game=new GameSession(seeds.nextLong());
             game.startDay();
-            check(castNear(game,game.fish().get(0).id()),"Practice cast for day "+day);
+            check(castNear(game,game.fish().get(0).id()),"Cast for selected challenge");
             awaitStrike(game);
             int id=game.fishing().fishId();
-            check(game.fishing().challenge().mode()==modes.get(day-1),"First hook teaches day "+day);
-            for(int i=0;i<300&&game.fishing().state()==FishingState.HOOKED;i++) {
-                driveChallenge(game);
-                if (game.fishing().state()==FishingState.HOOKED) game.tick(.02f,0,.4f,true);
+            var mode=game.fishing().challenge().mode();
+            if(!completed.add(mode))continue;
+            if(mode==FishingChallenge.Mode.MASH||mode==FishingChallenge.Mode.SINGLE_TAP) {
+                check(!game.pressFishingControl(FishingChallenge.Control.USE)&&game.fishing().challenge().presses()==0,
+                    "Mouse click cannot advance a Space challenge");
             }
-            check(game.fishing().state()==FishingState.NONE&&game.catchCount()==1&&game.catches().get(0).id()==id,
-                "Day "+day+" awards the hooked fish on the winning input");
-            game.tick(.5f,0,.4f,true);
-            check(game.catchCount()==1,"One fish awarded after completion");
+            finishChallenge(game);
+            check(game.catches().get(0).id()==id,"The winning input awards the hooked fish");
         }
+        check(completed.size()==8,"First hooks can select and complete every challenge");
+
+        FishingLine regular=biteLine(new Ocean(27)),fine=biteLine(new Ocean(27));
+        regular.hook(FishingChallenge.Mode.TENSION,0);fine.hook(FishingChallenge.Mode.FINE_TENSION,0);
+        regular.reel(true);fine.reel(true);regular.update(.5f);fine.update(.5f);
+        check(fine.view().tension()<regular.view().tension()&&fine.view().tension()>.32f,"Fine tension moves more slowly");
+        check(fine.view().challenge().targetStart()>regular.view().challenge().targetStart()
+            &&fine.view().challenge().targetEnd()<regular.view().challenge().targetEnd(),"Fine tension has a narrower band");
+        String keys=FishingChallenge.REACTION_KEYS.stream().map(FishingChallenge.Control::label).collect(java.util.stream.Collectors.joining());
+        check(keys.equals("ASDFGHJKL;'\\"),"Reaction keys cover the keyboard home row");
 
         GameSession game=new GameSession(27);
         game.startDay();
@@ -273,7 +288,6 @@ public final class GameSessionTests {
             awaitStrike(game);
             FishingView fishing=game.fishing();
             FishingChallenge.Mode mode=fishing.challenge().mode();
-            check(mode==FishingChallenge.Mode.TENSION||mode==FishingChallenge.Mode.MASH,"Only unlocked challenges can appear on Day 1");
             modesBySpecies.computeIfAbsent(fishing.species(),species->java.util.EnumSet.noneOf(FishingChallenge.Mode.class)).add(mode);
             game.cancelFishing();
         }
@@ -286,7 +300,7 @@ public final class GameSessionTests {
             Ocean ocean=new Ocean(27);
             FishingLine line=biteLine(ocean);
             int id=line.view().fishId();
-            check(line.hook(mode),"Fish hooked for "+mode);
+            check(line.hook(mode,0),"Fish hooked for "+mode);
             switch(mode) {
                 case RANDOM_KEY -> line.press(FishingChallenge.REACTION_KEYS.stream()
                     .filter(key->key!=line.view().challenge().nextInput()).findFirst().orElseThrow());
@@ -1645,8 +1659,8 @@ public final class GameSessionTests {
         if(fish.state()!=FishingState.HOOKED)return;
         FishingChallenge.View challenge=fish.challenge();
         switch(challenge.mode()) {
-            case TENSION -> game.setFishingHeld(fish.tension()<.65f);
-            case MASH, RANDOM_KEY, ALTERNATE -> game.pressFishingControl(challenge.nextInput());
+            case TENSION, FINE_TENSION -> game.setFishingHeld(fish.tension()<challenge.targetEnd()-.15f);
+            case MASH, SINGLE_TAP, RANDOM_KEY, ALTERNATE -> game.pressFishingControl(challenge.nextInput());
             case TIMING -> {
                 if(challenge.marker()>=challenge.targetStart()&&challenge.marker()<=challenge.targetEnd())
                     game.pressFishingControl(challenge.nextInput());

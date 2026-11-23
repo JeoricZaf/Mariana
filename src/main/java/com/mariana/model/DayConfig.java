@@ -11,7 +11,7 @@ public record DayConfig(int day, float durationSeconds, int foodTarget, String n
             "Fair breaks, passing showers, and light gusts. Learn the shoals, bucket bailing at the rails, roof shade, and hull seams.", .12f, 52f, 66f, 1),
         new DayConfig(2, 180f, 10, "Changing winds",
             "Wind pulls at the harbour flags before sunrise. A poor evening does not end the voyage, but it leaves less money for improvements. Watch for rogue waves from either side of the boat.",
-            "Press E to brace, then follow the A or D cue through all five waves. Press E again to let go.", .32f, 42f, 56f, 2),
+            "Hold E to brace and follow the A or D cue through all five waves. Release E to let go.", .32f, 42f, 56f, 2),
         new DayConfig(3, 180f, 15, "Under the white sun",
             "The wind falls and the morning turns unusually hot. Beneath the fabric roof there is a little relief. Your family needs a larger catch, but staying out in the glare too long can end the day. Watch heat stress and leave time to rest in the shade.",
             "Heatwaves between squalls. Reach roof shade before heat exposure becomes fatal.", .28f, 39f, 51f, 2),
