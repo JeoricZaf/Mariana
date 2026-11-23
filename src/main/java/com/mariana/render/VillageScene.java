@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.Camera;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.g3d.Environment;
+import com.badlogic.gdx.graphics.g3d.Material;
 import com.badlogic.gdx.graphics.g3d.Model;
 import com.badlogic.gdx.graphics.g3d.ModelBatch;
 import com.badlogic.gdx.graphics.g3d.ModelInstance;
@@ -253,7 +254,13 @@ public final class VillageScene implements Disposable {
             }
         }
         // WorldRenderer routes real-* materials through the packed-map asset shader.
-        for(int i=0;i<instance.materials.size;i++)instance.materials.get(i).id="real-village-"+instance.materials.get(i).id;
+        for(int i=0;i<instance.materials.size;i++) {
+            Material material=instance.materials.get(i);
+            String prefix=material.id.equals("material_036")||material.id.equals("material_037")
+                ||material.id.equals("material_038")||material.id.equals("material_013")
+                ?"real-village-beach-":"real-village-";
+            material.id=prefix+material.id;
+        }
         Group[] result=byId.values().toArray(Group[]::new);
         Vector3 tmp=new Vector3();
         for(Group group:result) {
@@ -364,6 +371,42 @@ public final class VillageScene implements Disposable {
             }
         }
         if(hasBakedGroups)batch.render(instance,environment);
+    }
+
+    /** Union of all group bounds (or the model's), for the static ashore shadow box. */
+    public BoundingBox bounds(BoundingBox out) {
+        out.inf();
+        if(groups==null)return instance.calculateBoundingBox(out);
+        for(Group group:groups)out.ext(group.bounds);
+        return out;
+    }
+
+    /**
+     * Shadow casters at full detail, independent of any camera. Touches no LOD history, counters,
+     * node enable flags or the main pass's renderable pool; renderables come from the caller's pool.
+     */
+    void shadowCasters(Pool<Renderable> pool,java.util.function.Consumer<Renderable> out) {
+        if(groups==null) {
+            Array<Renderable> all=new Array<>();
+            instance.getRenderables(all,pool);
+            for(Renderable r:all)out.accept(r);
+            return;
+        }
+        for(Group group:groups) {
+            int lod=group.single?0:Math.max(group.minLod,0);
+            while(lod<2&&!group.available[lod])lod++;
+            for(Entry entry:group.entries) {
+                if(!group.single&&entry.lod!=lod)continue;
+                for(int p=0;p<entry.node.parts.size;p++) {
+                    NodePart part=entry.node.parts.get(p);
+                    Renderable r=pool.obtain();
+                    part.setRenderable(r);
+                    if(group.isInstance)r.worldTransform.set(group.transform);
+                    else r.worldTransform.set(instance.transform).mul(entry.node.globalTransform);
+                    out.accept(r);
+                }
+            }
+        }
     }
 
     private static float distance(Vector3 eye,BoundingBox box) {

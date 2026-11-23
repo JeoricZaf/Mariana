@@ -29,7 +29,7 @@ public final class SharkHazard extends Hazard {
         biteFlash = Math.max(0f, biteFlash - dt * 2f);
         nextBite -= dt;
         if (nextBite <= 0f) {
-            context.boat.damageHull(8f);
+            context.biteHull(8f);
             context.announce("The shark bit the hull! Spear it twice before the next bite.");
             nextBite += BITE_INTERVAL;
             bitten = true;

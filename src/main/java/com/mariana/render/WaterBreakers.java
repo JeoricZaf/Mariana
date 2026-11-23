@@ -1,93 +1,147 @@
 package com.mariana.render;
 
 import com.badlogic.gdx.Gdx;
-import com.badlogic.gdx.graphics.Mesh;
 import com.badlogic.gdx.graphics.PerspectiveCamera;
-import com.badlogic.gdx.graphics.VertexAttribute;
-import com.badlogic.gdx.graphics.VertexAttributes;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
-import com.mariana.model.VillageLayout;
+import java.nio.ByteBuffer;
 import static org.lwjgl.opengl.GL43.*;
 
-/** Tidewater's crest transects, ballistic overhanging curtains and impact spray, plus swash on the beach. */
+/**
+ * Tidewater Breakers: secant-tracked crests along Malitbog's beach, their spray (into
+ * {@link WaterSpray}) and the ballistic lip curtain drawn over the water (premultiplied).
+ */
 final class WaterBreakers implements Disposable {
+    private static final float[] SPACING = {1.4f, 1.0f, .75f};
+    private static final int[] NV = {8, 12, 16};
+    private static final float[] MIST_CAP = {.06f, .12f, .15f};
+    private static final float EMIT_RANGE = 240f;
+
     private final WaterCoast coast;
-    private final int compute,stations=glGenBuffers(),crests=glGenBuffers(),vao=glGenVertexArrays(),count;
-    private final ShaderProgram draw,swash;
-    private final Mesh beach=landDressingMesh();
-    WaterBreakers(WaterCoast coast) {
-        this.coast=coast;count=coast.stations.length/4;
-        String shore=Gdx.files.internal("shaders/coast.glsl").readString();
-        String source=Gdx.files.internal("shaders/breakers.comp").readString().replace("#include coast.glsl",shore);
-        compute=SpectralOcean.computeSource(source);
-        draw=new ShaderProgram(Gdx.files.internal("shaders/breakers.vert").readString(),Gdx.files.internal("shaders/breakers.frag").readString().replace("#include atmosphere.glsl",Gdx.files.internal("shaders/atmosphere.glsl").readString()));
-        if(!draw.isCompiled())throw new IllegalStateException(draw.getLog());
-        swash=new ShaderProgram(Gdx.files.internal("shaders/swash.vert").readString().replace("#include coast.glsl",shore),Gdx.files.internal("shaders/swash.frag").readString().replace("#include coast.glsl",shore).replace("#include surf.glsl",Gdx.files.internal("shaders/surf.glsl").readString()));
-        if(!swash.isCompiled())throw new IllegalStateException(swash.getLog());
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER,stations);glBufferData(GL_SHADER_STORAGE_BUFFER,coast.stations,GL_STATIC_DRAW);
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER,crests);glBufferData(GL_SHADER_STORAGE_BUFFER,count*6L*16,GL_DYNAMIC_COPY);glBindBuffer(GL_SHADER_STORAGE_BUFFER,0);
+    private final SurfFoamLace lace;
+    private final WaterSpray spray;
+    private final int compute, stations = glGenBuffers(), vao = glGenVertexArrays();
+    private final ShaderProgram draw;
+    private final int crests = glGenBuffers();
+    private int count, tier = -1, nv = 16, frameSeed;
+    private float spacing = .75f, mistCap = .15f;
+    private final Vector3 camera = new Vector3();
+
+    WaterBreakers(WaterCoast coast, SurfFoamLace lace, WaterSpray spray) {
+        this.coast = coast;
+        this.lace = lace;
+        this.spray = spray;
+        String shore = Gdx.files.internal("shaders/coast.glsl").readString();
+        compute = SpectralOcean.computeSource(Gdx.files.internal("shaders/breakers.comp").readString().replace("#include coast.glsl", shore));
+        draw = new ShaderProgram(Gdx.files.internal("shaders/breakers.vert").readString(), Gdx.files.internal("shaders/breakers.frag").readString()
+            .replace("#include atmosphere.glsl", Gdx.files.internal("shaders/atmosphere.glsl").readString()));
+        if (!draw.isCompiled()) throw new IllegalStateException(draw.getLog());
+        setQuality(2);
     }
-    void draw(PerspectiveCamera camera,SceneState scene,Vector3 sun,float roughness,float storm,SpectralOcean ocean,OceanMaterial material,boolean spray) {
-        int old=glGetInteger(GL_CURRENT_PROGRAM),oldVao=glGetInteger(GL_VERTEX_ARRAY_BINDING);
-        int foamTexture=material.foamTexture();
-        drawSwash(camera,scene,sun,roughness,storm,foamTexture,ocean,material);
-        glBindBufferBase(GL_SHADER_STORAGE_BUFFER,0,stations);glBindBufferBase(GL_SHADER_STORAGE_BUFFER,1,crests);
-        glUseProgram(compute);glUniform1i(glGetUniformLocation(compute,"u_count"),count);
-        glUniform1f(glGetUniformLocation(compute,"u_time"),scene.time);glUniform1f(glGetUniformLocation(compute,"u_roughness"),roughness);
-        glActiveTexture(GL_TEXTURE0+11);glBindTexture(GL_TEXTURE_2D,coast.texture);glUniform1i(glGetUniformLocation(compute,"u_coast"),11);
-        glActiveTexture(GL_TEXTURE0+4);glBindTexture(GL_TEXTURE_2D_ARRAY,ocean.displacement);glUniform1i(glGetUniformLocation(compute,"u_displacement"),4);
-        glDispatchCompute((count+63)/64,1,1);glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
-        draw.bind();draw.setUniformMatrix("u_projectionView",camera.combined);draw.setUniformf("u_cameraPosition",camera.position);draw.setUniformf("u_sunDirection",sun);
-        draw.setUniformf("u_time",scene.time);draw.setUniformf("u_storm",storm);
-        draw.setUniformf("u_dayProgress",scene.dayProgress);draw.setUniformf("u_heat",scene.heat);draw.setUniformf("u_fogAmount",scene.fogAmount);draw.setUniformf("u_lightning",scene.lightning);
-        glActiveTexture(GL_TEXTURE0+8);glBindTexture(GL_TEXTURE_2D,foamTexture);draw.setUniformi("u_pattern",8);
-        glBindVertexArray(vao);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glDisable(GL_CULL_FACE);glEnable(GL_DEPTH_TEST);glDepthMask(false);
-        // Neighbouring stations must describe the same wave; the shader also rejects disconnected edges.
-        draw.setUniformi("u_spray",0);glDrawArrays(GL_TRIANGLES,0,(count-1)*2*19*6);
-        if(spray){glEnable(GL_PROGRAM_POINT_SIZE);draw.setUniformi("u_spray",1);glDrawArrays(GL_POINTS,0,count*24);glDisable(GL_PROGRAM_POINT_SIZE);}
-        glDisable(GL_BLEND);glDepthMask(true);glBindVertexArray(oldVao);glActiveTexture(GL_TEXTURE0);glUseProgram(old);
+
+    /** 0 Low 1.4 m / NV 8, 1 Medium 1.0 m / NV 12, 2 High 0.75 m / NV 16. Rebuilds stations only on a tier change. */
+    void setQuality(int effectsTier) {
+        int t = Math.max(0, Math.min(2, effectsTier));
+        if (t == tier) return;
+        tier = t;
+        spacing = SPACING[t];
+        nv = NV[t];
+        mistCap = MIST_CAP[t];
+        float[] st = coast.buildStations(spacing);
+        count = st.length / 4;
+        glBindBuffer(GL_SHADER_STORAGE_BUFFER, stations);
+        glBufferData(GL_SHADER_STORAGE_BUFFER, st, GL_STATIC_DRAW);
+        glBindBuffer(GL_SHADER_STORAGE_BUFFER, crests);
+        glBufferData(GL_SHADER_STORAGE_BUFFER, Math.max(1, count) * 6L * 16, GL_DYNAMIC_COPY);
+        glClearBufferData(GL_SHADER_STORAGE_BUFFER, GL_R32UI, GL_RED_INTEGER, GL_UNSIGNED_INT, (ByteBuffer) null);
+        glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
     }
-    private void drawSwash(PerspectiveCamera camera,SceneState scene,Vector3 sun,float roughness,float storm,int foamTexture,SpectralOcean ocean,OceanMaterial material) {
-        material.capture(swash);
-        swash.setUniformMatrix("u_projectionView",camera.combined);swash.setUniformf("u_cameraPosition",camera.position);swash.setUniformf("u_sunDirection",sun);
-        swash.setUniformf("u_time",scene.time);swash.setUniformf("u_storm",storm);swash.setUniformf("u_roughness",roughness);swash.setUniformf("u_dayProgress",scene.dayProgress);
-        glActiveTexture(GL_TEXTURE0+8);glBindTexture(GL_TEXTURE_2D,foamTexture);swash.setUniformi("u_foamPattern",8);
-        glActiveTexture(GL_TEXTURE0+4);glBindTexture(GL_TEXTURE_2D_ARRAY,ocean.displacement);swash.setUniformi("u_displacement",4);
-        glActiveTexture(GL_TEXTURE0+11);glBindTexture(GL_TEXTURE_2D,coast.texture);swash.setUniformi("u_coast",11);glActiveTexture(GL_TEXTURE0);
-        glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);glDisable(GL_CULL_FACE);glEnable(GL_DEPTH_TEST);glDepthMask(false);
-        // Bias the coplanar land decals in depth; the stencil keeps it off samples the sea won.
-        glEnable(GL_POLYGON_OFFSET_FILL);glPolygonOffset(-.25f,-1);
-        glEnable(GL_STENCIL_TEST);glStencilFunc(GL_EQUAL,0,255);glStencilOp(GL_KEEP,GL_KEEP,GL_KEEP);
-        beach.render(swash,GL_TRIANGLES);
-        glDisable(GL_STENCIL_TEST);glDisable(GL_POLYGON_OFFSET_FILL);
-        glDisable(GL_BLEND);glDepthMask(true);
+
+    int crestsBuffer() { return crests; }
+    int stationCount() { return count; }
+
+    /**
+     * Finds the crests and emits their spray. {@code windX/windZ}: 10 m wind velocity in m/s
+     * (spindrift needs an offshore wind of 9+ m/s). Emission fades beyond 84-240 m from the camera
+     * of the previous {@link #draw}. {@code storm} is unused: it reaches the surf through roughness.
+     */
+    void update(float dt, SceneState scene, float roughness, float windX, float windZ, float storm, SpectralOcean ocean) {
+        if (count == 0) return;
+        int old = glGetInteger(GL_CURRENT_PROGRAM);
+        glUseProgram(compute);
+        coast.bindCompute(compute);
+        glActiveTexture(GL_TEXTURE0 + 4);
+        glBindTexture(GL_TEXTURE_2D_ARRAY, ocean.displacement);
+        glUniform1i(WaterSpray.loc(compute, "u_displacement"), 4);
+        glActiveTexture(GL_TEXTURE0);
+        glUniform1i(WaterSpray.loc(compute, "u_count"), count);
+        glUniform1f(WaterSpray.loc(compute, "u_time"), scene.time);
+        glUniform1f(WaterSpray.loc(compute, "u_dt"), Math.max(0f, Math.min(dt, .05f)));
+        glUniform1f(WaterSpray.loc(compute, "u_roughness"), roughness);
+        glUniform1f(WaterSpray.loc(compute, "u_spacing"), spacing);
+        glUniform1f(WaterSpray.loc(compute, "u_emitRange"), EMIT_RANGE);
+        glUniform1f(WaterSpray.loc(compute, "u_mistCap"), mistCap);
+        glUniform3f(WaterSpray.loc(compute, "u_cameraPos"), camera.x, camera.y, camera.z);
+        glUniform2f(WaterSpray.loc(compute, "u_wind"), windX, windZ);
+        glUniform1ui(WaterSpray.loc(compute, "u_frameSeed"), ++frameSeed);
+        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, stations);
+        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, crests);
+        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 2, spray.posBuffer());
+        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 3, spray.velBuffer());
+        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 4, spray.infoBuffer());
+        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 5, spray.headBuffer());
+        glDispatchCompute((count + 63) / 64, 1, 1);
+        glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
+        glUseProgram(old);
     }
-    /** Shore-relative swash carrier; the new beach has no path/aprons within swash reach. */
-    static Mesh landDressingMesh() {
-        float[] across={8.5f,7,6,5.3f,4.6f,4.1f,3.6f,2.6f,1.5f,.75f,0,-.25f,-.5f};
-        var along=new java.util.TreeSet<Float>();along.add(-82f);along.add(82f);
-        for(float z=-81.5f;z<82;z+=.5f)along.add(z);
-        for(var p:VillageLayout.SHORE)along.add(p.z());
-        Float[] zs=along.toArray(Float[]::new);
-        int rows=zs.length,w=across.length,v=0,t=0;
-        float[] vertices=new float[rows*w*6];short[] indices=new short[(rows-1)*(w-1)*6];
-        for(int r=0;r<rows;r++) {
-            float z=zs[r],shore=VillageLayout.shoreX(z);
-            for(float d:across) {
-                float x=shore+d;
-                vertices[v++]=x;vertices[v++]=x<shore?VillageLayout.ground(x,z):VillageLayout.foreshoreHeight(x-shore,z);vertices[v++]=z;
-                vertices[v++]=shore+VillageLayout.FORESHORE_WIDTH+.6f;vertices[v++]=z;vertices[v++]=x-shore;
-            }
-        }
-        for(int r=0;r<rows-1;r++)for(int c=0;c<w-1;c++) {
-            short a=(short)(r*w+c),b=(short)(a+1),e=(short)(a+w),f=(short)(e+1);
-            indices[t++]=a;indices[t++]=e;indices[t++]=b;indices[t++]=b;indices[t++]=e;indices[t++]=f;
-        }
-        Mesh mesh=new Mesh(true,rows*w,indices.length,new VertexAttribute(VertexAttributes.Usage.Position,3,"a_position"),new VertexAttribute(VertexAttributes.Usage.Generic,2,"a_shore"),new VertexAttribute(VertexAttributes.Usage.Generic,1,"a_dist"));
-        mesh.setVertices(vertices);mesh.setIndices(indices);
-        return mesh;
+
+    /** Draws the lip curtain (premultiplied, depth-tested, no depth writes) and restores the usual blend state. */
+    void draw(PerspectiveCamera camera, SceneState scene, Vector3 sun, float storm, Vector3 skyLight, float heat) {
+        this.camera.set(camera.position);
+        if (count < 2) return;
+        int old = glGetInteger(GL_CURRENT_PROGRAM), oldVao = glGetInteger(GL_VERTEX_ARRAY_BINDING);
+        boolean cull = glIsEnabled(GL_CULL_FACE), blend = glIsEnabled(GL_BLEND);
+        int p = draw.getHandle();
+        glUseProgram(p);
+        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, crests);
+        glActiveTexture(GL_TEXTURE0 + 8);
+        glBindTexture(GL_TEXTURE_2D, lace.texture());
+        glUniform1i(WaterSpray.loc(p, "u_pattern"), 8);
+        glActiveTexture(GL_TEXTURE0);
+        glUniformMatrix4fv(WaterSpray.loc(p, "u_projectionView"), false, camera.combined.val);
+        glUniform3f(WaterSpray.loc(p, "u_cameraPosition"), camera.position.x, camera.position.y, camera.position.z);
+        glUniform3f(WaterSpray.loc(p, "u_sunDirection"), sun.x, sun.y, sun.z);
+        glUniform1i(WaterSpray.loc(p, "u_nv"), nv);
+        glUniform1f(WaterSpray.loc(p, "u_spacing"), spacing);
+        glUniform1f(WaterSpray.loc(p, "u_time"), scene.time);
+        glUniform1f(WaterSpray.loc(p, "u_storm"), storm);
+        glUniform1f(WaterSpray.loc(p, "u_dayProgress"), scene.dayProgress);
+        glUniform1f(WaterSpray.loc(p, "u_lightning"), scene.lightning);
+        glUniform1f(WaterSpray.loc(p, "u_fogAmount"), scene.fogAmount);
+        glUniform1f(WaterSpray.loc(p, "u_heat"), heat);
+        glUniform3f(WaterSpray.loc(p, "u_skyIrradiance"), skyLight.x, skyLight.y, skyLight.z);
+        glBindVertexArray(vao);
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+        glDisable(GL_CULL_FACE);
+        glEnable(GL_DEPTH_TEST);
+        glDepthMask(false);
+        glDrawArrays(GL_TRIANGLES, 0, (count - 1) * 2 * (nv - 1) * 6);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+        glDepthMask(true);
+        if (cull) glEnable(GL_CULL_FACE);
+        if (!blend) glDisable(GL_BLEND);
+        glBindVertexArray(oldVao);
+        glUseProgram(old);
     }
-    @Override public void dispose(){glDeleteProgram(compute);draw.dispose();swash.dispose();beach.dispose();glDeleteBuffers(stations);glDeleteBuffers(crests);glDeleteVertexArrays(vao);}
+
+    @Override
+    public void dispose() {
+        glDeleteProgram(compute);
+        draw.dispose();
+        glDeleteBuffers(stations);
+        glDeleteBuffers(crests);
+        glDeleteVertexArrays(vao);
+    }
 }
