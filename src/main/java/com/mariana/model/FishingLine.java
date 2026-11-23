@@ -107,7 +107,7 @@ public final class FishingLine {
             case TIMEOUT -> fail("Too slow. The fish slipped away.");
         }
     }
-    private void fail(String reason) {end(FishingView.Outcome.MISSED,reason);}
+    private void fail(String reason) {end(FishingView.Outcome.SLACK,reason);} // Tatay: "He shook the hook."
     private void end(FishingView.Outcome result,String text) {cancel();outcome=result;outcomes++;feedback=text;}
     private void landFish() {
         landed=new Fish(fish.id,fish.species);
