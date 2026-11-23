@@ -167,12 +167,12 @@ public final class WorldRenderer implements Disposable {
     private final Matrix4 fishPickupPose=new Matrix4();
     private final Quaternion fishHeading=new Quaternion();
     private boolean hookVisible, balanceView;
-    private final ModelInstance[] catchContents=new ModelInstance[12];
-    private final Fish.Species[] catchContentSpecies=new Fish.Species[12];
+    private final ModelInstance[] crateContents=new ModelInstance[5];
+    private final Fish.Species[] crateContentSpecies=new Fish.Species[5];
     private final RodFlex[] rodFlex = new RodFlex[3];
     private float rodTension, rodBend, rodSway;
     private final ModelInstance hammer, spear, shark, sharkTail;
-    private final ModelInstance catchBucket, sharkBlood;
+    private final ModelInstance crate, sharkBlood;
     private final Map<Tool,ModelInstance> driftingGear=new EnumMap<>(Tool.class);
     private final ModelInstance warningRing, floodPlane, line, bobber, bait;
     private final ModelInstance alertSignal, bucket;
@@ -308,7 +308,7 @@ public final class WorldRenderer implements Disposable {
             }
             mesh.setVertices(data);
         }
-        catchBucket=new ModelInstance(bucket.model);
+        crate = instance(keep(assets.load("crate")));
         sharkBlood=instance(buildDisc(transparent("shark-blood", "ad1328", .66f)));
         driftingGear.put(Tool.ROD,new ModelInstance(rods[0].model));
         driftingGear.put(Tool.BUCKET,new ModelInstance(bucket.model));
@@ -491,7 +491,7 @@ public final class WorldRenderer implements Disposable {
             village.render(batch,environment,camera,lodPosition);
             collectSurface(village.instance());
         }
-        drawCatchBucket(state);
+        drawCrate(state);
         drawEquipment(state);
         castObstacles.clear();castObstacles.addAll(weatherObstacles);
         drawFish(state);
@@ -906,23 +906,26 @@ public final class WorldRenderer implements Disposable {
         }
     }
 
-    private void drawCatchBucket(SceneState s) {
-        float x=BoatDeck.CATCH_BUCKET_X,z=BoatDeck.CATCH_BUCKET_Z;
-        catchBucket.transform.setToTranslation(x,BoatDeck.FLOOR_Y,z).scale(1.6f,1.6f,1.6f);
-        renderOnBoat(catchBucket);
-        for(int i=0;i<Math.min(catchContents.length,s.catchFish.size());i++) {
+    private void drawCrate(SceneState s) {
+        float shake = s.crateLoose ? MathUtils.sin(s.time*4.7f)*.025f : 0;
+        crate.transform.setToTranslation(BoatDeck.CRATE_X+shake,BoatDeck.FLOOR_Y,BoatDeck.CRATE_Z).scale(.55f,.55f,.55f);
+        renderOnBoat(crate);
+        for(int i=0;i<Math.min(crateContents.length,s.catchFish.size());i++) {
             Fish.Species species=s.catchFish.get(i);
-            if(catchContentSpecies[i]!=species) {
-                catchContents[i]=new ModelInstance(caughtFish.get(species).model);
-                catchContentSpecies[i]=species;
+            if(crateContentSpecies[i]!=species) {
+                crateContents[i]=new ModelInstance(caughtFish.get(species).model);
+                crateContentSpecies[i]=species;
             }
-            ModelInstance fish=catchContents[i];
-            float size=Math.min(.48f,.55f/fishSizes.get(species).length());
-            float angle=i*137.5f;
-            fish.transform.setToTranslation(x+MathUtils.cosDeg(angle)*.095f,
-                BoatDeck.FLOOR_Y+.12f+i*.035f,z+MathUtils.sinDeg(angle)*.095f)
-                .rotate(Vector3.Y,angle).rotate(Vector3.Z,i%2==0?12f:-12f).scale(size,size,size);
-            renderOnBoat(fish,false);
+            ModelInstance fish=crateContents[i];
+            float size=species==Fish.Species.TUNA?.42f:.5f;
+            fish.transform.setToTranslation(BoatDeck.CRATE_X+shake+((i%3)-1)*.14f,
+                BoatDeck.FLOOR_Y+.10f+(i/3)*.035f,BoatDeck.CRATE_Z+(i/3==0?-.12f:.12f))
+                .rotate(Vector3.Y,i%2==0?8f:-8f).scale(size,size,size);
+            renderOnBoat(fish);
+        }
+        if (s.crateLoose) {
+            warningRing.transform.setToTranslation(BoatDeck.CRATE_X,BoatDeck.FLOOR_Y+.01f,BoatDeck.CRATE_Z).scale(.4f,1,.4f);
+            renderOnBoat(warningRing,false);
         }
     }
 
