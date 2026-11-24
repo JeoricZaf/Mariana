@@ -55,7 +55,8 @@ public final class GameSessionTests {
         run("water jets conserve discharge and follow gravity to impact", com.mariana.render.WaterFlowChecks::verify);
         run("typhoon ingress counts only active rain time across a large step", GameSessionTests::rainAccounting);
         run("ocean inverse FFT matches direct inverse DFT", com.mariana.render.SpectralTransformChecks::verify);
-        run("water LOD presets are validated and bounded", com.mariana.render.WaterLodChecks::verify);
+        run("moored village boats ride the sea surface", com.mariana.render.VillageFloatChecks::verify);
+        run("water LOD presets are validated and bounded",com.mariana.render.WaterLodChecks::verify);
         run("surf sky light follows the sky and crests change gently along their length", com.mariana.render.SurfLookChecks::verify);
         run("rain follows physical surfaces", com.mariana.render.WeatherChecks::verify);
         run("flood contour stays within actual runtime hull triangles", () -> com.mariana.render.BoatAssetChecks.main(new String[0]));
