@@ -528,7 +528,10 @@ public final class WorldRenderer implements Disposable {
         Gdx.gl.glDepthMask(true);
         Gdx.gl.glDepthFunc(GL20.GL_LEQUAL);
 
-        if(state.shore)drawShoreShadow();
+        if(state.shore) {
+            village.ride((x,z)->seaHeight(x,z,state.time));
+            drawShoreShadow();
+        }
         bayAmbient.color.set(ambient.color).add(.13f,.17f,.20f,0);
         drawBay(camera,state.shore);
         weatherObstacles.clear();
