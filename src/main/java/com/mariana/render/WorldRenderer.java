@@ -150,8 +150,6 @@ public final class WorldRenderer implements Disposable {
     private int causticFrame;
     private final WaterCoast coast;
     private final ShoreSim shoreSim;
-    private final WaterSpray waterSpray;
-    private final WaterBreakers breakers;
     private final float[] rainVertices = new float[WEATHER_SEGMENTS * 6 * 7];
     private final float[] rainSeeds = new float[RAIN_LIMIT * 4];
     private final Vector3 sunDirection = new Vector3(), skyLight = new Vector3();
@@ -262,12 +260,8 @@ public final class WorldRenderer implements Disposable {
         wake = new WaterWake();
         caustics = new WaterCaustics();
         shoreSim = new ShoreSim(coast, waterMaterial.lace());
-        waterSpray = new WaterSpray(coast, shoreSim);
-        breakers = new WaterBreakers(coast, waterMaterial.lace(), waterSpray);
         currentEffectsTier = quality.get(com.mariana.model.GameSettings.Key.EFFECTS);
         shoreSim.setQuality(currentEffectsTier);
-        waterSpray.setQuality(currentEffectsTier);
-        breakers.setQuality(currentEffectsTier);
         skyShader = shader("sky");
         oceanShader = shader("ocean","#define OPEN_WATER\n#define HULL_MASK\n");
         openOceanShader = shader("ocean","#define OPEN_WATER\n");
@@ -382,8 +376,6 @@ public final class WorldRenderer implements Disposable {
         if(nextEffects!=currentEffectsTier) {
             currentEffectsTier=nextEffects;
             shoreSim.setQuality(nextEffects);
-            waterSpray.setQuality(nextEffects);
-            breakers.setQuality(nextEffects);
         }
         village.setLodDistanceScale(next.lodDistanceScale());
         shadows.configure(next.get(com.mariana.model.GameSettings.Key.SHADOWS));
@@ -419,13 +411,8 @@ public final class WorldRenderer implements Disposable {
         if(state.shore) {
             if(!wasShore) {
                 shoreSim.warmStart(state.time,seaRoughness);
-                waterSpray.reset();
                 wasShore=true;
             }
-            float windSpeed=OceanSpectrum.wind(seaRoughness);
-            float windX=.9063f*windSpeed, windZ=.4226f*windSpeed;
-            breakers.update(seaDt,state,seaRoughness,windX,windZ,storm,ocean);
-            waterSpray.update(seaDt,state.time,seaRoughness,windX,windZ,storm,breakers.crestsBuffer(),breakers.stationCount());
             shoreSim.update(seaDt,state.time,seaRoughness);
         } else if(wasShore) {
             wasShore=false;
@@ -615,13 +602,11 @@ public final class WorldRenderer implements Disposable {
             shoreHullOceanShader.bind();
             waterMaterial.capture(shoreHullOceanShader);
             configureOcean(shoreHullOceanShader,camera,state,storm);
-            shoreSim.bind(shoreHullOceanShader,true);
             if(boatAtMooring) {
                 if(shoreHullCount>0)shoreOceanMesh.render(shoreHullOceanShader,GL20.GL_TRIANGLES,shoreHullStart,shoreHullCount);
                 if(shoreSurfCount>0) {
                     shoreOceanShader.bind();waterMaterial.bindScene(shoreOceanShader);
                     configureOcean(shoreOceanShader,camera,state,storm);
-                    shoreSim.bind(shoreOceanShader,true);
                     shoreOceanMesh.render(shoreOceanShader,GL20.GL_TRIANGLES,shoreSurfStart,shoreSurfCount);
                 }
             } else if(shoreHullCount+shoreSurfCount>0) {
@@ -649,11 +634,6 @@ public final class WorldRenderer implements Disposable {
             horizonMesh.render(open,GL20.GL_TRIANGLES);
         }
         org.lwjgl.opengl.GL32.glDisable(org.lwjgl.opengl.GL32.GL_DEPTH_CLAMP);
-        if(state.shore) {
-            breakers.draw(camera,state,sunDirection,storm,skyLight,presentationHeat(state));
-            waterSpray.draw(camera,state,sunDirection,storm,skyLight,breakers.crestsBuffer(),breakers.stationCount(),currentEffectsTier);
-        }
-
         if(state.flood>.0001f) {
             // Resolve the opaque scene plus exterior sea: interior refraction must see the floor,
             // but must never sample the hull-water surface that is currently being drawn.
@@ -754,7 +734,6 @@ public final class WorldRenderer implements Disposable {
         wake.bind(shader);
         caustics.bind(shader);
         coast.bind(shader);
-        if(shader.hasUniform("u_effectsTier"))shader.setUniformf("u_effectsTier",(float)currentEffectsTier);
         shader.setUniformf("u_lodPosition",lodPosition);
         shader.setUniformf("u_waterLod",WaterLod.NEAR*quality.lodDistanceScale(),WaterLod.FAR*quality.lodDistanceScale());
         shader.setUniformf("u_roughness",seaRoughness);
@@ -1783,7 +1762,11 @@ public final class WorldRenderer implements Disposable {
             vertex=vertex.replace("#include balance-waves.glsl",waves);
             fragment=fragment.replace("#include balance-waves.glsl",waves);
         }
-        if(fragment.contains("#include surf.glsl"))fragment=fragment.replace("#include surf.glsl",Gdx.files.internal("shaders/surf.glsl").readString());
+        if(name.equals("ocean")||name.equals("hullwater")) {
+            String surf=Gdx.files.internal("shaders/owl_surf.glsl").readString();
+            vertex=vertex.replace("#include owl_surf.glsl",surf);
+            fragment=fragment.replace("#include owl_surf.glsl",surf);
+        }
         if(!defines.isEmpty()) {
             int vLine=vertex.indexOf('\n')+1;
             if(vLine>0)vertex=vertex.substring(0,vLine)+defines+vertex.substring(vLine);
@@ -1823,7 +1806,7 @@ public final class WorldRenderer implements Disposable {
         batch.dispose();
         skyMesh.dispose();oceanMesh.dispose();shoreOceanMesh.dispose();horizonMesh.dispose();rainMesh.dispose();
         skyShader.dispose();oceanShader.dispose();openOceanShader.dispose();shoreOceanShader.dispose();shoreHullOceanShader.dispose();hullWaterShader.dispose();rainShader.dispose();
-        worldTarget.dispose();shadows.dispose();flows.dispose();ocean.dispose();waterMaterial.dispose();wake.dispose();caustics.dispose();breakers.dispose();waterSpray.dispose();shoreSim.dispose();coast.dispose();
+        worldTarget.dispose();shadows.dispose();flows.dispose();ocean.dispose();waterMaterial.dispose();wake.dispose();caustics.dispose();shoreSim.dispose();coast.dispose();
         toolIcons.dispose();
         for(Model model:ownedModels)model.dispose();
         village.dispose();assets.dispose();
