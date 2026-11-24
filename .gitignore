@@ -34,3 +34,7 @@ __pycache__/
 # macOS metadata.
 .DS_Store
 ._*
+.lwjgl/
+
+# Story drafts.
+docs/story/DRAFT

@@ -23,7 +23,7 @@ public final class SettingsMenu {
     public boolean capturing(){return capturing!=null;}
     public boolean key(int key){if(capturing==null)return false;consumed=true;if(key==Input.Keys.ESCAPE){capturing=null;message="Binding cancelled.";}else bind(key);return true;}
     public boolean mouse(int button){if(capturing==null||!captureReady)return false;consumed=true;bind(-1-button);return true;}
-    private void bind(int code){try{edit.draft(edit.draft().bind(capturing,code));capturing=null;message="Binding changed. Apply to use it.";}catch(IllegalArgumentException e){message=e.getMessage();}}
+    private void bind(int code){if(code==Input.Keys.K){message="K is reserved for the FPS HUD.";return;}try{edit.draft(edit.draft().bind(capturing,code));capturing=null;message="Binding changed. Apply to use it.";}catch(IllegalArgumentException e){message=e.getMessage();}}
     public static String binding(GameSettings s,GameSettings.Action a){int c=s.binding(a);return c<0?switch(c){case -1->"Left click";case -2->"Right click";case -3->"Middle click";default->"Mouse "+(-c);}:Objects.toString(Input.Keys.toString(c),"Key "+c);}
     public void draw(GameHud hud){
         hud.sheet(70,30,1140,660);hud.text("display","Settings",108,659,36,PAPER);hud.text("Tab / arrows navigate   Enter changes   Esc cancels",480,651,14,MUTED);
@@ -34,7 +34,7 @@ public final class SettingsMenu {
             if(hud.button("Revert","",650,280,380,64,true,false))host.revert();return;
         }
         String[] tabs={"Display","Graphics","Audio","Comfort","Bindings"};
-        for(int i=0;i<tabs.length;i++)if(hud.button(tabs[i],"",106+i*214,566,202,44,true,page==i)){page=i;capturing=null;hud.resetFocus();}
+        for(int i=0;i<tabs.length;i++)if(hud.tab(tabs[i],106+i*214,566,202,44,page==i)){page=i;capturing=null;}
         GameSettings s=edit.draft();
         if(page==0){
             row(hud,FULLSCREEN,0);displayRow(hud,"Monitor",runtime.monitorLabel(s.display().monitor()),1,()->{var d=s.display();edit.draft(s.withDisplay(new GameSettings.Display(d.fullscreen(),d.width(),d.height(),(d.monitor()+1)%runtime.monitors().size(),0)));},runtime.monitors().size()>1);
@@ -49,11 +49,12 @@ public final class SettingsMenu {
             for(int i=0;i<keys.length;i++)compactRow(hud,keys[i],i);
             hud.text("MSAA: "+runtime.actualSamples()+"x | anisotropy limit: "+runtime.maxAnisotropy()+"x | FSR overrides world scale; UI stays native.",126,207,14,MUTED);
         } else if(page==2){GameSettings.Key[] keys={MASTER,MUTE,SOUND,AMBIENCE};for(int i=0;i<keys.length;i++)row(hud,keys[i],i);hud.wrap("Sea, rain and wind use Ambience. Creaks and interaction sounds use Effects. Command-line mute overrides sound for this run.",126,277,980,16,MUTED);
-        } else if(page==3){GameSettings.Key[] keys={SENSITIVITY,INVERT,STEADY,FOV,FLASHING,UI_SCALE,TOGGLE_WORK,TOGGLE_BRACE};for(int i=0;i<keys.length;i++){var key=keys[i];displayRow(hud,key.label,key.display(s.get(key)),i,()->cycle(key),true,40);}}
+        } else if(page==3){GameSettings.Key[] keys={SENSITIVITY,INVERT,STEADY,FOV,FLASHING,UI_SCALE,TOGGLE_WORK};for(int i=0;i<keys.length;i++){var key=keys[i];displayRow(hud,key.label,key.display(s.get(key)),i,()->cycle(key),true,40);}}
         else {
             var actions=GameSettings.Action.values();for(int i=0;i<8;i++){int index=bindingPage*8+i;if(index>=actions.length)break;var a=actions[index];if(hud.button(a.label+" : "+(capturing==a?"Press a key or mouse button…":binding(s,a)),"",126,508-i*40,1028,36,true,capturing==a)){capturing=a;captureReady=false;message="Escape cancels. Conflicts are rejected; menu navigation keys stay reserved.";}}
             if(hud.button("Next bindings page ("+(bindingPage+1)+"/3)","",126,194,490,38,true,false))bindingPage=(bindingPage+1)%3;
             if(hud.button("Reset bindings","",636,194,518,38,true,false)){edit.draft(s.resetBindings());capturing=null;}
+            hud.text("K toggles the FPS HUD in-game",126,242,14,MUTED);
         }
         hud.wrap(message,126,169,1028,14,GOLD);
         if(hud.button("Apply","",126,66,322,58,capturing==null,true))host.apply();

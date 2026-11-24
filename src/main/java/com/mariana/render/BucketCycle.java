@@ -6,9 +6,12 @@ package com.mariana.render;
 public final class BucketCycle {
     static final float PERIOD=1.25f;
     static final float POUR_START=.52f, POUR_END=.72f;
-    private static final float APEX_Y=2.30f, POUR_X=1.65f;
+    private static final float APEX_Y=2.40f, POUR_X=1.65f;
     private float phase;
+    private boolean scooping, scoopStarted, pourStarted;
     public float phase() { return phase; }
+    public boolean scoopStarted() { return scoopStarted; }
+    public boolean pourStarted() { return pourStarted; }
     static float ramp(float phase,float start,float end) {
         float t=Math.max(0,Math.min(1,(phase-start)/(end-start)));
         return t*t*(3-2*t);
@@ -19,11 +22,18 @@ public final class BucketCycle {
     }
     private static float followThrough(float p) {return softRamp(p,.54f,.64f)-softRamp(p,.64f,.76f);}
     public boolean advance(float dt,boolean active) {
-        if(!active) {phase=0;return false;}
+        scoopStarted=pourStarted=false;
+        if(!active) {phase=0;scooping=false;return false;}
         if(!Float.isFinite(dt)||dt<=0)return false;
         float previous=phase, next=phase+dt/PERIOD;
+        scoopStarted=!scooping||next>=1f;
+        pourStarted=crossed(previous,next,POUR_START);
+        scooping=true;
         phase=next%1f;
-        return (previous<.90f&&next>=.90f)||next>=1.90f;
+        return crossed(previous,next,.90f);
+    }
+    private static boolean crossed(float previous,float next,float threshold) {
+        return (previous<threshold&&next>=threshold)||next>=1f+threshold;
     }
     /** 0 at the inboard grip, 1 over the side; negative is the inboard entry before the sweep. */
     static float reach(float p) {return -.20f+.24f*ramp(p,.02f,.38f)+.96f*softRamp(p,.36f,.62f)+.03f*followThrough(p)-1.2f*ramp(p,.82f,.97f);}
@@ -31,7 +41,7 @@ public final class BucketCycle {
     private static float lift(float p) {return .32f*(1-ramp(p,0,.16f))+swing(p)-.68f*ramp(p,.84f,1);}
     static float gripX(float p,float inboard,float side) {return inboard+(side*POUR_X-inboard)*reach(p);}
     // Default first-person forward is -Z.
-    static float gripZ(float p,float playerZ) {return playerZ-1.6f-.4f*reach(p);}
+    static float gripZ(float p,float playerZ) {return playerZ-1.25f-.4f*reach(p);}
     static float gripY(float p,float scoopY) {
         return scoopY+(APEX_Y-scoopY)*lift(p)+.015f*followThrough(p);
     }

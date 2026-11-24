@@ -26,6 +26,7 @@ public final class GameSettings {
         FOV("Field of view",75,60,65,70,75,80,85,90,95,100),
         FLASHING("Reduced flashing",0,"Off","On"), UI_SCALE("Text scale",100,100,110,120),
         TOGGLE_WORK("Bail / patch / crate input",0,"Hold","Toggle"),
+        // Retained in settings files for compatibility. Wave bracing uses held input.
         TOGGLE_BRACE("Wave brace input",0,"Hold","Toggle");
         public final String label;
         public final int defaultValue;
@@ -40,10 +41,10 @@ public final class GameSettings {
     /** Negative bindings encode mouse buttons as -1-button. Escape/navigation are reserved. */
     public enum Action {
         FORWARD("Forward",51), BACKWARD("Backward",47), LEFT("Port / left",29), RIGHT("Starboard / right",32),
-        USE("Cast / hook / reel / tool",-1), INTERACT("Interact / brace / alternate tool",33),
+        USE("Cast / reel / tool",-1), INTERACT("Interact / brace / alternate tool",33),
         REEL("Put line away",45), JUMP("Jump",62), SPRINT("Walk faster",59), FALL("Fast fall",129),
         ROD("Equip rod",8), BUCKET("Equip bucket",9), HAMMER("Equip hammer",10), SPEAR("Equip spear",11),
-        MUTE("Mute shortcut",41), STEADY("Steady camera shortcut",50), FULLSCREEN("Fullscreen shortcut",141),
+        STEADY("Steady camera shortcut",50), FULLSCREEN("Fullscreen shortcut",141),
         HELP("Help / settings shortcut",131), CAPTURE("Screenshot",142);
         public final String label;public final int initial;
         Action(String label,int initial){this.label=label;this.initial=initial;}
@@ -65,6 +66,7 @@ public final class GameSettings {
     public GameSettings(){values=new EnumMap<>(Key.class);for(Key k:Key.values())values.put(k,k.defaultValue);bindings=new EnumMap<>(Action.class);for(Action a:Action.values())bindings.put(a,a.initial);display=new Display(false,1440,810,0,0);}
     private GameSettings(EnumMap<Key,Integer> v,EnumMap<Action,Integer> b,Display d){values=v;bindings=b;display=d;}
     public int get(Key k){return values.get(k);} public boolean on(Key k){return get(k)!=0;} public int binding(Action a){return bindings.get(a);} public Display display(){return display;}
+    public boolean hasBinding(int code){return bindings.containsValue(code);}
     public float lodDistanceScale(){return get(Key.LOD_DISTANCE)/100f;}
     public FsrPreset fsrPreset(){return FsrPreset.values()[get(Key.FSR)];}
     /** FSR selects its input size independently of the world scale. */

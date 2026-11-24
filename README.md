@@ -18,6 +18,8 @@ Options (title screen), Settings (pause) or F1 opens the menu. Mouse, or Tab/arr
 
 Preferences are stored in `settings.properties` beside the save file, separate from the campaign.
 
+Press K in-game to toggle the FPS HUD.
+
 ## Build, test, package
 
 ```sh

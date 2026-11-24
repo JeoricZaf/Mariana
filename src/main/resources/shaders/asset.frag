@@ -14,6 +14,9 @@ uniform sampler2D u_normalTexture;
 #ifdef alphaTestFlag
 uniform float u_alphaTest;
 #endif
+#ifdef blendedFlag
+uniform float u_opacity;
+#endif
 uniform vec4 u_cameraPosition;
 #ifdef ambientCubemapFlag
 uniform vec3 u_ambientCubemap[6];
@@ -185,7 +188,9 @@ void main() {
         for(int i=0;i<numPointLights;i++) {
             vec3 delta=u_pointLights[i].position-v_position;
             float distance2=dot(delta,delta);
-            color+=directLight(n,v,normalize(delta+vec3(1e-8)),u_pointLights[i].color*PI/(1.0+distance2),albedo,rough,metal);
+            vec3 light=normalize(delta+vec3(1e-8));
+            vec3 radiance=u_pointLights[i].color/(1.0+distance2);
+            color+=directLight(n,v,light,radiance*PI,albedo,rough,metal);
         }
     #endif
     // Broad sky/deck reflections keep polished metal legible between sun highlights.
@@ -200,5 +205,9 @@ void main() {
         float fog=min(dot(delta,delta)*u_cameraPosition.w,1.0);
         color=mix(color,u_fogColor.rgb,fog);
     #endif
-    gl_FragColor=vec4(color,1.0);
+    #ifdef blendedFlag
+        gl_FragColor=vec4(color,u_opacity);
+    #else
+        gl_FragColor=vec4(color,1.0);
+    #endif
 }

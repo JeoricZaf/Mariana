@@ -9,7 +9,6 @@ uniform mat4 u_projectionView;
 uniform sampler2DArray u_displacement;
 uniform vec3 u_cameraPosition;
 uniform vec3 u_lodPosition;
-uniform vec3 u_wave;
 uniform float u_time;
 uniform float u_roughness;
 uniform vec2 u_waterLod;
@@ -20,23 +19,18 @@ out vec2 v_lag;
 out float v_foam;
 out vec3 v_surfaceNormal;
 #ifdef USE_SHORE
-out vec3 v_shoreN;
-out vec4 v_shoreData;  // x = foam, y = face, z = roller, w = seaDepth
-out vec3 v_shoreExtra; // x = waveH, y = thick, z = groundH
+out float v_shoreWaveHeight;
+out vec4 v_shore; // x = still-water depth, y = film thickness, z = ground height, w = swash blend
 #endif
 
 const float sizes[4] = float[4](733.0, 157.0, 33.3, 7.1);
 
 #ifdef USE_SHORE
 #include coast.glsl
+#include owl_surf.glsl
 #endif
 
-float hazard(vec2 p) {
-    float q = p.x * (u_wave.y < 0.0 ? -1.0 : 1.0) - (9.0 - u_wave.x * 9.0);
-    return (exp(-pow((q - 0.15) / 1.8, 2.0)) * 2.3 + exp(-pow((q + 1.0) / 3.4, 2.0)) * 0.45)
-         * (0.45 + u_wave.x * 0.85) * (1.0 - smoothstep(9.0, 13.0, abs(p.y + 1.0)))
-         * smoothstep(0.0, 0.12, u_wave.x) * u_wave.z;
-}
+#include balance-waves.glsl
 
 void main() {
     v_surfaceNormal = vec3(0.0, 1.0, 0.0);
@@ -48,8 +42,9 @@ void main() {
     float spacing = max(a_position.y, 0.01);
 
 #ifdef USE_SHORE
-    ShoreEval se = shoreEvaluate(a_position.xz, u_time, u_roughness);
-    float depth = se.depth;
+    vec4 terrain = shoreTerrainSample(a_position.xz);
+    float depth = u_seaLevel - terrain.r;
+    WaterSurf surf = waterSurf(a_position.xz, u_time, u_roughness);
     float posDepth = max(depth, 0.0);
     for (int c = 0; c < 4; c++) {
         float level = max(log2(spacing / (sizes[c] / 256.0)) + 0.7, 0.0) * lodBlend;
@@ -61,48 +56,45 @@ void main() {
         foam += fv * weights[c] * att;
     }
 
-    vec3 total = d + se.disp;
+    vec3 total = d + vec3(surf.push.x, surf.height, surf.push.y);
+    v_shoreWaveHeight = total.y;
     float y = u_seaLevel + total.y;
-    vec3 shoreN = clamp(se.normal, vec3(-1.0), vec3(1.0));
-    float shoreFace = se.face;
-    float shoreRoller = se.roller;
+    float swashBlend = 0.0;
 
-    if (u_shoreEnabled > 0.5 && depth < 26.0) {
-        // Thin run-up swash sheet over the sand: smooth-max onto the wave surface (k = 0.04).
+    if (u_shoreEnabled > 0.5 && depth < 0.8 && terrain.a > 0.0) {
+        ShoreRunup run = shoreSwashRunup(a_position.xz, shoreFieldSample(a_position.xz), terrain, u_time, u_roughness);
+        float front = run.Rt - run.inland;
+        float thickness = shoreSwashThickness(front);
+        float swashLevel = terrain.r + thickness;
+        // Smooth-max the thin swash sheet onto the waves and damp horizontal motion under the sheet.
         float k = 0.04;
-        float gentle = smoothstep(0.45, 0.25, length(se.terrainNormal));
-        float hmx = clamp((se.swashLevel - y) / k * 0.5 + 0.5, 0.0, 1.0) * gentle * se.beachMask;
-        y = mix(y, se.swashLevel, hmx) + hmx * (1.0 - hmx) * k;
-
-        // Under the swash sheet, match the terrain normal and remove horizontal wave motion.
-        float ny = sqrt(max(1.0 - dot(se.terrainNormal, se.terrainNormal), 0.01));
-        vec3 terN = vec3(se.terrainNormal.x, ny, se.terrainNormal.y);
-        shoreN = normalize(mix(shoreN, terN, hmx));
-        float still = 1.0 - hmx;
-        total.xz *= still;
-        shoreFace *= still;
-        shoreRoller *= still;
+        float gentle = 1.0 - smoothstep(0.25, 0.45, length(terrain.gb));
+        swashBlend = clamp((swashLevel - y) / k * 0.5 + 0.5, 0.0, 1.0) * gentle * terrain.a;
+        y = mix(y, swashLevel, swashBlend) + swashBlend * (1.0 - swashBlend) * k;
+        total.xz *= 1.0 - swashBlend;
 
         // Zero-discard Early-Z dry-vertex push: hide dry land water below village.g3db,
         // while keeping offshore wave troughs above the seabed so they never punch holes.
-        if (depth <= 0.02 && se.swashCovered < 0.01 && se.thick <= 0.0) {
-            float below = (depth < -3.0) ? min(se.groundH - 2.0, u_seaLevel - 1.0) : (se.groundH - 0.06);
+        if (depth <= 0.02 && front <= 0.0 && thickness <= 0.0) {
+            float below = (depth < -3.0) ? min(terrain.r - 2.0, u_seaLevel - 1.0) : (terrain.r - 0.06);
             y = min(y, below);
         } else if (depth > 0.02) {
-            y = max(y, se.groundH + 0.03);
+            y = max(y, terrain.r + 0.03);
         }
+    } else if (depth <= 0.02) {
+        y = min(y, terrain.r - 0.06);
+    } else {
+        y = max(y, terrain.r + 0.03);
     }
 
     v_lag = a_position.xz;
     v_foam = foam;
     v_world = vec3(a_position.x + total.x, y, a_position.z + total.z);
-    if (u_wave.z > 0.001) {
+    if (u_wave.y > 0.0) {
         v_world.y += hazard(v_world.xz);
     }
     v_world.y += textureLod(u_wake, clamp(v_world.xz / 204.8 + 0.5, 0.0, 1.0), 0.0).x * smoothstep(0.0, 0.4, posDepth);
-    v_shoreN = shoreN;
-    v_shoreData = vec4(se.foam, shoreFace, shoreRoller, depth);
-    v_shoreExtra = vec3(se.waveH, v_world.y - se.groundH, se.groundH);
+    v_shore = vec4(depth, v_world.y - terrain.r, terrain.r, swashBlend);
 #else
     for (int c = 0; c < 4; c++) {
         float level = max(log2(spacing / (sizes[c] / 256.0)) + 0.7, 0.0) * lodBlend;
@@ -116,7 +108,7 @@ void main() {
     v_lag = a_position.xz;
     v_foam = foam;
     v_world = vec3(a_position.x, -0.13, a_position.z) + d;
-    if (u_wave.z > 0.001) {
+    if (u_wave.y > 0.0) {
         v_world.y += hazard(v_world.xz);
     }
     v_world.y += textureLod(u_wake, clamp(v_world.xz / 204.8 + 0.5, 0.0, 1.0), 0.0).x;

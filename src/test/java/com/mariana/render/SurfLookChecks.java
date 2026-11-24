@@ -2,7 +2,7 @@ package com.mariana.render;
 
 import com.badlogic.gdx.math.Vector3;
 
-/** Pure checks on the surf's look: sky light on the water and how fast a breaker changes along its crest. */
+/** Pure checks on coastal sky lighting and alongshore variation in run-up amplitude. */
 public final class SurfLookChecks {
     private SurfLookChecks() {}
 
@@ -15,8 +15,7 @@ public final class SurfLookChecks {
         SkyLight.irradiance(sun(1f), .13f, 0, 0, 40, e);
         if (!(e.x > e.z && e.x + e.y + e.z < 1.14f)) throw new AssertionError("dusk sky light should be warm and dimmer than noon: " + e);
 
-        // Breaking onset follows ln(amplitude) (b ~ 0.8 ln A / BREAK_SPAN): a steep along-crest change cuts
-        // the crest into separate barrels with wall-like ends. The Tidewater constants reached 0.38 / m.
+        // Large amplitude jumps along the beach give adjacent swash fronts visibly different reach.
         float worst = 0;
         for (int m = 0; m < 60; m++) {
             float prev = Float.NaN;
@@ -26,7 +25,7 @@ public final class SurfLookChecks {
                 prev = v;
             }
         }
-        if (worst > .12f) throw new AssertionError("crest height changes too fast along the crest: " + worst + " / m");
+        if (worst > .12f) throw new AssertionError("run-up amplitude changes too fast along the beach: " + worst + " / m");
     }
 
     private static Vector3 sun(float dayProgress) {
