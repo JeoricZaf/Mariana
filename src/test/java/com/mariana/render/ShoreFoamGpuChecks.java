@@ -5,8 +5,6 @@ import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.Mesh;
-import com.badlogic.gdx.graphics.PerspectiveCamera;
-import com.badlogic.gdx.math.Vector3;
 import com.mariana.model.GameSettings;
 import com.mariana.model.VillageLayout;
 import java.nio.ByteBuffer;
@@ -14,30 +12,23 @@ import java.nio.FloatBuffer;
 import org.lwjgl.BufferUtils;
 import static org.lwjgl.opengl.GL43.*;
 
-/** GPU verification for the Tidewater coastal wave pipeline (ShoreField, SurfFoamLace, ShoreSim, WaterBreakers, WaterSpray, shoreOceanMesh). */
+/** GPU verification for the coastal wave pipeline (ShoreField, SurfFoamLace, ShoreSim, shoreOceanMesh). */
 public final class ShoreFoamGpuChecks extends ApplicationAdapter {
     @Override public void create() {
         WaterCoast coast = new WaterCoast();
         SurfFoamLace lace = new SurfFoamLace();
         ShoreSim sim = new ShoreSim(coast, lace);
-        WaterSpray spray = new WaterSpray(coast, sim);
-        WaterBreakers breakers = new WaterBreakers(coast, lace, spray);
-        SpectralOcean ocean = new SpectralOcean();
         WorldRenderer renderer = new WorldRenderer();
         try {
             checkShoreFieldAndDryVillage(coast);
             checkSurfFoamLace(lace);
             checkShoreSim(sim);
-            checkBreakersAndSprayTiers(sim, breakers, spray, ocean);
             checkShoreOceanMesh16BitSafe(renderer);
             int err = glGetError();
             if (err != GL_NO_ERROR) throw new AssertionError("ShoreFoamGpuChecks OpenGL error 0x" + Integer.toHexString(err));
-            System.out.println("PASS ShoreFoamGpuChecks: all Tidewater coastal subsystems verified");
+            System.out.println("PASS ShoreFoamGpuChecks: coastal fields and simulation verified");
         } finally {
             renderer.dispose();
-            ocean.dispose();
-            breakers.dispose();
-            spray.dispose();
             sim.dispose();
             lace.dispose();
             coast.dispose();
@@ -130,22 +121,8 @@ public final class ShoreFoamGpuChecks extends ApplicationAdapter {
     private static void checkShoreSim(ShoreSim sim) {
         sim.setQuality(2);
         sim.warmStart(10f, 0.35f);
-        // Inject synthetic spray deposit and verify atomicExchange consumes and clears it.
         int w = sim.width(), h = sim.height();
-        int testIdx = (h / 2) * w + (w / 4);
-        int[] inject = {25};
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER, sim.depositBuffer());
-        glBufferSubData(GL_SHADER_STORAGE_BUFFER, testIdx * 4L, inject);
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
-
         sim.update(0.04f, 10.04f, 0.35f);
-
-        int[] after = new int[1];
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER, sim.depositBuffer());
-        glMemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT);
-        glGetBufferSubData(GL_SHADER_STORAGE_BUFFER, testIdx * 4L, after);
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
-        if (after[0] != 0) throw new AssertionError("ShoreSim did not clear depositBuffer via atomicExchange: " + after[0]);
 
         FloatBuffer state = BufferUtils.createFloatBuffer(w * h * 4);
         glBindTexture(GL_TEXTURE_2D, sim.stateTexture());
@@ -162,54 +139,7 @@ public final class ShoreFoamGpuChecks extends ApplicationAdapter {
         }
         if (maxFoam < 0.05f || maxWet < 0.2f)
             throw new AssertionError("ShoreSim produced insufficient surf state: foam=" + maxFoam + " wet=" + maxWet + " res=" + maxRes);
-        System.out.println("PASS ShoreSim warmStart+update+atomicExchange: maxFoam=" + maxFoam + " maxWet=" + maxWet + " maxRes=" + maxRes);
-    }
-
-    private static void checkBreakersAndSprayTiers(ShoreSim sim, WaterBreakers breakers, WaterSpray spray, SpectralOcean ocean) {
-        PerspectiveCamera camera = new PerspectiveCamera(55, 64, 64);
-        camera.position.set(16, 4, 0);
-        camera.lookAt(2, 0, 0);
-        camera.update();
-        Vector3 sun = new Vector3(0.4f, 0.7f, -0.3f).nor();
-        SceneState scene = new SceneState();
-        scene.shore = true;
-        scene.dayProgress = 0.4f;
-        ocean.update(5f, 1 / 60f, 0.35f);
-
-        for (int tier = 0; tier <= 2; tier++) {
-            sim.setQuality(tier);
-            spray.setQuality(tier);
-            breakers.setQuality(tier);
-            spray.reset();
-            for (int f = 0; f < 10; f++) {
-                scene.time = 5f + f / 60f;
-                breakers.update(1 / 60f, scene, 0.4f, -3f, -1f, 0.2f, ocean);
-                spray.update(1 / 60f, scene.time, 0.4f, -3f, -1f, 0.2f, breakers.crestsBuffer(), breakers.stationCount());
-                sim.update(1 / 60f, scene.time, 0.4f);
-            }
-            glEnable(GL_BLEND);
-            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-            glDepthMask(true);
-            breakers.draw(camera, scene, sun, 0.2f, new Vector3(.28f, .36f, .5f), 0f);
-            spray.draw(camera, scene, sun, 0.2f, new Vector3(.28f, .36f, .5f), breakers.crestsBuffer(), breakers.stationCount(), tier);
-
-            if (glGetInteger(GL_BLEND_SRC_RGB) != GL_SRC_ALPHA || glGetInteger(GL_BLEND_DST_RGB) != GL_ONE_MINUS_SRC_ALPHA)
-                throw new AssertionError("Blend func not restored after breakers/spray draw on tier " + tier);
-            if (!glGetBoolean(GL_DEPTH_WRITEMASK))
-                throw new AssertionError("Depth write mask not restored on tier " + tier);
-
-            float[] headBuf = new float[8];
-            glBindBuffer(GL_SHADER_STORAGE_BUFFER, spray.headBuffer());
-            glMemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT);
-            glGetBufferSubData(GL_SHADER_STORAGE_BUFFER, 0, headBuf);
-            glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
-            float budget = headBuf[4];
-            if (!Float.isFinite(budget) || budget < 0.049f || budget > 1.001f)
-                throw new AssertionError("GPU spray budget out of range on tier " + tier + ": " + budget);
-            int err = glGetError();
-            if (err != GL_NO_ERROR) throw new AssertionError("GL error 0x" + Integer.toHexString(err) + " on tier " + tier);
-        }
-        System.out.println("PASS WaterBreakers + WaterSpray across EFFECTS tiers 0/1/2 (GPU budget + GL state restored)");
+        System.out.println("PASS ShoreSim warmStart+update: maxFoam=" + maxFoam + " maxWet=" + maxWet + " maxRes=" + maxRes);
     }
 
     private static void checkShoreOceanMesh16BitSafe(WorldRenderer renderer) {

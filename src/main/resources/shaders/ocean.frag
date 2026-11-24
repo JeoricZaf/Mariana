@@ -26,20 +26,13 @@ uniform int u_reflectionSteps, u_causticsEnabled;
 uniform vec4 u_shadowParams;
 uniform mat4 u_shadowMatrix;
 uniform sampler2DShadow u_shadowMap;
-// ShoreSim & quality tier uniforms (must precede the surf.glsl include).
-uniform sampler2D u_shoreSim;
-uniform vec4 u_shoreSimBounds;
-uniform float u_shoreSimEnabled;
-uniform float u_effectsTier;
-
 in vec3 v_world;
 in vec2 v_lag;
 in float v_foam;
 in vec3 v_surfaceNormal;
 #ifdef USE_SHORE
-in vec3 v_shoreN;
-in vec4 v_shoreData;  // x = foam, y = face, z = roller, w = seaDepth
-in vec3 v_shoreExtra; // x = waveH, y = thick, z = groundH
+in float v_shoreWaveHeight;
+in vec4 v_shore; // x = still-water depth, y = film thickness, z = ground height, w = swash blend
 #endif
 
 out vec4 fragColor;
@@ -49,7 +42,7 @@ const float sizes[4] = float[4](733.0, 157.0, 33.3, 7.1);
 
 #ifdef USE_SHORE
 #include coast.glsl
-#include surf.glsl
+#include owl_surf.glsl
 #endif
 
 float sat(float x) { return clamp(x, 0.0, 1.0); }
@@ -141,7 +134,7 @@ void main() {
 #ifdef USE_SHORE
     // capped: on the compressed bore front a triangle spans crest to toe, and its (per-triangle) slope
     // would feather sand through the middle of the water in flat facets
-    float thickDeriv = min(fwidth(v_shoreExtra.y), 0.008);
+    float thickDeriv = min(fwidth(v_shore.y), 0.008);
 #endif
 
     vec2 wind = vec2(0.9063, 0.4226), p = v_lag - wind * u_time * u_windSpeed * 0.7;
@@ -153,30 +146,22 @@ void main() {
 
 #ifdef USE_SHORE
     bool shoreActive = (u_hull == 0 && u_shoreEnabled > 0.5);
-    float seaDepth = shoreActive ? v_shoreData.w : 500.0;
-    float face = shoreActive ? sat(v_shoreData.y) : 0.0;
-    float roller = shoreActive ? v_shoreData.z : 0.0;
-    float shoreFoam = shoreActive ? v_shoreData.x : 0.0;
+    float seaDepth = shoreActive ? v_shore.x : 500.0;
+    WaterSurf surf = waterSurf(v_lag, u_time, u_roughness);
 
     ShoreSwashEdge swash;
-    swash.thickness = v_shoreExtra.y;
+    swash.thickness = v_shore.y;
     swash.frontD = 1e3;
     swash.tau = 0.0;
     swash.runup = 0.0;
-    swash.edgeFoam = 0.0;
     swash.lipW = 0.0;
     swash.meniscusTilt = vec2(0.0);
     swash.skyRim = 0.0;
     swash.edgeAA = 1.0;
     swash.contactShadow = 0.0;
     if (shoreActive && seaDepth < 0.45) {
-        swash = shoreSwashEdge(v_world.xz, v_world.y, v_shoreExtra.y, seaDepth, u_time, u_roughness, thickDeriv);
+        swash = shoreSwashEdge(v_world.xz, v_world.y, v_shore.y, seaDepth, u_time, u_roughness, thickDeriv);
     }
-    shoreFoam += swash.edgeFoam;
-
-    vec4 simState = shoreActive ? shoreSimSample(v_world.xz) : vec4(0.0);
-    // Keep depth-averaged ShoreSim foam mostly off the glassy concave plunging face.
-    float simFoam = simState.r * (1.0 - face * 0.72);
 #else
     float seaDepth = 500.0;
 #endif
@@ -220,23 +205,17 @@ void main() {
     }
 
     vec3 baseNormal = vec3(0.0, 1.0, 0.0);
-    vec3 N;
+    vec3 N = normalize(vec3(-slopes.x, 1.0, -slopes.y));
 #ifdef USE_SHORE
     if (shoreActive) {
-        // Reoriented Normal Mapping (RNM): rotate FFT capillary/chop normal onto vertex shore normal.
-        vec3 sn = clamp(v_shoreN, vec3(-1.0), vec3(1.0)) + vec3(0.0, 1e-3, 0.0);
-        vec3 Ns0 = sn / max(length(sn), 1e-4);
-        vec3 Ns = normalize(vec3(Ns0.x, max(Ns0.y, 0.12), Ns0.z));
-        baseNormal = Ns;
-        vec3 nd = normalize(vec3(-slopes.x, 1.0, -slopes.y));
-        vec3 tq = Ns + vec3(0.0, 1.0, 0.0);
-        vec3 uq = vec3(slopes.x, 1.0, slopes.y) * nd.y;
-        N = normalize(tq * (dot(tq, uq) / tq.y) - uq);
-    } else {
-        N = normalize(vec3(-slopes.x, 1.0, -slopes.y));
+        baseNormal = normalize(vec3(-surf.grad.x, 1.0, -surf.grad.y));
+        N = normalize(vec3(N.x - surf.grad.x * N.y, N.y, N.z - surf.grad.y * N.y));
+        if (v_shore.w > 0.0) {
+            vec2 terrain = shoreTerrainSample(v_lag).gb;
+            vec3 terrainNormal = vec3(terrain.x, sqrt(max(1.0 - dot(terrain, terrain), 0.01)), terrain.y);
+            N = normalize(mix(N, terrainNormal, v_shore.w));
+        }
     }
-#else
-    N = normalize(vec3(-slopes.x, 1.0, -slopes.y));
 #endif
 
     if (u_hull == 1) {
@@ -265,13 +244,6 @@ void main() {
     float foamBias = 0.5 + 0.16 * (0.2 + u_roughness * 0.8) + 0.01 * clamp(u_windSpeed - 7.0, -5.0, 12.0);
     float whitecaps = (v_foam + sat((foamBias - 0.15 - jac) * 2.0)) * mix(0.5, 1.5, gust) + streak * 0.5;
     float foamSum = max(movingFoam, smoothstep(1.0, 1.7, hazardH) * (0.65 + noise(v_world.xz * 3.0) * 0.35));
-    float aeration = 0.0;
-#ifdef USE_SHORE
-    if (shoreActive) {
-        foamSum += simFoam + shoreFoam * 0.55;
-        aeration = sat((shoreFoam * 1.2 + simFoam * 0.7) * (1.0 - face) * smoothstep(-0.1, 0.3, seaDepth));
-    }
-#endif
     float flowFoam = 0.0;
     for (int i = 0; i < u_flowCount; i++) {
         float distFlow = length((u_hull == 1 ? v_lag : v_world.xz) - u_flowImpacts[i].xy);
@@ -281,7 +253,6 @@ void main() {
     float coverage = (u_hull == 1) ? sat(flowFoam) : sat(whitecaps + foamSum + wake.w + flowFoam);
 
     float foam = 0.0;
-    float bubbles = 0.0;
     if (u_hull == 1) {
         foam = coverage * smoothstep(0.25, 0.70, noise(v_lag * 90.0 - u_time * 2.0));
     } else if (coverage > 0.01) {
@@ -297,49 +268,47 @@ void main() {
         float detail = smoothstep(thresh - soft, thresh + soft, pattern) * (p1.g * 0.25 + 0.8);
         float far = smoothstep(0.15, 1.2, footprint);
         foam = mix(detail, coverage * 0.85, far);
-        bubbles = p1.g;
     }
 
 #ifdef USE_SHORE
-    SurfFoamInfo foamInfo;
-    foamInfo.foam = foam;
-    foamInfo.density = 0.0;
-    foamInfo.height = 0.0;
-    foamInfo.surf = 0.0;
-    foamInfo.ww = 0.0;
-    foamInfo.relief = 0.0;
-    foamInfo.selfShadow = 1.0;
-    foamInfo.cavity = 0.0;
-    foamInfo.reliefPat = 0.0;
-    foamInfo.reliefK = 0.0;
-    foamInfo.thinPat = 0.0;
-    foamInfo.thinK = 0.0;
-    foamInfo.bubPat = 0.0;
-    foamInfo.bubK = 0.0;
+    float foamFootprint = owlFoamFootprint(dFdx(v_lag), dFdy(v_lag));
+    WaterFoam fl = WaterFoam(0.0, 1.0, 0.0);
+    float bubbles = 0.0;
+    bool owlShore = false;
     if (shoreActive) {
-        SurfFoamArgs fa;
-        fa.coverage = coverage;
-        fa.foam = foam;
-        fa.footprint = footprint;
-        fa.depth = seaDepth;
-        fa.bubbles = bubbles;
-        fa.lagXZ = v_lag;
-        fa.normal = N;
-        fa.baseNormal = baseNormal;
-        fa.fresh = shoreFoam;
-        fa.sim = simFoam;
-        fa.simState = simState;
-        fa.roller = roller;
-        fa.P = v_world;
-        foamInfo = surfFoamShading(fa, L);
-        foam = foamInfo.foam;
+        // Negative depth belongs to the retained run-up sheet. Use waterline depth on that sheet.
+        float swashDensity = clamp(owlSwashFoamDensity(v_lag, max(v_shore.x, 0.0), u_time,
+                                                     OWL_WAVE_HS, shoreSurfHeight(u_roughness)), 0.0, 1.0);
+        swashDensity *= shoreSurfEndWeight(v_lag);
+        WaterSurf foamSurf = surf;
+        float shelf = smoothstep(0.8, 1.15, seaDepth);
+        if (shelf > 0.0 && surf.breaking > 0.001) {
+            // A fixed shoreward texture axis avoids combing the foam around bends in the crest.
+            foamSurf.dir = normalize(mix(surf.dir, vec2(-1.0, 0.0), shelf));
+            if (surf.phase > 0.94 && surf.phase < 1.0) {
+                // Reuse OWL's lace thickness noise to roughen the leading edge without moving the wave.
+                float front = smoothstep(0.94, 0.965, surf.phase) * (1.0 - smoothstep(0.989, 1.0, surf.phase));
+                float lace = waterNoise(v_lag * 0.7 + 7.0) - 0.5;
+                float offset = 0.035 * lace + 0.75 * (surf.phase - 0.98);
+                foamSurf.phase = min(surf.phase + shelf * front * offset, 1.0);
+            }
+        }
+        float surfDensity = waterSurfFoamDensity(foamSurf);
+        owlShore = max(swashDensity, surfDensity) > 0.0;
+        if (owlShore) {
+            // Mariana supplies the background crest and wake state in place of OWL's FFT foam texture.
+            float background = clamp(max(swashDensity, max(whitecaps, max(wake.w, movingFoam))), 0.0, 1.0);
+            fl = owlShoreFoam(v_lag, foamSurf, surfDensity, background, foamFootprint);
+            bubbles = max(background, surfDensity);
+        }
     }
+    vec3 foamNormal = waterBumpNormal(N, dFdx(v_world), dFdy(v_world), dFdx(fl.height), dFdy(fl.height));
 #endif
 
     float NdV = max(dot(N, V), 0.0001), F = fresnel(NdV, 1.333);
     if (u_hull == 1) F = mix(F, 1.0, 0.08);
     float mss = 0.003 + u_windSpeed * 0.00512, unresolved = sat(log2(110.0 / (PI / footprint)) / 9.0);
-    float alpha2 = 0.035 * 0.035 + mss * 2.0 * unresolved * rough * rough + foam * 0.2 + aeration * 0.03;
+    float alpha2 = 0.035 * 0.035 + mss * 2.0 * unresolved * rough * rough + foam * 0.2;
     vec3 Rraw = reflect(-V, N);
     vec3 R = normalize(vec3(Rraw.x, max(Rraw.y, 0.004) + sqrt(mss * unresolved) * 1.3 * (1.0 - max(Rraw.y, 0.0)), Rraw.z));
 #ifdef USE_SHORE
@@ -353,7 +322,11 @@ void main() {
     vec3 refl = mix(sky(vec3(R.x, 0.01, R.z)) * 0.35, skyRefl, horizonOcc);
 
     // Guarded 24-step SSR: skip completely on opaque foam or thin swash.
-    if (Rraw.y < 0.45 && F > 0.05 && foam < 0.85 && coverage < 0.85 && seaDepth >= 0.35) {
+    if (Rraw.y < 0.45 && F > 0.05 && foam < 0.85 && coverage < 0.85
+#ifdef USE_SHORE
+        && fl.cover < 0.85
+#endif
+        && seaDepth >= 0.35) {
         float prev = 0.0;
         for (int i = 0; i < 24; i++) {
             if (i >= u_reflectionSteps) break;
@@ -389,8 +362,10 @@ void main() {
     vec3 ground = worldAt(uv, dep);
     float sceneDepthV = (dep < 0.99999) ? max(v_world.y - ground.y, 0.0) : 500.0;
 #ifdef USE_SHORE
-    // Surf seabed fix: clamp surf-zone optical depth to the Tidewater shelf while respecting closer hulls/rocks.
-    float effDepth = shoreActive ? min(sceneDepthV, max(v_world.y - v_shoreExtra.z, 0.0)) : sceneDepthV;
+    // Fade the optical shelf before the depth texture ends. Preserve any closer geometry.
+    float shelfWeight = shoreActive ? shoreSurfEndWeight(v_lag) * (1.0 - smoothstep(5.0, 22.0, seaDepth)) : 0.0;
+    float shelfDepth = max(v_world.y - v_shore.z, 0.0);
+    float effDepth = shelfWeight > 0.0 ? min(sceneDepthV, mix(max(80.0, shelfDepth), shelfDepth, shelfWeight)) : sceneDepthV;
 #else
     float effDepth = sceneDepthV;
 #endif
@@ -410,33 +385,8 @@ void main() {
         scene *= smoothstep(36.0, 20.0, effDepth);
     }
 
-    bool thruCrest = false;
-#ifdef USE_SHORE
-    // Guarded shoreCrestPath: smoothly blended translucent backlit glow through thin curling crests.
-    if (shoreActive && face > 0.04 && foam < 0.85 && seaDepth < 8.0) {
-        int crestSteps = (u_effectsTier >= 1.5) ? 3 : ((u_effectsTier >= 0.5) ? 2 : 1);
-        float crestT = shoreCrestPath(v_world, Tv, v_lag, u_time, u_roughness, crestSteps);
-        if (crestT < path) {
-            float crestW = smoothstep(0.04, 0.28, face) * (1.0 - smoothstep(0.55, 0.85, foam))
-                         * smoothstep(path, path * 0.7, crestT);
-            path = mix(path, crestT, crestW);
-            vec3 crestSky = sky(normalize(vec3(Tv.x, max(abs(Tv.y), 0.03), Tv.z)));
-            scene = mix(scene, crestSky, crestW);
-            thruCrest = crestW > 0.5;
-        }
-    }
-#endif
-
     vec3 sigA = vec3(0.42, 0.075, 0.035) * (u_hull == 1 ? 0.45 : 1.0);
     vec3 sigS = vec3(0.012, 0.018, 0.024) + coverage * 0.03;
-#ifdef USE_SHORE
-    if (shoreActive) {
-        float sandK = sat(simState.r * 2.5) * 1.8 + 0.45;
-        ShoreMedium surfMed = shoreSurfMedium(v_world.xz, effDepth);
-        sigA += surfMed.absorb * sandK;
-        sigS += surfMed.scatter * sandK + aeration * 1.6;
-    }
-#endif
     vec3 sigT = sigA + sigS;
 
     // Sunlight enters through the wave's own surface: a steep face turned to a low sun takes most of
@@ -446,7 +396,7 @@ void main() {
     vec3 Ls = -refract(-L, nIn, 1.0 / 1.333);
     float muS = max(Ls.y, 0.1), muV = max(-Tv.y, 0.15), cosPh = dot(Tv, Ls), g = 0.86;
     float phase = (1.0 - g * g) / (4.0 * PI * pow(max(1.0 + g * g - 2.0 * g * cosPh, 0.0001), 1.5)) * 0.7 + 0.3 / (4.0 * PI);
-    vec3 bb = sigS * mix(0.035, 0.06, sat(aeration * 2.0));
+    vec3 bb = sigS * 0.035;
     vec3 albedo = bb * 1.32 / (sigA + bb);
     vec3 kSun = sigT * (1.0 + muV / muS), kAmb = sigT * (1.0 + muV / 0.75);
     vec3 sunIn = sun * (1.0 - fresnel(max(dot(nIn, L), 0.02), 1.333));
@@ -457,7 +407,7 @@ void main() {
     float crest = sat((v_world.y + 0.13) * 0.9 + 0.1) * (sat((1.0 - N.y) * 4.0) + 0.25);
     vec3 sss = sun * vec3(0.12, 0.55, 0.45) * 0.06 * back * crest * smoothstep(0.0, 0.25, L.y);
 
-    if (!thruCrest) {
+    {
         vec3 flatT = refract(-L, vec3(0.0, 1.0, 0.0), 1.0 / 1.333);
         vec2 cauPos = ground.xz - flatT.xz / max(-flatT.y, 0.15) * sceneDepthV;
         vec2 cf = texture(u_caustics, vec3(cauPos / 7.1, 0.0), 1.0).xy;
@@ -481,20 +431,42 @@ void main() {
     }
 #endif
     float scenePath = min(sceneDepthV / max(-Tv.y, 0.15), 500.0);
-    float transPath = thruCrest ? path : max(path, scenePath);
+    float transPath = max(path, scenePath);
     vec3 transmitted = scene * exp(-sigT * transPath) * lipShade + inSun + inAmb + sss;
 
-#ifdef USE_SHORE
-    vec3 foamCol = shoreActive
-        ? surfFoamLight(foamInfo, N, L, V, sun, amb, v_world)
-        : (sun * (mix(max(L.y, 0.0), NdL, smoothstep(0.05, 0.35, effDepth)) * 0.75 + 0.25) / PI + amb * 0.95) * 0.85;
-#else
     vec3 foamCol = (sun * (mix(max(L.y, 0.0), NdL, smoothstep(0.05, 0.35, effDepth)) * 0.75 + 0.25) / PI + amb * 0.95) * 0.85;
-#endif
 
     vec3 waterLinear = mix(transmitted, refl, F) + sunSpec + skyRefl * (0.22 * skyRim);
     vec3 litFoam = tone(foamCol + sunSpec * 0.05 * smoothstep(0.05, 0.35, effDepth));
     vec3 water = mix(tone(waterLinear), litFoam, sat(foam));
+
+#ifdef USE_SHORE
+    if (owlShore) {
+        // OWL bends the scene lookup in view space and rejects samples in front of the water.
+        float dist = length(u_cameraPosition - v_world);
+        float surfaceZ = (u_projectionView * vec4(v_world, 1.0)).w;
+        float sceneZ = (u_projectionView * vec4(ground, 1.0)).w;
+        float thick0 = max(sceneZ - surfaceZ, 0.0) * dist / surfaceZ;
+        mat4 rows = transpose(u_projectionView);
+        vec3 normalXZ = vec3(N.x, 0.0, N.z);
+        vec2 bend = vec2(dot(normalize(rows[0].xyz), normalXZ), dot(normalize(rows[1].xyz), normalXZ));
+        vec2 refrUV = uv + bend * (0.25 * min(thick0, 4.0) / max(dist, 1.0));
+        vec3 refrGround = worldAt(refrUV, texture(u_sceneDepth, refrUV).r);
+        float refrZ = (u_projectionView * vec4(refrGround, 1.0)).w;
+        if (refrZ < surfaceZ) {
+            refrUV = uv;
+            refrZ = sceneZ;
+        }
+        float thickness = max(refrZ - surfaceZ, 0.0) * dist / surfaceZ;
+        vec3 refraction = pow(texture(u_sceneColor, refrUV).rgb, vec3(2.2));
+        float lostVar = mss * 2.0 * unresolved * rough * rough;
+        float sigma = sqrt(waterAlpha2(owlShoreMaterial().roughness, lostVar));
+        vec3 owlReflection = u_reflectionSteps > 0 ? refl : sky(waterReflectDir(N, V, sigma));
+        vec3 shore = owlShoreShade(N, foamNormal, V, L, sun, amb, owlReflection, refraction, thickness,
+                                   v_shoreWaveHeight, fl, bubbles, lostVar, v_lag, foamFootprint, u_time);
+        water = mix(water, tone(shore), shoreSurfEndWeight(v_lag));
+    }
+#endif
 
     float distanceV = length(v_world.xz - u_cameraPosition.xz);
     vec3 horizon = pow(sky(normalize(vec3(v_world.x - u_cameraPosition.x, 0.00001, v_world.z - u_cameraPosition.z))) / 1.6, vec3(1.0 / 2.2));
