@@ -85,6 +85,8 @@ public final class MarianaGame extends ApplicationAdapter {
     private boolean workToggle,actionBlocked=true,bindingInputConsumed,rendering;
     private WaterLod waterLod=WaterLod.NORMAL;
     private GameHud hud;
+    private final FrameStats frameStats = new FrameStats();
+    private boolean fpsHud;
     private final CatchLogMenu catchLogMenu=new CatchLogMenu();
     private final DaySummary daySummary=new DaySummary();
     private final DaySummaryMenu daySummaryMenu=new DaySummaryMenu();
@@ -374,6 +376,11 @@ public final class MarianaGame extends ApplicationAdapter {
                 if(agentUi!=null)agentUi.toast(toast);
                 hud.hudPanel(310,23,660,44,.98f);hud.centered("body",toast,640,51,13,PAPER);
             }
+        }
+        if(fpsHud) {
+            frameStats.record(Gdx.graphics.getDeltaTime());
+            if(!title&&(isPlaying()||walkingAshore())&&!paused&&!help&&!credits&&!catchLogOpen)
+                hud.frameStats(frameStats,developerEnabled()&&debugPanel?208:466);
         }
         if(developerEnabled()&&(!showingFilm||freeCamera.enabled()))drawDebug();
         if(developerEnabled()){drawSelection();drawConsole();}
@@ -862,6 +869,11 @@ public final class MarianaGame extends ApplicationAdapter {
         if(help){
             if(bindingInputConsumed||settingsMenu.capturing())return;
             if(Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)){if(settingsEdit.trial())revertSettings();else closeSettings();}return;
+        }
+        if(!title&&!paused&&!credits&&(isPlaying()||walkingAshore())&&Gdx.input.isKeyJustPressed(Input.Keys.K)
+            &&!preferences.hasBinding(Input.Keys.K)) {
+            fpsHud=!fpsHud;
+            if(fpsHud)frameStats.clear();
         }
         if(!title&&isPlaying()&&!credits&&Gdx.input.isKeyJustPressed(Input.Keys.M)) {finishDay();return;}
         if(pressed(GameSettings.Action.STEADY)){shortcut(STEADY);notifyPlayer(steadyCamera?"Steady camera on":"Gentle camera motion on");}

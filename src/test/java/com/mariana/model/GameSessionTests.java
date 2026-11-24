@@ -20,7 +20,31 @@ public final class GameSessionTests {
     private static int passed;
     private static int failed;
 
+    private static void frameStats() {
+        FrameStats stats = new FrameStats();
+        stats.record(.125f);
+        stats.record(.25f);
+        assert stats.currentFps() == 4 && stats.frameMs() == 250;
+        assert stats.minFps() == 4 && stats.maxFps() == 8;
+        assert Math.abs(stats.averageFps() - 16f/3) < .001f;
+        assert stats.minMs() == 125 && stats.maxMs() == 250 && stats.averageMs() == 187.5f;
+
+        stats.record(2.875f);
+        assert stats.size() == 1 && stats.fpsAt(0) == 1/2.875f;
+        assert stats.currentFps() == stats.minFps() && stats.currentFps() == stats.maxFps();
+        assert stats.frameMsAt(0) == 2875 && stats.minMs() == 2875 && stats.maxMs() == 2875;
+        stats.clear();
+        assert stats.size() == 0 && stats.averageFps() == 0;
+
+        stats.record(.25f);
+        for (int i = 0; i < 2048; i++) stats.record(1f/1024);
+        assert stats.size() == 2048 && stats.fpsAt(0) == 1024;
+        assert stats.averageFps() == 1024 && stats.minFps() == 1024;
+        assert stats.maxMs() == 1000f/1024 && stats.averageMs() == 1000f/1024;
+    }
+
     public static void main(String[] args) throws Exception {
+        run("FPS and frame time over a bounded rolling window", GameSessionTests::frameStats);
         run("end of day tally reconciliation, timing, skip and bounded sound", com.mariana.ui.DaySummaryChecks::verify);
         run("catch log discoveries, checkpoint rollback, legacy migration and content", GameSessionTests::catchLogRules);
         run("binary mesh arrays match stock reader and preserve structure", com.mariana.render.MeshUBJsonChecks::verify);
