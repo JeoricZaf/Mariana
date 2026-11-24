@@ -5,14 +5,17 @@ import java.util.List;
 
 public final class SceneState {
     public List<com.mariana.model.FishView> fish = List.of();
-    public List<com.mariana.model.Fish.Species> crateFish = List.of();
+    public List<com.mariana.model.Fish.Species> catchFish = List.of();
     public float baitX,baitZ,castFlight=1,lineTension;
+    public int hookedFishId = -1;
+    public float fightSeconds, catchX, catchZ;
+    public int catchSerial;
     public boolean bite;
     public float rain, wind, castKick, reelKick, workAmount, catchAmount;
     public float playerX,playerZ;
     public int rodLevel;
     public com.mariana.model.Fish.Species catchSpecies=com.mariana.model.Fish.Species.SARDINE;
-    public float time, storm, dayProgress, flood, waveWarning, waveImpact, lightning;
+    public float time, storm, dayProgress, flood, waveImpact, lightning;
     public int day = 1;
     public boolean fishing;
     public boolean fishOnLine;
@@ -22,11 +25,11 @@ public final class SceneState {
     public List<SharkVisual> sharks = new ArrayList<>();
     /** Selected hotbar tool: ROD, BUCKET, HAMMER or SPEAR. */
     public String equippedTool = "ROD";
-    public boolean selectedToolAvailable = true;
     /** Typhoon-only marine fog; zero leaves normal weather visibility intact. */
     public float fogAmount;
     public boolean spearEquipped;
     public float spearKick;
+    public float swingKick;
     public boolean crateLoose;
     public float repairProgress;
     public boolean cinematic;
@@ -39,14 +42,39 @@ public final class SceneState {
     public boolean shore;
     public float boatX, boatZ, boatYaw, travelWake;
     public boolean steadyCamera;
+    /** First-person strafe roll in degrees. */
+    public float strafeRoll;
 
     public boolean rodVisible = true;
     public float braceAmount, cameraBob, crateProgress;
     public float heat, boatTilt;
     public float leakDanger, sharkDanger;
-    public boolean gearLoose, bailing, heatwave;
-    public float gearX = -3.0f, gearZ = .4f;
+    public boolean bailing, heatwave;
+    public float waveAge;
+    public int wavePortMask, waveImpactSide=1;
     public int balanceSide;
+    /** Signed player-controlled lean about the bracing pivot, in degrees. */
+    public float counterbalanceLean;
+    public final List<SharkStrikeVisual> sharkStrikes = new ArrayList<>();
+
+    public int fightSplashPulse() { return fishing && fishOnLine ? (int)(fightSeconds / .32f) : -1; }
+
+    public record SharkStrikeVisual(float x, float z, float start, boolean repelled) {
+        private static final float RETREAT_SPEED = 2.6f;
+        private static final float FADE_START_DISTANCE = 3f, FADE_END_DISTANCE = 6f;
+        static final float BLOOD_SECONDS = 1.3f;
+
+        // Measure how far the shark has swum outboard from its position at the hit.
+        float outboardDistance(float now) { return Math.max(0f, now - start) * RETREAT_SPEED; }
+
+        float retreatOpacity(float distance) {
+            return 1f - FishingMotion.ease((distance - FADE_START_DISTANCE) / (FADE_END_DISTANCE - FADE_START_DISTANCE));
+        }
+
+        public boolean expired(float now) {
+            return repelled ? outboardDistance(now) >= FADE_END_DISTANCE : now - start >= BLOOD_SECONDS;
+        }
+    }
 
     public static final class LeakVisual {
         public final float x, z, severity;

@@ -295,7 +295,7 @@ final class WaterFlows implements Disposable {
 
     private void waveSheet(SceneState s,Matrix4 boat) {
         float strength=MathUtils.clamp(s.waveImpact,0,1);if(strength<.01f)return;
-        float side=s.balanceSide<0?-1:1;
+        float side=s.waveImpactSide;
         for(int z=0;z<36;z++)for(int x=0;x<12;x++) {
             float u=x/12f,v=z/36f;
             wavePoint(a,u,v,strength,side,s.time,boat);wavePoint(b,u+1/12f,v,strength,side,s.time,boat);

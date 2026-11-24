@@ -11,7 +11,7 @@ public final class AgentScreen {
             case SHOP -> "shop";case FAILED -> "failed";case WON -> "won";
         };
         screen=switch(view) {
-            case NONE -> screen;case CINEMATIC -> "homecoming:cinematic";case DEBRIEF -> "homecoming:debrief";
+            case NONE -> screen;case SUMMARY -> "homecoming:summary";case CINEMATIC -> "homecoming:cinematic";case DEBRIEF -> "homecoming:debrief";
             case VILLAGE -> "homecoming:village";case SHOP -> "homecoming:shop";case DEPARTURE -> "homecoming:departure";
         };
         return help?"settings":credits?"credits":paused?"pause":title?(picker?"practice-menu":confirm?"confirm-new":"title"):screen;

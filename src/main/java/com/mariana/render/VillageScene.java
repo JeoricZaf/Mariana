@@ -264,6 +264,9 @@ public final class VillageScene implements Disposable {
         Group[] result=byId.values().toArray(Group[]::new);
         Vector3 tmp=new Vector3();
         for(Group group:result) {
+            group.drawn.set(group.transform);
+            // ponytail: "afloat" = instance wholly seaward of the shore line; add a manifest flag if art ever disagrees.
+            group.floats=group.isInstance&&group.bounds.min.x>com.mariana.model.VillageLayout.shoreX(group.bounds.getCenterZ());
             if(group.lod0Max>0) {
                 group.first=group.lod0Max;
                 group.second=group.lod1Max;
@@ -289,6 +292,29 @@ public final class VillageScene implements Disposable {
         if(lodDistanceScale==scale)return;
         lodDistanceScale=scale;
         cameraLevels.clear();
+    }
+
+    /** Sea surface offset from rest at world x,z. */
+    interface Sea { float height(float x,float z); }
+
+    /** Re-poses boats moored in the sea on this frame's waves; call once per frame before render. */
+    void ride(Sea sea) {
+        if(groups==null)return;
+        for(Group group:groups)if(group.floats)
+            afloat(group.transform,group.bounds.getCenterX(),group.bounds.getCenterZ(),
+                group.bounds.getWidth()*.5f,group.bounds.getDepth()*.5f,sea,group.drawn);
+    }
+
+    /** Heave plus world-axis tilt from four sea samples at the boat's half-extents, pivoting at its waterline. */
+    static Matrix4 afloat(Matrix4 base,float cx,float cz,float hx,float hz,Sea sea,Matrix4 out) {
+        float west=sea.height(cx-hx,cz),east=sea.height(cx+hx,cz);
+        float north=sea.height(cx,cz-hz),south=sea.height(cx,cz+hz);
+        float heave=(west+east+north+south)*.25f;
+        // Same ±10° cap as the player's bangka roll.
+        float tiltZ=com.badlogic.gdx.math.MathUtils.clamp((float)Math.toDegrees(Math.atan2(east-west,2*hx)),-10,10);
+        float tiltX=com.badlogic.gdx.math.MathUtils.clamp(-(float)Math.toDegrees(Math.atan2(south-north,2*hz)),-10,10);
+        return out.setToTranslation(cx,heave,cz).rotate(Vector3.Z,tiltZ).rotate(Vector3.X,tiltX)
+            .translate(-cx,0,-cz).mul(base);
     }
 
     /** Call within batch.begin(camera)/end(), with that pass's actual camera. */
@@ -345,7 +371,7 @@ public final class VillageScene implements Disposable {
                                 NodePart part=entry.node.parts.get(p);
                                 Renderable r=renderablesPool.obtain();
                                 part.setRenderable(r);
-                                r.worldTransform.set(group.transform);
+                                r.worldTransform.set(group.drawn);
                                 r.environment=environment;
                                 if(group.mirrored&&mirroredMaterials.containsKey(part.material)) {
                                     r.material=mirroredMaterials.get(part.material);
@@ -426,6 +452,9 @@ public final class VillageScene implements Disposable {
         final ArrayList<Entry> entries=new ArrayList<>();
         final boolean[] available=new boolean[3];
         final Matrix4 transform=new Matrix4();
+        /** Transform submitted this frame: the base, or the base riding the sea. */
+        final Matrix4 drawn=new Matrix4();
+        boolean floats;
         boolean single;
         boolean isInstance;
         boolean mirrored;

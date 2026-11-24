@@ -46,7 +46,7 @@ public final class WaterRenderChecks extends ApplicationAdapter {
         }
         scene.time=frame/60f;scene.dayProgress=phase==3?.95f:phase==4?.05f:.45f;
         scene.storm=phase==1||phase==2?1:0;scene.rain=phase==2?1:0;scene.wind=scene.rain;
-        scene.waveWarning=phase==2?.8f:0;scene.waveImpact=phase==2?.5f:0;
+        scene.waveAge=phase==2?3.5f:0;scene.waveImpact=phase==2?.5f:0;
         scene.boatTilt=phase==2?.4f:0;scene.balanceSide=phase==2?1:0;
         scene.cinematic=!deck&&phase!=4;scene.rodVisible=deck||phase==4;scene.fishOnLine=phase==4;scene.castKick=0;
         scene.steadyCamera=phase==4;

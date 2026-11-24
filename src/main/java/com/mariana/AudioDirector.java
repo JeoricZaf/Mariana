@@ -8,6 +8,7 @@ import java.util.Map;
 
 /** Audio service with a silent fallback. */
 public final class AudioDirector implements Disposable {
+    private static final int THRASH_PULSES_PER_SPLASH=3;
     private final Map<String,Sound> sounds=new HashMap<>();
     private boolean muted;
     private final boolean forcedMute;
@@ -17,11 +18,13 @@ public final class AudioDirector implements Disposable {
 
     private long sea=-1,wind=-1,rain=-1,creak=-1;
     private float creakVolume;
+    private int lastFightPulse=-1;
     public AudioDirector(boolean disabled) {
         forcedMute=disabled;muted=disabled;
         if(disabled)return;
         try {
-            for(String name:new String[]{"sea","wind","rain","catch","buy","bite","fail","thunder","creak"})
+            for(String name:new String[]{"sea","wind","rain","catch","buy","bite","cast-reel","fishing-splash",
+                    "fish-thrash","shark-crunch","bail-scoop","bail-pour","fail","thunder","creak","tally-tick","tally-complete"})
                 sounds.put(name,Gdx.audio.newSound(Gdx.files.internal("assets/"+name+".wav")));
             sea=sounds.get("sea").loop(.20f);wind=sounds.get("wind").loop(0);rain=sounds.get("rain").loop(0);
             creak=sounds.get("creak").loop(0);
@@ -46,7 +49,25 @@ public final class AudioDirector implements Disposable {
         sounds.get("creak").setVolume(creak,creakVolume);
         sounds.get("creak").setPitch(creak,.78f+strain*.40f);
     }
-    public void play(String name) {if(!muted&&sounds.containsKey(name)){long id=sounds.get(name).play(.45f*settings.gain(false,forcedMute));var ids=voices.computeIfAbsent(name,k->new java.util.ArrayDeque<>());ids.addLast(id);if(ids.size()>64)ids.removeFirst();}}
+    /** Sound the first thrash after the hook-set, then every third visual pulse. */
+    public void updateFishFight(int thrashPulse,boolean playing) {
+        if(thrashPulse==lastFightPulse)return;
+        lastFightPulse=thrashPulse;
+        if(playing&&thrashPulse%THRASH_PULSES_PER_SPLASH==1) {
+            int splash=thrashPulse/THRASH_PULSES_PER_SPLASH;
+            play("fish-thrash",.94f+.06f*(splash%3));
+        }
+    }
+    public void play(String name) { play(name,1); }
+    public void play(String name,float pitch) {
+        if(!Float.isFinite(pitch))throw new IllegalArgumentException("Invalid sound pitch");
+        if(!muted&&sounds.containsKey(name)) {
+            Sound sound=sounds.get(name);
+            long id=sound.play(.45f*settings.gain(false,forcedMute),Math.max(.8f,Math.min(1.4f,pitch)),0);
+            var ids=voices.computeIfAbsent(name,k->new java.util.ArrayDeque<>());
+            ids.addLast(id);if(ids.size()>64)ids.removeFirst();
+        }
+    }
     public boolean muted() { return muted; }
     @Override public void dispose() { for(Sound s:sounds.values())s.dispose();sounds.clear();voices.clear(); }
 }

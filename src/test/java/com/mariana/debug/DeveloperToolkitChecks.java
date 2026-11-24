@@ -130,10 +130,14 @@ public final class DeveloperToolkitChecks {
 
     private static void hazardFactory() throws Exception {
         var spawn=GameSession.class.getDeclaredMethod("spawnHazard");spawn.setAccessible(true);
-        Hazard.Type[] first={Hazard.Type.LEAK,Hazard.Type.WIND,Hazard.Type.HEATWAVE,Hazard.Type.TYPHOON,Hazard.Type.TYPHOON};
+        Hazard.Type[] first={Hazard.Type.LEAK,Hazard.Type.WAVE,Hazard.Type.HEATWAVE,Hazard.Type.TYPHOON,Hazard.Type.TYPHOON};
         for(int day=1;day<=5;day++){
             GameSession session=practice(day);spawn.invoke(session);
             check(session.hazards().get(0).type()==first[day-1],"natural seeded introduction order day "+day);
+            if (day>1) {
+                spawn.invoke(session);
+                check(session.hazards().stream().anyMatch(h -> h.type()==Hazard.Type.LEAK), "Hull leak is scheduled on day " + day);
+            }
         }
         GameSession a=practice(1),b=practice(1);
         reject(()->a.developerSpawn(Hazard.Type.TYPHOON));
@@ -145,6 +149,18 @@ public final class DeveloperToolkitChecks {
         GameSession capped=practice(5);capped.developerSpawn(Hazard.Type.LEAK);capped.developerSpawn(Hazard.Type.LEAK);
         reject(()->capped.developerSpawn(Hazard.Type.LEAK));
         reject(()->new GameSession(72831).developerSpawn(Hazard.Type.LEAK));
+        for (Hazard.Type type : Hazard.Type.values()) {
+            GameSession preview = practice(1);
+            preview.developerPreviewHazard(type);
+            check(preview.hazards().stream().anyMatch(h -> h.type()==type), "Panel can preview " + type);
+        }
+        GameSession fishPreview = practice(1);
+        for (var species : com.mariana.model.Fish.Species.active()) {
+            int lastId = fishPreview.fish().stream().mapToInt(com.mariana.model.FishView::id).max().orElseThrow();
+            fishPreview.developerSpawnFish(species);
+            check(fishPreview.fish().stream().anyMatch(f -> f.id()>lastId && f.species()==species), "Panel spawns " + species);
+        }
+
     }
 
     private static GameSession practice(int day){GameSession s=new GameSession(72831);s.startPracticeDay(day);s.startDay();return s;}
@@ -172,7 +188,7 @@ public final class DeveloperToolkitChecks {
         check(controller.session()==continued&&controller.recipe().equals("checkpoint"),"controller tracks replacement campaign");
         campaign.startDay();campaign.developerSpawn(Hazard.Type.LEAK);
         check(campaign.hazards().size()==1,"sandbox campaign uses actual capped hazard factory");
-        check(campaign.developerFinishDay()&&!campaign.family().history().isEmpty(),"sandbox skip records real family settlement");
+        check(campaign.finishDay()&&!campaign.family().history().isEmpty(),"sandbox skip records real family settlement");
         java.nio.file.Path directory=java.nio.file.Files.createTempDirectory(java.nio.file.Path.of("build"),"cheat-checkpoint-");
         java.nio.file.Path save=directory.resolve("save.properties");
         try {
