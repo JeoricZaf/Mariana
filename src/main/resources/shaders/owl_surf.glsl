@@ -267,12 +267,19 @@ float waterNoise(vec2 p) {
 // smaller than about two pixels, so distant foam averages out instead of shimmering.
 float waterFoamFbm(vec2 p, float footprint, float scale) {
     float s = 0.0, norm = 0.0, a = 1.0, f = scale;
-    for (int i = 0; i < 4; i++) {
+    int i = 0;
+    for (; i < 4; i++) {
         float keep = clamp(0.5 / (footprint * f) - 0.5, 0.0, 1.0);
+        if (keep <= 0.0) break; // Frequency only increases, so later octaves are also fully faded.
         s += a * keep * (waterNoise(p * f) - 0.5);
         norm += a;
         p = vec2(0.8 * p.x - 0.6 * p.y, 0.6 * p.x + 0.8 * p.y) + 13.7;     // turn each octave, so they never line up
         f *= 2.13; a *= 0.55;
+    }
+    // Keep the original sum, including the amplitudes of the faded octaves.
+    for (; i < 4; i++) {
+        norm += a;
+        a *= 0.55;
     }
     return 0.5 + 1.7 * s / norm;
 }
@@ -379,17 +386,23 @@ WaterFoam waterFoamLayer(vec2 p, vec2 windDir, float density, float streak, floa
     float n = waterFoamFbm(q, footprint, 0.5);                                 // patches, 2 m down to 20 cm
     float C = smoothstep(0.0, 0.65, d);                                        // how full the sheet is, on average
     float fill = clamp(C + (n - 0.5) * 1.3, 0.0, 1.0);                         // ... and here
-    float lace = waterFoamLace(q * vec2(1.4, 1.0), footprint);
     float grain = waterFoamFbm(q * 1.7 + 77.0, footprint, 2.0);
-    lace += (grain - 0.5) * 0.35;                                              // ragged, uneven walls
-    float sharp = min(0.1 + 2.5 * footprint, 0.5);                             // soft bubble edges, never stair-stepped
-    float cover = smoothstep(1.0 - fill - sharp, 1.0 - fill + sharp, lace);
-    cover = mix(fill * 0.3, 1.0, cover);                                       // a veil of finer bubbles in the holes
-    cover = mix(cover, fill * (1.3 - 0.3 * fill), smoothstep(0.3, 0.8, footprint));     // even the big holes too small to see: just how full
+    float holesFade = smoothstep(0.3, 0.8, footprint);
+    float cover = fill * (1.3 - 0.3 * fill);                                   // average when even the big holes are too small to see
+    if (holesFade < 1.0) {
+        float lace = waterFoamLace(q * vec2(1.4, 1.0), footprint);
+        lace += (grain - 0.5) * 0.35;                                          // ragged, uneven walls
+        float sharp = min(0.1 + 2.5 * footprint, 0.5);                         // soft bubble edges, never stair-stepped
+        float detail = smoothstep(1.0 - fill - sharp, 1.0 - fill + sharp, lace);
+        detail = mix(fill * 0.3, 1.0, detail);                                 // a veil of finer bubbles in the holes
+        cover = mix(detail, cover, holesFade);
+    }
     cover = mix(cover, C * (1.3 - 0.3 * C), smoothstep(0.6, 3.0, footprint));             // far away, only the average is left
     // even thick foam is not flat white: it is thicker in clumps and in lines drawn out along the
     // flow, thinner between them, where the water shows through, and its hollows are darker
-    float lines = mix(0.5, waterNoise(q * vec2(1.6, 4.0) + 61.0), clamp(0.05 / footprint - 0.5, 0.0, 1.0));
+    float linesWeight = clamp(0.05 / footprint - 0.5, 0.0, 1.0);
+    float lines = 0.5;
+    if (linesWeight > 0.0) lines = mix(lines, waterNoise(q * vec2(1.6, 4.0) + 61.0), linesWeight);
     float body = smoothstep(0.2, 0.8, grain * 0.75 + lines * 0.25);
     f.cover = cover * mix(0.5, 1.0, fill) * mix(0.62, 1.0, body);              // thin foam lets the water show through
     f.shade = mix(0.8, 1.08, grain) * mix(0.93, 1.04, lines);
