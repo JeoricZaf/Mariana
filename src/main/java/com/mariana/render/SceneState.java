@@ -19,6 +19,7 @@ public final class SceneState {
     public int rodLevel;
     public com.mariana.model.Fish.Species catchSpecies=com.mariana.model.Fish.Species.SARDINE;
     public float time, storm, dayProgress, flood, waveImpact, lightning;
+    public boolean stormBolt;
     public int day = 1;
     public boolean fishing;
     public boolean fishOnLine;
@@ -36,6 +37,8 @@ public final class SceneState {
     public boolean crateLoose;
     public float repairProgress;
     public boolean cinematic, aboardFilm;
+
+    public boolean dayOneRideHome() { return aboardFilm && father; }
     /** Day 1's father on the bow deck: where he looks, his mouth and smile, the clip he acts and the loop he rests in. */
     public boolean father;
     public com.mariana.model.FatherVoice.Gaze fatherGaze = com.mariana.model.FatherVoice.Gaze.CHILD;

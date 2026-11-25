@@ -562,6 +562,7 @@ public final class WorldRenderer implements Disposable {
         Gdx.gl.glDisable(GL20.GL_CULL_FACE);
         skyShader.bind();
         skyShader.setUniformMatrix("u_invProjectionView",camera.invProjectionView);
+        skyShader.setUniformf("u_stormBolt",state.stormBolt?1f:0f);
         common(skyShader,camera,state,storm);
         skyMesh.render(skyShader,GL20.GL_TRIANGLES);
 
@@ -587,11 +588,11 @@ public final class WorldRenderer implements Disposable {
             // The family home stands every day; the endings keep their own staging.
             if(state.endingBeat==null)shoreStory().village(batch,environment,state);
         }
-        if(state.endingBeat==null) drawCrate(state);
-        else {
+        if(state.endingBeat!=null||state.dayOneRideHome()) {
             if(endingActors==null)endingActors=new EndingActors();
-            endingActors.draw(batch,environment,state,boatTransform);
-        }
+            if(state.dayOneRideHome())endingActors.drawEngine(batch,environment,boatTransform,0,0);
+            else endingActors.draw(batch,environment,state,boatTransform);
+        } else drawCrate(state);
         if(state.radioHatch&&!state.shore)renderOnBoat(radioHatch);
         drawFather(state,seaDt);
         castObstacles.clear();castObstacles.addAll(weatherObstacles);
@@ -1076,8 +1077,15 @@ public final class WorldRenderer implements Disposable {
     public void warmFather() {if(father==null)father=new FatherActor(keep(assets.loadPath(FatherActor.PATH)));}
 
     private void drawFather(SceneState s,float dt) {
-        if(!s.father||s.shore&&!s.aboardFilm)return; // Day 1's ride home keeps Tatay aboard near the shore
+        if(!s.father||s.shore&&!s.aboardFilm)return;
         warmFather();
+        if(s.dayOneRideHome()) {
+            father.placeAtEngine(boatTransform);
+            Vector3 ahead=temporary.set(.15f,1.7f,1f).mul(boatTransform);
+            father.update(dt,ahead,ahead,0,0,"sit-idle",-1,"",0);
+            batch.render(father.instance(),environment);
+            return;
+        }
         father.place(boatTransform);
         Vector3 look=switch(s.fatherGaze) {
             case FLOAT -> temporary.set(s.baitX,seaHeight(s.baitX,s.baitZ,s.time),s.baitZ);
@@ -1281,7 +1289,8 @@ public final class WorldRenderer implements Disposable {
 
     private void drawRain(PerspectiveCamera camera, SceneState s, float intensity) {
         int offset=0;
-        Vector3 start=new Vector3(),end=new Vector3(),upstream=new Vector3(),fall=new Vector3(-intensity*.58f,-1,.12f);
+        float wind=s.day==5?Math.max(intensity,s.wind):intensity;
+        Vector3 start=new Vector3(),end=new Vector3(),upstream=new Vector3(),fall=new Vector3(-wind*.58f,-1,.12f);
             int count=Math.min(RAIN_LIMIT,(int)(intensity*RAIN_LIMIT))*(quality.get(com.mariana.model.GameSettings.Key.WEATHER)+1)/3;
             for (int i=0;i<count;i++) {
                 int seed=i*4;
@@ -1818,6 +1827,9 @@ public final class WorldRenderer implements Disposable {
         for (int pass = 0; pass < 3; pass++) {
             for (int iz = 0; iz < nz; iz++) {
                 for (int ix = 0; ix < nx; ix++) {
+                    // Inland vertices outside the terrain field sample deep water. Keep their waves off the village.
+                    if (dCoords[ix + 1] <= 0f && zCoords[iz] >= -WaterCoast.END_FADE_Z
+                        && zCoords[iz + 1] <= WaterCoast.END_FADE_Z) continue;
                     int ia = iz * cols + ix, ib = ia + 1, ic = ia + cols, id = ic + 1;
                     float ax = vertices[ia * 3], bx = vertices[ib * 3], cx = vertices[ic * 3], dx = vertices[id * 3];
                     float az = vertices[ia * 3 + 2], cz = vertices[ic * 3 + 2];

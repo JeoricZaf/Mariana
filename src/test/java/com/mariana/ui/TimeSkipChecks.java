@@ -9,6 +9,7 @@ public final class TimeSkipChecks {
             "The time skip starts at full black and immediately advances the day");
         float peak = 0;
         while (skip.active()) {
+            check(skip.black() == 1, "The time skip covers the sea until the next morning card takes over");
             check(!skip.advance(.05f), "The day advances only once");
             peak = Math.max(peak, skip.text());
         }

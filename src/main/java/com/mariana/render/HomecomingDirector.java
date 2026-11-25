@@ -24,6 +24,8 @@ public final class HomecomingDirector {
     };
 
     private static final float SEATED_DECK = BoatDeck.FLOOR_Y + EyeHeight.ADULT_SEATED;
+    private static final float CHILD_SEATED_DECK = BoatDeck.FLOOR_Y + EyeHeight.CHILD_SEATED;
+    private static final float HOME_HEAD_TURN = 10.8f;
     private static final float PRAYER_Z = 1.4f;
     static final float SHORE_X = -10f, SHORE_Z = -8.8f;
     static final float EVAC_X = -20.9f, EVAC_Z = -10.8f;
@@ -86,7 +88,26 @@ public final class HomecomingDirector {
         float travel = shotNumber() == 4 ? 1-(1-t)*(1-t) : t;
         boatAt(scene, MathUtils.lerp(passage.fromX,passage.toX,travel), passage.nearShore,
             passage.wake * (shotNumber() == 4 ? 1-t : 1));
-        DeckBeat.HOME.frame(camera, scene, DeckBeat.HOME, 0);
+        if (scene.dayOneRideHome()) dayOneHomeFrame(camera, scene);
+        else DeckBeat.HOME.frame(camera, scene, DeckBeat.HOME, 0);
+    }
+
+    private void dayOneHomeFrame(PerspectiveCamera camera, SceneState scene) {
+        Vector3 seat = new Vector3(.60f, CHILD_SEATED_DECK, 1.90f);
+        Vector3 atStern = new Vector3(-.18f, 1.65f, 3.75f).sub(seat).nor();
+        Vector3 eye = seat.cpy().rotate(Vector3.Y, scene.boatYaw).add(scene.boatX, BoatDeck.DRAFT, scene.boatZ);
+        Vector3 atVillage = new Vector3(-8f, 2.3f, -25f).sub(eye).rotate(Vector3.Y, -scene.boatYaw).nor();
+        float t = ease(elapsed / HOME_HEAD_TURN);
+        float startYaw = MathUtils.atan2(atStern.x, atStern.z);
+        float endYaw = MathUtils.atan2(atVillage.x, atVillage.z);
+        // Looking aft at first, turn through starboard before settling on the village.
+        float yawDelta = (endYaw - startYaw + MathUtils.PI2) % MathUtils.PI2;
+        float yaw = startYaw + yawDelta * t;
+        float pitch = MathUtils.lerp((float)Math.asin(atStern.y), (float)Math.asin(atVillage.y), t);
+        float horizontal = MathUtils.cos(pitch);
+        Vector3 direction = new Vector3(MathUtils.sin(yaw)*horizontal, MathUtils.sin(pitch),
+            MathUtils.cos(yaw)*horizontal).rotate(Vector3.Y, scene.boatYaw).nor();
+        look(camera, 56, eye, direction);
     }
 
     private void boatAt(SceneState scene, float x, boolean nearShore, float wake) {
@@ -121,9 +142,9 @@ public final class HomecomingDirector {
         scene.lightning = 0;
         scene.boatTilt = 0;
         scene.crateLoose = false;
-        scene.radioHatch = beat == REPORT;
+        scene.radioHatch = beat == REPORT || beat == TITLE;
         switch (beat) {
-            case REPORT -> DeckBeat.RADIO.frame(camera, scene, DeckBeat.RADIO, 0);
+            case REPORT, TITLE -> DeckBeat.RADIO.frame(camera, scene, DeckBeat.RADIO, 0);
             case ENGINE_START, ENGINE_FAIL -> {
                 if (good) {
                     float travel = ease((t-.50f)/.50f);
@@ -214,7 +235,7 @@ public final class HomecomingDirector {
 
     static boolean onDeck(Beat beat) {
         return switch (beat) {
-            case REPORT, ENGINE_START, ENGINE_FAIL, CROSSING, ARRIVAL, DOCKING -> true;
+            case REPORT, TITLE, ENGINE_START, ENGINE_FAIL, CROSSING, ARRIVAL, DOCKING -> true;
             default -> false;
         };
     }

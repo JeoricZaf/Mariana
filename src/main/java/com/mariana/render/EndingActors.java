@@ -55,6 +55,14 @@ final class EndingActors implements Disposable {
             com.badlogic.gdx.graphics.Texture.TextureFilter.Linear, com.badlogic.gdx.graphics.Texture.TextureFilter.Linear);
     }
 
+    void drawEngine(ModelBatch batch, Environment light, Matrix4 boat, float pull, float jitter) {
+        root.set(boat);
+        render(batch,light,engine,jitter,1.17f,3.65f,.66f,.38f,.68f);
+        render(batch,light,handle,jitter,1.38f,3.74f,.38f,.08f,.35f);
+        render(batch,light,handle,0,1.38f,3.30f-.37f*pull,.18f,.042f,.051f);
+        render(batch,light,cord,0,1.379f,3.43f-.184f*pull,.017f,.017f,.25f+.37f*pull);
+    }
+
     void draw(ModelBatch batch, Environment light, SceneState s, Matrix4 boat) {
         float t = s.endingProgress;
         switch (s.endingBeat) {
@@ -62,12 +70,8 @@ final class EndingActors implements Disposable {
                 boolean starter = s.endingBeat == ENGINE_START || s.endingBeat == ENGINE_FAIL;
                 float pull = starter ? s.starterPull : 0;
                 float jitter = starter ? .022f*MathUtils.sin(t*148)*pull : 0;
-                root.set(boat);
-                render(batch,light,engine,jitter,1.17f,3.65f,.66f,.38f,.68f);
-                render(batch,light,handle,jitter,1.38f,3.74f,.38f,.08f,.35f);
-                render(batch,light,handle,0,1.38f,3.30f-.37f*pull,.18f,.042f,.051f);
-                render(batch,light,cord,0,1.379f,3.43f-.184f*pull,.017f,.017f,.25f+.37f*pull);
-                if (s.endingBeat == REPORT) {
+                drawEngine(batch,light,boat,pull,jitter);
+                if (s.radioHatch) {
                     render(batch,light,radioCase,0,.83f,2.46f,.30f,.22f,.14f);
                     render(batch,light,radioDial,-.04f,.88f,2.38f,.15f,.045f,.025f);
                     render(batch,light,radioDial,.104f,.89f,2.38f,.046f,.046f,.026f);
@@ -109,11 +113,11 @@ final class EndingActors implements Disposable {
 
     void homePerson(ModelBatch batch, Environment light, Cast cast, float x, float y, float z,
                     float yaw, float size, float stride, float reach) {
-        homePerson(batch, light, cast, x, y, z, yaw, size, stride, reach, 0);
+        homePerson(batch, light, cast, x, y, z, yaw, size, stride, reach, 0, 0);
     }
 
     void homePerson(ModelBatch batch, Environment light, Cast cast, float x, float y, float z,
-                    float yaw, float size, float stride, float reach, float seat) {
+                    float yaw, float size, float stride, float reach, float seat, float handDrop) {
         ModelInstance shirt = switch (cast) {
             case MARIA -> maria;
             case VINCENT -> vincent;
@@ -121,38 +125,35 @@ final class EndingActors implements Disposable {
             case NEIGHBOUR -> neighbour;
         };
         root.setToTranslation(x,y,z).rotate(Vector3.Y,yaw);
-        figure(batch,light,shirt,size,stride,0,reach,seat);
+        figure(batch,light,shirt,size,stride,0,reach,seat,handDrop);
     }
 
     private void figure(ModelBatch batch, Environment light, ModelInstance shirt,
                         float size, float step, float crouch, float reach) {
-        figure(batch, light, shirt, size, step, crouch, reach, 0);
+        figure(batch, light, shirt, size, step, crouch, reach, 0, 0);
     }
 
     private void figure(ModelBatch batch, Environment light, ModelInstance shirt,
-                        float size, float step, float crouch, float reach, float seat) {
+                        float size, float step, float crouch, float reach, float seat, float handDrop) {
         root.scale(size,size,size);
-        boolean seated = seat > 0;
-        float hip = seated ? seat/size+.065f : .83f-crouch;
+        float sitting = seat / FamilyHome.SEAT;
+        float hip = MathUtils.lerp(.83f-crouch, FamilyHome.SEAT/size+.065f, sitting);
         float shoulder = hip+.44f, stride = Math.abs(step)*.36f;
         render(batch,light,shirt,0,hip+.22f,crouch*.36f,.43f,.58f,.30f);
         render(batch,light,skin,0,shoulder+.16f,crouch*.72f,.24f,.29f,.24f);
         render(batch,light,hair,0,shoulder+.24f,crouch*.72f-.025f,.25f,.17f,.24f);
         for (int side = -1; side <= 1; side += 2) {
             render(batch,light,eyes,side*.043f,shoulder+.18f,crouch*.72f+.108f,.025f,.019f,.023f);
-            float foot = side*step;
-            float footY = .065f+stride;
-            if (seated) {
-                foot = Math.max(.30f, .23f/size);
-                footY = Math.max(.065f, hip-.44f);
-                limb(batch,light,trousers,side*.11f,hip,0,side*.13f,hip-.05f,foot,.16f);
-                limb(batch,light,trousers,side*.13f,hip-.05f,foot,side*.13f,footY+.04f,foot,.14f);
-            } else {
-                limb(batch,light,trousers,side*.11f,hip,0,side*.13f,.11f+stride,foot,.16f);
-            }
+            float foot = MathUtils.lerp(side*step, Math.max(.30f, .23f/size), sitting);
+            float footY = MathUtils.lerp(.065f+stride, Math.max(.065f, FamilyHome.SEAT/size-.375f), sitting);
+            float kneeY = MathUtils.lerp((hip+footY+.045f)/2, hip-.05f, sitting);
+            float kneeZ = MathUtils.lerp(foot*.5f, foot, sitting);
+            float kneeX = MathUtils.lerp(side*.12f, side*.13f, sitting);
+            limb(batch,light,trousers,side*.11f,hip,0,kneeX,kneeY,kneeZ,.16f);
+            limb(batch,light,trousers,kneeX,kneeY,kneeZ,side*.13f,footY+.045f,foot,.14f);
             render(batch,light,hair,side*.13f,footY,foot+.045f,.16f,.13f,.27f);
-            float handZ = seated ? reach : reach-foot*.45f;
-            float handY = hip-.12f + reach*.48f;
+            float handZ = reach-foot*.45f*(1-sitting);
+            float handY = hip-.12f + reach*.48f + handDrop;
             limb(batch,light,shirt,side*.19f,shoulder,crouch*.42f,side*.24f,hip+.20f,handZ*.50f,.125f);
             limb(batch,light,skin,side*.24f,hip+.20f,handZ*.50f,side*.19f,handY,handZ,.095f);
         }
@@ -203,11 +204,19 @@ final class EndingActors implements Disposable {
         drawLabel(value);
     }
 
+    private final Color labelColor = new Color();
+
     private void drawLabel(String value) {
+        drawLabel(value, 1);
+    }
+
+    private void drawLabel(String value, float opacity) {
         type.begin();
-        text.setText(font,value,INK,0,Align.left,false);
+        labelColor.set(INK).a *= opacity;
+        text.setText(font,value,labelColor,0,Align.left,false);
         font.draw(type,text,-text.width/2+1,-2);
-        text.setText(font,value,IVORY,0,Align.left,false);
+        labelColor.set(IVORY).a *= opacity;
+        text.setText(font,value,labelColor,0,Align.left,false);
         font.draw(type,text,-text.width/2,0);
         type.end();
     }
@@ -226,11 +235,18 @@ final class EndingActors implements Disposable {
 
     void sign(PerspectiveCamera camera, String value, float x, float y, float z,
               float scale, float yaw, float lineSpace) {
+        sign(camera, value, x, y, z, scale, yaw, lineSpace, 1);
+    }
+
+    void sign(PerspectiveCamera camera, String value, float x, float y, float z,
+              float scale, float yaw, float lineSpace, float opacity) {
         type.setProjectionMatrix(camera.combined);
         Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);
         Gdx.gl.glDepthFunc(GL20.GL_LEQUAL);
         for (String row : value.split("\\|")) {
-            label(row.trim(),x,y,z,scale,yaw);
+            lettering.setToTranslation(x,y,z).rotate(Vector3.Y,yaw).scale(scale,scale,scale);
+            type.setTransformMatrix(lettering);
+            drawLabel(row.trim(),opacity);
             y -= lineSpace;
         }
     }
