@@ -7,7 +7,7 @@ import static com.mariana.model.EndingDirector.Beat.*;
 /** The Day 5 timeline. The report reads from the story script, then the film runs without input. */
 public final class EndingDirector {
     public enum Beat { REPORT, TITLE, ENGINE_START, CROSSING, ARRIVAL, DOCKING, REUNION, EVACUATION,
-        ENGINE_FAIL, CAPSIZE, CLIMB, PRAYER, FADE, END }
+        ENGINE_FAIL, QUIET_PAUSE, CAPSIZE, CLIMB, PRAYER, FADE, END }
 
     private record Cue(Beat beat, float seconds) {}
 
@@ -17,7 +17,7 @@ public final class EndingDirector {
         new Cue(ENGINE_START, 2.8f), new Cue(CROSSING, 2.6f), new Cue(ARRIVAL, CREDIT_SECONDS),
         new Cue(DOCKING, 2.7f), new Cue(REUNION, 3.6f), new Cue(EVACUATION, CREDIT_SECONDS * (CREDITS.size() - 1)),
         new Cue(FADE, 1.2f), new Cue(END, 0));
-    private static final List<Cue> BAD = List.of(new Cue(ENGINE_FAIL, 3f), new Cue(CAPSIZE, 3.8f),
+    private static final List<Cue> BAD = List.of(new Cue(ENGINE_FAIL, 4.6f), new Cue(QUIET_PAUSE, 2.2f), new Cue(CAPSIZE, 4.4f),
         new Cue(CLIMB, 3.2f), new Cue(PRAYER, 3.6f), new Cue(FADE, 1.8f), new Cue(END, 0));
 
     private final StoryRunner story;
@@ -38,15 +38,26 @@ public final class EndingDirector {
     }
 
     public static float capsizeSubmersion(float progress) {
-        return capsizeRamp(progress, .49f, .67f);
+        return capsizeRamp(progress, .43f, .58f);
     }
 
     public static float capsizeWetness(float progress) {
-        return capsizeRamp(progress, .36f, .60f);
+        return .35f * capsizeRamp(progress, .08f, .22f) + .65f * capsizeRamp(progress, .38f, .54f);
     }
 
     public static float capsizeBlack(float progress) {
-        return capsizeRamp(progress, .81f, .97f);
+        return capsizeRamp(progress, .85f, .98f);
+    }
+
+    public float badEndingBlack() {
+        return switch (beat()) {
+            case ENGINE_FAIL -> 1-capsizeRamp(elapsed, 0, .5f);
+            case CAPSIZE -> capsizeBlack(progress());
+            case CLIMB -> 1-capsizeRamp(progress(), .09f, .36f);
+            case FADE -> progress();
+            case END -> 1;
+            default -> 0;
+        };
     }
 
     private static float capsizeRamp(float progress, float start, float end) {
@@ -75,7 +86,8 @@ public final class EndingDirector {
 
     public float starterPull() {
         int attempts = beat() == ENGINE_FAIL ? 3 : 1;
-        return Math.max(0, (float)Math.sin(progress()*Math.PI*2*attempts));
+        float phase = beat() == ENGINE_FAIL ? Math.max(0, Math.min(1, (elapsed-.5f)/2.15f)) : progress();
+        return Math.max(0, (float)Math.sin(phase*Math.PI*2*attempts));
     }
 
     public float duration() {

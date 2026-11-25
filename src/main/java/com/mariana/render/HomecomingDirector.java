@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.PerspectiveCamera;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
 import com.mariana.model.BoatDeck;
+import com.mariana.model.CapsizeMotion;
 import com.mariana.model.EndingDirector;
 import com.mariana.model.EndingDirector.Beat;
 import com.mariana.model.VillageLayout;
@@ -97,11 +98,13 @@ public final class HomecomingDirector {
     }
 
     public void endingFrame(PerspectiveCamera camera, SceneState scene, EndingDirector ending, boolean good) {
+        float gameplayFov = camera.fieldOfView;
         Beat beat = ending.beat();
         float t = ending.progress();
         scene.endingBeat = beat;
         scene.endingProgress = t;
         scene.endingCredit = ending.credit();
+        scene.capsizeMotion = null;
         scene.starterPull = ending.starterPull();
         scene.dayProgress = good ? .57f : .75f;
         float wind = good ? switch (beat) {
@@ -126,7 +129,7 @@ public final class HomecomingDirector {
                     float travel = ease((t-.50f)/.50f);
                     boatAt(scene, MathUtils.lerp(102, 96, travel), false, .62f*travel);
                     DeckBeat.DRIVE.frame(camera, scene, DeckBeat.STARTER, Math.max(0, t-.49f)*ending.duration());
-                } else DeckBeat.STARTER.frame(camera, scene, DeckBeat.STARTER, 0);
+                } else stormEye(camera, scene, ending);
             }
             case CROSSING -> {
                 boatAt(scene, MathUtils.lerp(96, 74, t), false, .88f);
@@ -157,10 +160,14 @@ public final class HomecomingDirector {
                     evacuation(camera,1);
                 } else prayer(camera, scene, 1);
             }
-            case CAPSIZE -> capsize(camera, scene, t);
+            case QUIET_PAUSE, CAPSIZE -> stormEye(camera, scene, ending);
             case CLIMB -> prayer(camera, scene, ease(t));
             case PRAYER -> prayer(camera, scene, 1);
             default -> { }
+        }
+        if (!good) {
+            camera.fieldOfView = gameplayFov;
+            camera.update();
         }
     }
 
@@ -175,29 +182,27 @@ public final class HomecomingDirector {
             + .025f*MathUtils.sin(travel*68)*MathUtils.sin(travel*MathUtils.PI);
     }
 
-    private static void capsize(PerspectiveCamera camera, SceneState scene, float t) {
-        scene.endingRoll = 178*ease(t/.70f);
-        DeckBeat.STARTER.frame(camera, scene, DeckBeat.STARTER, 0);
-        float fall = ease((t-.07f)/.52f);
-        float drop = ease((t-.22f)/.35f);
-        float under = EndingDirector.capsizeSubmersion(t);
-        float shake = scene.steadyCamera ? 0 : under;
+    private static void stormEye(PerspectiveCamera camera, SceneState scene, EndingDirector ending) {
+        var motion = CapsizeMotion.at(ending);
+        scene.capsizeMotion = motion;
+        scene.endingRoll = motion.roll();
+        scene.waveImpact = motion.wave();
+        scene.waveImpactSide = 1;
+        float t = ending.progress();
+        float under = scene.submersion();
         scene.rain *= 1-under;
-        var slide = new Vector3(-3.8f*fall+.55f*under, -1.65f*drop, 1.8f*fall);
-        camera.position.add(slide.rotate(Vector3.Y, scene.boatYaw));
-        // Carlo turns back toward the hull as he clears the gunwale and falls below it.
-        var gaze = new Vector3(.86f, -.17f+.69f*drop, -.42f).nor().rotate(Vector3.Y, scene.boatYaw);
-        gaze.rotate(Vector3.Y, shake*4*MathUtils.sin(t*74));
-        gaze.rotate(Vector3.Z, shake*5*MathUtils.sin(t*59));
-        camera.direction.slerp(gaze, ease((t-.04f)/.48f)).nor();
-        camera.fieldOfView += 12*fall;
-        camera.up.set(Vector3.Y);
-        camera.normalizeUp();
+        float shake = scene.steadyCamera ? 0 : under;
+        var direction = new Vector3(0,0,-1)
+            .rotate(Vector3.X, motion.pitch()+shake*4*MathUtils.sin(t*59))
+            .rotate(Vector3.Y, scene.boatYaw+motion.bodyYaw()+motion.headYaw()+shake*4*MathUtils.sin(t*74));
+        look(camera, camera.fieldOfView, Vector3.Zero, direction);
         if (!scene.steadyCamera) {
-            float bank = ease((t-.16f)/.45f)*(1-.72f*under);
-            camera.up.rotate(camera.direction, -36*bank+shake*7*MathUtils.sin(t*66));
+            // Lag behind the boat's roll so the hull visibly turns over around Carlo before tipping him with it.
+            float roll = motion.headRoll()+shake*5*MathUtils.sin(t*66);
+            camera.up.set(0,1,0).rotate(Vector3.Z, roll).rotate(Vector3.Y, scene.boatYaw);
+            camera.normalizeUp();
+            camera.update();
         }
-        camera.update();
     }
 
     private static void prayer(PerspectiveCamera camera, SceneState scene, float climb) {
