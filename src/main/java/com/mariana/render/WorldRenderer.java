@@ -103,6 +103,7 @@ public final class WorldRenderer implements Disposable {
                         set(u_cameraPosition,camera.position.x,camera.position.y,camera.position.z,density);
                         // The far bay pass uses a chart-offset camera; it never samples the map.
                         shadows.bindAsset(program,camera!=bayCamera);
+                        if(program.hasUniform("u_celShading"))program.setUniformf("u_celShading",celShading?1f:0f);
                     }
                     @Override protected void bindBeachTextures(Renderable renderable) {
                         if(shoreSim!=null)shoreSim.bindBeach(program,currentShore&&!bayPass,currentEffectsTier);
@@ -394,9 +395,12 @@ public final class WorldRenderer implements Disposable {
         for(var texture:textures)texture.setAnisotropicFilter(next.get(com.mariana.model.GameSettings.Key.ANISOTROPY));
         flows.configure(next);
     }
+    private boolean celShading = true;
+    public void setCelShading(boolean enabled) { celShading=enabled; }
+    public boolean celShading() { return celShading; }
     public void render(PerspectiveCamera gameplayCamera, SceneState state, float dt) {
         if(disposed)return;
-        boolean scaled=worldTarget.begin(quality),rendered=false;
+        boolean scaled=worldTarget.begin(quality,celShading),rendered=false;
         try {renderWorld(gameplayCamera,state,dt);rendered=true;}
         finally {if(scaled){if(rendered)worldTarget.end();else worldTarget.abort();}}
     }
@@ -419,6 +423,7 @@ public final class WorldRenderer implements Disposable {
         if (state.ashore!=null && state.ashore.filming()) {
             seaShadowPending=false;
             shoreStory().interior(batch,gameplayCamera,state);
+            worldTarget.outline(gameplayCamera,0f,false);
             return;
         }
         typhoonFog=MathUtils.clamp(state.fogAmount,0,1);
@@ -622,6 +627,8 @@ public final class WorldRenderer implements Disposable {
         batch.end();
 
         worldTarget.occlude(camera);
+        float worldFogDensity=1.1881f/(camera.far*camera.far)+typhoonFog*typhoonFog*.006f;
+        worldTarget.outline(camera,worldFogDensity,false);
 
         flows.prepare(state,seaDt,bucketCycle.phase(),showBucket,bucket,boatTransform,hullWaterMotion,hullRipples,
             weatherObstacles,(x,z)->seaHeight(x,z,state.time),wake,camera);
@@ -745,6 +752,7 @@ public final class WorldRenderer implements Disposable {
             batch.begin(camera);
             for (ModelInstance object:foreground) batch.render(object,environment);
             batch.end();
+            worldTarget.outline(camera,0f,true);
         }
         Gdx.gl.glDepthMask(true);
         Gdx.gl.glDisable(GL20.GL_CULL_FACE);

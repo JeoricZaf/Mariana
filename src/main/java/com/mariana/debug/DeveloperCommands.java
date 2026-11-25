@@ -30,6 +30,7 @@ public final class DeveloperCommands {
         Map.entry("freecam","Camera: freecam on|off; WASD, Space/Ctrl vertical, Shift fast, mouse look"),
         Map.entry("camera","Camera: camera position x y z | move dx dy dz | look yaw pitch | speed 0.1..100"),
         Map.entry("overlay","Sight: overlay spatial|water|fishing|interaction|collision|regions|ui on|off"),
+        Map.entry("cel-shading","Render: cel-shading on|off"),
         Map.entry("targets","Sight: targets [id-prefix]; visible village sample or up to32 manifest matches; select/inspect full id"),Map.entry("select","Sight: select <id>|none|pick (crosshair; village bounds ray)"),
         Map.entry("scenario","Setup: scenario calm|rough|fishing|practice:1..5; replaces isolated session"),
         Map.entry("reset","Setup: repeat seeded recipe, or reload saved sandbox campaign checkpoint"),Map.entry("spawn","Setup: spawn leak|wave|shark|heatwave|typhoon (normal eligibility/caps)"),
