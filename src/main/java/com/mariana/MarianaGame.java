@@ -312,7 +312,8 @@ public final class MarianaGame extends ApplicationAdapter {
         boolean showingAshoreFilm=homecoming==HomecomingView.ASHORE_FILM;
         boolean showingShore=ashore();
         scene.boatX=0;scene.boatZ=0;scene.boatYaw=0;scene.travelWake=0;scene.shore=false;scene.indoors=false;
-        scene.endingBeat=null;scene.endingRoll=0;scene.endingCredit="";scene.wind=inWorld?session.fishingWind():0;
+        scene.capsizeMotion=null;scene.endingBeat=null;scene.endingRoll=0;scene.endingCredit="";
+        scene.wind=inWorld?session.fishingWind():0;
         scene.aboardFilm=showingFilm;
         scene.father=!title&&firstMorning();
         scene.ashore=title||session==null?null:session.ashore();
@@ -344,11 +345,11 @@ public final class MarianaGame extends ApplicationAdapter {
             scene.bailing=false;scene.balanceSide=0;scene.waveImpact=0;scene.boatTilt=0;
             scene.fish=List.of();scene.leaks.clear();scene.sharks.clear();scene.crateLoose=false;
         }
+        scene.steadyCamera=steadyCamera;
         if(showingEnding)director.endingFrame(camera,scene,session.endingDirector(),session.ending()==GameSession.Ending.GOOD);
         scene.spearKick=spearKick;scene.swingKick=swingKick;
         scene.braceAmount=inWorld&&session.waveBraced()?1:0;
         scene.cameraBob=steadyCamera?0:(float)Math.sin(walkTime)*.015f;
-        scene.steadyCamera=steadyCamera;
         boolean allowStrafeRoll=(inWorld&&scene.balanceSide==0||walkingAshore())&&!paused&&!help&&!credits
             &&!steadyCamera&&!developerFocus()&&!freeCamera.enabled();
         scene.strafeRoll=allowStrafeRoll
@@ -432,6 +433,7 @@ public final class MarianaGame extends ApplicationAdapter {
         if(scriptRunner!=null)scriptRunner.afterFrame();
         float filmSound=showingEnding ? switch(session.endingDirector().beat()) {
             case TITLE -> 0;
+            case CAPSIZE -> (1-.80f*scene.submersion())*(1-EndingDirector.capsizeBlack(scene.endingProgress));
             case FADE -> 1-session.endingDirector().progress();
             default -> 1;
         } : 1;
@@ -1977,14 +1979,12 @@ public final class MarianaGame extends ApplicationAdapter {
             case REPORT, ENGINE_FAIL, PRAYER -> drawDialogue(session.story().speaker(),session.story().line(),1f,-105);
             case DOCKING -> hud.fill(Color.BLACK,ramp(ending.progress(),.83f,.17f));
             case REUNION -> hud.fill(Color.BLACK,1-ramp(ending.progress(),0,.16f));
-            case CAPSIZE -> {
-                hud.fill(Color.valueOf("0b293d"),ramp(ending.progress(),.55f,.20f)*.36f);
-                hud.fill(Color.BLACK,HomecomingDirector.capsizeBlack(ending.progress()));
+            case FADE -> {
+                if (session.ending() == GameSession.Ending.GOOD) hud.fill(Color.BLACK,ending.progress());
             }
-            case CLIMB -> hud.fill(Color.BLACK,1-ramp(ending.progress(),.09f,.27f));
-            case FADE -> hud.fill(Color.BLACK,ending.progress());
             default -> { }
         }
+        if (session.ending() == GameSession.Ending.BAD) hud.fill(Color.BLACK,ending.badEndingBlack());
     }
     private void drawWon() {
         if(session.ending()==GameSession.Ending.GOOD) {
