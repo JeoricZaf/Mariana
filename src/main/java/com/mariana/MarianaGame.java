@@ -314,14 +314,11 @@ public final class MarianaGame extends ApplicationAdapter {
         scene.boatX=0;scene.boatZ=0;scene.boatYaw=0;scene.travelWake=0;scene.shore=false;scene.indoors=false;
         scene.endingBeat=null;scene.endingRoll=0;scene.endingCredit="";scene.wind=0;
         scene.aboardFilm=showingFilm;
+        scene.father=!title&&firstMorning();
         scene.ashore=title||session==null?null:session.ashore();
         camera.fieldOfView=preferences.get(FOV);
         if(directedStoryView()&&freeCamera.enabled())freeCamera.enabled(false,camera.position,camera.direction);
-        if(showingFilm) {
-            director.frame(camera,scene);
-            // Day 1 rides home as the boy, sitting low beside Tatay.
-            if(firstMorning()){camera.position.y-=EyeHeight.ADULT_SEATED-EyeHeight.CHILD_SEATED;camera.update();}
-        }
+        if(showingFilm)director.frame(camera,scene);
         else if(showingAshoreFilm)director.ashoreFrame(camera,scene,steadyCamera);
         else if(showingShore)shoreCamera();
         else updateCamera(!inWorld&&!showingSummary&&!timeSkip.active());
@@ -334,7 +331,7 @@ public final class MarianaGame extends ApplicationAdapter {
                 scene.toolTarget=true;scene.toolTargetX=hazard.x();scene.toolTargetY=BoatDeck.FLOOR_Y+.12f;scene.toolTargetZ=hazard.z();break;
             }
         }
-        scene.father=!title&&firstMorning();scene.fatherGaze=father.gaze();scene.fatherMouth=father.mouth();
+        scene.fatherGaze=father.gaze();scene.fatherMouth=father.mouth();
         scene.fatherSmile=father.smile();scene.fatherAct=father.act();scene.fatherActs=father.acts();scene.fatherActTime=father.actTime();
         scene.fatherBase=father.base();
         scene.time=visualTime;scene.cinematic=!inWorld;scene.rodVisible=inWorld;
@@ -362,7 +359,10 @@ public final class MarianaGame extends ApplicationAdapter {
         if(developerEnabled())world.setDebugOverlays(inWorld&&(debugController.overlay("spatial")||debugController.overlay("collision")||debugController.overlay("regions")),
             inWorld&&debugController.overlay("water"),inWorld&&debugController.overlay("fishing"));
         if(developerEnabled()){updateFreeCamera();world.debugCamera(freeCamera);}
-        world.render(camera,scene,dt);
+        // The years-later skip and the black morning card cover the screen: draw no world behind them.
+        boolean blackout=timeSkip.active()||!title&&session!=null&&session.phase()==GameSession.Phase.STORY&&!ashore()&&homecoming==HomecomingView.NONE;
+        if(blackout){Gdx.gl.glClearColor(0,0,0,1);Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT|GL20.GL_DEPTH_BUFFER_BIT);}
+        else world.render(camera,scene,dt);
         if(world.bucketScoopStarted())audio.play("bail-scoop");
         if(world.bucketPourStarted())audio.play("bail-pour");
         if(developerEnabled())debugFrame++;
@@ -436,7 +436,7 @@ public final class MarianaGame extends ApplicationAdapter {
         } : 1;
         audio.update(scene.storm,(inWorld||showingFilm||showingEnding||showingAshoreFilm&&scene.day==4)&&!paused&&!help,
             showingFilm?.23f:Math.max(Math.abs(scene.boatTilt),scene.endingRoll/178),filmSound*(1-timeSkip.black()));
-        audio.endingEngine(showingEnding?session.endingDirector().throttle():0);
+        audio.endingEngine(showingEnding?session.endingDirector().throttle():scene.dayOneRideHome()?.18f:0);
         audio.updateFishFight(!title&&isPlaying()?scene.fightSplashPulse():-1,!paused&&!help&&!credits);
         if(scriptRunner==null&&!developerFocus()&&pressed(GameSettings.Action.CAPTURE)) capture("capture-"+System.currentTimeMillis());
         if(smoke)smokeCapture();
@@ -1119,17 +1119,19 @@ public final class MarianaGame extends ApplicationAdapter {
     private void advanceHouseMove(float dt) {
         if(dt<=0)return;
         if(homecoming==HomecomingView.APPROACH) {
-            var target=AshoreDirector.toWorld(shotPose.position.x,shotPose.position.z);
+            boolean news=session.ashore().watchingNews(approachSpot);
+            var target=news?AshoreDirector.newsApproach(villagePosition)
+                :AshoreDirector.toWorld(shotPose.position.x,shotPose.position.z);
             float dx=target.x()-villagePosition.x(),dz=target.z()-villagePosition.z();
             float d=(float)Math.hypot(dx,dz);
-            if(d>.03f) {
+            if(d>(news?.012f:.03f)) {
                 approachTime+=dt;
                 float step=Math.min(d,1.3f*dt);
                 yaw=MathUtils.lerpAngleDeg(yaw,MathUtils.atan2(dx,-dz)*MathUtils.radiansToDegrees,1-(float)Math.exp(-dt*6));
                 pitch=MathUtils.lerp(pitch,-8,1-(float)Math.exp(-dt*4));
                 var next=session.moveAshore(villagePosition,dx/d*step,dz/d*step);
                 // ponytail: a short cinematic walk; if furniture stops the slide it steps straight through, never soft-locks.
-                if(Math.hypot(next.x()-villagePosition.x(),next.z()-villagePosition.z())<step*.3f||approachTime>APPROACH_LIMIT)
+                if(!news&&(Math.hypot(next.x()-villagePosition.x(),next.z()-villagePosition.z())<step*.3f||approachTime>APPROACH_LIMIT))
                     next=d<=step||approachTime>APPROACH_LIMIT?target:new VillageLayout.Point(villagePosition.x()+dx/d*step,villagePosition.z()+dz/d*step);
                 walkTime+=step*3;
                 villagePosition=next;
@@ -1148,7 +1150,9 @@ public final class MarianaGame extends ApplicationAdapter {
     /** The scene's last framing eases back into Carlo's own eyes where he sat. */
     private void standUpFromScene() {
         shotPose.position.set(camera.position);shotPose.direction.set(camera.direction);shotPose.fieldOfView=camera.fieldOfView;
-        if(HousePlan.open(camera.position.x,camera.position.z))
+        if(session.ashore().watchingNews(approachSpot))
+            villagePosition=AshoreDirector.toWorld(HousePlan.NEWS_APPROACH_X,HousePlan.NEWS_SEAT_Z);
+        else if(HousePlan.open(camera.position.x,camera.position.z))
             villagePosition=AshoreDirector.toWorld(camera.position.x,camera.position.z);
         else if(approachSpot!=null)villagePosition=approachSpot.world();
         yaw=MathUtils.atan2(camera.direction.z,camera.direction.x)*MathUtils.radiansToDegrees;
@@ -1203,11 +1207,14 @@ public final class MarianaGame extends ApplicationAdapter {
             // Inside, the camera lives in house-local metres: the frame the house films are shot in.
             scene.indoors=true;
             float lie=ramp(wakeTime,0,WAKE), look=MathUtils.lerp(pitch,64,lie), turn=yaw+90;
+            boolean news= moving&&scene.ashore!=null&&scene.ashore.watchingNews(approachSpot);
             camera.position.set(AshoreDirector.houseX(villagePosition),
                 MathUtils.lerp(EyeHeight.ADULT_STANDING+bob+jumpHeight,.42f,lie),AshoreDirector.houseZ(villagePosition));
             camera.direction.set(MathUtils.sinDeg(turn)*MathUtils.cosDeg(look),MathUtils.sinDeg(look),-MathUtils.cosDeg(turn)*MathUtils.cosDeg(look));
             if(moving) {
-                float t=homecoming==HomecomingView.APPROACH?ramp(settleTime,0,SETTLE):1-ramp(settleTime,0,SETTLE);
+                float blend=ramp(settleTime,0,SETTLE);
+                if(news)blend=blend*blend*(3-2*blend);
+                float t=homecoming==HomecomingView.APPROACH?blend:1-blend;
                 camera.position.lerp(shotPose.position,t);
                 camera.direction.slerp(shotPose.direction,t).nor();
                 camera.fieldOfView=MathUtils.lerp(camera.fieldOfView,shotPose.fieldOfView,t);
