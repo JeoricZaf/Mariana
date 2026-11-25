@@ -42,7 +42,7 @@ Twenty-two named Principled BSDF materials matched to the Malitbog village house
 - `Mat_Foliage_Coastal` (`foliage-coastal`)
 - `Mat_Stainless_Pot` (`stainless-pot`)
 - `Mat_Screen_Dark` (`screen-dark`)
-- `Mat_Home_Decals` (`home-decals`) — 2048×2048 4×4 print atlas (photos, calendar, clock face, labels); faces use exact atlas UVs instead of box projection. Layout in `scripts/make_decals.py`.
+- `Mat_Home_Decals` (`home-decals`) — 2048×2048 4×4 print atlas (photos, calendar, clock face, TV screen, radio, altar print, jar and rice-sack labels); faces use exact atlas UVs instead of box projection. Layout in `scripts/make_decals.py`.
 - `Mat_Banig_Weave` (`banig-weave`) — woven *banig* mat on the sala and bedroom rugs.
 
 ## Rebuild & Verify
