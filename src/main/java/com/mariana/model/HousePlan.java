@@ -90,6 +90,30 @@ public final class HousePlan {
         cross(BATH, 1.33f, RIGHT, 0, HEIGHT)
     );
 
+    /** Body radius against walls and furniture while Carlo walks the house. */
+    public static final float BODY = .17f;
+    /** Carlo sleeps on the floor mattress; he wakes standing at its foot, facing the bedroom door. */
+    public static final float WAKE_X = Fixture.FLOOR_MATTRESS.x, WAKE_Z = -2.55f;
+
+    /** House-local floor point Carlo's body can occupy. Chairs and the low mattress don't block. */
+    public static boolean open(float x, float z) {
+        for (Wall wall : WALLS) {
+            var a = wall.area();
+            if (wall.base() < 1f && x > a.left() - BODY && x < a.right() + BODY
+                && z > a.back() - BODY && z < a.front() + BODY) return false;
+        }
+        for (Fixture item : Fixture.values()) {
+            // ponytail: chairs tuck under the table, so they stay passable; give them bodies if players clip them.
+            if (item.top < .5f || item.name().startsWith("CHAIR")) continue;
+            if (Math.abs(x - item.x) < item.width/2 + BODY && Math.abs(z - item.z) < item.depth/2 + BODY) return false;
+        }
+        return true;
+    }
+
+    public static boolean inside(float x, float z) {
+        return x > LEFT && x < RIGHT && z > BACK && z < FRONT;
+    }
+
     public enum Person { AUGUSTIN, MARIA, VINCENT }
     public record Mark(Person person, Room room, float x, float z, float yaw, float size,
                        boolean seated, float startX, float startZ) {

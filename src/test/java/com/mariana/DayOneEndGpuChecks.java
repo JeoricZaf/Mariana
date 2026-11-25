@@ -10,11 +10,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import static com.mariana.MarianaGame.HomecomingView.*;
 
-/** Campaign Day 1 goes from fishing to the family home, then advances to Day 2. */
+/** Campaign Day 1 rides home with Tatay, plays the family home, then advances to Day 2. */
 public final class DayOneEndGpuChecks extends ApplicationAdapter {
     private MarianaGame game;
     private Path root;
-    private int frame;
+    private int frame, homeFrame=-1;
     private DebugController clock;
     private Object get(String name) throws Exception {var f=MarianaGame.class.getDeclaredField(name);f.setAccessible(true);return f.get(game);}
     private void call(String name) throws Exception {var m=MarianaGame.class.getDeclaredMethod(name);m.setAccessible(true);m.invoke(game);}
@@ -47,18 +47,21 @@ public final class DayOneEndGpuChecks extends ApplicationAdapter {
                 check(session.dayNumber()==1&&session.phase()==GameSession.Phase.PLAYING,"Campaign Day 1 is playing");
                 capture("day-1-fishing-end");call("finishDay");
             }
-            if(frame==451){
-                check(get("homecoming")==ASHORE_FILM&&!skip.active(),"Day 1 finish starts the home scene");
+            if(frame==451)check(get("homecoming")==CINEMATIC&&!skip.active(),"Day 1 finish rides home without a summary");
+            if(frame==900)capture("day-1-boat-home");
+            if(homeFrame<0&&get("homecoming")==ASHORE_FILM){
+                homeFrame=frame;
                 check(session.story().sceneId().equals("arrive-home"),"Carlo and Tatay arrive home");
             }
-            if(frame==540)capture("day-1-home-arrival");
+            if(homeFrame>0&&frame==homeFrame+90)capture("day-1-home-arrival");
             if(frame>451&&session.dayNumber()==2&&!skip.active()){
+                check(homeFrame>0,"Day 1 played the home scenes");
                 check(session.dayNumber()==2,"Time skip lands on Day 2, got "+session.dayNumber());
                 check(GameSession.load(root.resolve("save.properties")).dayNumber()==2,"Save moved to Day 2");
                 capture("day-2-start");
                 System.out.println("PASS Day 1 home arrival, time skip, Day 2 save");Gdx.app.exit();
             }
-            if(frame>6000)throw new AssertionError("Time skip never finished");
+            if(frame>9000)throw new AssertionError("Time skip never finished");
             frame++;
         }catch(Exception e){throw new IllegalStateException(e);}
     }

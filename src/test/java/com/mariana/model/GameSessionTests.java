@@ -113,7 +113,7 @@ public final class GameSessionTests {
         run("Day 4 cuts off the TV before any warning", StoryRunnerChecks::weatherHandoff);
         run("present-day scripts reflect Tatay's death", StoryRunnerChecks::presentDayTatayReferences);
         run("Day 5 HUD and forecast keep the storm unnamed before the radio", StoryRunnerChecks::weatherBeforeRadio);
-        run("Day 3 ends when Carlo crosses his doorway", StoryRunnerChecks::houseEntry);
+        run("Carlo walks bed to door to boat; house spots, bed gate and resume points", StoryRunnerChecks::houseWalk);
         run("session routes day start, catch, and shore to story scenes", GameSessionTests::storyEvents);
         run("Day 3 tuna is catchable and optional", GameSessionTests::tunaGoal);
         run("Day 4 unidentified fish is unique and survives a checkpoint", GameSessionTests::oddFish);
@@ -701,7 +701,7 @@ public final class GameSessionTests {
         game.finishDay();
         check(!game.story().cutsceneActive(), "Settlement alone is not shore arrival");
         game.reachShore();
-        check(game.story().cutsceneActive(), "Arrival exposes the dinner cutscene");
+        check(!game.story().cutsceneActive(), "Dinner waits until Carlo sits down at home");
 
         GameSession next = new GameSession(19);
         next.startPracticeDay(3);
@@ -1316,7 +1316,8 @@ public final class GameSessionTests {
         var moved = VillageLayout.move(start, -30, 0);
         check(moved.x() > house.x()+house.width()/2, "Large move cannot tunnel through a house");
         check(VillageLayout.walkable(VillageLayout.SHOP.x(), VillageLayout.SHOP.z()), "Shop is reachable");
-        check(VillageLayout.walkable(VillageLayout.DEPARTURE.x(), VillageLayout.DEPARTURE.z()), "Departure is reachable");
+        check(landing.near(new VillageLayout.Point(VillageLayout.shoreX(landing.z()), VillageLayout.MOORING.z()), 1.5f)
+            && Math.abs(landing.z() - VillageLayout.MOORING.z()) < 1f, "Carlo steps ashore on the beach beside the moored boat");
     }
 
     private static void villageCheckpoint() throws IOException {
@@ -1760,7 +1761,7 @@ public final class GameSessionTests {
         check(missed.finishDay() && !missed.tunaCaughtOnDayThree(), "Day 3 can finish without tuna");
         missed.reachShore();
         var rosa = missed.ashore().neighbours().stream().filter(n -> n.id().equals("rosa")).findFirst().orElseThrow();
-        check(!missed.talkAshore(VillageLayout.DEPARTURE), "The interact key needs a nearby neighbour");
+        check(!missed.talkAshore(VillageLayout.LANDING), "The interact key needs a nearby neighbour");
         check(missed.talkAshore(rosa.position()), "Carlo can greet Rosa");
         missed.story().advanceLine();
         check(missed.story().line().isEmpty(), "Rosa has no tuna reaction without a tuna");

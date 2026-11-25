@@ -67,7 +67,7 @@ public final class DaySummaryGpuChecks extends ApplicationAdapter {
             if(frame==12){
                 var loaded=GameSession.load(root.resolve("save.properties"));
                 check(loaded.coins()==balance,"Reload keeps exactly one income award");
-                set("session",loaded);set("homecoming",NONE);set("previousPhase",null);
+                set("session",loaded);set("homecoming",NONE);set("previousPhase",null);set("fadeAction",null);
             }
             if(frame==13){
                 var practice=new GameSession(19);practice.startPracticeDay(5);practice.startDay();
@@ -85,7 +85,7 @@ public final class DaySummaryGpuChecks extends ApplicationAdapter {
                 var advance=MarianaGame.class.getDeclaredMethod("advanceDaySummary",float.class);advance.setAccessible(true);advance.invoke(game,1f);
                 check(tally().elapsed()==before,"Settings freeze count-up");
             }
-            if(frame==16){call("closeSettings");tally().revealAll();call("startHomecoming");call("openDebrief");}
+            if(frame==16){call("closeSettings");tally().revealAll();call("startHomecoming");call("landAfterFilm");}
             if(frame==17){
                 set("session",campaign);set("previousPhase",campaign.phase());set("homecoming",SUMMARY);tally().start(campaign.settlement());tally().revealAll();
                 Gdx.graphics.setWindowedMode(960,540);((GameHud)get("hud")).textScale(1.2f);
@@ -101,11 +101,11 @@ public final class DaySummaryGpuChecks extends ApplicationAdapter {
                 case 5 -> {check(get("homecoming")==SUMMARY,"Holding the reveal input cannot advance");capture("summary-complete");}
                 case 7 -> {check(get("homecoming")==CINEMATIC,"Fresh activation starts homecoming");check(((com.mariana.render.HomecomingDirector)get("director")).elapsed()==0,"Transition press cannot advance film");}
                 case 8 -> check(get("homecoming")==CINEMATIC,"Held transition key cannot skip film");
-                case 10 -> {check(get("homecoming")==DEBRIEF,"Fresh cinematic skip reaches detailed receipt");check(campaign.coins()==balance,"Sequence never credits twice");}
-                case 11 -> capture("receipt");
+                case 10 -> {check(get("fadeAction")!=null,"Fresh cinematic skip fades toward the shore");check(campaign.coins()==balance,"Sequence never credits twice");}
+                case 11 -> capture("homecoming-fade");
                 case 12 -> check(get("homecoming")==VILLAGE,"Completed save resumes village without replaying tally");
                 case 14 -> {check(get("homecoming")==SUMMARY,"Natural final-day sunset also opens summary");capture("summary-empty-practice-final");}
-                case 16 -> check(get("homecoming")==DEBRIEF,"Practice victory retains receipt after homecoming");
+                case 16 -> check(get("homecoming")==NONE,"Practice victory returns to its end screen after homecoming");
                 case 17 -> {check(get("homecoming")==SUMMARY,"Large-text capture stays on summary");capture("summary-small-large-text");}
                 case 18 -> {check(get("homecoming")==SUMMARY,"Counting capture stays on summary");capture("summary-counting-small-large-text");}
             }

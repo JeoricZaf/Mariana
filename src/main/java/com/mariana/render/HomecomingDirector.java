@@ -210,6 +210,11 @@ public final class HomecomingDirector {
         return ease((progress-.79f)/.18f);
     }
 
+    /** The house-local opening frame of a house scene: where Carlo walks to before it plays. */
+    public static void houseOpening(PerspectiveCamera camera, String shot) {
+        HouseCoverage.frame(camera, shot, 0, 0, 0, true);
+    }
+
     public void ashoreFrame(PerspectiveCamera camera, SceneState scene, boolean steady) {
         HouseCoverage.frame(camera, scene.ashore, steady);
         if (scene.day == 4) {

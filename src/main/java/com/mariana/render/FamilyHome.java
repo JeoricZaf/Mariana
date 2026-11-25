@@ -135,6 +135,17 @@ final class FamilyHome implements Disposable {
             box(wood, bench.x, .59f, z, bench.width, .065f, .055f);
             box(wood, bench.x+.19f, .49f, z, .055f, .22f, .055f);
         }
+        // Family pictures on the wall beside the TV (the Day 2 lore prop stands in front of them).
+        float wallFace = RIGHT - WALL/2;
+        box(trim, wallFace-.018f, 1.60f, .42f, .037f, .31f, .46f);
+        box(paper, wallFace-.04f, 1.60f, .42f, .013f, .26f, .41f);
+        for (int i = 0; i < 4; i++) {
+            float z = .27f+i*.10f, tall = i < 2 ? 1 : .8f;
+            box(i == 0 ? blue : i == 1 ? ink : i == 2 ? orange : blue, wallFace-.051f, 1.555f+.02f*tall, z, .008f, .12f*tall, .074f);
+            box(pillow, wallFace-.056f, 1.555f+.11f*tall+.005f, z, .014f, .062f, .056f);
+        }
+        box(trim, wallFace-.012f, 1.50f, .06f, .024f, .22f, .17f);
+        box(orange, wallFace-.026f, 1.50f, .06f, .006f, .16f, .11f);
         var cabinet = TV_CABINET;
         box(trim, cabinet.x, .032f, cabinet.z, cabinet.width-.04f, .065f, cabinet.depth-.05f);
         box(wood, cabinet.x, .315f, cabinet.z, cabinet.width, .50f, cabinet.depth);

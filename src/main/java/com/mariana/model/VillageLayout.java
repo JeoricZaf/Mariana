@@ -35,7 +35,6 @@ public final class VillageLayout {
 
     public static final Point LANDING = point(PLAN.getProperty("landing"));
     public static final Point SHOP = point(PLAN.getProperty("shop"));
-    public static final Point DEPARTURE = point(PLAN.getProperty("departure"));
     public static final Point MOORING = point(PLAN.getProperty("mooring"));
     public static final float MOORING_YAW = Float.parseFloat(PLAN.getProperty("mooringYaw"));
     public static final float LANDING_YAW = Float.parseFloat(PLAN.getProperty("landingYaw"));

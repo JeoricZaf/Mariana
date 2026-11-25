@@ -420,7 +420,7 @@ public final class WorldRenderer implements Disposable {
 
     private void renderWorld(PerspectiveCamera gameplayCamera, SceneState state, float dt) {
         if (disposed) return;
-        if (state.ashore!=null && state.ashore.filming()) {
+        if (state.indoors || state.ashore!=null && state.ashore.filming()) {
             seaShadowPending=false;
             shoreStory().interior(batch,gameplayCamera,state);
             worldTarget.outline(gameplayCamera,0f,false);
@@ -573,7 +573,8 @@ public final class WorldRenderer implements Disposable {
         if(state.shore) {
             village.render(batch,environment,camera,lodPosition);
             collectSurface(village.instance());
-            if(state.ashore!=null&&state.ashore.village())shoreStory().village(batch,environment,state);
+            // The family home stands every day; the endings keep their own staging.
+            if(state.endingBeat==null)shoreStory().village(batch,environment,state);
         }
         if(state.endingBeat==null) drawCrate(state);
         else {
@@ -745,7 +746,7 @@ public final class WorldRenderer implements Disposable {
         weatherIndex=new WeatherSurfaces.Index(weatherObstacles);
         if (state.rain>.03f) drawRain(camera,state,state.rain);
         if(state.endingBeat!=null)endingActors.lettering(camera,state);
-        if(state.shore&&state.ashore!=null&&state.ashore.village())shoreStory().banner(camera,state);
+        if(state.shore&&state.ashore!=null&&!state.ashore.banner().isEmpty())shoreStory().banner(camera,state);
         if (!foreground.isEmpty()) {
             // Keep the existing comfortable held-tool depth layer after weather collision collection.
             Gdx.gl.glClear(GL20.GL_DEPTH_BUFFER_BIT);
@@ -1032,7 +1033,7 @@ public final class WorldRenderer implements Disposable {
     public void warmFather() {if(father==null)father=new FatherActor(keep(assets.loadPath(FatherActor.PATH)));}
 
     private void drawFather(SceneState s,float dt) {
-        if(!s.father||s.shore)return;
+        if(!s.father||s.shore&&!s.aboardFilm)return; // Day 1's ride home keeps Tatay aboard near the shore
         warmFather();
         father.place(boatTransform);
         Vector3 look=switch(s.fatherGaze) {
@@ -1083,12 +1084,24 @@ public final class WorldRenderer implements Disposable {
         end.lerp(rodTip,1-flight);
         end.y+=MathUtils.sin(flight*MathUtils.PI)*2f;
         // Loose while waiting; pulled straight as the fish loads the rod.
-        lineStart.set(rodTip);
+        // The rod draws over the world, but its real tip is ~2 m out, so the father could hide the line.
+        // Like Minecraft's line: slide each point toward the eye along its own pixel ray. Same picture,
+        // but the rod end sits right at the camera where nothing can come between.
+        // ponytail: linear pull from rod to float; bend it (e.g. fraction^2) if the mid-line still clips.
+        Vector3 eye=renderCamera.position;
+        float near=Math.min(1,.3f/Math.max(.001f,rodTip.dst(eye)));
+        lineStart.set(rodTip).sub(eye).scl(near).add(eye);
         for(int segment=1;segment<=5;segment++) {
-            float fraction=segment/5f;
+            float fraction=segment/5f,pull=MathUtils.lerp(near,1,fraction);
             lineEnd.set(rodTip).lerp(end,fraction);
             lineEnd.y-=MathUtils.sin(fraction*MathUtils.PI)*.20f*(1-MathUtils.clamp(rodTension,0,1));
-            if(placeBeam(line,lineStart,lineEnd))renderSurface(line);
+            lineEnd.sub(eye).scl(pull).add(eye);
+            if(placeBeam(line,lineStart,lineEnd)) {
+                // Thin with the pull, sized to the segment's far end: the near end looks thicker, never hair-thin.
+                float width=pull*1.5f;
+                line.transform.scale(width,1,width);
+                renderSurface(line);
+            }
             lineStart.set(lineEnd);
         }
         bobber.transform.setToTranslation(end.x,end.y-.31f,end.z);

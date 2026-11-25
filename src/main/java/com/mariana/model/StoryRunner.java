@@ -20,15 +20,18 @@ public final class StoryRunner {
 
     private final List<Scene> scenes;
     private final List<AshoreDirector.Neighbour> neighbours;
+    private final List<AshoreDirector.Spot> spots;
     private final String banner;
     private final Set<String> fired = new HashSet<>();
     private final ArrayDeque<Scene> queue = new ArrayDeque<>();
     private int lineIndex;
     private float lineAge;
 
-    private StoryRunner(List<Scene> scenes, List<AshoreDirector.Neighbour> neighbours, String banner) {
+    private StoryRunner(List<Scene> scenes, List<AshoreDirector.Neighbour> neighbours,
+                        List<AshoreDirector.Spot> spots, String banner) {
         this.scenes = scenes;
         this.neighbours = neighbours;
+        this.spots = spots;
         this.banner = banner;
     }
 
@@ -59,7 +62,10 @@ public final class StoryRunner {
             }
             var neighbours = Arrays.stream(script.getProperty("shore.neighbours", "").split(","))
                 .map(String::trim).filter(id -> !id.isEmpty()).map(id -> AshoreDirector.neighbour(script, id)).toList();
-            return new StoryRunner(List.copyOf(scenes), neighbours, script.getProperty("shore.banner", ""));
+            // Add an ID to house.spots and a matching spot.<id> line; scenes with trigger spot-<id> play there.
+            var spots = Arrays.stream(script.getProperty("house.spots", "").split(","))
+                .map(String::trim).filter(id -> !id.isEmpty()).map(id -> AshoreDirector.spot(script, id)).toList();
+            return new StoryRunner(List.copyOf(scenes), neighbours, spots, script.getProperty("shore.banner", ""));
         } catch (IOException | IllegalArgumentException e) {
             throw new IllegalStateException("Invalid story/day" + day + ".properties: " + e.getMessage(), e);
         }
@@ -79,10 +85,31 @@ public final class StoryRunner {
         return scenes.stream().anyMatch(scene -> scene.trigger().equals(trigger) && !fired.contains(scene.id()));
     }
 
+    boolean completed(String id) { return fired.contains(id) && queue.stream().noneMatch(s -> s.id().equals(id)); }
+
+    boolean cutsceneFor(String trigger) {
+        return scenes.stream().anyMatch(s -> s.trigger().equals(trigger) && s.kind() == Kind.CUTSCENE);
+    }
+
+    boolean anyCompletedFor(String trigger) {
+        return scenes.stream().anyMatch(s -> s.trigger().equals(trigger) && completed(s.id()));
+    }
+
+    String nextCutscene(String trigger) {
+        return scenes.stream().filter(s -> s.trigger().equals(trigger) && s.kind() == Kind.CUTSCENE
+            && !fired.contains(s.id())).map(Scene::id).findFirst().orElse("");
+    }
+
+    List<String> cutscenesFor(List<String> triggers) {
+        return scenes.stream().filter(s -> s.kind() == Kind.CUTSCENE && triggers.contains(s.trigger()))
+            .map(Scene::id).toList();
+    }
+
+    /** Only scenes marked trigger=shore play on landing (Day 1); the rest wait for an interaction. */
     AshoreDirector land(int day) {
         while (kind() != null) advanceLine();
         fire("shore");
-        return new AshoreDirector(day, this, neighbours, banner);
+        return new AshoreDirector(day, this, neighbours, spots, banner);
     }
 
     public void fire(String... triggers) {

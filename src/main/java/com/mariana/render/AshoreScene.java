@@ -56,10 +56,14 @@ final class AshoreScene implements Disposable {
         room.add(window, bulb);
     }
 
+    /** House films, and Carlo walking the house between them (or in the morning, when nobody is home yet). */
     void interior(ModelBatch batch, PerspectiveCamera camera, SceneState state) {
-        String shot = state.ashore.shot();
-        boolean night = state.day == 4;
-        boolean dark = shot.equals("evening-blackout");
+        AshoreDirector evening = state.ashore;
+        boolean filming = evening != null && evening.filming();
+        String shot = filming ? evening.shot() : "";
+        String staged = filming ? shot : evening == null ? "" : evening.idleShot();
+        boolean night = state.day == 4 && evening != null;
+        boolean dark = shot.equals("evening-blackout") || !filming && evening != null && evening.powerOut();
         fill.color.set(dark ? .22f : .64f, dark ? .23f : .58f, dark ? .33f : .50f, 1);
         window.set(dark ? .37f : night ? .17f : .48f, dark ? .45f : night ? .23f : .46f,
             dark ? .61f : night ? .34f : .41f, -.62f, -.65f, -.24f);
@@ -68,14 +72,19 @@ final class AshoreScene implements Disposable {
         Gdx.gl.glDepthMask(true);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
         batch.begin(camera);
-        String tvText = state.ashore.tvText();
-        boolean bookOpen = night && (!shot.equals("brothers-catch-up") || state.ashore.lineIndex() > 0);
+        String tvText = filming ? evening.tvText() : "";
+        boolean bookOpen = night && !(staged.equals("brothers-catch-up") && evening.lineIndex() == 0);
         home.draw(batch, room, local, false, night, dark, !tvText.isEmpty(), state.time);
 
-        float t = state.ashore.shotTime();
+        // The evening's whole cast holds its marks from the moment Carlo walks in: no one pops in between films.
+        var cast = new java.util.EnumMap<Person, Mark>(Person.class);
+        if (evening != null)
+            for (String id : evening.houseShots()) for (Mark mark : STAGING.get(id)) cast.putIfAbsent(mark.person(), mark);
+        for (Mark mark : STAGING.getOrDefault(staged, java.util.List.of())) cast.put(mark.person(), mark);
+        float t = filming ? evening.shotTime() : 60;
         float arrival = HomecomingDirector.ease(t/2.15f);
         float gesture = .24f+.10f*MathUtils.sin(t*3);
-        for (Mark mark : STAGING.get(shot)) {
+        for (Mark mark : cast.values()) {
             boolean walking = mark.startZ() != mark.z() && arrival < 1;
             float step = walking ? .21f*MathUtils.sin(t*11) : 0;
             float x = mark.x(arrival), z = mark.z(arrival);
@@ -85,7 +94,7 @@ final class AshoreScene implements Disposable {
             actors.homePerson(batch, room, EndingActors.Cast.valueOf(mark.person().name()), x,
                 0, z, yaw, mark.size(), step, gesture, mark.seated() ? SEAT : 0);
         }
-        switch (shot) {
+        switch (staged) {
             case "arrive-home" -> plate(batch, TABLE.x-.26f, TABLE.z, true);
             case "birthday-at-home" -> {
                 birthday(batch);
@@ -137,7 +146,8 @@ final class AshoreScene implements Disposable {
 
     void village(ModelBatch batch, Environment light, SceneState state) {
         home.draw(batch, light, village, false, false, false, false, 0);
-        box(batch, light, tarp, FRONT_X+.113f, HOUSE_Y+2.32f, HOUSE_Z, .058f, .37f, 2.77f);
+        if (state.ashore == null) return;
+        if (!state.ashore.banner().isEmpty()) box(batch, light, tarp, FRONT_X+.113f, HOUSE_Y+2.32f, HOUSE_Z, .058f, .37f, 2.77f);
         int i=0;
         for (AshoreDirector.Neighbour neighbour : state.ashore.neighbours()) {
             var point = neighbour.position();
