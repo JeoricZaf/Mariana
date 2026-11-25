@@ -58,7 +58,7 @@ final class EndingActors implements Disposable {
     void draw(ModelBatch batch, Environment light, SceneState s, Matrix4 boat) {
         float t = s.endingProgress;
         switch (s.endingBeat) {
-            case REPORT, TITLE, ENGINE_START, ENGINE_FAIL, CROSSING, ARRIVAL, DOCKING -> {
+            case REPORT, TITLE, ENGINE_START, ENGINE_FAIL, QUIET_PAUSE, CAPSIZE, CROSSING, ARRIVAL, DOCKING -> {
                 boolean starter = s.endingBeat == ENGINE_START || s.endingBeat == ENGINE_FAIL;
                 float pull = starter ? s.starterPull : 0;
                 float jitter = starter ? .022f*MathUtils.sin(t*148)*pull : 0;

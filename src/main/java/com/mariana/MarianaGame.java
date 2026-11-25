@@ -312,7 +312,7 @@ public final class MarianaGame extends ApplicationAdapter {
         boolean showingAshoreFilm=homecoming==HomecomingView.ASHORE_FILM;
         boolean showingShore=ashore();
         scene.boatX=0;scene.boatZ=0;scene.boatYaw=0;scene.travelWake=0;scene.shore=false;scene.indoors=false;
-        scene.endingBeat=null;scene.endingRoll=0;scene.endingCredit="";scene.wind=0;
+        scene.capsizeMotion=null;scene.endingBeat=null;scene.endingRoll=0;scene.endingCredit="";scene.wind=0;
         scene.aboardFilm=showingFilm;
         scene.ashore=title||session==null?null:session.ashore();
         camera.fieldOfView=preferences.get(FOV);
@@ -1962,11 +1962,12 @@ public final class MarianaGame extends ApplicationAdapter {
             case REPORT, ENGINE_FAIL, PRAYER -> drawDialogue(session.story().speaker(),session.story().line(),1f,-105);
             case DOCKING -> hud.fill(Color.BLACK,ramp(ending.progress(),.83f,.17f));
             case REUNION -> hud.fill(Color.BLACK,1-ramp(ending.progress(),0,.16f));
-            case CAPSIZE -> hud.fill(Color.BLACK,EndingDirector.capsizeBlack(ending.progress()));
-            case CLIMB -> hud.fill(Color.BLACK,1-ramp(ending.progress(),.09f,.27f));
-            case FADE -> hud.fill(Color.BLACK,ending.progress());
+            case FADE -> {
+                if (session.ending() == GameSession.Ending.GOOD) hud.fill(Color.BLACK,ending.progress());
+            }
             default -> { }
         }
+        if (session.ending() == GameSession.Ending.BAD) hud.fill(Color.BLACK,ending.badEndingBlack());
     }
     private void drawWon() {
         if(session.ending()==GameSession.Ending.GOOD) {
