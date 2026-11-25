@@ -234,7 +234,7 @@ public final class StoryRunnerChecks {
         GameSession game = new GameSession(31);
         game.startPracticeDay(5);
         game.startDay();
-        check(game.weatherLabel().equals("Heavy rain"), "Day 5 HUD labels the weather Heavy rain");
+        check(game.weatherLabel().equals("Calm and dry"), "Day 5 HUD starts with a dry dawn");
         var stormName = java.util.regex.Pattern.compile("\\b(?:typhoon|mariana)\\b",
             java.util.regex.Pattern.CASE_INSENSITIVE);
         var script = FatherVoice.loadScript(5);
@@ -242,12 +242,12 @@ public final class StoryRunnerChecks {
             if (key.startsWith("scene.radio-found.")) continue;
             check(!stormName.matcher(script.getProperty(key)).find(), "Day 5 script reveals the storm in " + key);
         }
-        game.developerPreviewHazard(Hazard.Type.TYPHOON);
+        game.tick(91f, true);
         for (String text : java.util.List.of(game.weatherLabel(), game.message(), game.day().forecast(),
             UpgradeId.ROOF.description())) {
             check(!stormName.matcher(text).find(), "Pre-radio text reveals the storm: " + text);
         }
-        check(game.weatherLabel().equals("Heavy rain"), "The flood event keeps the same weather label");
+        check(game.weatherLabel().equals("Heavy rain"), "The storm uses a generic heavy rain label");
     }
 
     public static void weatherHandoff() {
