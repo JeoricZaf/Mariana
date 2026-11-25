@@ -136,7 +136,7 @@ public final class OceanGpuChecks extends ApplicationAdapter {
             points[i*2+1]=z;
         }
         String source="#version 430\nlayout(local_size_x=64)in;uniform float u_time,u_roughness;\n"+
-            Gdx.files.internal("shaders/coast.glsl").readString()+"\nlayout(std430,binding=0)readonly buffer P{vec2 p[];};layout(std430,binding=1)buffer R{vec4 r[];};void main(){uint i=gl_GlobalInvocationID.x;ShoreEval e=shoreEvaluateNoNormal(p[i],u_time,u_roughness);r[i]=vec4(e.disp,e.depth);}";
+            Gdx.files.internal("shaders/coast.glsl").readString()+Gdx.files.internal("shaders/owl_surf.glsl").readString()+"\nlayout(std430,binding=0)readonly buffer P{vec2 p[];};layout(std430,binding=1)buffer R{vec4 r[];};void main(){uint i=gl_GlobalInvocationID.x;WaterSurf e=waterSurf(p[i],u_time,u_roughness);r[i]=vec4(e.push.x,e.height,e.push.y,shoreDepth(p[i]));}";
         int program=SpectralOcean.computeSource(source),input=glGenBuffers(),output=glGenBuffers();
         glBindBuffer(GL_SHADER_STORAGE_BUFFER,input);glBufferData(GL_SHADER_STORAGE_BUFFER,points,GL_STATIC_DRAW);glBindBufferBase(GL_SHADER_STORAGE_BUFFER,0,input);
         glBindBuffer(GL_SHADER_STORAGE_BUFFER,output);glBufferData(GL_SHADER_STORAGE_BUFFER,64*16L,GL_DYNAMIC_READ);glBindBufferBase(GL_SHADER_STORAGE_BUFFER,1,output);

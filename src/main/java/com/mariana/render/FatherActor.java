@@ -80,6 +80,10 @@ final class FatherActor {
         body.transform.set(boat).translate(BoatDeck.FATHER_X, BoatDeck.FATHER_SEAT_Y - SEAT_Y, BoatDeck.FATHER_EDGE_Z - EDGE_Z);
     }
 
+    void placeAtEngine(Matrix4 boat) {
+        body.transform.set(boat).translate(-.43f, 1.03f - SEAT_Y, 3.94f).rotate(Vector3.Y, 147);
+    }
+
     /**
      * @param target world point he looks at; @param pointAt world point a point aims for (picks the arm);
      * mouth and smile 0..1; base is the loop to settle into; a new actId plays act once (if it only just began).

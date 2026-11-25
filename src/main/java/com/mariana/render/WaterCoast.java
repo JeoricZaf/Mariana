@@ -3,7 +3,6 @@ package com.mariana.render;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
 import com.badlogic.gdx.utils.Disposable;
 import com.mariana.model.VillageLayout;
-import java.util.ArrayList;
 import java.util.Arrays;
 import static org.lwjgl.opengl.GL43.*;
 
@@ -12,7 +11,7 @@ import static org.lwjgl.opengl.GL43.*;
  *
  * <p>Locks the visible foreshore ({@code d = x - shoreX(z) <= 5.5 m}) and village interior to
  * {@link VillageLayout} so swash matches {@code village.g3db} and buildings/walkArea remain dry,
- * transitioning offshore into a gentle Tidewater plunging surf shelf.</p>
+ * transitioning offshore into a gentle surf shelf.</p>
  */
 final class WaterCoast implements Disposable {
     static final int FIELD_W = 256, FIELD_H = 512;
@@ -24,14 +23,10 @@ final class WaterCoast implements Disposable {
     private static final float GRAVITY = 9.81f;
     private static final float MIN_DEPTH = 0.25f;
     private static final float MAX_DEPTH = 25.0f;
-    private static final float PERIOD = 9.0f;
     private static final float VARIATION = 0.55f;
-    private static final float GAMMA = 0.78f;
-    private static final float BREAK_SPAN = 0.17f;
-    private static final float CURL = 1.0f;
     private static final float FORESHORE_LOCK_D = 5.5f;
-    private static final float ACTIVE_Z_MIN = -68f, ACTIVE_Z_MAX = 68f;
-    private static final float END_FADE_Z = 66f, END_FADE_SPAN = 28f;
+    static final float END_FADE_Z = 66f;
+    private static final float END_FADE_SPAN = 28f;
     private static final float[] FLOOR = {0f, .05f, .25f, .5f};
 
     // Incoming Sogod Bay swell direction from +X slightly angled toward Malitbog shore: normalize(-0.92, -0.39).
@@ -44,23 +39,19 @@ final class WaterCoast implements Disposable {
 
     final int shoreFieldTex = glGenTextures();
     final int terrainTex = glGenTextures();
-    /** Alias of {@link #shoreFieldTex} retained for backward compatibility until Wave 2 completes. */
-    final int texture = shoreFieldTex;
     private final int deepShoreFieldTex = glGenTextures();
     private final int deepTerrainTex = glGenTextures();
 
     boolean nearShore = true;
-    final float[] stations;
     float dx, dy, dz;
 
     WaterCoast() {
         buildTerrainField();
         buildShoreField();
-        stations = buildStations(0.75f);
 
         upload(shoreFieldTex, GL_RGBA32F, FIELD_W, FIELD_H, shoreFieldData);
         upload(terrainTex, GL_RGBA16F, FIELD_W, FIELD_H, terrainData);
-        upload(deepShoreFieldTex, GL_RGBA32F, 1, 1, new float[]{1e5f, 0f, 0f, 1e5f});
+        upload(deepShoreFieldTex, GL_RGBA32F, 1, 1, new float[]{1e5f, 0f, 0f, 500f});
         upload(deepTerrainTex, GL_RGBA16F, 1, 1, new float[]{SEA_LEVEL - 500f, 0f, 0f, 0f});
     }
 
@@ -85,11 +76,18 @@ final class WaterCoast implements Disposable {
             // Reference plane at d = 5.5 m without cusps: ground[0] - foreshore[0] * 5.5 = 0.28 - 0.55 = -0.27 m.
             float h55Base = 0.28f - 0.10f * FORESHORE_LOCK_D;
             float cusp55 = h55 - h55Base;
+            // Broad cay lobes bend the crest without curling the foam's shoreward texture frame.
+            double a = z * (2 * Math.PI / FIELD_SZ);
+            float shelfShift = (float) (2.8 * Math.sin(3 * a + 0.6)
+                                      + 0.7 * Math.sin(5 * a - 1.3)
+                                      + 0.16 * Math.sin(8 * a + 2.1));
+            shelfShift *= 1f - smooth(50f, END_FADE_Z, Math.abs(z));
 
             for (int i = 0; i < FIELD_W; i++) {
                 float x = FIELD_X0 + (i + 0.5f) * HX;
                 float d = x - shore;
                 float coastalH;
+                float breakerDepthOffset = 0f;
                 if (d <= 0f) {
                     coastalH = VillageLayout.ground(x, z);
                 } else if (d <= FORESHORE_LOCK_D) {
@@ -102,6 +100,8 @@ final class WaterCoast implements Disposable {
                     shelfDrop += 0.0048f * outer * outer;
                     float cuspFade = 1.0f - smooth(0f, 12.0f, s);
                     coastalH = h55Base + cusp55 * cuspFade - shelfDrop;
+                    float innerShelf = smooth(6f, 15f, s) * (1f - smooth(24f, 37f, s));
+                    breakerDepthOffset = 0.068f * shelfShift * innerShelf;
                 }
                 float deepH = SEA_LEVEL - 26.5f;
                 float groundH = coastalH + (deepH - coastalH) * endFade;
@@ -109,6 +109,7 @@ final class WaterCoast implements Disposable {
                 int k = j * FIELD_W + i;
                 heights[k] = groundH;
                 masks[k] = beachMask;
+                shoreFieldData[k * 4 + 3] = SEA_LEVEL - groundH + breakerDepthOffset;
             }
         }
 
@@ -149,7 +150,6 @@ final class WaterCoast implements Disposable {
         byte[] state = new byte[n]; // 0 = far, 1 = trial, 2 = known
         MinHeap heap = new MinHeap(n * 2);
         float c0 = (float) Math.sqrt(GRAVITY * MAX_DEPTH);
-        float offset = Math.max(FIELD_SX, FIELD_SZ);
 
         // Plane-wave initial condition along the seaward/inflow water borders (+X east and +Z south).
         for (int j = 0; j < FIELD_H; j++) {
@@ -159,7 +159,7 @@ final class WaterCoast implements Disposable {
                 int k = j * FIELD_W + i;
                 if (speed[k] <= 0f) continue;
                 float x = FIELD_X0 + (i + 0.5f) * HX;
-                T[k] = (x * SWELL_DX + z * SWELL_DZ) / c0 + offset;
+                T[k] = (x * SWELL_DX + z * SWELL_DZ) / c0;
                 state[k] = 1;
                 heap.push(T[k], k);
             }
@@ -187,10 +187,6 @@ final class WaterCoast implements Disposable {
                 }
             }
         }
-
-        // Arrival time at nearest shoreline extended unchanged onto land (40 passes, swash timing).
-        float[] Tshore = Arrays.copyOf(T, n);
-        extend(Tshore, 40, 0f, 0f);
 
         // Extend T slowly up the beach (24 passes, inc = h / 1.5) for continuous swash-zone phase.
         float[] Tfilled = Arrays.copyOf(T, n);
@@ -222,7 +218,7 @@ final class WaterCoast implements Disposable {
             tmp = swap;
         }
 
-        // Pack (T, dirX * exposure, dirZ * exposure, Tshore) into RGBA32F shoreFieldData.
+        // Pack (T, dirX * exposure, dirZ * exposure, breakerDepth); depth is already populated.
         for (int j = 0; j < FIELD_H; j++) {
             for (int i = 0; i < FIELD_W; i++) {
                 int k = j * FIELD_W + i;
@@ -242,7 +238,6 @@ final class WaterCoast implements Disposable {
                 shoreFieldData[p] = Float.isFinite(t) ? t : 1e5f;
                 shoreFieldData[p + 1] = dirX * exposure;
                 shoreFieldData[p + 2] = dirZ * exposure;
-                shoreFieldData[p + 3] = Float.isFinite(Tshore[k]) ? Tshore[k] : (Float.isFinite(t) ? t : 1e5f);
             }
         }
     }
@@ -308,58 +303,6 @@ final class WaterCoast implements Disposable {
         return 0f;
     }
 
-    /**
-     * Resamples Malitbog's smoothed shore polyline over active surf {@code z in [-68, +68]} (136 m)
-     * at {@code spacing}, returning packed {@code (originX, originZ, seawardDirX, seawardDirZ)}.
-     */
-    float[] buildStations(float spacing) {
-        float step = Math.max(0.25f, spacing);
-        int rawCount = Math.round((ACTIVE_Z_MAX - ACTIVE_Z_MIN) / 0.5f) + 1;
-        float[] px = new float[rawCount];
-        float[] pz = new float[rawCount];
-        for (int k = 0; k < rawCount; k++) {
-            float z = ACTIVE_Z_MIN + (ACTIVE_Z_MAX - ACTIVE_Z_MIN) * k / (rawCount - 1);
-            pz[k] = z;
-            px[k] = VillageLayout.shoreX(z) + VillageLayout.FORESHORE_WIDTH;
-        }
-
-        // 30 Laplacian smoothing passes (matching Tidewater Breakers.js) so transects stay smooth.
-        float[] nextX = new float[rawCount];
-        for (int it = 0; it < 30; it++) {
-            nextX[0] = px[0];
-            nextX[rawCount - 1] = px[rawCount - 1];
-            for (int k = 1; k < rawCount - 1; k++) {
-                nextX[k] = (px[k - 1] + 2f * px[k] + px[k + 1]) * 0.25f;
-            }
-            float[] swap = px;
-            px = nextX;
-            nextX = swap;
-        }
-
-        // Resample uniformly by arc length; shoreline runs toward +Z, so (tz, -tx) points seaward (+X).
-        var out = new ArrayList<Float>(rawCount * 4);
-        float acc = 0f, next = 0f;
-        for (int k = 1; k < rawCount; k++) {
-            float ax = px[k - 1], az = pz[k - 1];
-            float ex = px[k] - ax, ez = pz[k] - az;
-            float seg = (float) Math.hypot(ex, ez);
-            if (seg < 1e-5f) continue;
-            float tx = ex / seg, tz = ez / seg;
-            while (next <= acc + seg) {
-                float t = (next - acc) / seg;
-                out.add(ax + ex * t);
-                out.add(az + ez * t);
-                out.add(tz);
-                out.add(-tx);
-                next += step;
-            }
-            acc += seg;
-        }
-        float[] result = new float[out.size()];
-        for (int i = 0; i < result.length; i++) result[i] = out.get(i);
-        return result;
-    }
-
     private static void upload(int tex, int internalFormat, int w, int h, float[] field) {
         glBindTexture(GL_TEXTURE_2D, tex);
         glTexStorage2D(GL_TEXTURE_2D, 1, internalFormat, w, h);
@@ -387,6 +330,11 @@ final class WaterCoast implements Disposable {
         return SEA_LEVEL - interpolate(terrainData, x, z, 0);
     }
 
+    private float breakerDepth(float x, float z) {
+        if (!nearShore || !inBounds(x, z)) return 500f;
+        return interpolate(shoreFieldData, x, z, 3);
+    }
+
     private static float interpolate(float[] buf, float x, float z, int c) {
         float fx = Math.max(0f, Math.min(FIELD_W - 1.0001f, (x - FIELD_X0) / FIELD_SX * FIELD_W - 0.5f));
         float fz = Math.max(0f, Math.min(FIELD_H - 1.0001f, (z - FIELD_Z0) / FIELD_SZ * FIELD_H - 0.5f));
@@ -404,92 +352,37 @@ final class WaterCoast implements Disposable {
         return FLOOR[c] * smooth(0f, .6f, depth) * (1f - a) + a;
     }
 
-    /**
-     * Evaluates coastal wave displacement {@code (dx, dy, dz)} at world rest point {@code (x, z)},
-     * synced 1:1 with Tidewater's {@code shoreWaveAmp}, {@code shoreBreakParams}, {@code shoreBreakDepth},
-     * and {@code shoreProfile} in {@code coast.glsl}.
-     */
+    /** CPU displacement for boat and interaction rendering. Mirrors waterSurf in owl_surf.glsl. */
     void sample(float x, float z, float time, float roughness) {
         dx = dy = dz = 0f;
-        if (!nearShore || !inBounds(x, z)) return;
-        float d = SEA_LEVEL - interpolate(terrainData, x, z, 0);
-        if (d >= 26f || d <= -0.25f) return;
+        float endWeight = 1f - smooth(50f, 72f, Math.abs(z));
+        if (endWeight <= 0f) return;
+        float h = breakerDepth(x, z);
+        float period = 6.5f + 3f * smooth(.1f, .85f, roughness);
+        float h0 = Math.max(3f, Math.min(14f, 1.5613f * period * period * .06f));
+        if (h <= 0f || h >= h0 * 1.8f) return;
 
-        float travelT = interpolate(shoreFieldData, x, z, 0);
-        float dirEx = interpolate(shoreFieldData, x, z, 1);
-        float dirEz = interpolate(shoreFieldData, x, z, 2);
-        float exposure = (float) Math.hypot(dirEx, dirEz);
-        float env = (1f - smooth(13f, 26f, d)) * smooth(-0.25f, 0.05f, d) * Math.min(1f, exposure * 1.4f);
-        if (env <= 0f) return;
+        float gx = (breakerDepth(x + 1.5f, z) - breakerDepth(x - 1.5f, z)) / 3f;
+        float gz = (breakerDepth(x, z + 1.5f) - breakerDepth(x, z - 1.5f)) / 3f;
+        float slope = (float) Math.hypot(gx, gz);
+        if (slope < .001f) return;
 
-        float invE = 1f / Math.max(exposure, 1e-4f);
-        float dirX = dirEx * invE, dirZ = dirEz * invE;
-        float along = -x * dirZ + z * dirX;
-        float s = (time - travelT) / PERIOD + shoreWobble(along);
-        float m = (float) Math.floor(s + 0.5f);
-        float u = s - m;
-
-        float a0 = shoreWaveAmp(m, along, roughness);
-        float an = shoreWaveAmp(m + Math.signum(u), along, roughness);
-        float A = a0 + (an - a0) * (smooth(0.32f, 0.5f, Math.abs(u)) * 0.5f);
-
-        float c = (float) Math.sqrt(Math.max(0.3f, Math.min(25f, d)) * GRAVITY);
-        float lam = c * PERIOD;
-
-        // Breaking state comes from the depth under the wave's crest (shoreBreakDepth).
-        float pcx = x + dirX * (u * lam);
-        float pcz = z + dirZ * (u * lam);
-        float dc = depth(pcx, pcz);
-        float dB = dc + (d - dc) * smooth(0.3f, 0.5f, Math.abs(u));
-
-        // shoreBreakParams(A, dB)
-        float db = (float) Math.pow(Math.max(A * 3.556f / GAMMA, 1e-5f), 0.8);
-        float b = (db - dB) / (db * BREAK_SPAN);
-        float ash = A * (float) Math.pow(10.0 / Math.max(0.35f, Math.min(10f, dB)), 0.25);
-        float power = 1f + 2f * smooth(-2.5f, 0f, b);
-        float meanP = 1f / (float) Math.sqrt((power + 0.25f) * Math.PI);
-        float crestPeak = 1f + smooth(-1f, 0.3f, b) * 0.22f;
-        float yc = ash * 2f * (1f - meanP) * crestPeak;
-        float yt = ash * -2f * meanP * crestPeak;
-        float H = yc - yt;
-        float wBore = smooth(0.85f, 1.35f, b);
-        float Xi = H * 0.8f;
-        float Hb = Math.min(H * 0.6f, Math.max(dB, 0f) * 0.75f) * (smooth(0f, 0.3f, dB) * 0.7f + 0.3f);
-        float ycB = yc + (yt * 0.6f + Hb - yc) * wBore;
-        float ytB = yt + (yt * 0.6f - yt) * wBore;
-        float Xc = ((Xi - Hb * 0.55f) * wBore) * smooth(0.03f, 0.3f, Hb);
-        float Wt = H * (0.25f + 0.30f * smooth(0.1f, 0.9f, b)) * (1f - wBore) + (Hb * 1.4f + 0.12f) * wBore;
-
-        // shoreProfile(u, lam, P)
-        float tau = (float) (Math.PI * 2.0);
-        float skew = smooth(-3f, 0f, b) * 0.55f;
-        float phi = u - skew * (1f - (float) Math.cos(u * tau)) / tau;
-        float cp = Math.max(((float) Math.cos(phi * tau) + 1f) * 0.5f, 0f);
-        float yPre = ash * 2f * ((cp <= 0f ? 0f : (float) Math.pow(cp, power)) - meanP) * crestPeak;
-        float xPre = (float) Math.sin(u * tau) * ash * (smooth(-3f, 0f, b) * 0.25f + 0.1f);
-
-        float uf = 0.09f;
-        boolean inFace = u > -uf;
-        float th = Math.max(0f, Math.min(1f, -u / uf)) * (float) (Math.PI * 0.5);
-        float cth = (float) Math.cos(th);
-        float fx = (1f - cth) * (1f - wBore) + th / (float) (Math.PI * 0.5) * wBore;
-        float fy = (1f - (float) Math.sin(th)) * (1f - wBore) + cth * cth * wBore;
-        float sTr = Math.max(0f, Math.min(1f, (-u - uf) / (0.5f - uf)));
-        float xFront = (inFace ? Xc + Wt * fx : Xc + Wt + (lam * 0.5f - Xc - Wt) * sTr) + u * lam;
-        float yFront = inFace ? ytB + (ycB - ytB) * fy : ytB;
-
-        float cbBase = Math.max(((float) Math.cos(u * (tau * 0.85f)) + 1f) * 0.5f, 0f);
-        float cb = cbBase <= 0f ? 0f : (float) Math.pow(cbBase, power);
-        float yBack = ytB + (ycB - ytB) * (cb * (1f - wBore) + (float) Math.exp(-u * 7.0) * wBore);
-        float xBack = Xc * (float) Math.exp(-u * 6.0) * (1f - smooth(0.35f, 0.5f, u)) + xPre * (1f - wBore);
-
-        float wC = smooth(-0.8f, 0.35f, b) * CURL;
-        float rx = xPre + ((u < 0f ? xFront : xBack) - xPre) * wC;
-        float ry = yPre + ((u < 0f ? yFront : yBack) - yPre) * wC;
-
-        dx = dirX * rx * env;
-        dy = ry * env;
-        dz = dirZ * rx * env;
+        float tau = 2f * (float) Math.sqrt(h / GRAVITY) / .068f;
+        float vary = .6f * (float) Math.sin(x * .031f - z * .024f) + .4f * (float) Math.sin(-x * .013f + z * .041f);
+        float phase = 6.2831853f * (time + tau) / period + vary;
+        float c = (float) (.5 + .5 * Math.cos(phase));
+        float height = .16f + (2.4f - .16f) * smooth(.1f, .85f, roughness);
+        float shoaled = height * (float) Math.pow(h0 / Math.max(h, .05f), .25)
+                               * (1f - smooth(h0, h0 * 1.8f, h));
+        float capped = .8f * h;
+        float breaking = smooth(.75f, 1f, shoaled / Math.max(capped, .001f));
+        float wave = Math.min(shoaled, capped);
+        float shape = 1f + 4f * (1f - smooth(h0 * .25f, h0, h));
+        float edge = smooth(0f, .35f, h) * endWeight;
+        dy = wave * ((float) Math.pow(c, shape) - .55f / (float) Math.sqrt(shape + .2f)) * edge;
+        float push = wave * (.3f * (float) Math.sin(phase) + .35f * breaking * smooth(.7f, 1f, c)) * edge;
+        dx = -gx / slope * push;
+        dz = -gz / slope * push;
     }
 
     private static float shoreHash1(float x) {
@@ -513,14 +406,6 @@ final class WaterCoast implements Disposable {
         float rip = shoreBarRip(along);
         float bar = 0.9f + (float) (Math.sin(along * 0.031 + 7.3) * 0.6 + Math.sin(along * 0.083 + 1.1) * 0.4) * 0.14f;
         return bar * (1f - rip * 0.36f);
-    }
-
-    private static float shoreWobble(float along) {
-        return (float) (Math.sin(along * 0.029 + 0.7) * 0.07
-                + Math.sin(along * 0.083 + 2.1) * 0.035
-                + Math.sin(along * 0.19 + 0.4) * 0.022
-                + Math.sin(along * 0.37 + 2.6) * 0.011)
-                + shoreBarRip(along) * 0.045f;
     }
 
     static float shoreWaveAmp(float m, float along, float roughness) {

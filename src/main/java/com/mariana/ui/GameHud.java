@@ -10,6 +10,7 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.NinePatch;
 import com.mariana.model.Fish;
+import com.mariana.model.FrameStats;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
@@ -46,6 +47,8 @@ public final class GameHud implements Disposable {
     private static final Color PEN=Color.valueOf("3A3833"), PENCIL=Color.valueOf("706B5D");
     private static final Color MENU_IVORY=Color.valueOf("FFF1D6"), JOURNAL_INK=Color.valueOf("315F62");
     private final GlyphLayout layout = new GlyphLayout();
+    private final StringBuilder fpsText = new StringBuilder(20);
+    private long heapSampleTime, heapUsedMb, heapMaxMb;
     private final Vector2 mouse = new Vector2();
     private final float[] gradientVertices = new float[20];
     private com.mariana.debug.HudInventory inventory;
@@ -120,7 +123,7 @@ public final class GameHud implements Disposable {
         camera.position.set(640,360,0);camera.update();
     }
     private float left(){return (1280-viewport.getWorldWidth())/2;}
-    private float bottom(){return (720-viewport.getWorldHeight())/2;}
+    public float bottom(){return (720-viewport.getWorldHeight())/2;}
     public void begin() {
         paperMode=false;menuMode=false;
         if(inventory!=null)inventory.begin();
@@ -173,6 +176,73 @@ public final class GameHud implements Disposable {
     public void panel(float x,float y,float w,float h,float alpha) {
         rect(x,y,w,h,INK,alpha);
         rect(x,y+h-1,w,1,PAPER,alpha*.16f);
+    }
+    public void frameStats(FrameStats stats, float y) {
+        if(stats.size()==0)return;
+        float x=28;
+        panel(x,y,388,156,.84f);
+        BitmapFont title=font("bold",15);
+        title.setColor(PAPER);
+        frameStat(title,"FPS",x+10,y+147,Math.round(stats.currentFps()),false);
+        frameStat(title,"Avg",x+103,y+147,Math.round(stats.averageFps()),false);
+        frameStat(title,"High",x+196,y+147,Math.round(stats.maxFps()),false);
+        frameStat(title,"Low",x+289,y+147,Math.round(stats.minFps()),false);
+
+        BitmapFont detail=font("body",13);
+        detail.setColor(GOLD);
+        frameStat(detail,"ms",x+10,y+125,Math.round(stats.frameMs()*10),true);
+        frameStat(detail,"Avg",x+103,y+125,Math.round(stats.averageMs()*10),true);
+        frameStat(detail,"Best",x+196,y+125,Math.round(stats.minMs()*10),true);
+        frameStat(detail,"Worst",x+289,y+125,Math.round(stats.maxMs()*10),true);
+
+        long now=System.nanoTime();
+        if(heapMaxMb==0||now-heapSampleTime>=250_000_000L) {
+            Runtime runtime=Runtime.getRuntime();
+            heapUsedMb=(runtime.totalMemory()-runtime.freeMemory())/(1024*1024);
+            heapMaxMb=runtime.maxMemory()/(1024*1024);
+            heapSampleTime=now;
+        }
+        detail.setColor(MUTED);
+        detail.draw(batch,"JVM heap",x+10,y+107);
+        frameStatValue(detail,x+10,y+107,114,heapUsedMb,false);
+        detail.draw(batch,"/",x+130,y+107);
+        frameStatValue(detail,x+140,y+107,44,heapMaxMb,false);
+        detail.draw(batch,"MB",x+190,y+107);
+
+        float graphX=x+10, graphY=y+12, graphWidth=257;
+        // Keep the 60 and 30 FPS guides spaced apart when a hitch expands the upper range.
+        float graphMax=Math.max(50,stats.maxMs());
+        int bars=Math.min(stats.size(),96);
+        float step=graphWidth/96;
+        for(int i=0;i<bars;i++) {
+            float peak=0;
+            int limit=(i+1)*stats.size()/bars;
+            for(int j=i*stats.size()/bars;j<limit;j++)peak=Math.max(peak,stats.frameMsAt(j));
+            rect(graphX+(96-bars+i)*step,graphY,step-.6f,frameGraphHeight(peak,graphMax),TEAL,.8f);
+        }
+
+        float sixtyY=graphY+frameGraphHeight(16.7f,graphMax), thirtyY=graphY+48;
+        rect(graphX,sixtyY,graphWidth,1,PAPER,.45f);
+        rect(graphX,thirtyY,graphWidth,1,PAPER,.45f);
+        rect(graphX,graphY+frameGraphHeight(stats.averageMs(),graphMax),graphWidth,1.5f,GOLD,1);
+        BitmapFont axis=font("body",11);
+        axis.setColor(PAPER);
+        float labelX=graphX+graphWidth+5;
+        axis.draw(batch,"33.3",labelX,thirtyY+5);
+        axis.draw(batch,"16.7",labelX,sixtyY+5);
+    }
+    private static float frameGraphHeight(float ms, float maxMs) {
+        return ms<=33.3f?48*ms/33.3f:48+26*(ms-33.3f)/(maxMs-33.3f);
+    }
+    private void frameStat(BitmapFont font, String label, float x, float y, long value, boolean tenths) {
+        font.draw(batch,label,x,y);
+        frameStatValue(font,x,y,89,value,tenths);
+    }
+    private void frameStatValue(BitmapFont font, float x, float y, float width, long value, boolean tenths) {
+        fpsText.setLength(0);
+        if(tenths)fpsText.append(value/10).append('.').append(value%10);
+        else fpsText.append(value);
+        font.draw(batch,fpsText,x,y,width,Align.right,false);
     }
     public void hudPanel(float x,float y,float w,float h,float alpha) {
         horizontalGradient(x,y,w,h,INK,alpha*.78f,alpha*.38f);

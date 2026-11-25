@@ -118,3 +118,18 @@ def generate_creak(destination):
         sound.writeframes(b''.join(struct.pack('<h', round(sample * 32767)) for sample in samples))
 
 generate_creak(DEST / 'creak.wav')
+
+
+def generate_ending_engine(destination):
+    """Original small-engine loop with a repeating exhaust pulse and mechanical harmonics."""
+    rate = 22050
+    phase = np.arange(rate, dtype=float) * (2 * np.pi * 28 / rate)
+    pulse = (.5 + .5 * np.cos(phase)) ** 6
+    rumble = np.sin(phase * 2) * .18 + np.sin(phase * 3) * .07
+    tick = pulse * (np.sin(phase * 11) * .12 + np.sin(phase * 23) * .06)
+    with wave.open(str(destination), 'wb') as sound:
+        sound.setparams((1, 2, rate, 0, 'NONE', 'not compressed'))
+        sound.writeframes(np.asarray((rumble + tick) * 32767, dtype='<i2').tobytes())
+
+
+generate_ending_engine(DEST / 'ending-engine.wav')

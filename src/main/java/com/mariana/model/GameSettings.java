@@ -66,6 +66,7 @@ public final class GameSettings {
     public GameSettings(){values=new EnumMap<>(Key.class);for(Key k:Key.values())values.put(k,k.defaultValue);bindings=new EnumMap<>(Action.class);for(Action a:Action.values())bindings.put(a,a.initial);display=new Display(false,1440,810,0,0);}
     private GameSettings(EnumMap<Key,Integer> v,EnumMap<Action,Integer> b,Display d){values=v;bindings=b;display=d;}
     public int get(Key k){return values.get(k);} public boolean on(Key k){return get(k)!=0;} public int binding(Action a){return bindings.get(a);} public Display display(){return display;}
+    public boolean hasBinding(int code){return bindings.containsValue(code);}
     public float lodDistanceScale(){return get(Key.LOD_DISTANCE)/100f;}
     public FsrPreset fsrPreset(){return FsrPreset.values()[get(Key.FSR)];}
     /** FSR selects its input size independently of the world scale. */

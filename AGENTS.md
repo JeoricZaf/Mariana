@@ -21,3 +21,4 @@ One path for every model and texture, on any machine or agent.
 - Keep supplied originals byte-exact in `originals/`. `.g3db` goes through Git LFS; run `git lfs install` before cloning or committing.
 - Done means: pipeline validate passes, `python tools/build.py --test` passes, and an in-game screenshot under `build/` shows the asset. Attach the screenshot path in your report.
 - Scratch exports, renders and probes go under `build/`, never beside source.
+- Only when retargeting or making character skeletal animation, read `tools/asset_pipeline/animation/README.md` first.

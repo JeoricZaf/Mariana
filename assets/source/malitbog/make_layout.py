@@ -114,8 +114,8 @@ def make_plan():
     # Follow the beach to the existing .32m setback; west/alongshore limits avoid hills/backdrop.
     east = [(interpolate(shore,-46),-46)] + [(x,z) for x,z in shore if -46<z<46] + [(interpolate(shore,46),46)]
     plan['walkArea'] = [(-48,-46)] + east + [(-48,46)]
-    # Open beach south of boat_small_a, facing inland west.
-    plan['landing'],plan['landingYaw'] = [-10,17],270
+    # Carlo steps ashore (and boards each morning) on the open beach abreast of the moored bangka, facing inland west.
+    plan['landing'],plan['landingYaw'] = [round(interpolate(shore,-6)-1,4),-6],270
     clearance = min(math.hypot(max(abs(plan['landing'][0]-x)-w/2-.23,0),
                                max(abs(plan['landing'][1]-z)-d/2-.23,0))
                     for x,z,w,d in plan['buildings']+plan['fences']+plan['shedPosts'])
@@ -123,17 +123,15 @@ def make_plan():
     print(f'LANDING {plan["landing"]}: player clearance {clearance:.4f}m')
     # Outside the sari-sari east/front wall at x=-20.91, beyond the .23m player radius.
     plan['shop'] = [-19.7,-14.5]
-    # Open beach abreast of the offshore boat, comfortably inland of the shore setback.
-    plan['departure'] = [round(interpolate(shore,-6)-1,4),-6]
     # 12.5m offshore clearance; north/south boat orientation.
     plan['mooring'],plan['mooringYaw'] = [round(interpolate(shore,-6)+12.5,4),-6],90
     plan['reach'] = 2.5
     # Pole_3 is 7.25m tall and sunk .25m; warm lamp at its head above sampled terrain.
     plan['lamp'] = [-17.9,round(sample(grid,-17.9,-8)+7,4),-8]
-    for name in ['landing','shop','departure']:
+    for name in ['landing','shop']:
         assert walkable(plan,*plan[name]), f'{name} blocked: {plan[name]}'
     assert plan['mooring'][0] > interpolate(shore,plan['mooring'][1])
-    for a,b in [('landing','shop'),('shop','departure')]:
+    for a,b in [('landing','shop')]:
         path = route(plan,plan[a],plan[b])
         print(f'ROUTE {a} -> {b}: {len(path)} cells at .25m')
     print(f'SHORE 16 knots, max X interpolation error {error:.6f}m against .5m sampled contour')
@@ -153,7 +151,7 @@ def main():
              f'# 0.28m contour: 16 knots, max sampled X error {error:.6f}m.',
              '# Original fallback/foreshore retained; art must conform seaward of shore.',
              'ground=.28,.055,1.12,.32','foreshore=.10,.85,.12,7','heightGrid=heights.csv']
-    for key in ['landing','landingYaw','shop','departure','mooring','mooringYaw','reach','lamp','shore','walkArea','buildings','fences','shedPosts']:
+    for key in ['landing','landingYaw','shop','mooring','mooringYaw','reach','lamp','shore','walkArea','buildings','fences','shedPosts']:
         lines.append(f'{key}={values(plan[key])}')
     OUTPUT.mkdir(parents=True,exist_ok=True)
     (OUTPUT/'layout.properties').write_bytes(('\n'.join(lines)+'\n').encode('ascii'))
