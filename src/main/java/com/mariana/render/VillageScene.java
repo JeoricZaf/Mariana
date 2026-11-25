@@ -27,6 +27,7 @@ import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.Pool;
+import com.mariana.model.VillageLayout;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -91,7 +92,7 @@ public final class VillageScene implements Disposable {
             instance=new ModelInstance(model);
             if(bundled) {
                 boolean[] hasBaked=new boolean[1];
-                groups=readGroups(data,hasBaked);
+                groups=readGroups(data,hasBaked,bundle==null);
                 hasBakedGroups=hasBaked[0];
             } else {
                 groups=null;
@@ -171,7 +172,7 @@ public final class VillageScene implements Disposable {
         boolean single;
     }
 
-    private Group[] readGroups(JsonValue manifest,boolean[] hasBaked) {
+    private Group[] readGroups(JsonValue manifest,boolean[] hasBaked,boolean packaged) {
         var prototypes=new HashMap<String,Prototype>();
         var byId=new LinkedHashMap<String,Group>();
         var seen=new HashSet<String>();
@@ -205,6 +206,13 @@ public final class VillageScene implements Disposable {
                 Vector3 min=point(entry.require("bounds").require("min"));
                 Vector3 max=point(entry.require("bounds").require("max"));
                 require(min.x<=max.x&&min.y<=max.y&&min.z<=max.z,"Inverted village bounds: "+id);
+                if(packaged&&group.id.equals("shelter_nipa")) {
+                    float shift=VillageLayout.NIPA_SHELTER_SHIFT_Z;
+                    node.translation.z+=shift;
+                    node.calculateTransforms(false);
+                    min.z+=shift;
+                    max.z+=shift;
+                }
                 group.bounds.ext(min).ext(max);
                 group.entries.add(new Entry(node,Math.max(0,lod),triangles));
                 group.available[Math.max(0,lod)]=true;

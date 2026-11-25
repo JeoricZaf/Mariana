@@ -26,6 +26,7 @@ public final class GameSession {
     public static final float TUTORIAL_SECONDS = 60f;
 
     public enum Phase { STORY, PLAYING, DAY_END, SHOP, FAILED, WON }
+    public enum Ending { NONE, GOOD, BAD }
 
     private static final float[][] LEAK_POSITIONS = {
         {-BoatDeck.LEAK_X, -2f}, {BoatDeck.LEAK_X, -2f}, {-BoatDeck.LEAK_X, 2.5f}, {BoatDeck.LEAK_X, 2.5f}
@@ -43,6 +44,8 @@ public final class GameSession {
     private final Fisherman fisherman = new Fisherman();
     private final FamilyState family = new FamilyState();
     private final CatchLog catchLog = new CatchLog();
+    private StoryRunner story;
+    private AshoreDirector ashore;
     private final Ocean ocean = new Ocean(0);
     private final List<Fish> catches = new ArrayList<>();
     public record SharkStrike(float x, float z, boolean repelled) { }
@@ -51,6 +54,9 @@ public final class GameSession {
     private final HazardContext hazardContext = new HazardContext(boat, catches, fisherman, this::announce);
     private final EnumSet<Hazard.Type> introduced = EnumSet.noneOf(Hazard.Type.class);
     private Phase phase = Phase.STORY;
+    private Ending ending = Ending.NONE;
+    private EndingDirector endingDirector;
+    private boolean tunaCaughtOnDayThree;
     private int dayNumber = 1;
     private float elapsed;
     private float rainOffset;
@@ -143,8 +149,24 @@ public final class GameSession {
     }
     public FamilyState family() { return family; }
     public CatchLog catchLog() { return catchLog; }
+    public boolean tunaCaughtOnDayThree() { return tunaCaughtOnDayThree; }
+    public Ending ending() { return ending; }
+    public EndingDirector endingDirector() { return endingDirector; }
+    public boolean radioHatchAvailable() { return dayNumber == 5 && phase == Phase.PLAYING; }
+    public boolean canReachRadioHatch(float x, float z) {
+        return radioHatchAvailable() && BoatDeck.contains(x, z) && balanceSide() == 0
+            && fishing().state() == FishingState.NONE
+            && Math.hypot(x, z - BoatDeck.RADIO_HATCH_Z) <= BoatDeck.RADIO_HATCH_REACH;
+    }
+
+    public boolean turnOnRadio(float x, float z) {
+        if (!canReachRadioHatch(x, z)) return false;
+        ending = Ending.GOOD;
+        finishFishingDay();
+        return true;
+    }
     public String weatherLabel() {
-        if (hasHazard(Hazard.Type.TYPHOON) || dayNumber == 5) return "Typhoon rain";
+        if (hasHazard(Hazard.Type.TYPHOON) || dayNumber == 5) return "Heavy rain";
         if (hasHazard(Hazard.Type.HEATWAVE)) return "Hot and clear";
         if (rainIntensity() > .65f) return "Heavy rain";
         if (rainIntensity() > .1f) return "Passing rain";
@@ -200,7 +222,28 @@ public final class GameSession {
     public void startDay() {
         if (phase != Phase.STORY) return;
         phase = Phase.PLAYING;
+        story.fire("day-start");
         announce("Day " + dayNumber + ": bring home " + foodTarget() + " fish. Cheapest fish go home first; rarer surplus earns more.");
+    }
+
+    public StoryRunner story() { return story; }
+    public AshoreDirector ashore() { return ashore; }
+
+    public void reachShore() {
+        if (settlement == null) return;
+        if (practiceMode) story.fire("shore");
+        else if (phase == Phase.SHOP && ashore == null) ashore = story.land(dayNumber);
+    }
+
+    public boolean talkAshore(VillageLayout.Point position) {
+        return ashore != null && ashore.village() && ashore.talk(position, tunaCaughtOnDayThree);
+    }
+
+    public VillageLayout.Point moveAshore(VillageLayout.Point from, float dx, float dz) {
+        if (ashore == null || !ashore.village()) return VillageLayout.move(from, dx, dz);
+        var next = VillageLayout.move(from, dx, dz, AshoreDirector::allowsWalking);
+        if (AshoreDirector.insideDoor(next)) beginNextDay();
+        return next;
     }
 
     public boolean jump(float x, float z) { return false; }
@@ -254,6 +297,7 @@ public final class GameSession {
     private void updateStep(float dt, boolean braced) {
         elapsed = Math.min(day().durationSeconds(), elapsed + dt);
         messageAge += dt;
+        story.update(dt);
         // The roof blocks new exposure, but recovering accumulated heat requires
         // putting the line away and resting. Open-air passive cooling is unchanged.
         if (!fisherman.inShade() || fishing().state() == FishingState.NONE)
@@ -332,8 +376,18 @@ public final class GameSession {
         Fish landed = fishingLine.takeCatch();
         if (landed == null) return false;
         catches.add(landed);
-        if (catchLog.record(landed.species(), dayNumber) && eventObserver != null)
-            eventObserver.accept("discovery", landed.species().name());
+        boolean discovered = catchLog.record(landed.species(), dayNumber);
+        List<String> triggers = new ArrayList<>(4);
+        triggers.add("catch");
+        if (catches.size() == 1) triggers.add("first-catch");
+        if (discovered) triggers.add("new-species");
+        if (dayNumber == 3 && landed.species() == Fish.Species.TUNA && !tunaCaughtOnDayThree) {
+            tunaCaughtOnDayThree = true;
+            triggers.add("tuna-caught");
+        }
+        if (landed.species() == Fish.Species.UNIDENTIFIED) triggers.add("odd-fish-caught");
+        story.fire(triggers.toArray(String[]::new));
+        if (discovered && eventObserver != null) eventObserver.accept("discovery", landed.species().name());
         if (eventObserver != null) eventObserver.accept("catch", landed.name());
         announce(landed.name()+" caught! "+landed.species().rarity()+"; PHP "+landed.saleValue()+" if surplus.");
         return true;
@@ -393,6 +447,16 @@ public final class GameSession {
 
     private void finishFishingDay() {
         clearFishing();
+        if (dayNumber == 5) {
+            if (ending == Ending.NONE) {
+                ending = Ending.BAD;
+                catches.clear();
+            }
+            activeHazards.clear();
+            while (story.kind() != null) story.advanceLine();
+            story.fire(ending == Ending.GOOD ? "radio-found" : "bad-ending");
+            endingDirector = new EndingDirector(ending, story);
+        }
         phase = Phase.DAY_END;
         settle();
     }
@@ -418,6 +482,10 @@ public final class GameSession {
         if (!practiceMode) family.record(dayNumber, foodTarget(), settlement.foodReserved());
         wallet.credit(settlement.saleIncome());
         phase = practiceMode || dayNumber == 5 ? Phase.WON : Phase.SHOP;
+        if (ending == Ending.BAD) {
+            announce("The bangka capsized.");
+            return settlement;
+        }
         if (practiceMode) {
             announce("Practice Day " + dayNumber + " complete. Choose another stage from the main menu.");
             return settlement;
@@ -473,6 +541,11 @@ public final class GameSession {
         ocean.reset(dailySeed ^ 0xF15A2026L,dayNumber);
         rainOffset = new Random(dailySeed ^ 0x2A1700L).nextFloat() * 60f;
         phase = Phase.STORY;
+        ending = Ending.NONE;
+        endingDirector = null;
+        if (dayNumber <= 3) tunaCaughtOnDayThree = false;
+        story = StoryRunner.load(dayNumber);
+        ashore = null;
         elapsed = 0f;
         failedBoatTilt = 0f;
         boat.repairOvernight();
@@ -485,7 +558,7 @@ public final class GameSession {
         activeHazards.clear();
         clearFishing();fishingLine.takeCatch();
         nextHazardId = 1;
-        hazardCountdown = 52f - dayNumber * 4f;
+        hazardCountdown = dayNumber >= 2 && dayNumber <= 4 ? day().minEventDelay() : 52f - dayNumber * 4f;
         settlement = null;
         announce(day().forecast());
     }
@@ -504,7 +577,7 @@ public final class GameSession {
         }
         if (dayNumber >= 3 && !hasHazard(Hazard.Type.HEATWAVE) && !hasHazard(Hazard.Type.TYPHOON)
             && !hasHazard(Hazard.Type.WAVE) && heat() < 20f) choices.add(Hazard.Type.HEATWAVE);
-        if (dayNumber >= 4 && !hasHazard(Hazard.Type.TYPHOON) && !hasHazard(Hazard.Type.HEATWAVE)
+        if (dayNumber == 5 && !hasHazard(Hazard.Type.TYPHOON) && !hasHazard(Hazard.Type.HEATWAVE)
             && flood() < 35f) choices.add(Hazard.Type.TYPHOON);
         return choices;
     }
@@ -538,8 +611,13 @@ public final class GameSession {
         if (choices.isEmpty()) return;
         Hazard.Type type = choices.get(eventRandom.nextInt(choices.size()));
         // Each level introduces its new response reliably before weighted variations.
-        Hazard.Type introduction = dayNumber == 2 ? Hazard.Type.WAVE : dayNumber == 3 ? Hazard.Type.HEATWAVE
-            : dayNumber >= 4 ? Hazard.Type.TYPHOON : Hazard.Type.LEAK;
+        Hazard.Type introduction = switch (dayNumber) {
+            case 2 -> Hazard.Type.WAVE;
+            case 3 -> Hazard.Type.HEATWAVE;
+            case 4 -> Hazard.Type.SHARK;
+            case 5 -> Hazard.Type.TYPHOON;
+            default -> Hazard.Type.LEAK;
+        };
         if (!introduced.contains(introduction) && choices.contains(introduction)) type = introduction;
         else if (!introduced.contains(Hazard.Type.LEAK) && choices.contains(Hazard.Type.LEAK))
             type = Hazard.Type.LEAK;
@@ -582,7 +660,7 @@ public final class GameSession {
             }
             case TYPHOON -> {
                 activeHazards.add(new TyphoonHazard(nextHazardId++, dayNumber));
-                announce("Typhoon rain band! Bucket water out before flooding damages the hull.");
+                announce("Heavy rain! Bucket water out before flooding damages the hull.");
             }
             case SHARK -> spawnSharkPack();
         }
@@ -661,6 +739,10 @@ public final class GameSession {
         Properties data = new Properties();
         data.setProperty("schema", "3");
         data.setProperty("catchLog", encodeLog(state.catchEntries));
+        if (state.day > 3 || (state.day == 3 && completed))
+            data.setProperty("tunaCaughtOnDayThree", Boolean.toString(tunaCaughtOnDayThree));
+        if (completed) data.setProperty("completedScenes", String.join(",", story.completedScenes()));
+        if (ending != Ending.NONE) data.setProperty("ending", ending.name());
         data.setProperty("economy", Integer.toString(settlementEconomy));
         data.setProperty("seed", Long.toString(seed));
         data.setProperty("phase", completed ? phase.name() : Phase.STORY.name());
@@ -724,7 +806,9 @@ public final class GameSession {
             if (schema.equals("3")) session.catchLog.restore(decodeLog(required(data, "catchLog"), day));
             session.dawn = session.snapshotDawn();
             session.resetDay();
+            session.tunaCaughtOnDayThree = Boolean.parseBoolean(data.getProperty("tunaCaughtOnDayThree", "false"));
             if (savedPhase == Phase.SHOP || savedPhase == Phase.WON) {
+                session.story.restoreCompletedScenes(List.of(data.getProperty("completedScenes", "").split(",")));
                 List<Fish> reserved = decodeFish(required(data, "reserved"));
                 List<Fish> sold = decodeFish(required(data, "sold"));
                 int food = reserved.stream().mapToInt(Fish::foodValue).sum();
@@ -749,6 +833,12 @@ public final class GameSession {
                     session.catchLog.restore(session.catchLog.entries());
                 }
                 session.phase = savedPhase;
+                if (savedPhase == Phase.WON)
+                    session.ending = Ending.valueOf(data.getProperty("ending", Ending.GOOD.name()));
+                if (day == 4) {
+                    for (FishView fish : session.fish())
+                        if (fish.species() == Fish.Species.UNIDENTIFIED) session.ocean.remove(fish.id());
+                }
                 session.announce(savedPhase == Phase.WON ? "Your five-day voyage is complete."
                     : "Day " + day + " completed. Your purchases are saved; prepare for tomorrow.");
             }

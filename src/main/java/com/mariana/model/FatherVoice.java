@@ -31,7 +31,7 @@ public final class FatherVoice {
     private float shown, length, actAge = 99, pendingAge;
     private int priority = -1, speeches, beat, number, acts;
     private Gaze gaze = Gaze.CHILD;
-    private boolean farewell, lean;
+    private boolean lean;
 
     private GameSession seen;
     private GameSession.Phase lastPhase;
@@ -43,13 +43,28 @@ public final class FatherVoice {
     public FatherVoice(Properties script) { this.script = script; }
 
     public static FatherVoice load() {
-        Properties script = new Properties();
-        try (InputStream in = FatherVoice.class.getResourceAsStream("/story/day1.properties")) {
-            if (in != null) script.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+        try {
+            return new FatherVoice(loadScript(1));
         } catch (IOException | IllegalArgumentException e) {
             System.err.println("Day 1 script unreadable; the father stays silent: " + e.getMessage());
+            return new FatherVoice(new Properties());
         }
-        return new FatherVoice(script);
+    }
+
+    static Properties loadScript(int day) throws IOException {
+        String path = "/story/day" + day + ".properties";
+        Properties script = new Properties();
+        try (InputStream in = FatherVoice.class.getResourceAsStream(path)) {
+            if (in == null) throw new IOException("Missing " + path);
+            script.load(new InputStreamReader(in, StandardCharsets.UTF_8));
+        }
+        return script;
+    }
+
+    static String required(Properties script, String key) {
+        String value = script.getProperty(key, "").trim();
+        if (value.isEmpty()) throw new IllegalArgumentException("Missing " + key);
+        return value;
     }
 
     public String speaker() { return text("speaker", "Dad"); }
@@ -67,7 +82,6 @@ public final class FatherVoice {
     public float actTime() { return actAge; }
     /** The loop he settles back into between clips. */
     public String base() {
-        if (farewell) return "shoulder-hold";
         return lean ? "lean" : "sit-idle";
     }
     /** 0..1 warmth in his face while he speaks happy lines (clips add their own on top). */
@@ -76,13 +90,9 @@ public final class FatherVoice {
         return switch (moment) {
             case "first_catch", "catch", "all_caught", "leak_fixed", "start" -> .7f;
             case "waiting" -> .3f;
-            case "day_end" -> beat >= 2 ? .45f : .15f;
             default -> 0;
         };
     }
-    /** 0..1: his hand is on the child's shoulder (the farewell). */
-    public float touch() { return farewell && act.equals("shoulder") ? clamp((actAge - 1.15f) / .3f) : farewell ? 1 : 0; }
-
     /** 0 closed .. 1 open, mouthing the beat at speaking pace: vowels open, consonants half, gaps closed. */
     public float mouth() {
         if (shown < 0 || line.isEmpty()) return 0;
@@ -229,7 +239,7 @@ public final class FatherVoice {
     /** Every clip name this class can ask the body for (bases and reactions). */
     public static java.util.Set<String> clips() {
         java.util.Set<String> all = new java.util.TreeSet<>(ACTS.values());
-        all.addAll(List.of("sit-idle", "lean", "shoulder-hold", "chuckle", "wink", "point-left"));
+        all.addAll(List.of("sit-idle", "lean", "chuckle", "wink", "point-left"));
         return all;
     }
 
@@ -249,8 +259,7 @@ public final class FatherVoice {
         Map.entry("all_caught", "clap"), Map.entry("all_caught.1.1", "nod"),
         Map.entry("leak", "point"), Map.entry("leak.1.1", "knock"),
         Map.entry("leak_fixed", "nod"), Map.entry("leak_fixed.1", "bail"), Map.entry("water_rising", "bail"),
-        Map.entry("quiet.5.1", "chuckle"),
-        Map.entry("day_end.1.1", "shoulder"));
+        Map.entry("quiet.4.1", "chuckle"));
 
     private static final java.util.Set<String> TO_CHILD = java.util.Set.of("wink", "chuckle", "laugh", "thumbs", "clap", "cheer",
         "tease", "shrug", "nod");
@@ -262,10 +271,9 @@ public final class FatherVoice {
         actAge += dt;
         if (pending.isEmpty()) return;
         pendingAge += dt;
-        if (actAge >= ACT_HOLD && !farewell) {
+        if (actAge >= ACT_HOLD) {
             act = pending; pending = ""; acts++; actAge = 0;
-            farewell = act.equals("shoulder"); // holds through the fade
-        } else if (pendingAge > ACT_WAIT && !pending.equals("shoulder")) pending = ""; // the goodbye always happens
+        } else if (pendingAge > ACT_WAIT) pending = "";
     }
     private void reset(GameSession session) {
         seen = session;
@@ -276,7 +284,7 @@ public final class FatherVoice {
         lastCatches = session.catchCount();
         lastLeaks = leaks(session);
         playing = quiet = slack = 0;
-        started = rodTried = tight = loose = fed = dusk = rising = calm = farewell = lean = false;
+        started = rodTried = tight = loose = fed = dusk = rising = calm = lean = false;
         act = pending = "";
         actAge = 99;
         playfulAt = -PLAYFUL_EVERY; winkAt = -WINK_EVERY / 2;
@@ -301,17 +309,16 @@ public final class FatherVoice {
 
     private void silence() { beats.clear(); line = ""; moment = ""; priority = -1; }
     private static int leaks(GameSession s) { return (int) s.hazards().stream().filter(h -> h.type() == Hazard.Type.LEAK).count(); }
-    private static float clamp(float v) { return Math.max(0, Math.min(1, v)); }
 
     /** Every moment the father listens for; the script's other keys are speaker, card.* and later.*. */
     public static final java.util.Set<String> MOMENTS = java.util.Set.of("opening", "start", "first_cast", "weak_cast", "bad_aim",
         "waiting", "approach", "bite", "hooked", "too_tight", "too_loose", "missed_bite", "line_broke", "got_away",
-        "nothing_bit", "first_catch", "catch", "all_caught", "leak", "leak_fixed", "water_rising", "quiet", "last_light", "day_end");
+        "nothing_bit", "first_catch", "catch", "all_caught", "leak", "leak_fixed", "water_rising", "quiet", "last_light");
     java.util.Set<String> keys() { return script.stringPropertyNames(); }
 
     private static int rank(String moment) {
         return switch (moment) {
-            case "opening", "start", "first_catch", "all_caught", "last_light", "day_end" -> 2;
+            case "opening", "start", "first_catch", "all_caught", "last_light" -> 2;
             case "waiting", "approach" -> 0;
             default -> 1;
         };

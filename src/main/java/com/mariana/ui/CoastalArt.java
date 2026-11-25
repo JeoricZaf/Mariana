@@ -55,6 +55,9 @@ final class CoastalArt implements Disposable {
         return right>=left&&bottom>=top?new TextureRegion(texture,left,top,right-left+1,bottom-top+1):new TextureRegion(texture,x,y,width,height);
     }
     TextureRegion icon(String name){return icons.getOrDefault(name,icons.get("rod"));}
-    TextureRegion fish(Fish.Species species){return fish.getOrDefault(species,fish.get(Fish.Species.SARDINE));}
+    TextureRegion fish(Fish.Species species){
+        if(species==Fish.Species.UNIDENTIFIED)return fish.get(Fish.Species.TREVALLY);
+        return fish.getOrDefault(species,fish.get(Fish.Species.SARDINE));
+    }
     @Override public void dispose(){for(Texture texture:textures)texture.dispose();}
 }
