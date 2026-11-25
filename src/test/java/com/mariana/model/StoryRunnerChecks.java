@@ -118,6 +118,10 @@ public final class StoryRunnerChecks {
         check(home.nearbySpot(dinner.world()) == dinner && home.openingShot(dinner).equals("dinner-news"),
             "Sitting down for dinner opens on the pan");
         var picture = home.spots().get(1);
+        var outsidePicture = AshoreDirector.toWorld(1.70f, .45f);
+        check(free(outsidePicture.x(), outsidePicture.z()) && outsidePicture.near(picture.world(), AshoreDirector.SPOT_REACH),
+            "The yard beside the family picture is walkable and within reach");
+        check(home.nearbySpot(outsidePicture) == null, "The family picture cannot be inspected through the wall");
         check(home.nearbySpot(picture.world()) == picture && home.openingShot(picture).isEmpty(), "The picture is a lore prop");
         check(home.idleShot().equals("dinner-news"), "Maria waits on her dinner mark before the scene");
         check(home.use(dinner) && home.filming() && home.nearbySpot(dinner.world()) == null, "Dinner starts on interact");
@@ -138,6 +142,11 @@ public final class StoryRunnerChecks {
             check(again.use(picture) && resumed.story().line().equals("Rest in peace, pa."), "The picture prompts the line");
             check(!resumed.sleep(wake), "Bed waits for the spoken line");
             resumed.story().update(10f);
+            var hallway = AshoreDirector.toWorld(.8f, WAKE_Z);
+            check(free(hallway.x(), hallway.z()) && hallway.near(wake, AshoreDirector.BED_REACH),
+                "The hallway beside the bedroom is walkable and within reach");
+            check(!AshoreDirector.nearBed(hallway) && !resumed.sleep(hallway),
+                "The bedroom wall blocks the sleep prompt and action");
             check(resumed.sleep(wake) && resumed.dayNumber() == 3 && resumed.phase() == GameSession.Phase.STORY,
                 "Sleeping starts the next morning");
         } finally {
@@ -148,6 +157,10 @@ public final class StoryRunnerChecks {
         StoryRunner four = StoryRunner.load(4);
         AshoreDirector evening = four.land(4);
         var vincent = evening.spots().get(0);
+        var outsideVincent = AshoreDirector.toWorld(-1.95f, .05f);
+        check(free(outsideVincent.x(), outsideVincent.z()) && outsideVincent.near(vincent.world(), AshoreDirector.SPOT_REACH),
+            "The yard beside Vincent is walkable and within reach");
+        check(evening.nearbySpot(outsideVincent) == null, "Vincent cannot be reached through the wall");
         var tv = evening.spots().get(1);
         check(evening.nearbySpot(tv.world()) == null, "The TV waits for the brothers' talk");
         evening.use(vincent);

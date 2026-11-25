@@ -61,7 +61,7 @@ public final class AshoreDirector {
 
     /** The closest usable spot. House scenes unlock one at a time, in file order; lore props any time. */
     public Spot nearbySpot(VillageLayout.Point position) {
-        if (story.kind() != null) return null;
+        if (story.kind() != null || !indoors(position)) return null;
         Spot best = null;
         boolean sceneOffered = false;
         for (Spot spot : spots) {
@@ -96,7 +96,8 @@ public final class AshoreDirector {
     }
 
     public static boolean nearBed(VillageLayout.Point position) {
-        return position.near(toWorld(HousePlan.WAKE_X, HousePlan.WAKE_Z), BED_REACH);
+        return HousePlan.Room.BEDROOM.area.contains(houseX(position), houseZ(position))
+            && position.near(toWorld(HousePlan.WAKE_X, HousePlan.WAKE_Z), BED_REACH);
     }
 
     /** Reload stands Carlo where his last finished house scene happened, else beside the moored boat. */
