@@ -1777,6 +1777,9 @@ public final class WorldRenderer implements Disposable {
         for (int pass = 0; pass < 3; pass++) {
             for (int iz = 0; iz < nz; iz++) {
                 for (int ix = 0; ix < nx; ix++) {
+                    // Inland vertices outside the terrain field sample deep water. Keep their waves off the village.
+                    if (dCoords[ix + 1] <= 0f && zCoords[iz] >= -WaterCoast.END_FADE_Z
+                        && zCoords[iz + 1] <= WaterCoast.END_FADE_Z) continue;
                     int ia = iz * cols + ix, ib = ia + 1, ic = ia + cols, id = ic + 1;
                     float ax = vertices[ia * 3], bx = vertices[ib * 3], cx = vertices[ic * 3], dx = vertices[id * 3];
                     float az = vertices[ia * 3 + 2], cz = vertices[ic * 3 + 2];
