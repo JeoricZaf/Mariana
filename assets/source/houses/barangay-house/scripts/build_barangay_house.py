@@ -2161,8 +2161,10 @@ def build_interior_furniture(col: bpy.types.Collection, mats: dict[str, bpy.type
     # Lower back shelf (Z=1.448): stacked ceramic bowls, blue & terracotta condiment jars, steel canister
     add_hollow_vessel(bm_ks, 0.36, 4.67, 1.448, 1.515, 0.056, 0.076, wall_t=0.010, floor_t=0.012, segs=14, mat_idx=2)
     add_hollow_vessel(bm_ks, 0.36, 4.67, 1.510, 1.572, 0.054, 0.074, wall_t=0.010, floor_t=0.012, segs=14, mat_idx=2)
-    for jx, jm, jh in ((0.56, 4, 0.135), (0.72, 3, 0.150), (0.88, 5, 0.165), (1.02, 2, 0.115)):
-        add_cylinder(bm_ks, jx, 4.68, 1.448, 1.448 + jh, 0.044, 0.044, segs=14, mat_idx=jm)
+    for jx, jm, jh, lbl in ((0.56, 4, 0.135, "pantry_toyo"), (0.72, 3, 0.150, "pantry_suka"),
+                            (0.88, 5, 0.165, "pantry_sardinas"), (1.02, 2, 0.115, "pantry_kape")):
+        add_labeled_cylinder(bm_ks, jx, 4.68, 1.448, 1.448 + jh, 0.044, 0.044, 14, jm, 7,
+                             1.448 + 0.025, 1.448 + 0.085, DECAL_ATLAS[lbl])
         add_cylinder(bm_ks, jx, 4.68, 1.448 + jh, 1.448 + jh + 0.018, 0.038, 0.038, segs=12, mat_idx=0)
 
     # Upper back shelf (Z=1.808): tall oil/soy bottles, enamel mugs, woven storage box
@@ -2184,6 +2186,7 @@ def build_interior_furniture(col: bpy.types.Collection, mats: dict[str, bpy.type
         [
             "Mat_Wood_Framing", "Mat_Int_Plywood_Raw", "Mat_Ceramic_Enamel",
             "Mat_Plastic_Coastal_Blue", "Mat_Terracotta_Accent", "Mat_Stainless_Pot", "Mat_Foliage_Coastal",
+            "Mat_Home_Decals",
         ],
     )
 
@@ -2213,12 +2216,15 @@ def build_interior_furniture(col: bpy.types.Collection, mats: dict[str, bpy.type
     # Plump woven rice sack seated on lower shelf (Z = 0.248..0.60)
     add_rounded_cushion(bm_wd, wx0 + 0.055, wx1 - 0.055, wy0 + 0.06, wy1 - 0.06, 0.248, 0.57, mat_idx=4, bevel=0.045, dome=0.028)
     add_box(bm_wd, wx0 + 0.08, wx1 - 0.08, wy0 + 0.20, wy1 - 0.20, 0.57, 0.61, 4)  # tied sack cuff
+    # Printed sack label just proud of the room-facing (-Y) side
+    add_decal_box(bm_wd, wx0 + 0.10, wx1 - 0.10, wy0 + 0.054, wy0 + 0.062, 0.30, 0.53, "ymin", 4, 6,
+                  DECAL_ATLAS["rice_sack_print"])
 
     finalize_mesh_object(
         "Kitchen_Water_Dispenser_Stand", bm_wd, col, mats,
         [
             "Mat_Wood_Framing", "Mat_Int_Plywood_Raw", "Mat_Plastic_Coastal_Blue",
-            "Mat_Ceramic_Enamel", "Mat_Bed_Mattress", "Mat_Metal_Hardware",
+            "Mat_Ceramic_Enamel", "Mat_Bed_Mattress", "Mat_Metal_Hardware", "Mat_Home_Decals",
         ],
     )
 
@@ -2377,7 +2383,8 @@ def build_interior_furniture(col: bpy.types.Collection, mats: dict[str, bpy.type
     # Main TV casing (charcoal) + stepped screen bezel & brushed bottom speaker strip
     add_box(bm_tv, 3.285, 3.41, tv_y - 0.36, tv_y + 0.36, cab_top + 0.10, cab_top + 0.56, 3)
     add_box(bm_tv, 3.274, 3.288, tv_y - 0.355, tv_y + 0.355, cab_top + 0.105, cab_top + 0.125, 7)  # subtle brushed trim strip
-    add_box(bm_tv, 3.276, 3.286, tv_y - 0.335, tv_y + 0.335, cab_top + 0.132, cab_top + 0.538, 3)
+    add_decal_box(bm_tv, 3.276, 3.286, tv_y - 0.335, tv_y + 0.335, cab_top + 0.132, cab_top + 0.538, "xmin", 3, 8,
+                  atlas_cell(1, 1, sub_u=(0.04, 0.96), sub_y=(0.30, 0.88), pad=0.002))
     # Classic coastal indoor rabbit-ear antenna atop TV (clean stainless rods)
     add_cylinder(bm_tv, 3.35, tv_y, cab_top + 0.56, cab_top + 0.585, 0.032, 0.026, segs=10, mat_idx=3)
     add_beam(bm_tv, Vector((3.35, tv_y, cab_top + 0.58)), Vector((3.34, tv_y - 0.18, cab_top + 0.78)), 0.008, 0.008, 7)
@@ -2391,6 +2398,7 @@ def build_interior_furniture(col: bpy.types.Collection, mats: dict[str, bpy.type
         [
             "Mat_Wood_Framing", "Mat_Int_Plywood_Raw", "Mat_Metal_Hardware",
             "Mat_Screen_Dark", "Mat_Bed_Mattress", "Mat_Terracotta_Accent", "Mat_Foliage_Coastal", "Mat_Stainless_Pot",
+            "Mat_Home_Decals",
         ],
     )
 
@@ -2427,8 +2435,9 @@ def build_interior_furniture(col: bpy.types.Collection, mats: dict[str, bpy.type
         add_cylinder(bm_ea, cx, 0.35, a_top + 0.008, a_top + 0.032, 0.028, 0.032, segs=12, mat_idx=3)
         add_cylinder(bm_ea, cx, 0.35, a_top + 0.032, a_top + 0.135, 0.017, 0.016, segs=12, mat_idx=2)
     # Vintage portable transistor radio at right end of sideboard
-    add_box(bm_ea, 3.31, 3.45, 0.28, 0.46, a_top, a_top + 0.135, 5)
-    add_box(bm_ea, 3.30, 3.44, 0.455, 0.468, a_top + 0.025, a_top + 0.110, 4)
+    add_decal_box(bm_ea, 3.31, 3.45, 0.28, 0.46, a_top, a_top + 0.135, "ymax", 5, 7, DECAL_ATLAS["radio_front"])
+    # Sacred Heart print hung on the front-wall stud face above the altar cross
+    add_framed_picture(bm_ea, "Y+", WALL_T + 0.036, 3.10, 1.52, 0.30, 0.36, 0, 7, DECAL_ATLAS["last_supper_altar"])
     add_beam(bm_ea, Vector((3.38, 0.32, a_top + 0.135)), Vector((3.45, 0.26, a_top + 0.34)), 0.007, 0.007, 4)
 
     finalize_mesh_object(
@@ -2436,6 +2445,7 @@ def build_interior_furniture(col: bpy.types.Collection, mats: dict[str, bpy.type
         [
             "Mat_Wood_Framing", "Mat_Int_Plywood_Raw", "Mat_Bed_Pillow",
             "Mat_Terracotta_Accent", "Mat_Metal_Hardware", "Mat_Screen_Dark", "Mat_Bed_Blanket_Parents",
+            "Mat_Home_Decals",
         ],
     )
 
