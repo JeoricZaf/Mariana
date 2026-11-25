@@ -25,7 +25,8 @@ final class WaterCoast implements Disposable {
     private static final float MAX_DEPTH = 25.0f;
     private static final float VARIATION = 0.55f;
     private static final float FORESHORE_LOCK_D = 5.5f;
-    private static final float END_FADE_Z = 66f, END_FADE_SPAN = 28f;
+    static final float END_FADE_Z = 66f;
+    private static final float END_FADE_SPAN = 28f;
     private static final float[] FLOOR = {0f, .05f, .25f, .5f};
 
     // Incoming Sogod Bay swell direction from +X slightly angled toward Malitbog shore: normalize(-0.92, -0.39).
