@@ -55,6 +55,14 @@ final class EndingActors implements Disposable {
             com.badlogic.gdx.graphics.Texture.TextureFilter.Linear, com.badlogic.gdx.graphics.Texture.TextureFilter.Linear);
     }
 
+    void drawEngine(ModelBatch batch, Environment light, Matrix4 boat, float pull, float jitter) {
+        root.set(boat);
+        render(batch,light,engine,jitter,1.17f,3.65f,.66f,.38f,.68f);
+        render(batch,light,handle,jitter,1.38f,3.74f,.38f,.08f,.35f);
+        render(batch,light,handle,0,1.38f,3.30f-.37f*pull,.18f,.042f,.051f);
+        render(batch,light,cord,0,1.379f,3.43f-.184f*pull,.017f,.017f,.25f+.37f*pull);
+    }
+
     void draw(ModelBatch batch, Environment light, SceneState s, Matrix4 boat) {
         float t = s.endingProgress;
         switch (s.endingBeat) {
@@ -62,11 +70,7 @@ final class EndingActors implements Disposable {
                 boolean starter = s.endingBeat == ENGINE_START || s.endingBeat == ENGINE_FAIL;
                 float pull = starter ? s.starterPull : 0;
                 float jitter = starter ? .022f*MathUtils.sin(t*148)*pull : 0;
-                root.set(boat);
-                render(batch,light,engine,jitter,1.17f,3.65f,.66f,.38f,.68f);
-                render(batch,light,handle,jitter,1.38f,3.74f,.38f,.08f,.35f);
-                render(batch,light,handle,0,1.38f,3.30f-.37f*pull,.18f,.042f,.051f);
-                render(batch,light,cord,0,1.379f,3.43f-.184f*pull,.017f,.017f,.25f+.37f*pull);
+                drawEngine(batch,light,boat,pull,jitter);
                 if (s.radioHatch) {
                     render(batch,light,radioCase,0,.83f,2.46f,.30f,.22f,.14f);
                     render(batch,light,radioDial,-.04f,.88f,2.38f,.15f,.045f,.025f);

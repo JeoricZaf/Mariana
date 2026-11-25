@@ -576,11 +576,11 @@ public final class WorldRenderer implements Disposable {
             // The family home stands every day; the endings keep their own staging.
             if(state.endingBeat==null)shoreStory().village(batch,environment,state);
         }
-        if(state.endingBeat==null) drawCrate(state);
-        else {
+        if(state.endingBeat!=null||state.dayOneRideHome()) {
             if(endingActors==null)endingActors=new EndingActors();
-            endingActors.draw(batch,environment,state,boatTransform);
-        }
+            if(state.dayOneRideHome())endingActors.drawEngine(batch,environment,boatTransform,0,0);
+            else endingActors.draw(batch,environment,state,boatTransform);
+        } else drawCrate(state);
         if(state.radioHatch&&!state.shore)renderOnBoat(radioHatch);
         drawFather(state,seaDt);
         castObstacles.clear();castObstacles.addAll(weatherObstacles);
@@ -1033,8 +1033,15 @@ public final class WorldRenderer implements Disposable {
     public void warmFather() {if(father==null)father=new FatherActor(keep(assets.loadPath(FatherActor.PATH)));}
 
     private void drawFather(SceneState s,float dt) {
-        if(!s.father||s.shore&&!s.aboardFilm)return; // Day 1's ride home keeps Tatay aboard near the shore
+        if(!s.father||s.shore&&!s.aboardFilm)return;
         warmFather();
+        if(s.dayOneRideHome()) {
+            father.placeAtEngine(boatTransform);
+            Vector3 ahead=temporary.set(.15f,1.7f,1f).mul(boatTransform);
+            father.update(dt,ahead,ahead,0,0,"sit-idle",-1,"",0);
+            batch.render(father.instance(),environment);
+            return;
+        }
         father.place(boatTransform);
         Vector3 look=switch(s.fatherGaze) {
             case FLOAT -> temporary.set(s.baitX,seaHeight(s.baitX,s.baitZ,s.time),s.baitZ);

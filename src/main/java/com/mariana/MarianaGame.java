@@ -314,14 +314,11 @@ public final class MarianaGame extends ApplicationAdapter {
         scene.boatX=0;scene.boatZ=0;scene.boatYaw=0;scene.travelWake=0;scene.shore=false;scene.indoors=false;
         scene.endingBeat=null;scene.endingRoll=0;scene.endingCredit="";scene.wind=0;
         scene.aboardFilm=showingFilm;
+        scene.father=!title&&firstMorning();
         scene.ashore=title||session==null?null:session.ashore();
         camera.fieldOfView=preferences.get(FOV);
         if(directedStoryView()&&freeCamera.enabled())freeCamera.enabled(false,camera.position,camera.direction);
-        if(showingFilm) {
-            director.frame(camera,scene);
-            // Day 1 rides home as the boy, sitting low beside Tatay.
-            if(firstMorning()){camera.position.y-=EyeHeight.ADULT_SEATED-EyeHeight.CHILD_SEATED;camera.update();}
-        }
+        if(showingFilm)director.frame(camera,scene);
         else if(showingAshoreFilm)director.ashoreFrame(camera,scene,steadyCamera);
         else if(showingShore)shoreCamera();
         else updateCamera(!inWorld&&!showingSummary&&!timeSkip.active());
@@ -334,7 +331,7 @@ public final class MarianaGame extends ApplicationAdapter {
                 scene.toolTarget=true;scene.toolTargetX=hazard.x();scene.toolTargetY=BoatDeck.FLOOR_Y+.12f;scene.toolTargetZ=hazard.z();break;
             }
         }
-        scene.father=!title&&firstMorning();scene.fatherGaze=father.gaze();scene.fatherMouth=father.mouth();
+        scene.fatherGaze=father.gaze();scene.fatherMouth=father.mouth();
         scene.fatherSmile=father.smile();scene.fatherAct=father.act();scene.fatherActs=father.acts();scene.fatherActTime=father.actTime();
         scene.fatherBase=father.base();
         scene.time=visualTime;scene.cinematic=!inWorld;scene.rodVisible=inWorld;
@@ -362,7 +359,10 @@ public final class MarianaGame extends ApplicationAdapter {
         if(developerEnabled())world.setDebugOverlays(inWorld&&(debugController.overlay("spatial")||debugController.overlay("collision")||debugController.overlay("regions")),
             inWorld&&debugController.overlay("water"),inWorld&&debugController.overlay("fishing"));
         if(developerEnabled()){updateFreeCamera();world.debugCamera(freeCamera);}
-        world.render(camera,scene,dt);
+        // The years-later skip and the black morning card cover the screen: draw no world behind them.
+        boolean blackout=timeSkip.active()||!title&&session!=null&&session.phase()==GameSession.Phase.STORY&&!ashore()&&homecoming==HomecomingView.NONE;
+        if(blackout){Gdx.gl.glClearColor(0,0,0,1);Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT|GL20.GL_DEPTH_BUFFER_BIT);}
+        else world.render(camera,scene,dt);
         if(world.bucketScoopStarted())audio.play("bail-scoop");
         if(world.bucketPourStarted())audio.play("bail-pour");
         if(developerEnabled())debugFrame++;
@@ -436,7 +436,7 @@ public final class MarianaGame extends ApplicationAdapter {
         } : 1;
         audio.update(scene.storm,(inWorld||showingFilm||showingEnding||showingAshoreFilm&&scene.day==4)&&!paused&&!help,
             showingFilm?.23f:Math.max(Math.abs(scene.boatTilt),scene.endingRoll/178),filmSound*(1-timeSkip.black()));
-        audio.endingEngine(showingEnding?session.endingDirector().throttle():0);
+        audio.endingEngine(showingEnding?session.endingDirector().throttle():scene.dayOneRideHome()?.18f:0);
         audio.updateFishFight(!title&&isPlaying()?scene.fightSplashPulse():-1,!paused&&!help&&!credits);
         if(scriptRunner==null&&!developerFocus()&&pressed(GameSettings.Action.CAPTURE)) capture("capture-"+System.currentTimeMillis());
         if(smoke)smokeCapture();
