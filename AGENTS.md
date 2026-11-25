@@ -22,3 +22,8 @@ One path for every model and texture, on any machine or agent.
 - Done means: pipeline validate passes, `python tools/build.py --test` passes, and an in-game screenshot under `build/` shows the asset. Attach the screenshot path in your report.
 - Scratch exports, renders and probes go under `build/`, never beside source.
 - Only when retargeting or making character skeletal animation, read `tools/asset_pipeline/animation/README.md` first.
+
+## Backlog
+Known gaps. When work runs into one, stop and tell the owner before working around it.
+
+- **Clip adjustment stage.** The animation pipeline has no step to layer fixes (bone offsets) on top of a clip. For now, a clip that needs fixing is fixed by hand in Blender and saved as a new source clip, with the untouched original in `originals/`. Each time a clip needs a fix, tell the owner and give the running count. Once more than 2 clips need fixes, the owner decides whether to build the stage.
