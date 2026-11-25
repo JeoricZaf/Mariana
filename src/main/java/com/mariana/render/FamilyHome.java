@@ -20,8 +20,11 @@ import static com.mariana.model.HousePlan.Fixture.*;
 /** Flat-colour placeholders grouped by room. One layout serves the films and the village. */
 final class FamilyHome implements Disposable {
     static final float TABLE_TOP = .75f, SEAT = .43f, BULB_X = -.08f, BULB_Z = .45f;
-    private static final float TV_X = .89f, TV_FACE = -.115f;
-    static final float TV_Y = 1.055f, TV_TURN = -57;
+    private static final float TV_X = TV_CABINET.x, TV_FACE = -.115f;
+    private static final Color TV_OFF = Color.valueOf("181d25"), TV_ON = Color.valueOf("235670"),
+        TV_BAND = Color.valueOf("162d4b"), TV_MAP = Color.valueOf("73a99a");
+    static final float TV_Y = 1.055f;
+    static final float TV_TURN = MathUtils.atan2(BENCH.z-TV_CABINET.z, TV_X-BENCH.x)*MathUtils.radiansToDegrees;
     static final float TV_TEXT_X = TV_X+(TV_FACE-.027f)*MathUtils.cosDeg(TV_TURN);
     static final float TV_TEXT_Z = TV_CABINET.z-(TV_FACE-.027f)*MathUtils.sinDeg(TV_TURN);
     private final Matrix4 television = new Matrix4();
@@ -41,19 +44,19 @@ final class FamilyHome implements Disposable {
         glass = AshoreScene.glowing(cube, "33506a"), dayGlass = AshoreScene.glowing(cube, "719193"),
         rain = AshoreScene.glowing(cube, "687e90"), wire = color(cube, "3b3732"),
         bulb = AshoreScene.glowing(round, "ffcf89"), deadBulb = color(round, "b5a892"),
-        off = color(cube, "181d25"), screen = AshoreScene.glowing(cube, "235670"),
+        screen = AshoreScene.glowing(cube, "235670"),
         screenBand = AshoreScene.glowing(cube, "162d4b"), map = AshoreScene.glowing(round, "73a99a");
     private Matrix4 placement;
     private ModelBatch batch;
     private Environment light;
 
     void draw(ModelBatch batch, Environment light, Matrix4 placement,
-              boolean cutaway, boolean night, boolean dark, boolean televisionOn, float time) {
+              boolean cutaway, boolean night, boolean dark, float brightness, float time) {
         this.batch = batch;
         this.light = light;
         this.placement = placement;
         structure(cutaway, night, time);
-        living(televisionOn);
+        living(brightness);
         kitchen();
         dining();
         bedroom();
@@ -64,6 +67,12 @@ final class FamilyHome implements Disposable {
             box(metal, BULB_X, 2.018f, BULB_Z, .072f, .10f, .072f);
             box(dark ? deadBulb : bulb, BULB_X, 1.948f, BULB_Z, .125f, .15f, .125f);
         }
+    }
+
+    private static void tvColor(ModelInstance item, Color on, float brightness) {
+        var material = item.materials.first();
+        material.get(ColorAttribute.class, ColorAttribute.Diffuse).color.set(TV_OFF).lerp(on, brightness);
+        material.get(ColorAttribute.class, ColorAttribute.Emissive).color.set(on).mul(brightness, brightness, brightness, 1);
     }
 
     private void structure(boolean cutaway, boolean night, float time) {
@@ -125,7 +134,7 @@ final class FamilyHome implements Disposable {
         }
     }
 
-    private void living(boolean televisionOn) {
+    private void living(float brightness) {
         var bench = BENCH;
         legs(wood, bench.x, bench.z, bench.width-.11f, bench.depth-.13f, SEAT-.08f);
         box(wood, bench.x, SEAT-.065f, bench.z, bench.width, .07f, bench.depth);
@@ -154,12 +163,15 @@ final class FamilyHome implements Disposable {
             box(metal, cabinet.x-.217f, y+.055f, cabinet.z, .025f, .027f, .12f);
         }
         box(metal, cabinet.x, .60f, cabinet.z, .28f, .075f, .38f);
-        box(metal, .98f, .71f, cabinet.z, .075f, .16f, .15f);
+        box(metal, TV_X, .71f, cabinet.z, .075f, .16f, .15f);
         Matrix4 room = placement;
         placement = television.set(room).translate(TV_X, 0, cabinet.z).rotate(Vector3.Y, TV_TURN);
         box(metal, 0, TV_Y, 0, .21f, .56f, .93f);
-        box(televisionOn ? screen : off, TV_FACE, TV_Y, 0, .026f, .494f, .86f);
-        if (televisionOn) {
+        tvColor(screen, TV_ON, brightness);
+        box(screen, TV_FACE, TV_Y, 0, .026f, .494f, .86f);
+        if (brightness > 0) {
+            tvColor(screenBand, TV_BAND, brightness);
+            tvColor(map, TV_MAP, brightness);
             box(screenBand, TV_FACE-.015f, TV_Y-.018f, 0, .01f, .091f, .85f);
             box(map, TV_FACE-.022f, TV_Y+.127f, -.23f, .015f, .076f, .22f);
             box(map, TV_FACE-.022f, TV_Y-.146f, .17f, .015f, .065f, .28f);
