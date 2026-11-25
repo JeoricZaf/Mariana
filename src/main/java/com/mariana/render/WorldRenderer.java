@@ -551,6 +551,7 @@ public final class WorldRenderer implements Disposable {
         Gdx.gl.glDisable(GL20.GL_CULL_FACE);
         skyShader.bind();
         skyShader.setUniformMatrix("u_invProjectionView",camera.invProjectionView);
+        skyShader.setUniformf("u_stormBolt",state.stormBolt?1f:0f);
         common(skyShader,camera,state,storm);
         skyMesh.render(skyShader,GL20.GL_TRIANGLES);
 
@@ -1245,7 +1246,8 @@ public final class WorldRenderer implements Disposable {
 
     private void drawRain(PerspectiveCamera camera, SceneState s, float intensity) {
         int offset=0;
-        Vector3 start=new Vector3(),end=new Vector3(),upstream=new Vector3(),fall=new Vector3(-intensity*.58f,-1,.12f);
+        float wind=s.day==5?Math.max(intensity,s.wind):intensity;
+        Vector3 start=new Vector3(),end=new Vector3(),upstream=new Vector3(),fall=new Vector3(-wind*.58f,-1,.12f);
             int count=Math.min(RAIN_LIMIT,(int)(intensity*RAIN_LIMIT))*(quality.get(com.mariana.model.GameSettings.Key.WEATHER)+1)/3;
             for (int i=0;i<count;i++) {
                 int seed=i*4;
@@ -1782,6 +1784,9 @@ public final class WorldRenderer implements Disposable {
         for (int pass = 0; pass < 3; pass++) {
             for (int iz = 0; iz < nz; iz++) {
                 for (int ix = 0; ix < nx; ix++) {
+                    // Inland vertices outside the terrain field sample deep water. Keep their waves off the village.
+                    if (dCoords[ix + 1] <= 0f && zCoords[iz] >= -WaterCoast.END_FADE_Z
+                        && zCoords[iz + 1] <= WaterCoast.END_FADE_Z) continue;
                     int ia = iz * cols + ix, ib = ia + 1, ic = ia + cols, id = ic + 1;
                     float ax = vertices[ia * 3], bx = vertices[ib * 3], cx = vertices[ic * 3], dx = vertices[id * 3];
                     float az = vertices[ia * 3 + 2], cz = vertices[ic * 3 + 2];

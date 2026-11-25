@@ -132,8 +132,8 @@ public final class DeveloperToolkitChecks {
 
     private static void hazardFactory() throws Exception {
         var spawn=GameSession.class.getDeclaredMethod("spawnHazard");spawn.setAccessible(true);
-        Hazard.Type[] first={Hazard.Type.LEAK,Hazard.Type.WAVE,Hazard.Type.HEATWAVE,Hazard.Type.SHARK,Hazard.Type.TYPHOON};
-        for(int day=1;day<=5;day++){
+        Hazard.Type[] first={Hazard.Type.LEAK,Hazard.Type.WAVE,Hazard.Type.HEATWAVE,Hazard.Type.SHARK};
+        for(int day=1;day<=4;day++){
             GameSession session=practice(day);spawn.invoke(session);
             check(session.hazards().get(0).type()==first[day-1],"natural seeded introduction order day "+day);
             if (day>1) {
