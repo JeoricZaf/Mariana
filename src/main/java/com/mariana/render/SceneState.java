@@ -41,6 +41,8 @@ public final class SceneState {
     public int fatherActs;
     public String fatherAct = "", fatherBase = "sit-idle";
     public boolean shore;
+    /** Carlo is inside the family home; the camera is in house-local metres. */
+    public boolean indoors;
     public com.mariana.model.AshoreDirector ashore;
     public com.mariana.model.EndingDirector.Beat endingBeat;
     public String endingCredit = "";

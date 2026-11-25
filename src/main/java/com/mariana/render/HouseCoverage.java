@@ -39,11 +39,13 @@ enum HouseCoverage {
     }
 
     static void frame(PerspectiveCamera camera, AshoreDirector ashore, boolean steady) {
-        int line = ashore.lineIndex();
-        float time = ashore.lineTime();
-        float sway = steady ? 0 : ashore.shotTime();
-        switch (ashore.shot()) {
-            case "arrive-home" -> HOME.frame(camera, WALK_IN, ashore.shotTime(), sway);
+        frame(camera, ashore.shot(), ashore.lineIndex(), ashore.lineTime(), ashore.shotTime(), steady);
+    }
+
+    static void frame(PerspectiveCamera camera, String shot, int line, float time, float shotTime, boolean steady) {
+        float sway = steady ? 0 : shotTime;
+        switch (shot) {
+            case "arrive-home" -> HOME.frame(camera, WALK_IN, shotTime, sway);
             case "birthday-at-home" -> {
                 switch (line) {
                     case 0 -> NANAY.frame(camera, HOME, time, sway);
@@ -70,7 +72,7 @@ enum HouseCoverage {
                 else if (line == 1) MARIA_IN_DARK.frame(camera, TELEVISION, time, sway);
                 else VINCENT.frame(camera, MARIA_IN_DARK, time*0.68f, sway);
             }
-            default -> throw new IllegalArgumentException("No eye position for " + ashore.shot());
+            default -> throw new IllegalArgumentException("No eye position for " + shot);
         }
     }
 

@@ -29,7 +29,11 @@ public final class CutsceneCameraChecks {
                 game.finishDay();
                 game.reachShore();
                 scene.ashore = game.ashore();
+                int films = 0;
+                for (int spot = -1; spot < scene.ashore.spots().size(); spot++) {
+                if (spot >= 0) scene.ashore.use(scene.ashore.spots().get(spot));
                 Vector3 previous = null;
+                if (scene.ashore.filming()) films++;
                 while (scene.ashore.filming()) {
                     scene.day = day;
                     director.ashoreFrame(camera,scene,true);
@@ -47,6 +51,9 @@ public final class CutsceneCameraChecks {
                     if (WorldRenderer.showsViewmodel(scene,true)) throw new AssertionError("Viewmodel in ashore film");
                     scene.ashore.advance(.02f);
                 }
+                while (game.story().kind() != null) game.story().advanceLine();
+                }
+                if (films != (day == 4 ? 2 : 1)) throw new AssertionError("Day " + day + " house films: " + films);
             }
             director.start();
             for (int i = 0; i <= 1300; i++) {

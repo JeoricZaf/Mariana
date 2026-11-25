@@ -12,7 +12,7 @@ python assets/source/malitbog/make_layout.py
 
 - `terrain_heights.csv`: header `originX,originZ,spacing,countX,countZ`, then Z-major rows of X samples in metres. Runtime `(X, Y, Z)` = Blender `(X, Z, -Y)`. The grid covers X -52..4, Z -66..66 at 0.5 m.
 - Nonfinite values, invalid spacing/dimensions and sample-count mismatches fail load. An absent `heightGrid` key keeps the old ground formula.
-- Walking follows the generated shore polygon with a 0.32 m setback; limits are west X -48, north/south Z +/-46. The generator asserts walkable anchors, landing/shop/departure routes at 0.25 m, and an offshore mooring.
+- Walking follows the generated shore polygon with a 0.32 m setback; limits are west X -48, north/south Z +/-46. The generator asserts walkable anchors, landing/shop routes at 0.25 m, and an offshore mooring.
 - Collision uses wall/post envelopes, not roof overhangs. Houses, stairs, posts, beached boats, rocks, gear, racks and utility poles block; low scrub does not.
 - Do not include sandbox water or `boat_hero`; the renderer owns water and the player boat at (9.0774, -6), yaw 90.
 

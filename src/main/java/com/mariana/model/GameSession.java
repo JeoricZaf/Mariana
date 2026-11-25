@@ -239,11 +239,14 @@ public final class GameSession {
         return ashore != null && ashore.village() && ashore.talk(position, tunaCaughtOnDayThree);
     }
 
+    /** Morning and evening walks share the village and the family home's walls and furniture. */
     public VillageLayout.Point moveAshore(VillageLayout.Point from, float dx, float dz) {
-        if (ashore == null || !ashore.village()) return VillageLayout.move(from, dx, dz);
-        var next = VillageLayout.move(from, dx, dz, AshoreDirector::allowsWalking);
-        if (AshoreDirector.insideDoor(next)) beginNextDay();
-        return next;
+        return VillageLayout.move(from, dx, dz, AshoreDirector::allowsWalking);
+    }
+
+    /** Carlo's bed ends the evening, once tonight's house scenes have played. */
+    public boolean sleep(VillageLayout.Point position) {
+        return ashore != null && AshoreDirector.nearBed(position) && ashore.bedReady() && beginNextDay();
     }
 
     public boolean jump(float x, float z) { return false; }
@@ -560,7 +563,7 @@ public final class GameSession {
         nextHazardId = 1;
         hazardCountdown = dayNumber >= 2 && dayNumber <= 4 ? day().minEventDelay() : 52f - dayNumber * 4f;
         settlement = null;
-        announce(day().forecast());
+        message = ""; // No forecast: the morning card keeps the weather a surprise.
     }
 
     private List<Hazard.Type> hazardChoices() {
