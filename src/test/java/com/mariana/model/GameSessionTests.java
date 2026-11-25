@@ -90,6 +90,7 @@ public final class GameSessionTests {
         run("five-fish meals and halved upgrade prices work together", GameSessionTests::easierEconomy);
         run("legacy targets, cash and purchases survive every checkpoint", GameSessionTests::legacyQuotaCheckpoints);
         run("short tutorial and deterministic passing showers", GameSessionTests::newPresentationRules);
+        run("Day 5 builds from dry dawn into drizzle and a timed thunderstorm", GameSessionTests::dayFiveWeather);
         run("menu cursor warps cannot enter mouse look", GameSessionTests::cursorWarpFilter);
         run("fast captured mouse swipes are not discarded", GameSessionTests::fastMouseSwipe);
         run("menu resume cannot become a held fishing action", GameSessionTests::heldInputGate);
@@ -620,6 +621,36 @@ public final class GameSessionTests {
         }
         check(rain&&clear,"Passing rain has wet and clear periods");
         game.tick(.2f,true);check(!game.tutorialActive(),"Tutorial expires by first minute");
+    }
+
+    private static void dayFiveWeather() {
+        var game = new GameSession(72831);
+        game.startPracticeDay(5);
+        game.startDay();
+
+        game.tick(30f, true);
+        check(game.rainIntensity() == 0f && game.storm() < .15f && !game.lightningEligible(), "Dry and calm at 0:30");
+        check(game.daylightProgress() < game.dayProgress() && game.fishingWind() < .15f
+            && game.weatherLabel().equals("Calm and dry"), "Dawn light, low wind and calm HUD");
+        check(game.hazards().isEmpty(), "Calm opening is clear of hazards");
+
+        game.tick(45f, true);
+        check(game.rainIntensity() > .1f && game.rainIntensity() < .3f && game.storm() > .3f
+            && game.storm() < .7f && !game.lightningEligible(), "Light drizzle and no lightning at 1:15");
+        check(game.fishingWind() > .3f && game.weatherLabel().equals("Light drizzle"), "Wind and HUD follow the buildup");
+        check(game.hazards().size() == 1 && game.hazards().get(0).type() == Hazard.Type.LEAK, "Only a small leak before the storm");
+
+        game.tick(14.9f, true);
+        check(game.dayFiveLightningStrike() == -1, "No strike before 1:30");
+        game.tick(.15f, true);
+        check(game.dayFiveLightningStrike() == 0, "One opening strike at 1:30");
+        check(game.hazards().stream().anyMatch(h -> h.type() == Hazard.Type.TYPHOON), "Typhoon arrives with the opening strike");
+
+        game.tick(4.95f, true);
+        check(game.rainIntensity() == .95f && game.storm() >= .9f && game.lightningEligible()
+            && game.dayFiveLightningStrike() == -1 && game.weatherLabel().equals("Heavy rain"), "Heavy rain between strikes at 1:35");
+        game.tick(14.05f, true);
+        check(game.dayFiveLightningStrike() == 1, "Recurring lightning follows the storm clock");
     }
 
     private static void cursorWarpFilter() {

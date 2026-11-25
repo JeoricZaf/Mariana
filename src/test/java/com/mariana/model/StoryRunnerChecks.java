@@ -44,11 +44,23 @@ public final class StoryRunnerChecks {
             check(item.room.area.contains(item.x-item.width/2, item.z-item.depth/2)
                 && item.room.area.contains(item.x+item.width/2, item.z+item.depth/2), item + " fits its room");
         }
+        check(open(NEWS_APPROACH_X, NEWS_SEAT_Z), "Carlo can walk to the bench before sitting");
+        check(Fixture.BENCH.contains(NEWS_SEAT_X, .43f, NEWS_SEAT_Z), "Carlo's seated mark is over the bench");
+        for (String shot : java.util.List.of("weather-handoff", "evening-blackout")) {
+            var maria = STAGING.get(shot).stream().filter(mark -> mark.person() == Person.MARIA).findFirst().orElseThrow();
+            var vincent = STAGING.get(shot).stream().filter(mark -> mark.person() == Person.VINCENT).findFirst().orElseThrow();
+            check(maria.seated() && Fixture.BENCH.contains(maria.x(), .43f, maria.z())
+                && Math.abs(maria.z()-NEWS_SEAT_Z) > .60f && !vincent.seated(), "Nanay and Carlo share the bench while Vincent stands");
+        }
         STAGING.forEach((shot, marks) -> {
             for (Mark mark : marks) {
                 Room expected = switch (shot) {
                     case "weather-handoff", "evening-blackout" -> mark.person() == Person.MARIA ? Room.LIVING : Room.DINING;
-                    case "arrive-home" -> mark.person() == Person.AUGUSTIN ? Room.LIVING : Room.DINING;
+                    case "arrive-home" -> switch (mark.person()) {
+                        case AUGUSTIN -> Room.LIVING;
+                        case MARIA -> Room.KITCHEN;
+                        case VINCENT -> Room.DINING;
+                    };
                     default -> Room.DINING;
                 };
                 check(mark.room() == expected, shot + " stages " + mark.person() + " in " + expected);
@@ -222,7 +234,7 @@ public final class StoryRunnerChecks {
         GameSession game = new GameSession(31);
         game.startPracticeDay(5);
         game.startDay();
-        check(game.weatherLabel().equals("Heavy rain"), "Day 5 HUD labels the weather Heavy rain");
+        check(game.weatherLabel().equals("Calm and dry"), "Day 5 HUD starts with a dry dawn");
         var stormName = java.util.regex.Pattern.compile("\\b(?:typhoon|mariana)\\b",
             java.util.regex.Pattern.CASE_INSENSITIVE);
         var script = FatherVoice.loadScript(5);
@@ -230,18 +242,32 @@ public final class StoryRunnerChecks {
             if (key.startsWith("scene.radio-found.")) continue;
             check(!stormName.matcher(script.getProperty(key)).find(), "Day 5 script reveals the storm in " + key);
         }
-        game.developerPreviewHazard(Hazard.Type.TYPHOON);
+        game.tick(91f, true);
         for (String text : java.util.List.of(game.weatherLabel(), game.message(), game.day().forecast(),
             UpgradeId.ROOF.description())) {
             check(!stormName.matcher(text).find(), "Pre-radio text reveals the storm: " + text);
         }
-        check(game.weatherLabel().equals("Heavy rain"), "The flood event keeps the same weather label");
+        check(game.weatherLabel().equals("Heavy rain"), "The storm uses a generic heavy rain label");
     }
 
     public static void weatherHandoff() {
         var banned = java.util.regex.Pattern.compile("empty page|got away|typhoon|mariana", java.util.regex.Pattern.CASE_INSENSITIVE);
         StoryRunner story = StoryRunner.load(4);
         AshoreDirector film = story.land(4);
+        var tv = film.spots().stream().filter(film::watchingNews).findFirst().orElseThrow();
+        var benchFront = AshoreDirector.toWorld(NEWS_APPROACH_X, NEWS_SEAT_Z);
+        for (int ix = -16; ix <= 14; ix++) for (int iz = 0; iz <= 28; iz++) {
+            float x = ix*.1f, z = iz*.1f;
+            var point = AshoreDirector.toWorld(x, z);
+            if (!inside(x,z) || !open(x,z) || !point.near(tv.world(), AshoreDirector.SPOT_REACH)) continue;
+            for (int i = 0; i < 80 && !point.near(benchFront, .012f); i++) {
+                var target = AshoreDirector.newsApproach(point);
+                float dx = target.x()-point.x(), dz = target.z()-point.z();
+                float step = (float)Math.min(1, .04/Math.hypot(dx,dz));
+                point = VillageLayout.move(point, dx*step, dz*step, AshoreDirector::allowsWalking);
+            }
+            check(point.near(benchFront, .012f), "Carlo can walk to the bench from " + x + ", " + z);
+        }
         int broadcasts = 0;
         boolean showsUnknownFish = false;
         String lastScene = "";
@@ -262,6 +288,8 @@ public final class StoryRunnerChecks {
             lastScene = story.sceneId();
             film.advance(1);
         }
+        if (spot.id().equals("vincent")) check(film.tvText().equals("EVENING NEWS"), "The TV stays on while Carlo walks to the bench");
+        if (spot.id().equals("tv")) check(film.tvText().isEmpty(), "The power stays out after the scene");
         }
         check(showsUnknownFish, "Carlo shows Vincent the unidentified fish");
         check(broadcasts > 0 && lastScene.equals("evening-blackout"), "The weather handoff is cut off by the outage");

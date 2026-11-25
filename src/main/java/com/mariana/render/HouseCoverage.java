@@ -5,13 +5,14 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector3;
 import com.mariana.model.AshoreDirector;
 
+import static com.mariana.model.HousePlan.*;
 import static com.mariana.model.HousePlan.Fixture.*;
 
 /** House-local eye positions, gaze targets, vertical FOV and time to settle into each gaze. */
 enum HouseCoverage {
     WALK_IN(.22f, EyeHeight.CHILD_STANDING, 2.65f, -.40f, 1.38f, -.69f, 61, 0),
     HOME(.28f, EyeHeight.CHILD_STANDING, 1.17f, -.45f, 1.24f, -.89f, 61, 2.15f),
-    NANAY(-.46f, EyeHeight.CHILD_SEATED, -.02f, -.44f, 1.19f, -1.37f, 50, 1.75f),
+    NANAY(-.46f, EyeHeight.CHILD_SEATED, -.02f, -.07f, 1.13f, -.49f, 69, 1.55f),
     PROUD_TATAY(-.46f, EyeHeight.CHILD_SEATED, -.02f, -1.25f, 1.16f, -.71f, 49, .9f),
     CAKE_AND_VINCENT(-.46f, EyeHeight.CHILD_SEATED, -.02f, -.09f, .91f, -.79f, 61, 1.1f),
     TOMORROW(-.46f, EyeHeight.CHILD_SEATED, -.02f, -1.25f, 1.16f, -.71f, 49, 1f),
@@ -20,10 +21,11 @@ enum HouseCoverage {
     DINNER_NEWS(.33f, EyeHeight.ADULT_SEATED, -.71f, CHAIR_LEFT.x, 1.12f, CHAIR_LEFT.z, 46, 1.05f),
     EMPTY_CHAIR(.33f, EyeHeight.ADULT_SEATED, -.71f, -.64f, .89f, -1.30f, 53, 1.25f),
 
-    VINCENT(.33f, EyeHeight.ADULT_SEATED, -.71f, CHAIR_LEFT.x, 1.17f, CHAIR_LEFT.z, 47, .9f),
+    VINCENT(.33f, EyeHeight.ADULT_SEATED, -.71f, -1.16f, 1.39f, -.23f, 49, .9f),
     NOTEBOOK(.33f, EyeHeight.ADULT_SEATED, -.71f, TABLE.x, .94f, TABLE.z, 55, .95f),
-    TELEVISION(.33f, EyeHeight.ADULT_SEATED, -.71f, FamilyHome.TV_TEXT_X, 1.10f, FamilyHome.TV_TEXT_Z, 41, 1.55f),
-    MARIA_IN_DARK(.33f, EyeHeight.ADULT_SEATED, -.71f, -.20f, 1.42f, 2.23f, 43, 1.15f);
+    TELEVISION(NEWS_SEAT_X, EyeHeight.CHILD_SEATED, NEWS_SEAT_Z, FamilyHome.TV_TEXT_X, 1.10f, FamilyHome.TV_TEXT_Z, 41, 0),
+    MARIA_IN_DARK(NEWS_SEAT_X, EyeHeight.CHILD_SEATED, NEWS_SEAT_Z, NEWS_SEAT_X+.09f, 1.11f, NEWS_MARIA_Z, 48, 1.15f),
+    VINCENT_IN_DARK(NEWS_SEAT_X, EyeHeight.CHILD_SEATED, NEWS_SEAT_Z, -1.16f, 1.39f, -.23f, 49, 1.8f);
 
     final float x, y, z, aimX, aimY, aimZ, fov, turnSeconds;
 
@@ -48,7 +50,7 @@ enum HouseCoverage {
             case "arrive-home" -> HOME.frame(camera, WALK_IN, shotTime, sway);
             case "birthday-at-home" -> {
                 switch (line) {
-                    case 0 -> NANAY.frame(camera, HOME, time, sway);
+                    case 0 -> NANAY.frame(camera, HOME, time-2.35f, sway);
                     case 1 -> PROUD_TATAY.frame(camera, NANAY, time, sway);
                     case 2 -> CAKE_AND_VINCENT.frame(camera, PROUD_TATAY, time, sway);
                     default -> TOMORROW.frame(camera, CAKE_AND_VINCENT, time, sway);
@@ -66,11 +68,11 @@ enum HouseCoverage {
                 else if (line == 2) VINCENT.frame(camera, NOTEBOOK, time, sway);
                 else VINCENT.frame(camera, VINCENT, time, sway);
             }
-            case "weather-handoff" -> TELEVISION.frame(camera, VINCENT, time, sway);
+            case "weather-handoff" -> TELEVISION.frame(camera, TELEVISION, time, 0);
             case "evening-blackout" -> {
-                if (line == 0) TELEVISION.frame(camera, TELEVISION, time, sway);
-                else if (line == 1) MARIA_IN_DARK.frame(camera, TELEVISION, time, sway);
-                else VINCENT.frame(camera, MARIA_IN_DARK, time*0.68f, sway);
+                if (line == 0) TELEVISION.frame(camera, TELEVISION, time, 0);
+                else if (line == 1) MARIA_IN_DARK.frame(camera, TELEVISION, time, 0);
+                else VINCENT_IN_DARK.frame(camera, MARIA_IN_DARK, time, 0);
             }
             default -> throw new IllegalArgumentException("No eye position for " + shot);
         }
@@ -84,9 +86,19 @@ enum HouseCoverage {
         camera.fieldOfView = MathUtils.lerp(from.fov, fov, t);
         Vector3 start = direction(from);
         Vector3 end = direction(this);
-        camera.direction.set(start).slerp(end, t).nor();
+        float startYaw = MathUtils.atan2(start.x, start.z);
+        float endYaw = MathUtils.atan2(end.x, end.z);
+        float yawDelta = (endYaw - startYaw + 3*MathUtils.PI) % MathUtils.PI2 - MathUtils.PI;
+        if (from == MARIA_IN_DARK && this == VINCENT_IN_DARK
+            && MathUtils.sin(startYaw + yawDelta*.5f) < 0) {
+            yawDelta -= Math.copySign(MathUtils.PI2, yawDelta);
+        }
+        float yaw = startYaw + yawDelta*t;
+        float pitch = MathUtils.lerp((float)Math.asin(start.y), (float)Math.asin(end.y), t);
+        float horizontal = MathUtils.cos(pitch);
+        camera.direction.set(MathUtils.sin(yaw)*horizontal, MathUtils.sin(pitch),
+            MathUtils.cos(yaw)*horizontal).nor();
         camera.up.set(Vector3.Y);
-        camera.normalizeUp();
         camera.update();
     }
 
