@@ -21,8 +21,8 @@ public final class HousePlan {
 
     public enum Room {
         LIVING(LEFT, .22f, RIGHT, FRONT),
-        DINING(LEFT, PRIVATE, .83f, .22f),
-        KITCHEN(.83f, PRIVATE, RIGHT, .22f),
+        DINING(LEFT, PRIVATE, .64f, .22f),
+        KITCHEN(.64f, PRIVATE, RIGHT, .22f),
         BEDROOM(LEFT, BATH, HALL, PRIVATE),
         BATHROOM(LEFT, BACK, RIGHT, BATH);
 
@@ -114,6 +114,10 @@ public final class HousePlan {
         return x > LEFT && x < RIGHT && z > BACK && z < FRONT;
     }
 
+    public static final float NEWS_SEAT_X = Fixture.BENCH.x + .10f, NEWS_SEAT_Z = Fixture.BENCH.z - .38f;
+    public static final float NEWS_APPROACH_X = Fixture.BENCH.x + .65f;
+    public static final float NEWS_MARIA_Z = Fixture.BENCH.z + .41f;
+
     public enum Person { AUGUSTIN, MARIA, VINCENT }
     public record Mark(Person person, Room room, float x, float z, float yaw, float size,
                        boolean seated, float startX, float startZ) {
@@ -122,23 +126,26 @@ public final class HousePlan {
     }
 
     private static final Mark DINNER_MARIA = chair(Person.MARIA, Fixture.CHAIR_LEFT, 90, 1);
-    private static final Mark BROTHER_VINCENT = chair(Person.VINCENT, Fixture.CHAIR_LEFT, 90, 1.09f);
-    private static final Mark WINDOW_MARIA = mark(Person.MARIA, Room.LIVING, -.20f, 2.23f, 160, 1, false);
+    private static final Mark BROTHER_VINCENT = mark(Person.VINCENT, Room.DINING, -1.16f, -.23f, 113, 1.09f, false);
+    private static final Mark NEWS_VINCENT = mark(Person.VINCENT, Room.DINING, -1.16f, -.23f, 57, 1.09f, false);
+    private static final Mark BENCH_MARIA = mark(Person.MARIA, Room.LIVING, NEWS_SEAT_X, NEWS_MARIA_Z, 90, 1, true);
+
+    public static final float BIRTHDAY_CAKE_X = Fixture.TABLE.x + .20f, BIRTHDAY_CAKE_Z = Fixture.TABLE.z + .17f;
 
     public static final Map<String, List<Mark>> STAGING = Map.of(
         "arrive-home", List.of(
-            walking(Person.AUGUSTIN, -.64f, .24f, 180, 1.12f, -.47f, 1.22f),
-            chair(Person.MARIA, Fixture.CHAIR_BACK, 0, 1),
-            chair(Person.VINCENT, Fixture.CHAIR_RIGHT, 0, .60f)),
+            walking(Person.AUGUSTIN, -.64f, .24f, 145, 1.12f, -.47f, 1.22f),
+            mark(Person.MARIA, Room.KITCHEN, .66f, -1.09f, 0, 1, false),
+            chair(Person.VINCENT, Fixture.CHAIR_BACK, 0, .60f)),
         "birthday-at-home", List.of(
             chair(Person.AUGUSTIN, Fixture.CHAIR_LEFT, 90, 1.12f),
-            chair(Person.MARIA, Fixture.CHAIR_BACK, 0, 1),
-            chair(Person.VINCENT, Fixture.CHAIR_RIGHT, -90, .60f)),
+            mark(Person.MARIA, Room.DINING, .24f, -.19f, -123, 1, false),
+            chair(Person.VINCENT, Fixture.CHAIR_BACK, 13, .60f)),
         "dinner-news", List.of(DINNER_MARIA),
         "dinner-together", List.of(DINNER_MARIA),
         "brothers-catch-up", List.of(BROTHER_VINCENT),
-        "weather-handoff", List.of(BROTHER_VINCENT, WINDOW_MARIA),
-        "evening-blackout", List.of(BROTHER_VINCENT, WINDOW_MARIA)
+        "weather-handoff", List.of(NEWS_VINCENT, BENCH_MARIA),
+        "evening-blackout", List.of(NEWS_VINCENT, BENCH_MARIA)
     );
 
     private static Wall cross(float z, float left, float right, float base, float top) {

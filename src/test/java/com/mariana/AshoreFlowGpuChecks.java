@@ -4,6 +4,8 @@ import com.badlogic.gdx.*;
 import com.badlogic.gdx.backends.lwjgl3.*;
 import com.badlogic.gdx.graphics.*;
 import com.mariana.model.*;
+import com.mariana.render.SceneState;
+import com.mariana.render.WorldRenderer;
 import com.mariana.ui.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -45,6 +47,11 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         try{PixmapIO.writePNG(Gdx.files.absolute(root.resolve(name+".png").toAbsolutePath().toString()),pixels,-1,true);}finally{pixels.dispose();}
         System.out.println("CAPTURE "+root.resolve(name+".png").toAbsolutePath());
     }
+    private void captureWorld(String name, PerspectiveCamera camera) {
+        ((WorldRenderer)get("world")).render(camera,(SceneState)get("scene"),0);
+        capture(name);
+    }
+
     private void then(String name,BooleanSupplier ready,Runnable action){steps.add(new Step(name,ready,action));}
     private void then(String name,Runnable action){then(name,()->true,action);}
     private BooleanSupplier frames(int count){int[] left={count};return ()->--left[0]<=0;}
@@ -54,7 +61,7 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
 
     @Override public void create(){
         try{
-            root=Files.createDirectories(Path.of("build/ashore-flow"));
+            root=Files.createDirectories(Path.of(System.getProperty("ashore.captures","build/ashore-flow")));
             Path run=Files.createTempDirectory(Files.createDirectories(Path.of("build/ashore-flow/run")),"save-");
             game=new MarianaGame(run.resolve("save.properties"),run,false,true,false,null,
                 new SettingsStore(run.resolve("settings.properties")),new GameSettings().with(GameSettings.Key.MSAA,0));
@@ -71,7 +78,12 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         then("day 1 film ends",()->director.debugSeekShot(5));
         then("day 1 home film",()->view()==ASHORE_FILM,()->check(session().story().sceneId().equals("arrive-home"),"Home after the ride"));
         then("day 1 home capture",frames(70),()->capture("03-day1-arrive-home"));
-        then("day 1 skip to time skip",()->{while(session().ashore().filming())session().ashore().advance(.5f);});
+        then("03b-birthday-0",()->session().ashore().shot().equals("birthday-at-home")&&session().ashore().shotTime()>=0.05f,()->capture("03b-birthday-0"));
+        then("03b-birthday-1",()->session().ashore().shot().equals("birthday-at-home")&&session().ashore().shotTime()>=0.65f,()->capture("03b-birthday-1"));
+        then("03b-birthday-2",()->session().ashore().shot().equals("birthday-at-home")&&session().ashore().shotTime()>=1.3f,()->capture("03b-birthday-2"));
+        then("03b-birthday-3",()->session().ashore().shot().equals("birthday-at-home")&&session().ashore().shotTime()>=1.8f,()->capture("03b-birthday-3"));
+        then("03b-birthday-4",()->session().ashore().shot().equals("birthday-at-home")&&session().ashore().shotTime()>=2.5f,()->capture("03b-birthday-4"));
+        then("03b-birthday-5",()->session().ashore().shot().equals("birthday-at-home")&&session().ashore().shotTime()>=4f,()->capture("03b-birthday-5"));
         then("day 2 card",()->session().dayNumber()==2&&view()==NONE&&!((TimeSkip)get("timeSkip")).active(),()->{});
 
         // Day 2 morning: black card, wake in bed, walk the house, board the boat.
@@ -128,11 +140,15 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         then("settling",()->(float)get("settleTime")>.45f,()->capture("17-day2-easing-into-first-shot"));
         then("scene start",()->view()==ASHORE_FILM,()->{});
         then("scene start capture",frames(3),()->capture("18-day2-scene-starts"));
-        then("scene end",()->{}); // plays in real time so the game saves each finished scene itself
+        then("18b-serving-0",()->session().ashore().shot().equals("dinner-together")&&session().ashore().shotTime()>=0.05f,()->capture("18b-serving-0"));
+        then("18b-serving-1",()->session().ashore().shot().equals("dinner-together")&&session().ashore().shotTime()>=0.3f,()->capture("18b-serving-1"));
+        then("18b-serving-2",()->session().ashore().shot().equals("dinner-together")&&session().ashore().shotTime()>=0.75f,()->capture("18b-serving-2"));
         then("return",()->view()==RETURN,()->{});
         then("return capture",frames(20),()->capture("19-day2-easing-back-to-carlo"));
         then("free",()->view()==VILLAGE,()->check(session().ashore().bedReady(),"Bed opens after dinner"));
         then("free capture",frames(5),()->capture("20-day2-control-returned"));
+        then("table after dinner",()->stand(.58f,-.65f,180,-40));
+        then("served plate after film",frames(3),()->capture("20b-day2-plate-after-film"));
         then("reload",()->{
             try{set("session",GameSession.load((Path)get("savePath")));}catch(Exception e){throw new IllegalStateException(e);}
             set("homecoming",NONE);set("previousPhase",null);});
@@ -167,14 +183,49 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         then("talk vincent",()->{stand(four.vincent.x(),four.vincent.z(),270,-8);call("interactAshore");check(view()==APPROACH,"Talk to Vincent");});
         then("vincent film",()->view()==ASHORE_FILM,()->{});
         then("vincent shot",frames(3),()->capture("28-day4-brothers-catch-up"));
-        then("vincent end",()->{}); // plays in real time so the game saves each finished scene itself
+        then("28b-notebook-0",()->session().ashore().lineIndex()==1&&session().ashore().lineTime()>=0.05f,()->capture("28b-notebook-0"));
+        then("28b-notebook-1",()->session().ashore().lineIndex()==1&&session().ashore().lineTime()>=0.35f,()->capture("28b-notebook-1"));
+        then("28b-notebook-2",()->session().ashore().lineIndex()==1&&session().ashore().lineTime()>=0.8f,()->capture("28b-notebook-2"));
         then("after vincent",()->view()==VILLAGE,()->stand(four.tv.x(),four.tv.z(),180,-8));
         then("tv prompt",frames(5),()->{capture("29-day4-watch-the-news-prompt");call("interactAshore");});
+        then("tv walking",frames(18),()->capture("29b-tv-walking"));
+        then("tv sitting",()->(float)get("settleTime")>.35f,()->capture("29c-tv-sitting"));
         then("tv film",()->view()==ASHORE_FILM,()->{});
+        then("29d-weather-0",()->session().ashore().shot().equals("weather-handoff")&&session().ashore().shotTime()>=0.05f,()->capture("29d-weather-0"));
+        then("29d-weather-1",()->session().ashore().shot().equals("weather-handoff")&&session().ashore().shotTime()>=0.25f,()->capture("29d-weather-1"));
+        then("29d-weather-2",()->session().ashore().shot().equals("weather-handoff")&&session().ashore().shotTime()>=0.77f,()->capture("29d-weather-2"));
         then("tv shot",frames(60),()->capture("30-day4-weather-handoff"));
-        then("tv end",()->{}); // plays in real time so the game saves each finished scene itself
+        then("30b-blackout-nanay",()->session().ashore().shot().equals("evening-blackout")&&session().ashore().lineIndex()==1&&session().ashore().lineTime()>1.2f,()->capture("30b-blackout-nanay"));
         then("after tv",()->view()==VILLAGE,()->{check(session().ashore().bedReady(),"Bed after the TV");});
         then("blackout",frames(30),()->capture("31-day4-after-blackout-lights-out"));
+
+        then("good ending",()->{
+            var ending=new GameSession(31);
+            ending.startPracticeDay(5);
+            ending.startDay();
+            check(ending.turnOnRadio(0,BoatDeck.RADIO_HATCH_Z),"Radio starts the good ending");
+            set("session",ending);
+            set("homecoming",NONE);
+        });
+        var radioView = new PerspectiveCamera();
+        then("radio report",frames(5),()->{
+            capture("32-day5-radio-report");
+            var camera = (PerspectiveCamera)get("camera");
+            radioView.position.set(camera.position);
+            radioView.direction.set(camera.direction);
+            radioView.up.set(camera.up);
+            radioView.viewportWidth = camera.viewportWidth;
+            radioView.viewportHeight = camera.viewportHeight;
+            radioView.fieldOfView = camera.fieldOfView;
+            radioView.near = camera.near;
+            radioView.far = camera.far;
+            radioView.update();
+        });
+        then("ending title",()->session().endingDirector().beat()==EndingDirector.Beat.TITLE,()->{
+            capture("33-day5-title");
+            // The title card masks the deck. Capture that beat's world at the report eye for comparison.
+            captureWorld("34-day5-deck-under-title",radioView);
+        });
     }
 
     /** Morning card to waking, the boat, an empty-handed shift, the haul page, the ride home and the shore. */

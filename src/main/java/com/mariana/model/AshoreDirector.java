@@ -61,7 +61,7 @@ public final class AshoreDirector {
 
     /** The closest usable spot. House scenes unlock one at a time, in file order; lore props any time. */
     public Spot nearbySpot(VillageLayout.Point position) {
-        if (story.kind() != null) return null;
+        if (story.kind() != null || !indoors(position)) return null;
         Spot best = null;
         boolean sceneOffered = false;
         for (Spot spot : spots) {
@@ -129,12 +129,19 @@ public final class AshoreDirector {
     public boolean village() { return day == 3; }
     public List<Neighbour> neighbours() { return neighbours; }
     public String banner() { return banner; }
+    public boolean played(String shot) { return story.completed(shot); }
     public String tvText() {
-        return switch (shot()) {
-            case "brothers-catch-up" -> "EVENING NEWS";
-            case "weather-handoff" -> "VISAYAS WEATHER";
-            default -> "";
-        };
+        if (powerOut() || shot().equals("evening-blackout")) return "";
+        if (shot().equals("weather-handoff")) return "VISAYAS WEATHER";
+        return shot().equals("brothers-catch-up") || played("brothers-catch-up") ? "EVENING NEWS" : "";
+    }
+
+    public boolean watchingNews(Spot spot) { return spot != null && day == 4 && spot.id().equals("tv"); }
+
+    public static VillageLayout.Point newsApproach(VillageLayout.Point from) {
+        // Clear the cabinet before crossing the living room to the bench.
+        return houseX(from) > .70f ? toWorld(.68f, houseZ(from))
+            : toWorld(HousePlan.NEWS_APPROACH_X, HousePlan.NEWS_SEAT_Z);
     }
 
     public Neighbour nearby(VillageLayout.Point position, boolean tuna) {

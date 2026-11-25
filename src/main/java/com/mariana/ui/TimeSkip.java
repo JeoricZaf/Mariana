@@ -1,10 +1,10 @@
 package com.mariana.ui;
 
-/** After Day 1's home scene, the "years later" card holds over black before the next morning fades in. */
+/** After Day 1's home scene, the "years later" card holds over black before the next morning's title fades in. */
 public final class TimeSkip {
     static final float HOLD = 1.5f,
-        TEXT_IN = 1.8f, TEXT_STAY = 3.6f, TEXT_OUT = 1.6f, AFTER = 1.2f, FADE_IN = 2.4f;
-    static final float END = HOLD + TEXT_IN + TEXT_STAY + TEXT_OUT + AFTER + FADE_IN;
+        TEXT_IN = 1.8f, TEXT_STAY = 3.6f, TEXT_OUT = 1.6f, AFTER = 3.6f;
+    static final float END = HOLD + TEXT_IN + TEXT_STAY + TEXT_OUT + AFTER;
     private boolean active, crossed;
     private float time;
 
@@ -24,9 +24,7 @@ public final class TimeSkip {
 
     public boolean active() { return active; }
     public float black() {
-        if (!active) return 0;
-        float back = time - (END - FADE_IN);
-        return back <= 0 ? 1 : 1 - smooth(back / FADE_IN);
+        return active ? 1 : 0;
     }
 
     public float text() {
