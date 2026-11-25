@@ -587,6 +587,7 @@ public final class MarianaGame extends ApplicationAdapter {
             case "freecam" -> {boolean on=DeveloperCommands.toggle(argument);if(on&&directedStoryView())throw new IllegalArgumentException("The story directs the view");if(on&&!macro.isEmpty()){macro="";macroForward=false;macroResult="cancelled by freecam";debugController.clock().cancelSteps();}freeCamera.enabled(on,world.debugEye(),world.debugDirection());if(on){if(scriptedInput!=null){scriptedInput.cursor(cursorX,cursorY);freeMouseX=(int)cursorX[0];freeMouseY=(int)cursorY[0];}}if(!console.open())captureCursor(on||!debugController.clock().frozen());return freeCamera.snapshot();}
             case "camera" -> {if(!freeCamera.enabled())throw new IllegalArgumentException("Enable detached camera with freecam on");return freeCamera.command(argument);}
             case "overlay" -> {String[] p=argument.split("\\s+");if(p.length!=2)throw new IllegalArgumentException(DeveloperCommands.HELP.get("overlay"));debugController.setOverlay(p[0],DeveloperCommands.toggle(p[1]));return "Overlay "+argument;}
+            case "cel-shading" -> {boolean on=DeveloperCommands.toggle(argument);world.setCelShading(on);return "Cel shading: "+(on?"on":"off");}
             case "targets","anchors" -> {return argument.isBlank()?targets():targets(argument);}
             case "select" -> {
                 if(argument.equals("none")){selectedTarget="";return "Selection cleared";}

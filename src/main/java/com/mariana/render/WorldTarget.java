@@ -19,15 +19,20 @@ final class WorldTarget implements Disposable {
     private Mesh mesh;
     private boolean fsr,failed,active;
     private final AmbientOcclusion ao=new AmbientOcclusion();
+    private final CelOutline celOutline=new CelOutline();
 
     /** All fallible setup completes before the world advances. Failure latches until renderer recreation. */
-    boolean begin(GameSettings settings){
+    boolean begin(GameSettings settings){return begin(settings,false);}
+
+    boolean begin(GameSettings settings,boolean celShading){
         active=false;
         boolean useAo=settings.on(GameSettings.Key.AMBIENT_OCCLUSION)&&!ao.failed();
         if(!useAo)ao.dispose();
+        boolean useCel=celShading&&!celOutline.failed();
+        if(!useCel)celOutline.dispose();
         int ow=Gdx.graphics.getBackBufferWidth(),oh=Gdx.graphics.getBackBufferHeight();
         if(ow<=0||oh<=0)return false;
-        if(failed||(!useAo&&!settings.on(GameSettings.Key.FSR)&&settings.get(GameSettings.Key.SCALE)==100)){
+        if(failed||(!useAo&&!useCel&&!settings.on(GameSettings.Key.FSR)&&settings.get(GameSettings.Key.SCALE)==100)){
             if(fbo!=0)disposeResources();
             glViewport(0,0,ow,oh);return false;
         }
@@ -54,6 +59,7 @@ final class WorldTarget implements Disposable {
             }
             checkError("world target setup");
             if(useAo)ao.prepare(w,h,settings.get(GameSettings.Key.AMBIENT_OCCLUSION));
+            if(useCel)celOutline.prepare(w,h);
         } catch(RuntimeException e){
             clearErrors();
             disable(e);restoreFramebuffers();glViewport(0,0,ow,oh);return false;
@@ -65,6 +71,9 @@ final class WorldTarget implements Disposable {
 
     /** Opaque depth is still intact here; water must capture the shaded color afterwards. */
     void occlude(PerspectiveCamera camera){if(active)ao.apply(camera,fbo);}
+
+    /** Ink outlines run on intact opaque depth (before water) and again on held-tool depth (after clear). */
+    void outline(PerspectiveCamera camera,float fogDensity,boolean foreground){if(active)celOutline.apply(camera,fbo,fogDensity,foreground);}
 
     private int renderbuffer(int format){
         int id=glGenRenderbuffers();glBindRenderbuffer(GL_RENDERBUFFER,id);
@@ -152,6 +161,7 @@ final class WorldTarget implements Disposable {
     }
     private void disposeResources(){
         ao.dispose();
+        celOutline.dispose();
         deleteTargets();if(mesh!=null){mesh.dispose();mesh=null;}
         if(blit!=null){blit.dispose();blit=null;}if(easu!=null){easu.dispose();easu=null;}if(rcas!=null){rcas.dispose();rcas=null;}
     }
@@ -167,6 +177,9 @@ final class WorldTarget implements Disposable {
         final int arrayBuffer=glGetInteger(GL_ARRAY_BUFFER_BINDING);
         final int elementBuffer=glGetInteger(GL_ELEMENT_ARRAY_BUFFER_BINDING);
         final int active=glGetInteger(GL_ACTIVE_TEXTURE);
+        final int blendSrcRgb=glGetInteger(GL_BLEND_SRC_RGB),blendDstRgb=glGetInteger(GL_BLEND_DST_RGB);
+        final int blendSrcAlpha=glGetInteger(GL_BLEND_SRC_ALPHA),blendDstAlpha=glGetInteger(GL_BLEND_DST_ALPHA);
+        final int blendEqRgb=glGetInteger(GL_BLEND_EQUATION_RGB),blendEqAlpha=glGetInteger(GL_BLEND_EQUATION_ALPHA);
         final int[] textures=new int[3],samplers=new int[3];
         final int[] polygon=new int[2];
         FullscreenState(){
@@ -178,6 +191,8 @@ final class WorldTarget implements Disposable {
         void prepare(){for(int cap:CAPS)glDisable(cap);glDepthMask(false);glColorMask(true,true,true,true);glPolygonMode(GL_FRONT_AND_BACK,GL_FILL);for(int i=0;i<samplers.length;i++)glBindSampler(i,0);}
         void restore(){
             for(int i=0;i<CAPS.length;i++){if(enabled[i])glEnable(CAPS[i]);else glDisable(CAPS[i]);}
+            glBlendEquationSeparate(blendEqRgb,blendEqAlpha);
+            glBlendFuncSeparate(blendSrcRgb,blendDstRgb,blendSrcAlpha,blendDstAlpha);
             glDepthMask(depthMask);glColorMask(colorMask.get(0)!=0,colorMask.get(1)!=0,colorMask.get(2)!=0,colorMask.get(3)!=0);
             glPolygonMode(GL_FRONT_AND_BACK,polygon[0]);glUseProgram(program);glBindVertexArray(vao);
             glBindBuffer(GL_ARRAY_BUFFER,arrayBuffer);

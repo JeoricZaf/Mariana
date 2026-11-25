@@ -37,6 +37,7 @@ const float PI=3.14159265;
 uniform vec4 u_shadowParams;
 uniform mat4 u_shadowMatrix;
 uniform sampler2DShadow u_shadowMap;
+uniform float u_celShading;
 #ifdef villageBeach
 uniform sampler2D u_shoreSim;
 uniform sampler2D u_laceTex;
@@ -105,6 +106,28 @@ vec3 directLight(vec3 n,vec3 v,vec3 l,vec3 radiance,vec3 albedo,float rough,floa
     return (diffuse+specular)*radiance*nl;
 }
 
+float celBand(float x) {
+    float aa=clamp(fwidth(x)*1.15,0.022,0.065);
+    return smoothstep(0.18-aa,0.18+aa,x)*0.38+smoothstep(0.58-aa,0.58+aa,x)*0.44;
+}
+
+vec3 celDirectLight(vec3 nDiff,vec3 nSpec,vec3 v,vec3 l,vec3 radiance,float lit,vec3 albedo,float rough,float metal,out float band) {
+    float raw=max(dot(nDiff,l),0.0)*lit;
+    band=celBand(raw);
+    vec3 h=normalize(l+v);
+    float nh=max(dot(nSpec,h),0.0), vh=max(dot(v,h),0.0);
+    vec3 f0=mix(vec3(0.04),albedo,metal);
+    vec3 fresnel=f0+(1.0-f0)*pow(1.0-vh,5.0);
+    float specExp=mix(68.0,8.0,rough*rough);
+    float specRaw=pow(nh,specExp)*(1.0-0.58*rough);
+    float specAa=clamp(fwidth(specRaw)*1.2,0.025,0.08);
+    float specStep=smoothstep(0.24-specAa,0.24+specAa,specRaw)*lit;
+    vec3 bandTint=mix(vec3(0.92,0.97,1.06),vec3(1.04,1.01,0.95),band);
+    vec3 diffuse=(1.0-metal)*albedo/PI*band*bandTint;
+    vec3 specular=fresnel*specStep*mix(0.45,1.15,metal);
+    return (diffuse+specular)*radiance;
+}
+
 void main() {
     vec4 base=texture2D(u_diffuseTexture,v_uv);
     #ifdef alphaTestFlag
@@ -114,6 +137,7 @@ void main() {
     // Packed channels are roughness, metalness, occlusion (linear data).
     vec3 surface=texture2D(u_specularTexture,v_uv).rgb;
     float rough=clamp(surface.r,.12,.96), metal=surface.g;
+    vec3 geoN=normalize(gl_FrontFacing?v_normal:-v_normal);
     vec3 n=surfaceNormal(), v=normalize(u_cameraPosition.xyz-v_position);
     #ifdef villageBeach
         float beachFp=length(fwidth(v_position.xz))/3.5*512.0;
@@ -175,30 +199,83 @@ void main() {
               +sq.y*u_ambientCubemap[n.y>=0.0?2:3]
               +sq.z*u_ambientCubemap[n.z>=0.0?4:5];
     #endif
-    vec3 color=ambient*albedo*(1.0-metal)*surface.b;
-    #if numDirectionalLights > 0
-        for(int i=0;i<numDirectionalLights;i++) {
-            vec3 l=normalize(-u_dirLights[i].direction+vec3(1e-8));
-            // Only the sun (light 0) is shadowed; ambient and point lights never are.
-            float lit=i==0?sunShadow(normalize(gl_FrontFacing?v_normal:-v_normal),l):1.0;
-            color+=directLight(n,v,l,u_dirLights[i].color*PI*lit,albedo,rough,metal);
-        }
-    #endif
-    #if numPointLights > 0
-        for(int i=0;i<numPointLights;i++) {
-            vec3 delta=u_pointLights[i].position-v_position;
-            float distance2=dot(delta,delta);
-            vec3 light=normalize(delta+vec3(1e-8));
-            vec3 radiance=u_pointLights[i].color/(1.0+distance2);
-            color+=directLight(n,v,light,radiance*PI,albedo,rough,metal);
-        }
-    #endif
-    // Broad sky/deck reflections keep polished metal legible between sun highlights.
-    vec3 reflected=reflect(-v,n);
-    vec3 sky=mix(vec3(.12,.13,.115),vec3(.56,.66,.70),smoothstep(-.3,.7,reflected.y));
-    vec3 f0=mix(vec3(.04),albedo,metal);
-    vec3 fresnel=f0+(max(vec3(1.0-rough),f0)-f0)*pow(1.0-max(dot(n,v),0.0),5.0);
-    color+=sky*ambient*fresnel*(1.0-.65*rough)*surface.b;
+    vec3 color;
+    if(u_celShading>0.5) {
+        // Soften high-frequency bump noise so cel light bands stay clean across planks and foliage.
+        vec3 nDiff=normalize(mix(geoN,n,0.32));
+        vec3 nSpec=normalize(mix(geoN,n,0.58));
+        vec3 celAmbient=ambient;
+        #ifdef ambientCubemapFlag
+            vec3 avgAmb=(u_ambientCubemap[0]+u_ambientCubemap[1]+u_ambientCubemap[2]
+                        +u_ambientCubemap[3]+u_ambientCubemap[4]+u_ambientCubemap[5])/6.0;
+            celAmbient=mix(ambient,avgAmb,0.45);
+        #endif
+        float lum=dot(albedo,vec3(0.2126,0.7152,0.0722));
+        vec3 celAlbedo=max(mix(vec3(lum),albedo,1.12),vec3(0.0));
+        vec3 direct=vec3(0.0);
+        float keyLit=0.0;
+        vec3 rimLight=celAmbient;
+        #if numDirectionalLights > 0
+            for(int i=0;i<numDirectionalLights;i++) {
+                vec3 l=normalize(-u_dirLights[i].direction+vec3(1e-8));
+                float lit=i==0?sunShadow(geoN,l):1.0;
+                float band=0.0;
+                direct+=celDirectLight(nDiff,nSpec,v,l,u_dirLights[i].color*PI,lit,celAlbedo,rough,metal,band);
+                keyLit=max(keyLit,band);
+                if(i==0)rimLight=max(rimLight,u_dirLights[i].color*1.2);
+            }
+        #endif
+        #if numPointLights > 0
+            for(int i=0;i<numPointLights;i++) {
+                vec3 delta=u_pointLights[i].position-v_position;
+                float distance2=dot(delta,delta);
+                vec3 light=normalize(delta+vec3(1e-8));
+                vec3 radiance=u_pointLights[i].color/(1.0+distance2);
+                float band=0.0;
+                direct+=celDirectLight(nDiff,nSpec,v,light,radiance*PI,1.0,celAlbedo,rough,metal,band);
+                keyLit=max(keyLit,band*min(1.0,1.2/(1.0+distance2)));
+            }
+        #endif
+        // Deep cool-tinted shadows + warm lit lift give unmistakable 3-band Dredge-like contrast.
+        float litNorm=clamp(keyLit/0.82,0.0,1.0);
+        vec3 shadowTint=mix(vec3(0.58,0.68,0.86),vec3(1.03,1.00,0.95),litNorm);
+        color=celAmbient*celAlbedo*(1.0-metal)*surface.b*shadowTint+direct;
+        // Banded sky/deck reflection for metals + crisp Fresnel rim for silhouette separation.
+        vec3 reflected=reflect(-v,nSpec);
+        vec3 sky=mix(vec3(.12,.14,.16),vec3(.58,.68,.74),smoothstep(-.15,.45,reflected.y));
+        vec3 f0=mix(vec3(.04),celAlbedo,metal);
+        float nv=max(dot(nDiff,v),0.0);
+        vec3 fresnel=f0+(max(vec3(1.0-rough),f0)-f0)*pow(1.0-nv,5.0);
+        color+=sky*celAmbient*fresnel*(1.0-.65*rough)*surface.b;
+        float rim=pow(1.0-nv,3.0);
+        float rimBand=smoothstep(0.30,0.46,rim)*(0.18+0.82*litNorm)*(1.0-0.52*rough)*surface.b;
+        color+=rimLight*mix(vec3(0.86,0.93,1.0),celAlbedo,metal)*rimBand*0.26;
+    } else {
+        color=ambient*albedo*(1.0-metal)*surface.b;
+        #if numDirectionalLights > 0
+            for(int i=0;i<numDirectionalLights;i++) {
+                vec3 l=normalize(-u_dirLights[i].direction+vec3(1e-8));
+                // Only the sun (light 0) is shadowed; ambient and point lights never are.
+                float lit=i==0?sunShadow(geoN,l):1.0;
+                color+=directLight(n,v,l,u_dirLights[i].color*PI*lit,albedo,rough,metal);
+            }
+        #endif
+        #if numPointLights > 0
+            for(int i=0;i<numPointLights;i++) {
+                vec3 delta=u_pointLights[i].position-v_position;
+                float distance2=dot(delta,delta);
+                vec3 light=normalize(delta+vec3(1e-8));
+                vec3 radiance=u_pointLights[i].color/(1.0+distance2);
+                color+=directLight(n,v,light,radiance*PI,albedo,rough,metal);
+            }
+        #endif
+        // Broad sky/deck reflections keep polished metal legible between sun highlights.
+        vec3 reflected=reflect(-v,n);
+        vec3 sky=mix(vec3(.12,.13,.115),vec3(.56,.66,.70),smoothstep(-.3,.7,reflected.y));
+        vec3 f0=mix(vec3(.04),albedo,metal);
+        vec3 fresnel=f0+(max(vec3(1.0-rough),f0)-f0)*pow(1.0-max(dot(n,v),0.0),5.0);
+        color+=sky*ambient*fresnel*(1.0-.65*rough)*surface.b;
+    }
     color=pow(max(color,vec3(0.0)),vec3(1.0/2.2));
     #ifdef fogFlag
         vec3 delta=u_cameraPosition.xyz-v_position;
