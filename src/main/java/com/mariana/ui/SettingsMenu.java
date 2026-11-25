@@ -23,7 +23,7 @@ public final class SettingsMenu {
     public boolean capturing(){return capturing!=null;}
     public boolean key(int key){if(capturing==null)return false;consumed=true;if(key==Input.Keys.ESCAPE){capturing=null;message="Binding cancelled.";}else bind(key);return true;}
     public boolean mouse(int button){if(capturing==null||!captureReady)return false;consumed=true;bind(-1-button);return true;}
-    private void bind(int code){try{edit.draft(edit.draft().bind(capturing,code));capturing=null;message="Binding changed. Apply to use it.";}catch(IllegalArgumentException e){message=e.getMessage();}}
+    private void bind(int code){if(code==Input.Keys.K){message="K is reserved for the FPS HUD.";return;}try{edit.draft(edit.draft().bind(capturing,code));capturing=null;message="Binding changed. Apply to use it.";}catch(IllegalArgumentException e){message=e.getMessage();}}
     public static String binding(GameSettings s,GameSettings.Action a){int c=s.binding(a);return c<0?switch(c){case -1->"Left click";case -2->"Right click";case -3->"Middle click";default->"Mouse "+(-c);}:Objects.toString(Input.Keys.toString(c),"Key "+c);}
     public void draw(GameHud hud){
         hud.sheet(70,30,1140,660);hud.text("display","Settings",108,659,36,PAPER);hud.text("Tab / arrows navigate   Enter changes   Esc cancels",480,651,14,MUTED);
@@ -54,6 +54,7 @@ public final class SettingsMenu {
             var actions=GameSettings.Action.values();for(int i=0;i<8;i++){int index=bindingPage*8+i;if(index>=actions.length)break;var a=actions[index];if(hud.button(a.label+" : "+(capturing==a?"Press a key or mouse button…":binding(s,a)),"",126,508-i*40,1028,36,true,capturing==a)){capturing=a;captureReady=false;message="Escape cancels. Conflicts are rejected; menu navigation keys stay reserved.";}}
             if(hud.button("Next bindings page ("+(bindingPage+1)+"/3)","",126,194,490,38,true,false))bindingPage=(bindingPage+1)%3;
             if(hud.button("Reset bindings","",636,194,518,38,true,false)){edit.draft(s.resetBindings());capturing=null;}
+            hud.text("K toggles the FPS HUD in-game",126,242,14,MUTED);
         }
         hud.wrap(message,126,169,1028,14,GOLD);
         if(hud.button("Apply","",126,66,322,58,capturing==null,true))host.apply();

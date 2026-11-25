@@ -33,6 +33,10 @@ public final class DaySummaryMenu {
         h.text("hand",tally.displayedHome()+" / "+tally.settlement().foodRequired(),350,164,28,PEN);
         h.text("bold","Expected earnings",760,190,14,PEN);
         h.text("hand","PHP "+tally.displayedIncome(),760,164,32,PEN);
+        if(!practice) {
+            h.text("bold","Savings",1000,190,14,PEN);
+            h.text("hand","PHP "+(tally.settlement().balance()-tally.settlement().saleIncome()+tally.displayedIncome()),1000,164,32,PEN);
+        }
         String message=tally.settlement().saleIncome()>0?"Family fish set aside. The surplus will help prepare the boat."
             :tally.settlement().success()?"All fish reserved for home. No surplus to sell today."
             :"Tonight's meal is short. Every fish goes home; the voyage continues.";

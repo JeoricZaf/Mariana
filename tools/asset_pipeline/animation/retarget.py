@@ -1,0 +1,291 @@
+"""Retarget one source clip onto a target rig and export a GLB.
+
+Run: blender --background --python retarget.py -- --target T.blend --clip C.glb --profile rig_profile.json --out result.glb
+Other scripts in this folder import the helpers below.
+"""
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+
+import bpy
+from mathutils import Matrix, Quaternion, Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+
+def load_asset(path):
+    filepath = str(path.resolve())
+    match path.suffix.lower():
+        case ".blend":
+            bpy.ops.wm.open_mainfile(filepath=filepath, load_ui=False, use_scripts=False)
+        case ".glb" | ".gltf":
+            bpy.ops.import_scene.gltf(filepath=filepath)
+        case ".fbx":
+            bpy.ops.import_scene.fbx(filepath=filepath)
+        case ".bvh":
+            bpy.ops.import_anim.bvh(filepath=filepath, use_fps_scale=True)
+        case _:
+            raise ValueError(f"Unsupported input format: {path.suffix}")
+    bpy.context.view_layer.update()
+
+
+def action_curves(action, slot):
+    if slot is None:
+        return []
+    return [curve for layer in action.layers for strip in layer.strips
+            if (bag := strip.channelbag(slot)) for curve in bag.fcurves]
+
+
+
+def world_rest(rig, name):
+    return rig.matrix_world @ rig.data.bones[name].matrix_local
+
+
+def scene_frame(scene, frame):
+    scene.frame_set(math.floor(frame), subframe=frame % 1)
+
+
+def write_pose(pose, quaternion):
+    pose.rotation_mode = "QUATERNION"
+    pose.rotation_quaternion = quaternion.normalized()
+
+
+def palm_frame(rig, bone, landmarks):
+    origin = world_rest(rig, bone).translation
+    mid, index, pinky = (world_rest(rig, name).translation for name in landmarks)
+    along = (mid - origin).normalized()
+    normal = along.cross(index - pinky).normalized()
+    across = normal.cross(along).normalized()
+    return Matrix((across, along, normal)).transposed().to_quaternion()
+
+
+def sole_minima(scene, mesh_name):
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    mesh = scene.objects[mesh_name].evaluated_get(depsgraph)
+    min_left = min_right = math.inf
+    for vertex in mesh.data.vertices:
+        point = mesh.matrix_world @ vertex.co
+        if point.x >= 0:
+            min_left = min(min_left, point.z)
+        else:
+            min_right = min(min_right, point.z)
+    return min_left, min_right
+
+
+def motion_action(rig, action_name=None):
+    anim = rig.animation_data
+    if anim is None:
+        raise ValueError(f"No animation on {rig.name}")
+    entries = [(anim.action, anim.action_slot)] if anim.action else []
+    entries += [(strip.action, strip.action_slot) for track in anim.nla_tracks for strip in track.strips
+                if strip.action]
+    choices = [(a, s) for a, s in dict.fromkeys(entries) if action_name is None or a.name == action_name]
+    if len(choices) != 1:
+        raise ValueError(f"Expected one skeletal action; available: {[a.name for a, _ in entries]}")
+    action, slot = choices[0]
+    anim.use_nla = False
+    anim.action = action
+    anim.action_slot = slot
+    return action, slot
+
+
+def sample_source(path, profile, action_name):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    scene.render.fps = profile["fps"]
+    load_asset(path)
+    scene = bpy.context.scene
+    mapping = profile["mapping_source_to_target"]
+    source = next(o for o in scene.objects if o.type == "ARMATURE" and set(mapping) <= set(o.data.bones.keys()))
+    action, _ = motion_action(source, action_name)
+    start, end = action.frame_range
+    source_fps = scene.render.fps / scene.render.fps_base
+    frame_count = max(1, round((end - start) / source_fps * profile["fps"]))
+    if end <= start:
+        raise ValueError("Source action has no duration")
+    alignment = profile["alignment"]
+    axis = euler_degrees(alignment["source_to_target_world_euler_degrees"])
+    rest = {name: world_rest(source, name) for name in mapping}
+    palm = {name: palm_frame(source, name, landmarks)
+            for name, landmarks in alignment["palm_landmarks"].items()}
+    samples = []
+    for index in range(frame_count + 1):
+        scene_frame(scene, start + (end - start) * index / frame_count)
+        samples.append({name: source.matrix_world @ source.pose.bones[name].matrix for name in mapping})
+    return rest, palm, samples, axis
+
+
+def euler_degrees(degrees):
+    from mathutils import Euler
+    return Euler(tuple(map(math.radians, degrees)), "XYZ").to_quaternion()
+
+
+def rig_meshes(scene, rig):
+    return [obj for obj in scene.objects if obj.type == "MESH"
+            and (obj in rig.children_recursive or
+                 any(mod.type == "ARMATURE" and mod.object == rig for mod in obj.modifiers))]
+
+
+def retarget(args, profile):
+    from statistics import median
+
+    source_rest, source_palms, samples, axis = sample_source(args.clip, profile, args.action)
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    load_asset(args.target)
+    scene = bpy.context.scene
+    scene.render.fps, scene.render.fps_base = profile["fps"], 1.0
+    mapping = profile["mapping_source_to_target"]
+    reverse = {target: source for source, target in mapping.items()}
+    face = set(profile["face_bone_blocklist"])
+    twists = profile["twist_rules"]
+    if len(mapping) != len(reverse) or (set(reverse) & set(twists)) or face & (set(reverse) | set(twists)):
+        raise ValueError("Mapping must be one-to-one, disjoint from twist rules and facial bones")
+    required = set(reverse) | set(twists) | face
+    rig = next(o for o in scene.objects if o.type == "ARMATURE" and required <= set(o.data.bones.keys()))
+    meshes = rig_meshes(scene, rig)
+    rig.animation_data_clear()
+    active = set(reverse) | set(twists)
+    for pose in rig.pose.bones:
+        if pose.name in active:
+            for constraint in list(pose.constraints):
+                pose.constraints.remove(constraint)
+            pose.matrix_basis = Matrix.Identity(4)
+
+    rest = {name: world_rest(rig, name) for name in reverse}
+    source_pelvis = profile["source_pelvis"]
+    pelvis_name = profile["target_pelvis"]
+    target_root = mapping[profile["source_root"]]
+    source_height = (source_rest[source_pelvis].translation - source_rest[profile["source_root"]].translation).length
+    target_height = (rest[pelvis_name].translation - rest[target_root].translation).length
+    scale = target_height / source_height
+    rotation_reference = {name: matrix.to_quaternion() for name, matrix in rest.items()}
+    align = profile["alignment"]
+    for name in align["segment_alignment"]:
+        source = source_rest[reverse[name]].to_quaternion()
+        target = rotation_reference[name]
+        along = Vector((0, 1, 0))
+        rotation_reference[name] = (target @ along).rotation_difference(axis @ source @ along) @ target
+    target_palms = {}
+    for name, landmarks in align["palm_landmarks"].items():
+        target_palm = palm_frame(rig, name, landmarks)
+        target_palms[name] = target_palm
+        rotation_reference[name] = axis @ source_palms[reverse[name]] @ target_palm.inverted() @ rotation_reference[name]
+
+    finger_bones = set(align["finger_bones"])
+    # Optional: map wrists between palm frames, capped at this angle (gesture clips).
+    wrist_palms = target_palms if "wrist_max_local_degrees" in align else {}
+    poses = [pose for pose in rig.pose.bones if pose.name in reverse]
+    # The armature's bone collection is parent first. Keep an FK world rotation
+    # for every mapped parent instead of forcing dependency evaluation per bone.
+    if any(p.parent and p.parent.name not in reverse for p in poses):
+        raise ValueError("All parents of mapped body bones must also be mapped")
+    prior = {}
+    pelvis_local = {}
+    ground_samples = []
+    for frame, sample in enumerate(samples):
+        world_rotations = {}
+        for pose in poses:
+            name = pose.name
+            source = reverse[name]
+            rest_rotation = rest[name].to_quaternion()
+            if pose.parent:
+                parent = pose.parent.name
+                neutral = world_rotations[parent] @ rest[parent].to_quaternion().inverted() @ rest_rotation
+            else:
+                neutral = rest_rotation
+            delta = axis @ sample[source].to_quaternion() @ source_rest[source].to_quaternion().inverted() @ axis.inverted()
+            desired = delta @ rotation_reference[name]
+            if name == target_root:
+                desired = rest_rotation
+            elif name.startswith("clavicle_"):
+                desired = neutral.slerp(desired, align["clavicle_local_delta_fraction"])
+            local = neutral.inverted() @ desired
+            if name in finger_bones or name in wrist_palms:
+                source_parent = reverse[pose.parent.name]
+                parent_delta = sample[source_parent].to_quaternion() @ source_rest[source_parent].to_quaternion().inverted()
+                source_reference = source_rest[source].to_quaternion()
+                source_local = (parent_delta @ source_reference).inverted() @ sample[source].to_quaternion()
+                basis = rest_rotation.inverted() @ axis @ source_reference
+                if name in wrist_palms:
+                    basis = rest_rotation.inverted() @ target_palms[name] @ source_palms[source].inverted() @ source_reference
+                    local = basis @ source_local @ basis.inverted()
+                    if local.w < 0:
+                        local.negate()
+                    limit = math.radians(align["wrist_max_local_degrees"])
+                    angle = local.angle
+                    if angle > limit:
+                        local = Quaternion().slerp(local, limit / angle)
+                else:
+                    # Keep the palm alignment out of the knuckles and soften grip.
+                    local = Quaternion().slerp(basis @ source_local @ basis.inverted(),
+                                               align["finger_local_delta_fraction"])
+                desired = neutral @ local
+            if name in prior:
+                local.make_compatible(prior[name])
+            prior[name] = local
+            write_pose(pose, local)
+            world_rotations[name] = desired
+            pose.keyframe_insert("rotation_quaternion", frame=frame, group=name)
+        for name, rule in twists.items():
+            twist = rig.pose.bones[name]
+            driver = rig.pose.bones[rule["driver"]]
+            roll_axis = rest[driver.name].to_quaternion().inverted() @ world_rest(rig, name).to_quaternion() @ Vector(rule["target_axis"])
+            q = driver.rotation_quaternion.normalized()
+            roll = 2 * math.atan2(Vector(q[1:]).dot(roll_axis), q.w)
+            roll = (roll + math.pi) % (2 * math.pi) - math.pi
+            write_pose(twist, Quaternion(Vector(rule["target_axis"]), roll * rule["fraction"]))
+            twist.keyframe_insert("rotation_quaternion", frame=frame, group=name)
+        pelvis = rig.pose.bones[pelvis_name]
+        world_vertical = rest[pelvis_name].to_3x3().inverted() @ Vector((0, 0, 1))
+        height_delta = (axis @ (sample[source_pelvis].translation - samples[0][source_pelvis].translation)).z * scale
+        pelvis.location = world_vertical * height_delta
+        pelvis_local[frame] = pelvis.location.copy()
+        bpy.context.view_layer.update()
+        ground_samples.append(min(sole_minima(scene, profile["sole_mesh"])))
+    # One offset for the whole clip keeps the source vertical motion intact.
+    lift = profile["ground_z_m"] - median(ground_samples)
+    for frame, location in pelvis_local.items():
+        pelvis.location = location + world_vertical * lift
+        pelvis.keyframe_insert("location", frame=frame, group=pelvis_name)
+
+    action, slot = motion_action(rig)
+    action.name = profile["clip_name"]
+    for curve in action_curves(action, slot):
+        for point in curve.keyframe_points:
+            point.interpolation = "LINEAR"
+    scene.frame_start, scene.frame_end = 0, len(samples) - 1
+    scene.frame_set(0)
+
+    for obj in meshes:
+        obj.animation_data_clear()
+        if obj.data.shape_keys:
+            obj.data.shape_keys.animation_data_clear()
+    bpy.ops.object.select_all(action="DESELECT")
+    for obj in [rig, *meshes]:
+        obj.hide_set(False)
+        obj.select_set(True)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.export_scene.gltf(
+        filepath=str(args.out.resolve()), export_format="GLB", use_selection=True, use_active_scene=True,
+        export_animations=True, export_animation_mode="ACTIONS", export_force_sampling=False,
+        export_optimize_animation_size=False, export_anim_slide_to_zero=True,
+        export_morph=True, export_morph_animation=False, export_lights=False, export_cameras=False,
+    )
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("target", "clip", "profile", "out"):
+        parser.add_argument(f"--{name}", type=Path, required=True)
+    parser.add_argument("--action", help="Select an exact action name for a multi-action clip")
+    args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
+    paths = {getattr(args, item).resolve() for item in ("target", "clip", "profile")}
+    if args.out.resolve() in paths:
+        parser.error("Output must not overwrite an input")
+    retarget(args, json.loads(args.profile.read_text(encoding="utf-8-sig")))
+
+
+if __name__ == "__main__":
+    main()

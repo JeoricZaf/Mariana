@@ -41,6 +41,8 @@ def validate(out):
     footings = report['footings']
     assert sorted(footings) == ['boathouse/LOD1', 'boathouse/LOD2'] and all(
         f['removed'] == f['added'] == 35 for f in footings.values()), footings
+    zfight = json.loads((out / 'zfight_report.json').read_text(encoding='utf-8'))
+    assert zfight['passes'][-1] == 0, ('z-fight separation did not converge', zfight['passes'])
     print(f"Checked {len(drops)} service drops and {report['wires']['combined_triangles']} wire triangles")
 
 
@@ -60,6 +62,7 @@ def main():
                 '--python-exit-code', '2', str(scene), '--python']
     for script, log, extra in (
         ('patch_village.py', 'patch.log', ['--', '--save', '--report', str(out / 'patch_report.json')]),
+        ('fix_zfight.py', 'zfight.log', ['--', '--save', '--report', str(out / 'zfight_report.json')]),
         ('measure_wires.py', 'measure.log', []),
     ):
         with (out / log).open('wb') as stream:

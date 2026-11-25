@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Set;
 
 public record DebugScript(List<Command> commands) {
-    public enum Action { SCENARIO, OVERLAY, STEP, TITLE, SUNSET, CAPTURE, QUIT, PRESS, HOLD, RELEASE, LOOK, CLICK, SCROLL }
+    public enum Action { SCENARIO, OVERLAY, STEP, TITLE, SUNSET, RADIO, CAPTURE, QUIT, PRESS, HOLD, RELEASE, LOOK, CLICK, SCROLL }
     public record Command(Action action, String name, boolean enabled, int count) {}
     public boolean agentInput() {return commands.stream().anyMatch(c->switch(c.action()){case PRESS,HOLD,RELEASE,LOOK,CLICK,SCROLL -> true;default -> false;});}
     public DebugScript { commands = List.copyOf(commands); }
@@ -64,6 +64,7 @@ public record DebugScript(List<Command> commands) {
                         count = (int) value.asLong();
                     }
                     case TITLE -> { if(version.asLong()!=2)throw new IllegalArgumentException("title requires version 2"); fields(item, Set.of("action")); }
+                    case RADIO -> { if(version.asLong()!=2)throw new IllegalArgumentException("radio requires version 2"); fields(item,Set.of("action")); }
                     case PRESS,HOLD,RELEASE,LOOK,CLICK,SCROLL -> {if(version.asLong()!=2)throw new IllegalArgumentException("Virtual input requires version 2");fields(item,Set.of("action","argument"));name=string(item,"argument");ScriptedInput.validate(actionValue.asString(),name);}
                     case SUNSET, CAPTURE, QUIT -> fields(item, Set.of("action"));
                 }

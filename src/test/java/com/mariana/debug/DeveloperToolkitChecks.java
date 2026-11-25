@@ -39,8 +39,10 @@ public final class DeveloperToolkitChecks {
         check(calls.equals(List.of("speed .5"))&&console.text().isEmpty(),"console uses shared dispatch");
         console.key(Input.Keys.UP);check(console.text().equals("speed .5"),"history up");
         console.key(Input.Keys.DOWN);check(console.text().isEmpty(),"history down");
-        for(String name:List.of("press","hold","release","look","click","scroll","events","inspect","ui","anchors"))
+        for(String name:List.of("press","hold","release","look","click","scroll","events","inspect","ui","anchors","cel-shading"))
             check(DeveloperConsole.complete("").contains(name),"existing command discoverable: "+name);
+        type(console,"cel-shading off");console.key(Input.Keys.ENTER);
+        check(calls.get(calls.size()-1).equals("cel-shading off"),"cel-shading console command dispatches");
         type(console,"help");console.key(Input.Keys.ENTER);
         List<String> latest=console.lines();console.key(Input.Keys.PAGE_UP);
         check(!console.lines().equals(latest),"help can be paged");
@@ -130,8 +132,8 @@ public final class DeveloperToolkitChecks {
 
     private static void hazardFactory() throws Exception {
         var spawn=GameSession.class.getDeclaredMethod("spawnHazard");spawn.setAccessible(true);
-        Hazard.Type[] first={Hazard.Type.LEAK,Hazard.Type.WAVE,Hazard.Type.HEATWAVE,Hazard.Type.TYPHOON,Hazard.Type.TYPHOON};
-        for(int day=1;day<=5;day++){
+        Hazard.Type[] first={Hazard.Type.LEAK,Hazard.Type.WAVE,Hazard.Type.HEATWAVE,Hazard.Type.SHARK};
+        for(int day=1;day<=4;day++){
             GameSession session=practice(day);spawn.invoke(session);
             check(session.hazards().get(0).type()==first[day-1],"natural seeded introduction order day "+day);
             if (day>1) {

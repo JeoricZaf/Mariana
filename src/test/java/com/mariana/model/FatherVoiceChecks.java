@@ -82,14 +82,6 @@ public final class FatherVoiceChecks {
         day.startDay();
         play(resting, day, 78);
         check(resting.base().equals("sit-idle") && resting.acts() == 0, "After his greeting Dad stays seated on a quiet day");
-
-        FatherVoice goodbye = new FatherVoice(script("day_end.1=That's it. | Anak... | Come home."));
-        goodbye.update(.01f, day);
-        goodbye.say("day_end");
-        play(goodbye, day, 4);
-        check(goodbye.act().equals("shoulder") && goodbye.base().equals("shoulder-hold"), "On the second beat of goodbye he reaches for the child's shoulder");
-        play(goodbye, day, 2);
-        check(goodbye.touch() == 1, "...and his hand stays there");
     }
 
     private static void plainText() {
@@ -98,7 +90,7 @@ public final class FatherVoiceChecks {
 
     private static void lineRules() {
         FatherVoice dad = new FatherVoice(script("bite.1=Now! | Pull!", "bite.2=", "bite.3=He's on it!",
-            "waiting.1=Wait.", "day_end.1=Come home."));
+            "waiting.1=Wait.", "all_caught.1=Enough for dinner."));
         GameSession dawn = new GameSession(1);
         dad.update(.01f, dawn);
         check(dad.say("bite") && dad.line().equals("Now!") && dad.speaking(), "First beat shows at once");
@@ -110,8 +102,8 @@ public final class FatherVoiceChecks {
         check(!dad.speaking(), "A blank line is a silent turn");
         dad.say("bite");
         check(dad.line().equals("He's on it!"), "Lines are used in order");
-        dad.say("day_end");
-        check(dad.line().equals("Come home."), "A story moment interrupts a tip");
+        dad.say("all_caught");
+        check(dad.line().equals("Enough for dinner."), "A story moment interrupts a tip");
         play(dad, dawn, 20);
         check(dad.say("bite") && !dad.speaking(), "A used-up moment stays quiet");
     }
@@ -149,8 +141,11 @@ public final class FatherVoiceChecks {
 
     private static void shippedScript() {
         FatherVoice dad = FatherVoice.load();
-        check(!dad.lines("later").isEmpty() && dad.say("day_end") && dad.speaking(), "Shipped script loads from the JAR resources");
+        check(!dad.lines("later").isEmpty(), "Shipped script loads from the JAR resources");
+        check(dad.lines("day_end").isEmpty() && dad.say("day_end") && !dad.speaking(),
+            "The shipped Day 1 script has no farewell to play");
         for (String key : dad.keys()) {
+            if (key.equals("scenes") || key.startsWith("scene.") || key.startsWith("day.")) continue;
             String moment = key.contains(".") ? key.substring(0, key.lastIndexOf('.')) : key;
             boolean known = key.equals("speaker") || moment.equals("card") || moment.equals("later") || FatherVoice.MOMENTS.contains(moment);
             check(known, "story/day1.properties: unknown moment '" + key + "' (spelling?)");

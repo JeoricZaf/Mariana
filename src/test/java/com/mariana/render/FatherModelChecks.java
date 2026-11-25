@@ -23,6 +23,8 @@ public final class FatherModelChecks {
             for (String bone : FatherActor.LAYERED)
                 if (!keyed.contains(bone)) throw new AssertionError(clip.id + " must key " + bone + " for gaze, blinks and the jaw");
         }
+        // The shared export still includes the retired farewell animations.
+        clips.removeAll(List.of("shoulder", "shoulder-hold"));
         if (!clips.equals(FatherVoice.clips()))
             throw new AssertionError("Day 1 clips differ from the acting cues: " + clips);
         for (var model : List.of(base, data))

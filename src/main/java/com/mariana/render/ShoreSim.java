@@ -20,14 +20,16 @@ final class ShoreSim implements Disposable {
     private final SurfFoamLace lace;
     private final int program;
     private final int uSize, uBounds, uTime, uDt, uRoughness, uSimIn, uLace;
-    private int stateA, stateB, deposits, width, height, tier = -1;
+    private int stateA, stateB, width, height, tier = -1;
     private float stepInterval = 1 / 60f, pending;
 
     ShoreSim(WaterCoast coast, SurfFoamLace lace) {
         this.coast = coast;
         this.lace = lace;
         String shore = Gdx.files.internal("shaders/coast.glsl").readString();
-        program = SpectralOcean.computeSource(Gdx.files.internal("shaders/shoresim.comp").readString().replace("#include coast.glsl", shore));
+        String surf = Gdx.files.internal("shaders/owl_surf.glsl").readString();
+        program = SpectralOcean.computeSource(Gdx.files.internal("shaders/shoresim.comp").readString()
+            .replace("#include coast.glsl", shore).replace("#include owl_surf.glsl", surf));
         uSize = glGetUniformLocation(program, "u_simSize");
         uBounds = glGetUniformLocation(program, "u_simBounds");
         uTime = glGetUniformLocation(program, "u_time");
@@ -54,10 +56,6 @@ final class ShoreSim implements Disposable {
         stateB = state();
         glBindTexture(GL_TEXTURE_2D, old);
         glActiveTexture(unit);
-        deposits = glGenBuffers();
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER, deposits);
-        glBufferData(GL_SHADER_STORAGE_BUFFER, (long) width * height * 4, GL_DYNAMIC_COPY);
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
         reset();
     }
 
@@ -72,7 +70,7 @@ final class ShoreSim implements Disposable {
         return t;
     }
 
-    /** Clears both states and the deposit counters to zero. */
+    /** Clears both states to zero. */
     void reset() {
         // ponytail: zero upload instead of GL 4.4 glClearTexImage; runs only on tier change / village entry
         ByteBuffer zero = BufferUtils.newByteBuffer(width * height * 8);
@@ -85,9 +83,6 @@ final class ShoreSim implements Disposable {
         }
         glBindTexture(GL_TEXTURE_2D, old);
         glActiveTexture(unit);
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER, deposits);
-        glClearBufferData(GL_SHADER_STORAGE_BUFFER, GL_R32UI, GL_RED_INTEGER, GL_UNSIGNED_INT, (ByteBuffer) null);
-        glBindBuffer(GL_SHADER_STORAGE_BUFFER, 0);
         pending = 0;
     }
 
@@ -119,14 +114,13 @@ final class ShoreSim implements Disposable {
         glBindTexture(GL_TEXTURE_2D, stateA);
         glUniform1i(uSimIn, 0);
         glBindImageTexture(0, stateB, 0, false, 0, GL_WRITE_ONLY, GL_RGBA16F);
-        glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 4, deposits);
         glUniform2i(uSize, width, height);
         glUniform4f(uBounds, SIM_X0, SIM_Z0, SIM_SX, SIM_SZ);
         glUniform1f(uTime, time);
         glUniform1f(uDt, dt);
         glUniform1f(uRoughness, roughness);
         glDispatchCompute((width + 7) / 8, (height + 7) / 8, 1);
-        glMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_SHADER_STORAGE_BARRIER_BIT);
+        glMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT | GL_SHADER_IMAGE_ACCESS_BARRIER_BIT);
         int swap = stateA;
         stateA = stateB;
         stateB = swap;
@@ -136,13 +130,11 @@ final class ShoreSim implements Disposable {
     }
 
     int stateTexture() { return stateA; }
-    int depositBuffer() { return deposits; }
     int width() { return width; }
     int height() { return height; }
-    SurfFoamLace lace() { return lace; }
 
-    /** Water shaders: {@code u_shoreSim} on unit 14 plus bounds and enable flag (the shader must be bound). */
-    void bind(ShaderProgram shader, boolean enabled) {
+    /** Asset shaders: {@code u_shoreSim} on unit 14 plus bounds and enable flag (the shader must be bound). */
+    private void bind(ShaderProgram shader, boolean enabled) {
         glActiveTexture(GL_TEXTURE0 + 14);
         glBindTexture(GL_TEXTURE_2D, stateA);
         if (shader.hasUniform("u_shoreSim")) shader.setUniformi("u_shoreSim", 14);
@@ -164,8 +156,7 @@ final class ShoreSim implements Disposable {
     private void release() {
         if (stateA != 0) glDeleteTextures(stateA);
         if (stateB != 0) glDeleteTextures(stateB);
-        if (deposits != 0) glDeleteBuffers(deposits);
-        stateA = stateB = deposits = 0;
+        stateA = stateB = 0;
     }
 
     @Override

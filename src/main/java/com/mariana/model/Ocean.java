@@ -43,7 +43,14 @@ public final class Ocean {
         random = new Random(seed);swimmers.clear();time=renewal=0;nextId=1;
         for (School school : SCHOOLS) {
             Fish.Species species = nextSpecies();
-            for (int slot = 0; slot < school.capacity(); slot++) spawn(school, slot, species);
+            for (int slot = 0; slot < school.capacity(); slot++) {
+                // Keep the story fish apart from the school so a cast can target it.
+                if (slot == 0 && day == 3 && school == SCHOOLS[1])
+                    spawnAt(school, slot, Fish.Species.TUNA, 8.6f, .4f);
+                else if (slot == 0 && day == 4 && school == SCHOOLS[0])
+                    spawnAt(school, slot, Fish.Species.UNIDENTIFIED, -8.6f, .4f);
+                else spawn(school, slot, species);
+            }
         }
         random=new Random(seed);
     }
@@ -75,6 +82,10 @@ public final class Ocean {
     private void spawn(School school, int slot, Fish.Species species) {
         float x = school.x() + (slot % 3 - 1) * .42f;
         float z = school.z() + (slot / 3 - 1) * .40f;
+        spawnAt(school, slot, species, x, z);
+    }
+
+    private void spawnAt(School school, int slot, Fish.Species species, float x, float z) {
         swimmers.add(new Swimmer(nextId++, species, x, z, random.nextFloat() * 6.28f, school, slot));
     }
     void spawnForTesting(Fish.Species species, float playerZ) {
