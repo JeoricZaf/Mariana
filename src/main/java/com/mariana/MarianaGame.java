@@ -312,7 +312,7 @@ public final class MarianaGame extends ApplicationAdapter {
         boolean showingAshoreFilm=homecoming==HomecomingView.ASHORE_FILM;
         boolean showingShore=ashore();
         scene.boatX=0;scene.boatZ=0;scene.boatYaw=0;scene.travelWake=0;scene.shore=false;scene.indoors=false;
-        scene.endingBeat=null;scene.endingRoll=0;scene.endingCredit="";scene.wind=0;
+        scene.endingBeat=null;scene.endingRoll=0;scene.endingCredit="";scene.wind=inWorld?session.fishingWind():0;
         scene.aboardFilm=showingFilm;
         scene.ashore=title||session==null?null:session.ashore();
         camera.fieldOfView=preferences.get(FOV);
@@ -359,6 +359,7 @@ public final class MarianaGame extends ApplicationAdapter {
         scene.castKick=castKick;scene.reelKick=reelKick;scene.workAmount=workAmount;scene.catchAmount=MathUtils.clamp((catchFlash-1.2f)/1.8f,0,1);
         scene.catchSpecies=latestFish==null?Fish.Species.SARDINE:latestFish.species();
         if(preferences.on(FLASHING))scene.lightning=0;
+        scene.stormBolt=inWorld&&scene.lightning>0&&session.dayFiveLightningStrike()==0;
         if(developerEnabled())world.setDebugOverlays(inWorld&&(debugController.overlay("spatial")||debugController.overlay("collision")||debugController.overlay("regions")),
             inWorld&&debugController.overlay("water"),inWorld&&debugController.overlay("fishing"));
         if(developerEnabled()){updateFreeCamera();world.debugCamera(freeCamera);}
@@ -1420,7 +1421,7 @@ public final class MarianaGame extends ApplicationAdapter {
     private void updateScene() {
         scene.day=session.dayNumber();
         scene.dayProgress=session.phase()==GameSession.Phase.SHOP||session.phase()==GameSession.Phase.WON
-            ?1:session.dayProgress();
+            ?1:session.daylightProgress();
         scene.storm=session.storm();scene.flood=session.flood()/100;
         scene.rain=session.rainIntensity();scene.rodLevel=session.rod().level();
         scene.leakDanger=0;scene.sharkDanger=0;
@@ -1465,9 +1466,17 @@ public final class MarianaGame extends ApplicationAdapter {
         scene.baitX=fishing.baitX();scene.baitZ=fishing.baitZ();scene.castFlight=fishing.castProgress();
         scene.fishing=fishing.state()!=FishingState.NONE&&!scene.charging;
         scene.bite=fishing.state()==FishingState.BITE;scene.lineTension=fishing.tension();
-        float cycle=visualTime%19.0f;
-        scene.lightning=scene.storm>.7f&&cycle<.13f?1:scene.storm>.7f&&cycle>.25f&&cycle<.3f?.65f:0;
-        int thunderCycle=(int)(visualTime/19f);
+        int thunderCycle;
+        if(session.dayNumber()==5) {
+            thunderCycle=session.dayFiveLightningStrike();
+            scene.lightning=thunderCycle==0?1:thunderCycle>0?.8f:0;
+            if(!session.lightningEligible())lastThunderCycle=-1;
+        } else {
+            float cycle=visualTime%19.0f;
+            boolean lightning=session.lightningEligible();
+            scene.lightning=lightning&&cycle<.13f?1:lightning&&cycle>.25f&&cycle<.3f?.65f:0;
+            thunderCycle=(int)(visualTime/19f);
+        }
         if(scene.lightning>0&&lastThunderCycle!=thunderCycle&&!paused&&!help) {audio.play("thunder");lastThunderCycle=thunderCycle;}
     }
 

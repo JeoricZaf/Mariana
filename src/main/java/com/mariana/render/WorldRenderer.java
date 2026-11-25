@@ -551,6 +551,7 @@ public final class WorldRenderer implements Disposable {
         Gdx.gl.glDisable(GL20.GL_CULL_FACE);
         skyShader.bind();
         skyShader.setUniformMatrix("u_invProjectionView",camera.invProjectionView);
+        skyShader.setUniformf("u_stormBolt",state.stormBolt?1f:0f);
         common(skyShader,camera,state,storm);
         skyMesh.render(skyShader,GL20.GL_TRIANGLES);
 
@@ -1238,7 +1239,8 @@ public final class WorldRenderer implements Disposable {
 
     private void drawRain(PerspectiveCamera camera, SceneState s, float intensity) {
         int offset=0;
-        Vector3 start=new Vector3(),end=new Vector3(),upstream=new Vector3(),fall=new Vector3(-intensity*.58f,-1,.12f);
+        float wind=s.day==5?Math.max(intensity,s.wind):intensity;
+        Vector3 start=new Vector3(),end=new Vector3(),upstream=new Vector3(),fall=new Vector3(-wind*.58f,-1,.12f);
             int count=Math.min(RAIN_LIMIT,(int)(intensity*RAIN_LIMIT))*(quality.get(com.mariana.model.GameSettings.Key.WEATHER)+1)/3;
             for (int i=0;i<count;i++) {
                 int seed=i*4;

@@ -104,20 +104,48 @@ public final class GameSession {
     public DayConfig day() { return DayConfig.forDay(dayNumber); }
     public float timeRemaining() { return Math.max(0f, day().durationSeconds() - elapsed); }
     public float dayProgress() { return Math.min(1f, elapsed / day().durationSeconds()); }
+    public float daylightProgress() {
+        if (dayNumber != 5 || dayFiveStorm()) return dayProgress();
+        if (elapsed < DayConfig.DAY_FIVE_DRIZZLE) return Math.min(.12f, dayProgress());
+        return .12f + (dayProgress() - .12f) * dayFiveBuildup();
+    }
     public boolean tutorialActive() { return dayNumber == 1 && elapsed < TUTORIAL_SECONDS && catchCount() == 0; }
+    private boolean dayFiveStorm() { return dayNumber == 5 && elapsed >= DayConfig.DAY_FIVE_STORM; }
+    private float dayFiveBuildup() {
+        return clamp((elapsed - DayConfig.DAY_FIVE_DRIZZLE) / (DayConfig.DAY_FIVE_STORM - DayConfig.DAY_FIVE_DRIZZLE), 0f, 1f);
+    }
+
     /** Seeded passing showers affect visibility only. */
     public float rainIntensity() {
-        if (hasHazard(Hazard.Type.TYPHOON) || dayNumber == 5) return .95f;
+        if (dayNumber == 5) return dayFiveStorm() ? .95f
+            : elapsed < DayConfig.DAY_FIVE_DRIZZLE ? 0f : .12f + .16f * dayFiveBuildup();
+        if (hasHazard(Hazard.Type.TYPHOON)) return .95f;
         if (hasHazard(Hazard.Type.HEATWAVE)) return 0f;
         float cycle = (elapsed + rainOffset) % 60f;
         float envelope = clamp(Math.min((cycle - 16f) / 6f, (44f - cycle) / 7f), 0f, 1f);
         return envelope * (.42f + dayNumber * .08f);
     }
     public float storm() {
+        if (dayNumber == 5 && !dayFiveStorm()) return .08f + .51f * dayFiveBuildup();
         if (hasHazard(Hazard.Type.TYPHOON)) return .98f;
         if (hasHazard(Hazard.Type.HEATWAVE)) return .06f;
         return clamp(day().baseStorm() * (.76f + .34f * dayProgress())
             + (float) Math.sin(elapsed * .075f) * .085f + rainIntensity() * .25f, 0f, 1f);
+    }
+    public boolean lightningEligible() {
+        return dayNumber == 5 ? phase == Phase.PLAYING && dayFiveStorm() : storm() > .7f;
+    }
+    public float fishingWind() {
+        if (dayNumber != 5) return 0f;
+        return dayFiveStorm() ? .95f : .08f + .49f * dayFiveBuildup();
+    }
+
+    /** Day 5 strikes use the fishing clock. Strike zero marks the storm's arrival. */
+    public int dayFiveLightningStrike() {
+        if (dayNumber != 5 || !lightningEligible()) return -1;
+        float sinceOnset = elapsed - DayConfig.DAY_FIVE_STORM;
+        int strike = (int) (sinceOnset / DayConfig.LIGHTNING_INTERVAL);
+        return sinceOnset - strike * DayConfig.LIGHTNING_INTERVAL < DayConfig.LIGHTNING_DURATION ? strike : -1;
     }
     public float flood() { return boat.flood(); }
     public float durability() { return boat.durability(); }
@@ -166,7 +194,9 @@ public final class GameSession {
         return true;
     }
     public String weatherLabel() {
-        if (hasHazard(Hazard.Type.TYPHOON) || dayNumber == 5) return "Heavy rain";
+        if (dayNumber == 5) return dayFiveStorm() ? "Heavy rain"
+            : elapsed < DayConfig.DAY_FIVE_DRIZZLE ? "Calm and dry" : "Light drizzle";
+        if (hasHazard(Hazard.Type.TYPHOON)) return "Heavy rain";
         if (hasHazard(Hazard.Type.HEATWAVE)) return "Hot and clear";
         if (rainIntensity() > .65f) return "Heavy rain";
         if (rainIntensity() > .1f) return "Passing rain";
@@ -298,6 +328,7 @@ public final class GameSession {
     }
 
     private void updateStep(float dt, boolean braced) {
+        boolean stormBeforeStep = dayFiveStorm();
         elapsed = Math.min(day().durationSeconds(), elapsed + dt);
         messageAge += dt;
         story.update(dt);
@@ -341,14 +372,14 @@ public final class GameSession {
         }
 
         hazardCountdown -= dt;
-        if (hazardCountdown <= 0f) {
-            // A fresh threat never starts in the last seconds of a day or above the difficulty cap.
-            if (timeRemaining() > 60f && activeHazards.size() < day().maxHazards()) {
+        if ((!stormBeforeStep && dayFiveStorm()) || hazardCountdown <= 0f) {
+            // Leave recovery time after the final possible event.
+            if (timeRemaining() > (dayNumber == 5 ? 30f : 60f) && activeHazards.size() < day().maxHazards()) {
                 spawnHazard();
-                // Give the carried-over leak a slot before the late-day cutoff.
-                hazardCountdown = introduced.contains(Hazard.Type.LEAK)
-                    ? between(eventRandom, day().minEventDelay(), day().maxEventDelay())
-                    : between(eventRandom, 12f, 18f);
+                if (dayNumber == 5 && !dayFiveStorm()) hazardCountdown = day().durationSeconds();
+                else if (!introduced.contains(Hazard.Type.LEAK))
+                    hazardCountdown = between(eventRandom, 12f, 18f);
+                else hazardCountdown = between(eventRandom, day().minEventDelay(), day().maxEventDelay());
             } else {
                 hazardCountdown = 3f;
             }
@@ -561,7 +592,11 @@ public final class GameSession {
         activeHazards.clear();
         clearFishing();fishingLine.takeCatch();
         nextHazardId = 1;
-        hazardCountdown = dayNumber >= 2 && dayNumber <= 4 ? day().minEventDelay() : 52f - dayNumber * 4f;
+        hazardCountdown = switch (dayNumber) {
+            case 1 -> 48f;
+            case 5 -> DayConfig.DAY_FIVE_FIRST_LEAK;
+            default -> day().minEventDelay();
+        };
         settlement = null;
         message = ""; // No forecast: the morning card keeps the weather a surprise.
     }
@@ -570,6 +605,7 @@ public final class GameSession {
         List<Hazard.Type> choices = new ArrayList<>();
         long leakCount = activeHazards.stream().filter(h -> h.type() == Hazard.Type.LEAK).count();
         if (leakCount < 2) choices.add(Hazard.Type.LEAK);
+        if (dayNumber == 5 && !dayFiveStorm()) return choices;
         if (dayNumber >= 2 && !hasHazard(Hazard.Type.WAVE) && heat() < 60f)
             choices.add(Hazard.Type.WAVE);
         if (dayNumber >= 3 && catches.size() >= 2
@@ -578,7 +614,7 @@ public final class GameSession {
             // Three entries make sharks more likely without bypassing the active-hazard cap.
             for(int weight=0;weight<3;weight++)choices.add(Hazard.Type.SHARK);
         }
-        if (dayNumber >= 3 && !hasHazard(Hazard.Type.HEATWAVE) && !hasHazard(Hazard.Type.TYPHOON)
+        if (dayNumber >= 3 && dayNumber <= 4 && !hasHazard(Hazard.Type.HEATWAVE) && !hasHazard(Hazard.Type.TYPHOON)
             && !hasHazard(Hazard.Type.WAVE) && heat() < 20f) choices.add(Hazard.Type.HEATWAVE);
         if (dayNumber == 5 && !hasHazard(Hazard.Type.TYPHOON) && !hasHazard(Hazard.Type.HEATWAVE)
             && flood() < 35f) choices.add(Hazard.Type.TYPHOON);
@@ -628,8 +664,6 @@ public final class GameSession {
             type=Hazard.Type.SHARK;
         else if (type != Hazard.Type.SHARK && dayNumber >= 2 && !introduced.contains(Hazard.Type.WAVE) && choices.contains(Hazard.Type.WAVE))
             type = Hazard.Type.WAVE;
-        else if (dayNumber == 5 && !introduced.contains(Hazard.Type.HEATWAVE) && choices.contains(Hazard.Type.HEATWAVE))
-            type = Hazard.Type.HEATWAVE;
         createHazard(type);
     }
 
@@ -644,7 +678,8 @@ public final class GameSession {
                 }
                 if (places.isEmpty()) return;
                 float[] position = places.get(eventRandom.nextInt(places.size()));
-                activeHazards.add(new LeakHazard(nextHazardId++, position[0], position[1], dayNumber));
+                int leakDifficulty = dayNumber == 5 && !dayFiveStorm() ? 1 : dayNumber;
+                activeHazards.add(new LeakHazard(nextHazardId++, position[0], position[1], leakDifficulty));
                 announce("Hull leak! Select the hammer, aim at the spraying seam and hold LEFT CLICK or E.");
             }
             case WAVE -> {
