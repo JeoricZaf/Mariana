@@ -17,7 +17,7 @@ public final class EndingDirector {
         new Cue(ENGINE_START, 2.8f), new Cue(CROSSING, 2.6f), new Cue(ARRIVAL, CREDIT_SECONDS),
         new Cue(DOCKING, 2.7f), new Cue(REUNION, 3.6f), new Cue(EVACUATION, CREDIT_SECONDS * (CREDITS.size() - 1)),
         new Cue(FADE, 1.2f), new Cue(END, 0));
-    private static final List<Cue> BAD = List.of(new Cue(ENGINE_FAIL, 3f), new Cue(CAPSIZE, 3.2f),
+    private static final List<Cue> BAD = List.of(new Cue(ENGINE_FAIL, 3f), new Cue(CAPSIZE, 3.8f),
         new Cue(CLIMB, 3.2f), new Cue(PRAYER, 3.6f), new Cue(FADE, 1.8f), new Cue(END, 0));
 
     private final StoryRunner story;
@@ -35,6 +35,23 @@ public final class EndingDirector {
     public float progress() {
         float seconds = duration();
         return seconds > 0 ? elapsed / seconds : 0;
+    }
+
+    public static float capsizeSubmersion(float progress) {
+        return capsizeRamp(progress, .49f, .67f);
+    }
+
+    public static float capsizeWetness(float progress) {
+        return capsizeRamp(progress, .36f, .60f);
+    }
+
+    public static float capsizeBlack(float progress) {
+        return capsizeRamp(progress, .81f, .97f);
+    }
+
+    private static float capsizeRamp(float progress, float start, float end) {
+        float t = Math.max(0, Math.min(1, (progress-start)/(end-start)));
+        return t*t*(3-2*t);
     }
     public String credit() {
         return switch (beat()) {

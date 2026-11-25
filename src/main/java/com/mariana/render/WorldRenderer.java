@@ -400,9 +400,11 @@ public final class WorldRenderer implements Disposable {
     public boolean celShading() { return celShading; }
     public void render(PerspectiveCamera gameplayCamera, SceneState state, float dt) {
         if(disposed)return;
-        boolean scaled=worldTarget.begin(quality,celShading),rendered=false;
+        boolean capsize=state.endingBeat==com.mariana.model.EndingDirector.Beat.CAPSIZE;
+        float wetness=capsize?com.mariana.model.EndingDirector.capsizeWetness(state.endingProgress):0;
+        boolean scaled=worldTarget.begin(quality,celShading,wetness>0),rendered=false;
         try {renderWorld(gameplayCamera,state,dt);rendered=true;}
-        finally {if(scaled){if(rendered)worldTarget.end();else worldTarget.abort();}}
+        finally {if(scaled){if(rendered)worldTarget.end(state.submersion(),wetness,state.endingProgress,quality);else worldTarget.abort();}}
     }
     public boolean bucketScoopStarted() { return bucketCycle.scoopStarted(); }
     public boolean bucketPourStarted() { return bucketCycle.pourStarted(); }
@@ -661,7 +663,7 @@ public final class WorldRenderer implements Disposable {
             horizonMesh.render(outerShader,GL20.GL_TRIANGLES);
         } else {
             // The cut-out describes an upright cockpit. An inverted boat keeps the sea outside its shell.
-            ShaderProgram nearOcean=state.endingRoll>90?openOceanShader:oceanShader;
+            ShaderProgram nearOcean=state.endingRoll>90||state.submersion()>0?openOceanShader:oceanShader;
             nearOcean.bind();
             waterMaterial.capture(nearOcean);
             configureOcean(nearOcean,camera,state,storm);
@@ -790,6 +792,7 @@ public final class WorldRenderer implements Disposable {
         shader.setUniformi("u_hull",0);
         shader.setUniformf("u_travelWake",state.travelWake);
         shader.setUniformf("u_capsize",MathUtils.clamp((state.endingRoll-70)/65,0,1));
+        shader.setUniformf("u_submersion",state.submersion());
         if(shader.hasUniform("u_hullTransform"))shader.setUniformMatrix("u_hullTransform",boatTransform);
         if(shader.hasUniform("u_inverseHullTransform"))shader.setUniformMatrix("u_inverseHullTransform",inverseBoatTransform.set(boatTransform).inv());
     }
@@ -867,7 +870,7 @@ public final class WorldRenderer implements Disposable {
                 }
             }
             if (state.cinematic && (!state.shore || renderCamera.position.x > VillageLayout.shoreX(renderCamera.position.z))) {
-                float submerged = HomecomingDirector.submersion(beat,state.endingProgress);
+                float submerged = state.submersion();
                 if (beat == com.mariana.model.EndingDirector.Beat.PRAYER || beat == com.mariana.model.EndingDirector.Beat.CLIMB
                         || beat == com.mariana.model.EndingDirector.Beat.FADE && !state.shore)
                     renderCamera.position.y += boatTransform.val[Matrix4.M13] - .78f;
