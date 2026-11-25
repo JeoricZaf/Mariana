@@ -1,0 +1,21 @@
+{
+  "profile": "rig_profile.json",
+  "fps": 30,
+  "blend_frames": 18,
+  "stance_from_first_clip": true,
+  "action_name": "Greeting, listening and talking loop",
+  "clips": [
+    {
+      "label": "Listen",
+      "file": "idle-listening.glb"
+    },
+    {
+      "label": "Greet",
+      "file": "greeting.glb"
+    },
+    {
+      "label": "Talk",
+      "file": "idle-talking.glb"
+    }
+  ]
+}

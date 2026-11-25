@@ -1,0 +1,331 @@
+{
+  "clip_name": "father_gesture_stress_loop",
+  "source_skeleton": "Mesh2Motion humanoid (UE-style)",
+  "target_skeleton": "Mariana Father MPFB UE-style",
+  "mapping_source_to_target": {
+    "pelvis": "pelvis",
+    "spine_01": "spine_01",
+    "spine_02": "spine_02",
+    "spine_03": "spine_03",
+    "clavicle_l": "clavicle_l",
+    "upperarm_l": "upperarm_l",
+    "lowerarm_l": "lowerarm_l",
+    "hand_l": "hand_l",
+    "index_01_l": "index_01_l",
+    "index_02_l": "index_02_l",
+    "index_03_l": "index_03_l",
+    "middle_01_l": "middle_01_l",
+    "middle_02_l": "middle_02_l",
+    "middle_03_l": "middle_03_l",
+    "pinky_01_l": "pinky_01_l",
+    "pinky_02_l": "pinky_02_l",
+    "pinky_03_l": "pinky_03_l",
+    "ring_01_l": "ring_01_l",
+    "ring_02_l": "ring_02_l",
+    "ring_03_l": "ring_03_l",
+    "thumb_01_l": "thumb_01_l",
+    "thumb_02_l": "thumb_02_l",
+    "thumb_03_l": "thumb_03_l",
+    "clavicle_r": "clavicle_r",
+    "upperarm_r": "upperarm_r",
+    "lowerarm_r": "lowerarm_r",
+    "hand_r": "hand_r",
+    "index_01_r": "index_01_r",
+    "index_02_r": "index_02_r",
+    "index_03_r": "index_03_r",
+    "middle_01_r": "middle_01_r",
+    "middle_02_r": "middle_02_r",
+    "middle_03_r": "middle_03_r",
+    "pinky_01_r": "pinky_01_r",
+    "pinky_02_r": "pinky_02_r",
+    "pinky_03_r": "pinky_03_r",
+    "ring_01_r": "ring_01_r",
+    "ring_02_r": "ring_02_r",
+    "ring_03_r": "ring_03_r",
+    "thumb_01_r": "thumb_01_r",
+    "thumb_02_r": "thumb_02_r",
+    "thumb_03_r": "thumb_03_r",
+    "neck_01": "neck_01",
+    "head": "head",
+    "thigh_l": "thigh_l",
+    "calf_l": "calf_l",
+    "foot_l": "foot_l",
+    "ball_l": "ball_l",
+    "thigh_r": "thigh_r",
+    "calf_r": "calf_r",
+    "foot_r": "foot_r",
+    "ball_r": "ball_r",
+    "root": "Root"
+  },
+  "face_bone_blocklist": [
+    "brow_inner_l",
+    "brow_inner_r",
+    "brow_mid_l",
+    "brow_mid_r",
+    "brow_outer_l",
+    "brow_outer_r",
+    "cheek_l",
+    "cheek_r",
+    "eye_l",
+    "eye_r",
+    "eyelid_lower_l",
+    "eyelid_lower_r",
+    "eyelid_upper_l",
+    "eyelid_upper_r",
+    "jaw",
+    "lip_lower_c",
+    "lip_upper_c",
+    "mouth_corner_l",
+    "mouth_corner_r"
+  ],
+  "twist_rules": {
+    "upperarm_twist_01_l": {
+      "driver": "upperarm_l",
+      "fraction": -0.25,
+      "target_axis": [
+        0,
+        1,
+        0
+      ]
+    },
+    "lowerarm_twist_01_l": {
+      "driver": "hand_l",
+      "fraction": 0.4,
+      "target_axis": [
+        0,
+        1,
+        0
+      ]
+    },
+    "thigh_twist_01_l": {
+      "driver": "thigh_l",
+      "fraction": -0.25,
+      "target_axis": [
+        0,
+        1,
+        0
+      ]
+    },
+    "upperarm_twist_01_r": {
+      "driver": "upperarm_r",
+      "fraction": -0.25,
+      "target_axis": [
+        0,
+        1,
+        0
+      ]
+    },
+    "lowerarm_twist_01_r": {
+      "driver": "hand_r",
+      "fraction": 0.4,
+      "target_axis": [
+        0,
+        1,
+        0
+      ]
+    },
+    "thigh_twist_01_r": {
+      "driver": "thigh_r",
+      "fraction": -0.25,
+      "target_axis": [
+        0,
+        1,
+        0
+      ]
+    }
+  },
+  "alignment": {
+    "method": "World rest rotation deltas, with segment and palm alignment for the arms; Blender Z up and -Y forward.",
+    "source_to_target_world_euler_degrees": [
+      0,
+      0,
+      0
+    ],
+    "segment_alignment": [
+      "upperarm_l",
+      "lowerarm_l",
+      "upperarm_r",
+      "lowerarm_r"
+    ],
+    "palm_landmarks": {
+      "hand_l": [
+        "middle_01_l",
+        "index_01_l",
+        "pinky_01_l"
+      ],
+      "hand_r": [
+        "middle_01_r",
+        "index_01_r",
+        "pinky_01_r"
+      ]
+    },
+    "clavicle_local_delta_fraction": 0.55,
+    "rest_axis_notes": "Both rest poses are near T-pose. Father has approximately 46 degrees of horizontal elbow bend. Segment and palm calibration removes this baseline difference from the transfer. No pose offsets are entered by hand.",
+    "target_calibration_rest_heads": {
+      "head": [
+        0.0,
+        -0.04920069873332977,
+        1.5638103485107422
+      ],
+      "hand_l": [
+        0.6153944134712219,
+        -0.1931324452161789,
+        1.3631324768066406
+      ],
+      "hand_r": [
+        -0.6153944134712219,
+        -0.1931324452161789,
+        1.3631324768066406
+      ],
+      "lowerarm_l": [
+        0.4347119927406311,
+        -0.008258313871920109,
+        1.3631324768066406
+      ],
+      "lowerarm_r": [
+        -0.4347119927406311,
+        -0.008258313871920109,
+        1.3631324768066406
+      ],
+      "calf_l": [
+        0.15088652074337006,
+        -0.018955659121274948,
+        0.49373191595077515
+      ],
+      "calf_r": [
+        -0.15088652074337006,
+        -0.018955659121274948,
+        0.49373191595077515
+      ],
+      "foot_l": [
+        0.1893938183784485,
+        -0.008889731951057911,
+        0.08329463005065918
+      ],
+      "foot_r": [
+        -0.1893938183784485,
+        -0.008889731951057911,
+        0.08329463005065918
+      ]
+    },
+    "source_calibration_rest_heads": {
+      "head": [
+        -9.356181939769968e-15,
+        -0.011424305848777294,
+        1.568490743637085
+      ],
+      "hand_l": [
+        0.7499279379844666,
+        0.06833609938621521,
+        1.4388450384140015
+      ],
+      "hand_r": [
+        -0.7499277591705322,
+        0.06833591312170029,
+        1.4388450384140015
+      ],
+      "lowerarm_l": [
+        0.4702286124229431,
+        0.0730360597372055,
+        1.4441035985946655
+      ],
+      "lowerarm_r": [
+        -0.47022852301597595,
+        0.07303594797849655,
+        1.4441035985946655
+      ],
+      "calf_l": [
+        0.08899996429681778,
+        -0.019266851246356964,
+        0.5258672833442688
+      ],
+      "calf_r": [
+        -0.08899995684623718,
+        -0.019266851246356964,
+        0.5258672833442688
+      ],
+      "foot_l": [
+        0.08899999409914017,
+        0.048228517174720764,
+        0.09796419739723206
+      ],
+      "foot_r": [
+        -0.08899998664855957,
+        0.048228517174720764,
+        0.09796419739723206
+      ]
+    },
+    "finger_local_delta_fraction": 0.65,
+    "finger_bones": [
+      "index_01_l",
+      "index_02_l",
+      "index_03_l",
+      "middle_01_l",
+      "middle_02_l",
+      "middle_03_l",
+      "pinky_01_l",
+      "pinky_02_l",
+      "pinky_03_l",
+      "ring_01_l",
+      "ring_02_l",
+      "ring_03_l",
+      "thumb_01_l",
+      "thumb_02_l",
+      "thumb_03_l",
+      "index_01_r",
+      "index_02_r",
+      "index_03_r",
+      "middle_01_r",
+      "middle_02_r",
+      "middle_03_r",
+      "pinky_01_r",
+      "pinky_02_r",
+      "pinky_03_r",
+      "ring_01_r",
+      "ring_02_r",
+      "ring_03_r",
+      "thumb_01_r",
+      "thumb_02_r",
+      "thumb_03_r"
+    ],
+    "wrist_max_local_degrees": 60,
+    "stress_loop_notes": "Local wrist motion is mapped between palm frames. The opening clip's cyclic lower body supplies the planted stance for the full gesture sequence."
+  },
+  "source_root": "root",
+  "target_pelvis": "pelvis",
+  "source_pelvis": "pelvis",
+  "fps": 30,
+  "sole_mesh": "Sandals",
+  "ground_z_m": 0.0,
+  "thresholds": {
+    "pelvis_xy_m": 0.002,
+    "sole_min_z_m": -0.012,
+    "sole_max_z_m": 0.025,
+    "foot_xy_m": 0.035,
+    "rotation_from_rest_degrees": {
+      "Root": 25,
+      "pelvis": 45,
+      "spine": 50,
+      "neck": 55,
+      "head": 55,
+      "clavicle": 35,
+      "upperarm": 125,
+      "lowerarm": 125,
+      "hand": 65,
+      "thigh": 55,
+      "calf": 70,
+      "foot": 45,
+      "ball": 50,
+      "default": 95
+    },
+    "knee_bend_degrees": [
+      -9,
+      65
+    ],
+    "elbow_bend_degrees": [
+      0,
+      125
+    ],
+    "upperarm_max_degrees_from_down": 155
+  }
+}
