@@ -118,9 +118,9 @@ public final class HomecomingDirector {
         scene.lightning = 0;
         scene.boatTilt = 0;
         scene.crateLoose = false;
-        scene.radioHatch = beat == REPORT;
+        scene.radioHatch = beat == REPORT || beat == TITLE;
         switch (beat) {
-            case REPORT -> DeckBeat.RADIO.frame(camera, scene, DeckBeat.RADIO, 0);
+            case REPORT, TITLE -> DeckBeat.RADIO.frame(camera, scene, DeckBeat.RADIO, 0);
             case ENGINE_START, ENGINE_FAIL -> {
                 if (good) {
                     float travel = ease((t-.50f)/.50f);
@@ -197,7 +197,7 @@ public final class HomecomingDirector {
 
     static boolean onDeck(Beat beat) {
         return switch (beat) {
-            case REPORT, ENGINE_START, ENGINE_FAIL, CROSSING, ARRIVAL, DOCKING -> true;
+            case REPORT, TITLE, ENGINE_START, ENGINE_FAIL, CROSSING, ARRIVAL, DOCKING -> true;
             default -> false;
         };
     }
