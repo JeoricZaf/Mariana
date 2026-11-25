@@ -176,15 +176,27 @@ public final class HomecomingDirector {
     }
 
     private static void capsize(PerspectiveCamera camera, SceneState scene, float t) {
-        scene.endingRoll = 178*ease(t);
+        scene.endingRoll = 178*ease(t/.70f);
         DeckBeat.STARTER.frame(camera, scene, DeckBeat.STARTER, 0);
-        float fall = ease(t/.77f);
-        float drop = ease((t-.34f)/.43f);
-        float slideAft = ease(t/.57f);
-        camera.position.add(-3.7f*fall,-1.95f*drop,2.55f*slideAft);
-        camera.direction.slerp(new Vector3(-.96f,.08f,.26f).nor(), fall).nor();
+        float fall = ease((t-.07f)/.52f);
+        float drop = ease((t-.22f)/.35f);
+        float under = EndingDirector.capsizeSubmersion(t);
+        float shake = scene.steadyCamera ? 0 : under;
+        scene.rain *= 1-under;
+        var slide = new Vector3(-3.8f*fall+.55f*under, -1.65f*drop, 1.8f*fall);
+        camera.position.add(slide.rotate(Vector3.Y, scene.boatYaw));
+        // Carlo turns back toward the hull as he clears the gunwale and falls below it.
+        var gaze = new Vector3(.86f, -.17f+.69f*drop, -.42f).nor().rotate(Vector3.Y, scene.boatYaw);
+        gaze.rotate(Vector3.Y, shake*4*MathUtils.sin(t*74));
+        gaze.rotate(Vector3.Z, shake*5*MathUtils.sin(t*59));
+        camera.direction.slerp(gaze, ease((t-.04f)/.48f)).nor();
+        camera.fieldOfView += 12*fall;
+        camera.up.set(Vector3.Y);
         camera.normalizeUp();
-        camera.up.rotate(camera.direction, -103*fall);
+        if (!scene.steadyCamera) {
+            float bank = ease((t-.16f)/.45f)*(1-.72f*under);
+            camera.up.rotate(camera.direction, -36*bank+shake*7*MathUtils.sin(t*66));
+        }
         camera.update();
     }
 
@@ -200,14 +212,6 @@ public final class HomecomingDirector {
             case REPORT, ENGINE_START, ENGINE_FAIL, CROSSING, ARRIVAL, DOCKING -> true;
             default -> false;
         };
-    }
-
-    static float submersion(Beat beat, float progress) {
-        return beat == CAPSIZE ? ease((progress-.52f)/.23f) : 0;
-    }
-
-    public static float capsizeBlack(float progress) {
-        return ease((progress-.79f)/.18f);
     }
 
     /** The house-local opening frame of a house scene: where Carlo walks to before it plays. */

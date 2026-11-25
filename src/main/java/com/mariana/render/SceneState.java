@@ -47,6 +47,10 @@ public final class SceneState {
     public com.mariana.model.EndingDirector.Beat endingBeat;
     public String endingCredit = "";
     public float endingProgress, endingRoll, starterPull;
+    public float submersion() {
+        return endingBeat == com.mariana.model.EndingDirector.Beat.CAPSIZE
+            ? com.mariana.model.EndingDirector.capsizeSubmersion(endingProgress) : 0;
+    }
     public float boatX, boatZ, boatYaw, travelWake;
     public boolean steadyCamera;
     /** First-person strafe roll in degrees. */

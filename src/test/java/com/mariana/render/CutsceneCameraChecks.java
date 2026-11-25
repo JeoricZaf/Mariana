@@ -75,7 +75,9 @@ public final class CutsceneCameraChecks {
                         director.endingFrame(camera, endingScene, ending, good);
                         if (!endingScene.shore || camera.position.x > VillageLayout.shoreX(camera.position.z))
                             checkWater(ending.beat().name(), camera, time,
-                                HomecomingDirector.submersion(ending.beat(),ending.progress()));
+                                endingScene.submersion());
+                        if (ending.beat() == EndingDirector.Beat.CAPSIZE)
+                            checkCapsize(camera, endingScene);
                         if (WorldRenderer.showsViewmodel(endingScene,true)) throw new AssertionError("Viewmodel in ending");
                     }
                     ending.advance(.02f);
@@ -87,6 +89,24 @@ public final class CutsceneCameraChecks {
         if (java.util.Arrays.stream(EndingActors.Cast.values()).anyMatch(cast -> cast.name().equals("CARLO"))
                 || java.util.Arrays.stream(HousePlan.Person.values()).anyMatch(person -> person.name().equals("CARLO")))
             throw new AssertionError("Carlo is a cast member");
+    }
+
+    private static void checkCapsize(PerspectiveCamera camera, SceneState scene) {
+        float t = scene.endingProgress;
+        float bank = Math.abs(new Vector3(camera.direction).crs(camera.up).y);
+        if (t < .12f && (scene.submersion() != 0 || bank > .02f))
+            throw new AssertionError("Carlo banks or submerges before the fall");
+        if (t > .37f && t < .49f) {
+            if (scene.endingRoll < 90 || camera.position.x > -1.9f || camera.direction.x < .60f)
+                throw new AssertionError("Carlo must clear the gunwale and look back during the roll");
+            if (bank > .60f)
+                throw new AssertionError("Carlo banks too far with the boat");
+        }
+        if (t > .70f && t < .81f &&
+                (scene.submersion() != 1 || camera.direction.y < .35f || EndingDirector.capsizeBlack(t) != 0))
+            throw new AssertionError("Carlo must see the surface before the fade");
+        if (t > .97f && EndingDirector.capsizeBlack(t) != 1)
+            throw new AssertionError("Capsize must go black before the climb");
     }
 
     private static Vector3[] nearPlane(PerspectiveCamera camera) {
