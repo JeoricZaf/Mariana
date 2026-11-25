@@ -411,7 +411,7 @@ public final class WorldRenderer implements Disposable {
     public boolean bucketPourStarted() { return bucketCycle.pourStarted(); }
 
     private AshoreScene shoreStory() {
-        if (endingActors==null) endingActors=new EndingActors();
+        if (endingActors==null) endingActors=new EndingActors(() -> keep(assets.loadPath(NpcActor.PATH)));
         if (ashoreScene==null) ashoreScene=new AshoreScene(endingActors);
         return ashoreScene;
     }
@@ -425,7 +425,7 @@ public final class WorldRenderer implements Disposable {
         if (disposed) return;
         if (state.indoors || state.ashore!=null && state.ashore.filming()) {
             seaShadowPending=false;
-            shoreStory().interior(batch,gameplayCamera,state);
+            shoreStory().interior(batch,gameplayCamera,state,dt);
             worldTarget.outline(gameplayCamera,0f,false);
             return;
         }
@@ -586,12 +586,12 @@ public final class WorldRenderer implements Disposable {
             village.render(batch,environment,camera,lodPosition);
             collectSurface(village.instance());
             // The family home stands every day; the endings keep their own staging.
-            if(state.endingBeat==null)shoreStory().village(batch,environment,state);
+            if(state.endingBeat==null)shoreStory().village(batch,environment,state,dt);
         }
         if(state.endingBeat!=null||state.dayOneRideHome()) {
-            if(endingActors==null)endingActors=new EndingActors();
+            if(endingActors==null)endingActors=new EndingActors(() -> keep(assets.loadPath(NpcActor.PATH)));
             if(state.dayOneRideHome())endingActors.drawEngine(batch,environment,boatTransform,0,0);
-            else endingActors.draw(batch,environment,state,boatTransform);
+            else endingActors.draw(batch,environment,state,boatTransform,dt);
         } else drawCrate(state);
         if(state.radioHatch&&!state.shore)renderOnBoat(radioHatch);
         drawFather(state,seaDt);

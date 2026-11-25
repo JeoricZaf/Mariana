@@ -32,6 +32,11 @@ public final class EndingDirector {
 
     public static List<String> credits() { return CREDITS; }
     public Beat beat() { return cues.get(index).beat(); }
+    public NpcStaging.Ending shoreCast() {
+        Beat beat = beat();
+        return cues == GOOD && (beat == REUNION || beat == EVACUATION || beat == FADE)
+            ? NpcStaging.ending(beat, progress()) : null;
+    }
     public float progress() {
         float seconds = duration();
         return seconds > 0 ? elapsed / seconds : 0;

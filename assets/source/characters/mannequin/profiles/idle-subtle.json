@@ -1,0 +1,258 @@
+{
+  "clip_name": "idle-subtle",
+  "mapping_source_to_target": {
+    "root": "root",
+    "pelvis": "pelvis",
+    "spine_01": "spine_01",
+    "spine_02": "spine_02",
+    "spine_03": "spine_03",
+    "clavicle_l": "clavicle_l",
+    "upperarm_l": "upperarm_l",
+    "lowerarm_l": "lowerarm_l",
+    "hand_l": "hand_l",
+    "index_01_l": "index_01_l",
+    "index_02_l": "index_02_l",
+    "index_03_l": "index_03_l",
+    "index_04_leaf_l": "index_04_leaf_l",
+    "middle_01_l": "middle_01_l",
+    "middle_02_l": "middle_02_l",
+    "middle_03_l": "middle_03_l",
+    "middle_04_leaf_l": "middle_04_leaf_l",
+    "pinky_01_l": "pinky_01_l",
+    "pinky_02_l": "pinky_02_l",
+    "pinky_03_l": "pinky_03_l",
+    "pinky_04_leaf_l": "pinky_04_leaf_l",
+    "ring_01_l": "ring_01_l",
+    "ring_02_l": "ring_02_l",
+    "ring_03_l": "ring_03_l",
+    "ring_04_leaf_l": "ring_04_leaf_l",
+    "thumb_01_l": "thumb_01_l",
+    "thumb_02_l": "thumb_02_l",
+    "thumb_03_l": "thumb_03_l",
+    "thumb_04_leaf_l": "thumb_04_leaf_l",
+    "clavicle_r": "clavicle_r",
+    "upperarm_r": "upperarm_r",
+    "lowerarm_r": "lowerarm_r",
+    "hand_r": "hand_r",
+    "index_01_r": "index_01_r",
+    "index_02_r": "index_02_r",
+    "index_03_r": "index_03_r",
+    "index_04_leaf_r": "index_04_leaf_r",
+    "middle_01_r": "middle_01_r",
+    "middle_02_r": "middle_02_r",
+    "middle_03_r": "middle_03_r",
+    "middle_04_leaf_r": "middle_04_leaf_r",
+    "pinky_01_r": "pinky_01_r",
+    "pinky_02_r": "pinky_02_r",
+    "pinky_03_r": "pinky_03_r",
+    "pinky_04_leaf_r": "pinky_04_leaf_r",
+    "ring_01_r": "ring_01_r",
+    "ring_02_r": "ring_02_r",
+    "ring_03_r": "ring_03_r",
+    "ring_04_leaf_r": "ring_04_leaf_r",
+    "thumb_01_r": "thumb_01_r",
+    "thumb_02_r": "thumb_02_r",
+    "thumb_03_r": "thumb_03_r",
+    "thumb_04_leaf_r": "thumb_04_leaf_r",
+    "neck_01": "neck_01",
+    "head": "head",
+    "head_leaf": "head_leaf",
+    "thigh_l": "thigh_l",
+    "calf_l": "calf_l",
+    "foot_l": "foot_l",
+    "ball_l": "ball_l",
+    "ball_leaf_l": "ball_leaf_l",
+    "thigh_r": "thigh_r",
+    "calf_r": "calf_r",
+    "foot_r": "foot_r",
+    "ball_r": "ball_r",
+    "ball_leaf_r": "ball_leaf_r"
+  },
+  "face_bone_blocklist": [],
+  "twist_rules": {},
+  "alignment": {
+    "method": "World rest rotation deltas, with segment and palm alignment for the arms; Blender Z up and -Y forward.",
+    "source_to_target_world_euler_degrees": [
+      0,
+      0,
+      0
+    ],
+    "segment_alignment": [],
+    "palm_landmarks": {},
+    "clavicle_local_delta_fraction": 1,
+    "target_calibration_rest_heads": {
+      "head": [
+        -9.356181939769968e-15,
+        -0.011424305848777294,
+        1.568490743637085
+      ],
+      "hand_l": [
+        0.7499279379844666,
+        0.06833609938621521,
+        1.4388450384140015
+      ],
+      "hand_r": [
+        -0.7499277591705322,
+        0.06833591312170029,
+        1.4388450384140015
+      ],
+      "lowerarm_l": [
+        0.4702286124229431,
+        0.0730360597372055,
+        1.4441035985946655
+      ],
+      "lowerarm_r": [
+        -0.47022852301597595,
+        0.07303594797849655,
+        1.4441035985946655
+      ],
+      "calf_l": [
+        0.08899996429681778,
+        -0.019266851246356964,
+        0.5258672833442688
+      ],
+      "calf_r": [
+        -0.08899995684623718,
+        -0.019266851246356964,
+        0.5258672833442688
+      ],
+      "foot_l": [
+        0.08899999409914017,
+        0.048228517174720764,
+        0.09796419739723206
+      ],
+      "foot_r": [
+        -0.08899998664855957,
+        0.048228517174720764,
+        0.09796419739723206
+      ]
+    },
+    "source_calibration_rest_heads": {
+      "head": [
+        -9.356181939769968e-15,
+        -0.011424305848777294,
+        1.568490743637085
+      ],
+      "hand_l": [
+        0.7499279379844666,
+        0.06833609938621521,
+        1.4388450384140015
+      ],
+      "hand_r": [
+        -0.7499277591705322,
+        0.06833591312170029,
+        1.4388450384140015
+      ],
+      "lowerarm_l": [
+        0.4702286124229431,
+        0.0730360597372055,
+        1.4441035985946655
+      ],
+      "lowerarm_r": [
+        -0.47022852301597595,
+        0.07303594797849655,
+        1.4441035985946655
+      ],
+      "calf_l": [
+        0.08899996429681778,
+        -0.019266851246356964,
+        0.5258672833442688
+      ],
+      "calf_r": [
+        -0.08899995684623718,
+        -0.019266851246356964,
+        0.5258672833442688
+      ],
+      "foot_l": [
+        0.08899999409914017,
+        0.048228517174720764,
+        0.09796419739723206
+      ],
+      "foot_r": [
+        -0.08899998664855957,
+        0.048228517174720764,
+        0.09796419739723206
+      ]
+    },
+    "finger_local_delta_fraction": 1,
+    "finger_bones": [
+      "index_01_l",
+      "index_02_l",
+      "index_03_l",
+      "index_04_leaf_l",
+      "middle_01_l",
+      "middle_02_l",
+      "middle_03_l",
+      "middle_04_leaf_l",
+      "pinky_01_l",
+      "pinky_02_l",
+      "pinky_03_l",
+      "pinky_04_leaf_l",
+      "ring_01_l",
+      "ring_02_l",
+      "ring_03_l",
+      "ring_04_leaf_l",
+      "thumb_01_l",
+      "thumb_02_l",
+      "thumb_03_l",
+      "thumb_04_leaf_l",
+      "index_01_r",
+      "index_02_r",
+      "index_03_r",
+      "index_04_leaf_r",
+      "middle_01_r",
+      "middle_02_r",
+      "middle_03_r",
+      "middle_04_leaf_r",
+      "pinky_01_r",
+      "pinky_02_r",
+      "pinky_03_r",
+      "pinky_04_leaf_r",
+      "ring_01_r",
+      "ring_02_r",
+      "ring_03_r",
+      "ring_04_leaf_r",
+      "thumb_01_r",
+      "thumb_02_r",
+      "thumb_03_r",
+      "thumb_04_leaf_r"
+    ]
+  },
+  "source_root": "root",
+  "target_pelvis": "pelvis",
+  "source_pelvis": "pelvis",
+  "fps": 30,
+  "sole_mesh": "Mannequin",
+  "ground_z_m": 0.0,
+  "thresholds": {
+    "pelvis_xy_m": 0.002,
+    "sole_min_z_m": -0.012,
+    "sole_max_z_m": 0.025,
+    "foot_xy_m": 0.035,
+    "rotation_from_rest_degrees": {
+      "Root": 25,
+      "pelvis": 45,
+      "spine": 50,
+      "neck": 55,
+      "head": 55,
+      "clavicle": 35,
+      "upperarm": 125,
+      "lowerarm": 125,
+      "hand": 65,
+      "thigh": 55,
+      "calf": 70,
+      "foot": 45,
+      "ball": 50,
+      "default": 95
+    },
+    "knee_bend_degrees": [
+      -9,
+      65
+    ],
+    "elbow_bend_degrees": [
+      0,
+      125
+    ],
+    "upperarm_max_degrees_from_down": 48
+  }
+}

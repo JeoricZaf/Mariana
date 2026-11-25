@@ -9,6 +9,7 @@ import com.mariana.model.EndingDirector;
 import com.mariana.model.EndingDirector.Beat;
 import com.mariana.model.VillageLayout;
 
+import static com.mariana.model.NpcStaging.*;
 import static com.mariana.model.EndingDirector.Beat.*;
 
 public final class HomecomingDirector {
@@ -27,8 +28,6 @@ public final class HomecomingDirector {
     private static final float CHILD_SEATED_DECK = BoatDeck.FLOOR_Y + EyeHeight.CHILD_SEATED;
     private static final float HOME_HEAD_TURN = 10.8f;
     private static final float PRAYER_Z = 1.4f;
-    static final float SHORE_X = -10f, SHORE_Z = -8.8f;
-    static final float EVAC_X = -20.9f, EVAC_Z = -10.8f;
     static final float ARRIVAL_CREDIT_X = 20f, ARRIVAL_CREDIT_Y = 4.6f, ARRIVAL_CREDIT_Z = -4.5f;
     static final float EVAC_CREDIT_X = -23.9f, EVAC_CREDIT_Y = 5.06f, EVAC_CREDIT_Z = -10.45f;
 
@@ -123,6 +122,7 @@ public final class HomecomingDirector {
         Beat beat = ending.beat();
         float t = ending.progress();
         scene.endingBeat = beat;
+        scene.endingCast = ending.shoreCast();
         scene.endingProgress = t;
         scene.endingCredit = ending.credit();
         scene.capsizeMotion = null;
