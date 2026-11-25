@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class SceneState {
+    public boolean radioHatch;
     public List<com.mariana.model.FishView> fish = List.of();
     public List<com.mariana.model.Fish.Species> catchFish = List.of();
     public float baitX,baitZ,castFlight=1,lineTension;
@@ -32,7 +33,7 @@ public final class SceneState {
     public float swingKick;
     public boolean crateLoose;
     public float repairProgress;
-    public boolean cinematic;
+    public boolean cinematic, aboardFilm;
     /** Day 1's father on the bow deck: where he looks, his mouth and smile, the clip he acts and the loop he rests in. */
     public boolean father;
     public com.mariana.model.FatherVoice.Gaze fatherGaze = com.mariana.model.FatherVoice.Gaze.CHILD;
@@ -40,6 +41,10 @@ public final class SceneState {
     public int fatherActs;
     public String fatherAct = "", fatherBase = "sit-idle";
     public boolean shore;
+    public com.mariana.model.AshoreDirector ashore;
+    public com.mariana.model.EndingDirector.Beat endingBeat;
+    public String endingCredit = "";
+    public float endingProgress, endingRoll, starterPull;
     public float boatX, boatZ, boatYaw, travelWake;
     public boolean steadyCamera;
     /** First-person strafe roll in degrees. */

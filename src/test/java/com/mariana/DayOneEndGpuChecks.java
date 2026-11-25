@@ -3,17 +3,19 @@ package com.mariana;
 import com.badlogic.gdx.*;
 import com.badlogic.gdx.backends.lwjgl3.*;
 import com.badlogic.gdx.graphics.*;
+import com.mariana.debug.DebugController;
 import com.mariana.model.*;
 import com.mariana.ui.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import static com.mariana.MarianaGame.HomecomingView.*;
 
-/** Campaign Day 1 ends with Tatay's farewell and the time skip, not the day summary, and lands on Day 2. */
+/** Campaign Day 1 goes from fishing to the family home, then advances to Day 2. */
 public final class DayOneEndGpuChecks extends ApplicationAdapter {
     private MarianaGame game;
     private Path root;
     private int frame;
+    private DebugController clock;
     private Object get(String name) throws Exception {var f=MarianaGame.class.getDeclaredField(name);f.setAccessible(true);return f.get(game);}
     private void call(String name) throws Exception {var m=MarianaGame.class.getDeclaredMethod(name);m.setAccessible(true);m.invoke(game);}
     private static void check(boolean condition,String message){if(!condition)throw new AssertionError(message);}
@@ -26,27 +28,35 @@ public final class DayOneEndGpuChecks extends ApplicationAdapter {
             root=Files.createTempDirectory(Files.createDirectories(Path.of("build/verification/day-one-end")),"run-");
             System.out.println("DAY_ONE_CAPTURES "+root.toAbsolutePath());
             game=new MarianaGame(root.resolve("save.properties"),root,false,true,false,null,
-                new SettingsStore(root.resolve("settings.properties")),new GameSettings().with(GameSettings.Key.MSAA,0));
+                new SettingsStore(root.resolve("settings.properties")),new GameSettings().preset(0)).cheats(true);
             game.create();call("newGame");call("beginDay");
+            clock=(DebugController)get("debugController");
+            clock.clock().setFrozen(true);
         }catch(Exception e){throw new IllegalStateException(e);}
     }
     @Override public void resize(int w,int h){if(game!=null)game.resize(w,h);}
     @Override public void render(){
         try{
+            clock.clock().requestSteps(1);
             game.render();
             var session=(GameSession)get("session");
             var skip=(TimeSkip)get("timeSkip");
-            if(frame==5){check(session.dayNumber()==1&&session.phase()==GameSession.Phase.PLAYING,"Campaign Day 1 is playing");call("finishDay");}
-            if(frame==8){
-                check(skip.active(),"Day 1 finish starts the time skip");
-                check(get("homecoming")!=SUMMARY,"Day 1 skips the day summary");
+            var father=(FatherVoice)get("father");
+            check(!father.moment().equals("day_end")&&!father.act().equals("shoulder"),"Day 1 never plays the farewell");
+            if(frame==450){
+                check(session.dayNumber()==1&&session.phase()==GameSession.Phase.PLAYING,"Campaign Day 1 is playing");
+                capture("day-1-fishing-end");call("finishDay");
             }
-            if(frame==90)capture("farewell");
-            if(frame>8&&!skip.active()){
+            if(frame==451){
+                check(get("homecoming")==ASHORE_FILM&&!skip.active(),"Day 1 finish starts the home scene");
+                check(session.story().sceneId().equals("arrive-home"),"Carlo and Tatay arrive home");
+            }
+            if(frame==540)capture("day-1-home-arrival");
+            if(frame>451&&session.dayNumber()==2&&!skip.active()){
                 check(session.dayNumber()==2,"Time skip lands on Day 2, got "+session.dayNumber());
                 check(GameSession.load(root.resolve("save.properties")).dayNumber()==2,"Save moved to Day 2");
                 capture("day-2-start");
-                System.out.println("PASS Day 1 farewell, time skip, Day 2 save");Gdx.app.exit();
+                System.out.println("PASS Day 1 home arrival, time skip, Day 2 save");Gdx.app.exit();
             }
             if(frame>6000)throw new AssertionError("Time skip never finished");
             frame++;
@@ -54,6 +64,7 @@ public final class DayOneEndGpuChecks extends ApplicationAdapter {
     }
     public static void main(String[] args){
         var c=new Lwjgl3ApplicationConfiguration();c.setWindowedMode(1280,720);c.setInitialVisible(false);
+        c.disableAudio(true);c.useVsync(false);c.setForegroundFPS(0);
         new Lwjgl3Application(new DayOneEndGpuChecks(),c);
     }
 }

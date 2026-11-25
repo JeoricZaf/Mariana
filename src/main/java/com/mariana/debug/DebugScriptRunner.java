@@ -29,6 +29,11 @@ public final class DebugScriptRunner {
                 if(!controller.finishDay())throw new IllegalStateException("Sunset requires an active practice day");
                 complete();
             }
+            case RADIO -> {
+                if(!controller.session().turnOnRadio(0,com.mariana.model.BoatDeck.RADIO_HATCH_Z))
+                    throw new IllegalStateException("Radio requires an active Day 5 practice session");
+                complete();
+            }
             case PRESS,HOLD,RELEASE,LOOK,CLICK,SCROLL -> throw new IllegalArgumentException("Use tools/agent.py replay for agent input recordings");
             case TITLE -> {complete();}
             case CAPTURE -> capture=true;

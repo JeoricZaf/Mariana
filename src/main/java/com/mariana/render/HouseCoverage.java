@@ -1,0 +1,94 @@
+package com.mariana.render;
+
+import com.badlogic.gdx.graphics.PerspectiveCamera;
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Vector3;
+import com.mariana.model.AshoreDirector;
+
+import static com.mariana.model.HousePlan.Fixture.*;
+
+/** House-local eye positions, gaze targets, vertical FOV and time to settle into each gaze. */
+enum HouseCoverage {
+    WALK_IN(.22f, EyeHeight.CHILD_STANDING, 2.65f, -.40f, 1.38f, -.69f, 61, 0),
+    HOME(.28f, EyeHeight.CHILD_STANDING, 1.17f, -.45f, 1.24f, -.89f, 61, 2.15f),
+    NANAY(-.46f, EyeHeight.CHILD_SEATED, -.02f, -.44f, 1.19f, -1.37f, 50, 1.75f),
+    PROUD_TATAY(-.46f, EyeHeight.CHILD_SEATED, -.02f, -1.25f, 1.16f, -.71f, 49, .9f),
+    CAKE_AND_VINCENT(-.46f, EyeHeight.CHILD_SEATED, -.02f, -.09f, .91f, -.79f, 61, 1.1f),
+    TOMORROW(-.46f, EyeHeight.CHILD_SEATED, -.02f, -1.25f, 1.16f, -.71f, 49, 1f),
+
+    OLD_PAN(.33f, EyeHeight.ADULT_SEATED, -.71f, -.68f, .89f, -.80f, 51, 0),
+    DINNER_NEWS(.33f, EyeHeight.ADULT_SEATED, -.71f, CHAIR_LEFT.x, 1.12f, CHAIR_LEFT.z, 46, 1.05f),
+    EMPTY_CHAIR(.33f, EyeHeight.ADULT_SEATED, -.71f, -.64f, .89f, -1.30f, 53, 1.25f),
+
+    VINCENT(.33f, EyeHeight.ADULT_SEATED, -.71f, CHAIR_LEFT.x, 1.17f, CHAIR_LEFT.z, 47, .9f),
+    NOTEBOOK(.33f, EyeHeight.ADULT_SEATED, -.71f, TABLE.x, .94f, TABLE.z, 55, .95f),
+    TELEVISION(.33f, EyeHeight.ADULT_SEATED, -.71f, FamilyHome.TV_TEXT_X, 1.10f, FamilyHome.TV_TEXT_Z, 41, 1.55f),
+    MARIA_IN_DARK(.33f, EyeHeight.ADULT_SEATED, -.71f, -.20f, 1.42f, 2.23f, 43, 1.15f);
+
+    final float x, y, z, aimX, aimY, aimZ, fov, turnSeconds;
+
+    HouseCoverage(float x, float y, float z, float aimX, float aimY, float aimZ, float fov, float turnSeconds) {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        this.aimX = aimX;
+        this.aimY = aimY;
+        this.aimZ = aimZ;
+        this.fov = fov;
+        this.turnSeconds = turnSeconds;
+    }
+
+    static void frame(PerspectiveCamera camera, AshoreDirector ashore, boolean steady) {
+        int line = ashore.lineIndex();
+        float time = ashore.lineTime();
+        float sway = steady ? 0 : ashore.shotTime();
+        switch (ashore.shot()) {
+            case "arrive-home" -> HOME.frame(camera, WALK_IN, ashore.shotTime(), sway);
+            case "birthday-at-home" -> {
+                switch (line) {
+                    case 0 -> NANAY.frame(camera, HOME, time, sway);
+                    case 1 -> PROUD_TATAY.frame(camera, NANAY, time, sway);
+                    case 2 -> CAKE_AND_VINCENT.frame(camera, PROUD_TATAY, time, sway);
+                    default -> TOMORROW.frame(camera, CAKE_AND_VINCENT, time, sway);
+                }
+            }
+            case "dinner-news" -> OLD_PAN.frame(camera, OLD_PAN, time, sway);
+            case "dinner-together" -> {
+                if (line == 0) DINNER_NEWS.frame(camera, OLD_PAN, time, sway);
+                else if (line == 1) DINNER_NEWS.frame(camera, DINNER_NEWS, time, sway);
+                else EMPTY_CHAIR.frame(camera, DINNER_NEWS, time, sway);
+            }
+            case "brothers-catch-up" -> {
+                if (line == 0) VINCENT.frame(camera, VINCENT, time, sway);
+                else if (line == 1) NOTEBOOK.frame(camera, VINCENT, time, sway);
+                else if (line == 2) VINCENT.frame(camera, NOTEBOOK, time, sway);
+                else VINCENT.frame(camera, VINCENT, time, sway);
+            }
+            case "weather-handoff" -> TELEVISION.frame(camera, VINCENT, time, sway);
+            case "evening-blackout" -> {
+                if (line == 0) TELEVISION.frame(camera, TELEVISION, time, sway);
+                else if (line == 1) MARIA_IN_DARK.frame(camera, TELEVISION, time, sway);
+                else VINCENT.frame(camera, MARIA_IN_DARK, time*0.68f, sway);
+            }
+            default -> throw new IllegalArgumentException("No eye position for " + ashore.shot());
+        }
+    }
+
+    void frame(PerspectiveCamera camera, HouseCoverage from, float time, float sway) {
+        float t = turnSeconds == 0 ? 1 : HomecomingDirector.ease(time / turnSeconds);
+        float bob = from == WALK_IN && t < 1 ? .025f*MathUtils.sin(t*13)*MathUtils.sin(t*MathUtils.PI) : 0;
+        camera.position.set(MathUtils.lerp(from.x, x, t) + .009f*MathUtils.sin(sway*1.4f),
+            MathUtils.lerp(from.y, y, t) + bob + .006f*MathUtils.sin(sway*1.8f), MathUtils.lerp(from.z, z, t));
+        camera.fieldOfView = MathUtils.lerp(from.fov, fov, t);
+        Vector3 start = direction(from);
+        Vector3 end = direction(this);
+        camera.direction.set(start).slerp(end, t).nor();
+        camera.up.set(Vector3.Y);
+        camera.normalizeUp();
+        camera.update();
+    }
+
+    private static Vector3 direction(HouseCoverage beat) {
+        return new Vector3(beat.aimX-beat.x, beat.aimY-beat.y, beat.aimZ-beat.z).nor();
+    }
+}

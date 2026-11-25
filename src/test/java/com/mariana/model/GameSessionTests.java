@@ -98,6 +98,30 @@ public final class GameSessionTests {
         run("six active fish unlock cumulatively by day with seeded encounters", GameSessionTests::sixSpeciesDistribution);
         run("family fish reserved before surplus sale", GameSessionTests::familyReservation);
         run("day one father script, shipped lines and time skip", FatherVoiceChecks::verify);
+        run("story triggers queue once and expose each line in order", StoryRunnerChecks::verify);
+        run("Day 1 comes home before celebrating", () -> StoryRunnerChecks.ashoreOrder(1, "arrive-home", "birthday-at-home"));
+        run("Family home rooms, furniture and stage paths fit the floor plan", StoryRunnerChecks::housePlan);
+        run("Cutscene camera paths and near planes clear the house and sea",
+            com.mariana.render.CutsceneCameraChecks::verify);
+        run("Day 2 dinner follows Maria preparing the meal", () -> StoryRunnerChecks.ashoreOrder(2, "dinner-news", "dinner-together"));
+        run("shore checkpoints resume unfinished scenes without replaying finished dialogue", StoryRunnerChecks::resumeShoreDialogue);
+        run("Day 3 landing leaves the village interactive", () -> StoryRunnerChecks.ashoreOrder(3));
+        run("Day 4 catch-up leads to the weather handoff and blackout",
+            () -> StoryRunnerChecks.ashoreOrder(4, "brothers-catch-up", "weather-handoff", "evening-blackout"));
+        run("Day 3 neighbours talk only when prompted", StoryRunnerChecks::neighbours);
+        run("Day 3 dialogue reacts to a landed tuna", StoryRunnerChecks::tunaReaction);
+        run("Day 4 cuts off the TV before any warning", StoryRunnerChecks::weatherHandoff);
+        run("present-day scripts reflect Tatay's death", StoryRunnerChecks::presentDayTatayReferences);
+        run("Day 5 HUD and forecast keep the storm unnamed before the radio", StoryRunnerChecks::weatherBeforeRadio);
+        run("Day 3 ends when Carlo crosses his doorway", StoryRunnerChecks::houseEntry);
+        run("session routes day start, catch, and shore to story scenes", GameSessionTests::storyEvents);
+        run("Day 3 tuna is catchable and optional", GameSessionTests::tunaGoal);
+        run("Day 4 unidentified fish is unique and survives a checkpoint", GameSessionTests::oddFish);
+        run("Day 5 radio report leads to the good ending", GameSessionTests::radioEnding);
+        run("Day 5 sunset without a radio leads to the bad ending", GameSessionTests::noRadioEnding);
+        run("Good ending shows the title, return voyage, credits and menu in order", GameSessionTests::goodFilm);
+        run("Bad ending shows the failed start, capsize, climb, prayer and fade in order", GameSessionTests::badFilm);
+        run("Homecoming shows each existing credit exactly once", GameSessionTests::homecomingCredits);
         run("day one father model has its clips, acting bones and maps", com.mariana.render.FatherModelChecks::verify);
         run("whole-fish allocation preserves maximum surplus value", GameSessionTests::optimalFamilyReservation);
         run("insufficient physical food cannot be replaced by money", GameSessionTests::foodShortage);
@@ -653,8 +677,40 @@ public final class GameSessionTests {
             check(config.durationSeconds() == 180f, "Every day has exactly three active minutes");
             check(!config.story().isBlank() && !config.forecast().isBlank(), "Narrative and forecast present");
         }
-        check(DayConfig.forDay(5).baseStorm() > DayConfig.forDay(1).baseStorm(), "Final day storm intensity");
+        DayConfig finalDay = DayConfig.forDay(5);
+        for (int day = 2; day <= 4; day++) {
+            GameSession outing = new GameSession(19);
+            outing.startPracticeDay(day);
+            outing.startDay();
+            check(outing.day().baseStorm() < finalDay.baseStorm()
+                && outing.day().minEventDelay() > finalDay.maxEventDelay(), "Middle days are quieter");
+            expect(IllegalArgumentException.class, () -> outing.developerSpawn(Hazard.Type.TYPHOON));
+        }
+        check(finalDay.baseStorm() > DayConfig.forDay(1).baseStorm(), "Final day storm intensity");
         expect(IllegalArgumentException.class, () -> DayConfig.forDay(0));
+    }
+
+    private static void storyEvents() {
+        GameSession game = new GameSession(72833);
+        game.startPracticeDay(2);
+        game.startDay();
+        check(game.story().sceneId().isEmpty(), "Day 2 waits for the first fish");
+        catchOne(game);
+        check(game.story().sceneId().equals("first-sketch"), "The landed fish starts the sketch");
+        while (game.story().kind() == StoryRunner.Kind.MONOLOGUE) game.story().advanceLine();
+        game.finishDay();
+        check(!game.story().cutsceneActive(), "Settlement alone is not shore arrival");
+        game.reachShore();
+        check(game.story().cutsceneActive(), "Arrival exposes the dinner cutscene");
+
+        GameSession next = new GameSession(19);
+        next.startPracticeDay(3);
+        next.startDay();
+        check(next.story().sceneId().equals("favourite-fish"), "Day 3 opens with Carlo's goal");
+        next.retryDay();
+        check(next.story().sceneId().isEmpty(), "Retry clears the old scene");
+        next.startDay();
+        check(next.story().sceneId().equals("favourite-fish"), "The day-start trigger replays after retry");
     }
 
     private static void stateAndSnapshots() {
@@ -701,6 +757,8 @@ public final class GameSessionTests {
             GameSession stage=new GameSession(52461);
             stage.startPracticeDay(day);
             for(FishView fish:stage.fish()) {
+                if (day == 3 && fish.species() == Fish.Species.TUNA
+                    || day == 4 && fish.species() == Fish.Species.UNIDENTIFIED) continue;
                 int index=Fish.Species.active().indexOf(fish.species());
                 check(index>=0&&firstDay[index]<=day,"Session day eligibility");
             }
@@ -1068,13 +1126,14 @@ public final class GameSessionTests {
     }
 
     private static GameSession sharkFixture() {
-        for (int seed = 0; seed < 40; seed++) {
-            GameSession game = new GameSession(seed * 0x9E3779B97F4A7C15L);
-            playDay(game, false);
-            game.settle(); game.beginNextDay();
-            if (advanceToShark(game, false)) return game;
+        GameSession game = new GameSession(19);
+        for (int day = 1; day < 4; day++) {
+            game.startDay();
+            game.finishDay();
+            check(game.beginNextDay(), "Advance to shark introduction day");
         }
-        throw new AssertionError("No shark among deterministic encounter fixtures");
+        check(advanceToShark(game, false), "Day 4 introduces a natural shark encounter");
+        return game;
     }
 
     private static boolean advanceToShark(GameSession game, boolean varyFishingRandom) {
@@ -1673,6 +1732,181 @@ public final class GameSessionTests {
             expect(IOException.class,()->practice.save(file));
             check(game.catchLog().entries().equals(saved),"Practice cannot change campaign knowledge");
         } finally {Files.deleteIfExists(file);}
+    }
+
+    private static GameSession atDay(int day) {
+        var game = new GameSession(217);
+        while (game.dayNumber() < day) {
+            game.startDay();
+            game.finishDay();
+            check(game.beginNextDay(), "Campaign advances after sunset");
+        }
+        game.startDay();
+        return game;
+    }
+
+    private static void tunaGoal() throws Exception {
+        GameSession game = atDay(3);
+        check(!game.tunaCaughtOnDayThree(), "The optional goal starts incomplete");
+        game.story().update(30);
+        catchSpecies(game, Fish.Species.TUNA);
+        check(game.tunaCaughtOnDayThree() && game.story().sceneId().equals("tuna-caught"),
+            "The first tuna queues Carlo's scene");
+        game.story().update(30);
+        game.developerSpawnFish(Fish.Species.TUNA);
+        catchSpecies(game, Fish.Species.TUNA);
+        check(game.story().line().isEmpty(), "Later tuna catches do not replay the scene");
+        GameSession missed = atDay(3);
+        check(missed.finishDay() && !missed.tunaCaughtOnDayThree(), "Day 3 can finish without tuna");
+        missed.reachShore();
+        var rosa = missed.ashore().neighbours().stream().filter(n -> n.id().equals("rosa")).findFirst().orElseThrow();
+        check(!missed.talkAshore(VillageLayout.DEPARTURE), "The interact key needs a nearby neighbour");
+        check(missed.talkAshore(rosa.position()), "Carlo can greet Rosa");
+        missed.story().advanceLine();
+        check(missed.story().line().isEmpty(), "Rosa has no tuna reaction without a tuna");
+        Path file = Files.createTempFile("tuna-goal-", ".properties");
+        try {
+            game.save(file);
+            check(!GameSession.load(file).tunaCaughtOnDayThree(), "At-sea save restores dawn");
+            game.finishDay();
+            game.reachShore();
+            check(game.talkAshore(rosa.position()), "Carlo can greet Rosa with his catch");
+            game.story().advanceLine();
+            check(game.story().line().contains("tuna"), "Rosa reacts to the tuna that Carlo landed");
+            game.save(file);
+            game = GameSession.load(file);
+            game.reachShore();
+            check(game.talkAshore(rosa.position()) && game.story().sceneId().equals("neighbour-rosa-tuna"),
+                "Reload leaves Rosa's unfinished tuna reaction available without replaying her greeting");
+            game.story().advanceLine();
+            check(!game.talkAshore(rosa.position()), "Rosa has no new dialogue after both scenes complete");
+            check(game.beginNextDay(), "Day 4 opens");
+            game.save(file);
+            check(GameSession.load(file).tunaCaughtOnDayThree(), "Later days can react to the Day 3 catch");
+        } finally { Files.deleteIfExists(file); }
+    }
+
+    private static void oddFish() throws Exception {
+        for (int day = 1; day <= 5; day++) {
+            long count = atDay(day).fish().stream().filter(f -> f.species().displayName().equals("???")).count();
+            check(count == (day == 4 ? 1 : 0), "Exactly one unidentified fish on Day 4 only");
+        }
+        GameSession game = atDay(4);
+        Fish.Species species = game.fish().stream().map(FishView::species)
+            .filter(s -> s.displayName().equals("???")).findFirst().orElseThrow();
+        catchSpecies(game, species);
+        check(game.story().sceneId().equals("odd-fish"), "The catch triggers the unidentified fish scene");
+        game.tick(8f, true);
+        check(game.fish().stream().noneMatch(f -> f.species() == species), "The fish does not respawn");
+        game.finishDay();
+        Path file = Files.createTempFile("odd-fish-", ".properties");
+        try {
+            game.save(file);
+            GameSession restored = GameSession.load(file);
+            check(restored.catchLog().entry(species).equals(new CatchLog.Entry(species, 4, 1)),
+                "The checkpoint preserves the notebook entry");
+            check(restored.catches().stream().anyMatch(f -> f.species() == species),
+                "The checkpoint preserves the settled fish");
+            check(restored.fish().stream().noneMatch(f -> f.species() == species), "A completed checkpoint cannot respawn the catch");
+        } finally { Files.deleteIfExists(file); }
+    }
+
+    private static void radioEnding() throws Exception {
+        GameSession game = atDay(5);
+        check(!atDay(4).turnOnRadio(0f, BoatDeck.RADIO_HATCH_Z), "The hatch interaction is Day 5 only");
+        check(!game.turnOnRadio(0f, -2f), "The radio must be within reach");
+        check(game.turnOnRadio(0f, BoatDeck.RADIO_HATCH_Z), "The hatch opens and the radio switches on");
+        check(!game.turnOnRadio(0f, BoatDeck.RADIO_HATCH_Z), "The report plays once");
+        check(game.story().cutsceneActive() && game.story().sceneId().equals("radio-found"), "Radio plays a cutscene");
+        game.story().advanceLine();
+        check(game.story().line().contains("Signal No. 4") && game.story().line().endsWith("Barangay Trintsera."),
+            "The alert names Trintsera last");
+        game.story().advanceLine();
+        check(game.story().line().equals("Typhoon..."), "The reporter is cut off before the title");
+        game.story().advanceLine();
+        check(game.phase() == GameSession.Phase.WON && game.ending() == GameSession.Ending.GOOD
+            && game.story().line().isEmpty(), "The report ends the campaign with no additional scene");
+        Path file = Files.createTempFile("good-ending-", ".properties");
+        try {
+            game.save(file);
+            check(GameSession.load(file).ending() == GameSession.Ending.GOOD, "The completed checkpoint retains the good ending");
+        } finally { Files.deleteIfExists(file); }
+    }
+
+    private static void noRadioEnding() throws Exception {
+        GameSession game = atDay(5);
+        playDay(game, false);
+        check(game.phase() == GameSession.Phase.WON && game.ending() == GameSession.Ending.BAD && game.story().cutsceneActive()
+            && game.story().sceneId().equals("bad-ending"), "Sunset plays the bad ending cutscene");
+        while (game.story().cutsceneActive() && !game.story().line().contains("Lord, tabangi ko Lord"))
+            game.story().advanceLine();
+        check(game.story().cutsceneActive(), "Carlo prays on the overturned hull");
+        Path file = Files.createTempFile("bad-ending-", ".properties");
+        try {
+            game.save(file);
+            GameSession restored = GameSession.load(file);
+            check(restored.ending() == GameSession.Ending.BAD,
+                "The completed checkpoint retains the bad ending");
+        } finally { Files.deleteIfExists(file); }
+    }
+
+    private static void goodFilm() throws Exception {
+        GameSession game = atDay(5);
+        check(game.turnOnRadio(0, BoatDeck.RADIO_HATCH_Z), "Turn on the radio at the hatch");
+        List<String> beats = new ArrayList<>();
+        for (String frame : endingFrames(game)) {
+            String beat = frame.split("\\|", 2)[0];
+            if (beats.isEmpty() || !beats.get(beats.size() - 1).equals(beat)) beats.add(beat);
+        }
+        check(beats.equals(List.of("REPORT", "TITLE", "ENGINE_START", "CROSSING", "ARRIVAL", "DOCKING", "REUNION",
+            "EVACUATION", "FADE", "END")), "Good ending beats: " + beats);
+        game.endingDirector().advance(10);
+        check(game.endingDirector().beat() == EndingDirector.Beat.END, "The ending stays complete");
+    }
+
+    private static void badFilm() throws Exception {
+        GameSession game = atDay(5);
+        playDay(game, false);
+        List<String> beats = endingFrames(game).stream().distinct().toList();
+        check(beats.equals(List.of("ENGINE_FAIL|", "CAPSIZE|", "CLIMB|", "PRAYER|", "FADE|", "END|")),
+            "Bad ending beats: " + beats);
+    }
+
+    private static void homecomingCredits() throws Exception {
+        GameSession game = atDay(5);
+        check(game.turnOnRadio(0, BoatDeck.RADIO_HATCH_Z), "Turn on the radio at the hatch");
+        List<String> credits = new ArrayList<>();
+        String previous = "";
+        for (String frame : endingFrames(game)) {
+            String[] parts = frame.split("\\|", -1);
+            String credit = parts[1];
+            if (!credit.isEmpty()) {
+                check(parts[0].equals("ARRIVAL") || parts[0].equals("EVACUATION"), "Credit plays during homecoming");
+                if (!credit.equals(previous)) credits.add(credit);
+            }
+            previous = credit;
+        }
+        check(credits.equals(List.of("Nathaniel Ryan Ponce", "Jeoric Iden Zafra")), "Credits shown: " + credits);
+    }
+
+    private static List<String> endingFrames(GameSession game) {
+        EndingDirector film = game.endingDirector();
+        List<String> frames = new ArrayList<>();
+        for (int i = 0; i < 600; i++) {
+            frames.add(film.beat() + "|" + film.credit());
+            if (film.beat() == EndingDirector.Beat.END) return frames;
+            film.advance(.1f);
+        }
+        throw new AssertionError("Ending never completed");
+    }
+
+    private static void catchSpecies(GameSession game, Fish.Species species) {
+        var fish = game.fish().stream().filter(f -> f.species() == species).findFirst();
+        check(fish.isPresent(), species + " is available");
+        check(castNear(game, fish.orElseThrow().id()), "Can cast at " + species);
+        awaitStrike(game);
+        finishChallenge(game);
+        check(game.catches().get(game.catchCount() - 1).species() == species, "Landed " + species);
     }
 
     private static void catchOne(GameSession game) {

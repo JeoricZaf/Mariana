@@ -1,27 +1,30 @@
 package com.mariana.model;
 
+import java.io.IOException;
 import java.util.List;
+import java.util.Properties;
 
 public record DayConfig(int day, float durationSeconds, int foodTarget, String name,
                         String story, String forecast, float baseStorm,
                         float minEventDelay, float maxEventDelay, int maxHazards) {
     private static final List<DayConfig> DAYS = List.of(
-        new DayConfig(1, 180f, 5, "A quiet promise",
-            "It is five in the morning on Sogod Bay, Southern Leyte. Your family waits on shore while you check the wooden bangka. Bring fish home first. Sell only what is left. The older fishers say these seasons have become harder to read; this week will test the boat and your judgment.",
-            "Fair breaks, passing showers, and light gusts. Learn the shoals, bucket bailing at the rails, roof shade, and hull seams.", .12f, 52f, 66f, 1),
-        new DayConfig(2, 180f, 10, "Changing winds",
-            "Wind pulls at the harbour flags before sunrise. A poor evening does not end the voyage, but it leaves less money for improvements. Watch for rogue waves from either side of the boat.",
-            "Hold E to brace and follow the A or D cue through all five waves. Release E to let go.", .32f, 42f, 56f, 2),
-        new DayConfig(3, 180f, 15, "Under the white sun",
-            "The wind falls and the morning turns unusually hot. Beneath the fabric roof there is a little relief. Your family needs a larger catch, but staying out in the glare too long can end the day. Watch heat stress and leave time to rest in the shade.",
-            "Heatwaves between squalls. Reach roof shade before heat exposure becomes fatal.", .28f, 39f, 51f, 2),
-        new DayConfig(4, 180f, 20, "The warning",
-            "The storm has a name now. Radio reports warn the coastal communities to prepare. You check the boat with what the previous catches allowed you to buy. There is still food to bring home. Work carefully, and leave yourself a way out of every problem.",
-            "Stronger gusts, waves, heat breaks, and rain. Use the bucket before flooding damages the hull; watch for sharks at the rails.", .65f, 34f, 46f, 2),
-        new DayConfig(5, 180f, 25, "The fifth tide",
-            "One last day. A typhoon is closing the harbour, and your family is counting on what you can bring home. The sky darkens. Keep the bangka level and bucket out the water. Whatever the catch, your family needs you to return.",
-            "Typhoon bands reduce visibility and flood the boat. Watch hull durability, heat, balance, and shark packs.", .90f, 30f, 42f, 3)
+        load(1, 5, .12f, 52f, 66f, 1),
+        load(2, 10, .16f, 67f, 81f, 2),
+        load(3, 15, .14f, 61f, 75f, 2),
+        load(4, 20, .23f, 55f, 69f, 2),
+        load(5, 25, .90f, 30f, 42f, 3)
     );
+
+    private static DayConfig load(int day, int target, float storm, float minDelay, float maxDelay, int hazards) {
+        try {
+            Properties script = FatherVoice.loadScript(day);
+            return new DayConfig(day, 180f, target, FatherVoice.required(script, "day.name"),
+                FatherVoice.required(script, "day.story"), FatherVoice.required(script, "day.forecast"),
+                storm, minDelay, maxDelay, hazards);
+        } catch (IOException | IllegalArgumentException e) {
+            throw new IllegalStateException("Invalid day " + day + " forecast or story", e);
+        }
+    }
 
     public static DayConfig forDay(int day) {
         if (day < 1 || day > DAYS.size()) throw new IllegalArgumentException("Day must be 1..5");

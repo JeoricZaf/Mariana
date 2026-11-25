@@ -123,7 +123,7 @@ public final class GameHud implements Disposable {
         camera.position.set(640,360,0);camera.update();
     }
     private float left(){return (1280-viewport.getWorldWidth())/2;}
-    private float bottom(){return (720-viewport.getWorldHeight())/2;}
+    public float bottom(){return (720-viewport.getWorldHeight())/2;}
     public void begin() {
         paperMode=false;menuMode=false;
         if(inventory!=null)inventory.begin();

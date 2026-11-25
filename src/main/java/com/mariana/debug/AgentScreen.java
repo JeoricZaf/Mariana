@@ -13,6 +13,7 @@ public final class AgentScreen {
         screen=switch(view) {
             case NONE -> screen;case SUMMARY -> "homecoming:summary";case CINEMATIC -> "homecoming:cinematic";case DEBRIEF -> "homecoming:debrief";
             case VILLAGE -> "homecoming:village";case SHOP -> "homecoming:shop";case DEPARTURE -> "homecoming:departure";
+            case ASHORE_FILM -> "homecoming:ashore-film";
         };
         return help?"settings":credits?"credits":paused?"pause":title?(picker?"practice-menu":confirm?"confirm-new":"title"):screen;
     }

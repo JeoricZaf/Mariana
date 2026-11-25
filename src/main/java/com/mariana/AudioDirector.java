@@ -16,7 +16,7 @@ public final class AudioDirector implements Disposable {
     private final Map<String,java.util.ArrayDeque<Long>> voices=new HashMap<>();
     public void configure(com.mariana.model.GameSettings next){float oldGain=settings.gain(false,forcedMute);creakVolume*=oldGain>0?next.gain(false,forcedMute)/oldGain:0;settings=next;muted=forcedMute||next.on(com.mariana.model.GameSettings.Key.MUTE);for(var e:voices.entrySet())for(long id:e.getValue())sounds.get(e.getKey()).setVolume(id,.45f*settings.gain(false,forcedMute));if(muted&&!sounds.isEmpty()){sounds.get("sea").setVolume(sea,0);sounds.get("wind").setVolume(wind,0);sounds.get("rain").setVolume(rain,0);sounds.get("creak").setVolume(creak,0);creakVolume=0;}}
 
-    private long sea=-1,wind=-1,rain=-1,creak=-1;
+    private long sea=-1,wind=-1,rain=-1,creak=-1,engine=-1;
     private float creakVolume;
     private int lastFightPulse=-1;
     public AudioDirector(boolean disabled) {
@@ -24,11 +24,24 @@ public final class AudioDirector implements Disposable {
         if(disabled)return;
         try {
             for(String name:new String[]{"sea","wind","rain","catch","buy","bite","cast-reel","fishing-splash",
-                    "fish-thrash","shark-crunch","bail-scoop","bail-pour","fail","thunder","creak","tally-tick","tally-complete"})
+                    "fish-thrash","shark-crunch","bail-scoop","bail-pour","fail","thunder","creak","tally-tick","tally-complete",
+                    "ending-engine"})
                 sounds.put(name,Gdx.audio.newSound(Gdx.files.internal("assets/"+name+".wav")));
             sea=sounds.get("sea").loop(.20f);wind=sounds.get("wind").loop(0);rain=sounds.get("rain").loop(0);
             creak=sounds.get("creak").loop(0);
         } catch(RuntimeException e) { System.err.println("Audio unavailable; continuing silently: "+e.getMessage()); dispose(); }
+    }
+    public void endingEngine(float throttle) {
+        if(sounds.isEmpty())return;
+        Sound motor=sounds.get("ending-engine");
+        if(throttle<=0||muted) {
+            if(engine>=0){motor.stop(engine);engine=-1;}
+            return;
+        }
+        float pitch=.65f+throttle*.6f;
+        float volume=settings.gain(false,forcedMute)*(.14f+.29f*throttle);
+        if(engine<0)engine=motor.loop(volume,pitch,0);
+        else {motor.setVolume(engine,volume);motor.setPitch(engine,pitch);}
     }
     public void update(float storm,boolean playing) { update(storm,playing,0); }
     /** Tilt is the normalized magnitude used by the boat's balance warning. */

@@ -15,6 +15,7 @@ uniform sampler2DArray u_derivatives;
 uniform sampler2D u_sceneColor, u_sceneDepth, u_foamPattern;
 uniform mat4 u_invProjectionView, u_projectionView;
 uniform mat4 u_hullTransform, u_inverseHullTransform;
+uniform float u_capsize;
 uniform int u_hull;
 uniform vec2 u_resolution;
 uniform int u_flowCount;
@@ -457,6 +458,13 @@ void main() {
 #endif
         float scenePath = min(sceneDepthV / max(-Tv.y, 0.15), 500.0);
         float transPath = max(path, scenePath);
+        // Churn around the submerged canopy and cockpit obscures them below the overturned hull.
+        if (u_capsize > 0.0 && sceneDepthV > 0.02) {
+            vec3 local = (u_inverseHullTransform * vec4(ground, 1.0)).xyz;
+            float boat = (1.0 - smoothstep(4.1, 4.8, abs(local.x)))
+                       * (1.0 - smoothstep(6.0, 6.6, abs(local.z)));
+            scene *= exp(-5.0 * sceneDepthV * u_capsize * boat * smoothstep(0.48, 1.2, local.y));
+        }
         vec3 transmitted = scene * exp(-sigT * transPath) * lipShade + inSun + inAmb + sss;
 
         vec3 foamCol = (sun * (mix(max(L.y, 0.0), NdL, smoothstep(0.05, 0.35, effDepth)) * 0.75 + 0.25) / PI + amb * 0.95) * 0.85;

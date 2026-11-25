@@ -43,7 +43,13 @@ public final class VillageLayout {
     public static final float REACH = Float.parseFloat(PLAN.getProperty("reach"));
     public static final List<Point> SHORE = points("shore");
     public static final List<Point> WALK_AREA = points("walkArea");
-    public static final List<Footprint> BUILDINGS = footprints("buildings");
+    // The nipa eaves need clearance beside the family home.
+    public static final float NIPA_SHELTER_SHIFT_Z = -1.55f;
+    public static final List<Footprint> BUILDINGS = footprints("buildings").stream()
+        .map(f -> f.x == -22f && f.z == 13.5f
+            ? new Footprint(f.x, f.z + NIPA_SHELTER_SHIFT_Z, f.width, f.length)
+            : f)
+        .toList();
     public static final List<Footprint> FENCES = footprints("fences");
     public static final List<Footprint> SHED_POSTS = footprints("shedPosts");
 
@@ -210,14 +216,21 @@ public final class VillageLayout {
     }
 
     public static Point move(Point start, float dx, float dz) {
+        return move(start, dx, dz, (x, z) -> true);
+    }
+
+    @FunctionalInterface
+    interface Passage { boolean allows(float x, float z); }
+
+    static Point move(Point start, float dx, float dz, Passage passage) {
         if (!walkable(start.x, start.z) || !Float.isFinite(dx) || !Float.isFinite(dz)) return start;
         dx = Math.max(-20, Math.min(20, dx));
         dz = Math.max(-20, Math.min(20, dz));
         int steps = Math.max(1, (int)Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / .08f));
         float x = start.x, z = start.z;
         for (int i = 0; i < steps; i++) {
-            if (walkable(x + dx / steps, z)) x += dx / steps;
-            if (walkable(x, z + dz / steps)) z += dz / steps;
+            if (walkable(x + dx / steps, z) && passage.allows(x + dx / steps, z)) x += dx / steps;
+            if (walkable(x, z + dz / steps) && passage.allows(x, z + dz / steps)) z += dz / steps;
         }
         return new Point(x, z);
     }

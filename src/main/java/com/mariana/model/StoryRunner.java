@@ -1,0 +1,124 @@
+package com.mariana.model;
+
+import java.io.IOException;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Properties;
+import java.util.Set;
+
+import static com.mariana.model.FatherVoice.required;
+
+/** One dawn's story state. Matching scenes queue once in file order for each event. */
+public final class StoryRunner {
+    public enum Kind { MONOLOGUE, CUTSCENE, CHECKPOINT }
+
+    private record Line(String speaker, String text) {}
+    private record Scene(String id, Kind kind, String trigger, List<Line> lines) {}
+
+    private final List<Scene> scenes;
+    private final List<AshoreDirector.Neighbour> neighbours;
+    private final String banner;
+    private final Set<String> fired = new HashSet<>();
+    private final ArrayDeque<Scene> queue = new ArrayDeque<>();
+    private int lineIndex;
+    private float lineAge;
+
+    private StoryRunner(List<Scene> scenes, List<AshoreDirector.Neighbour> neighbours, String banner) {
+        this.scenes = scenes;
+        this.neighbours = neighbours;
+        this.banner = banner;
+    }
+
+    public static StoryRunner load(int day) {
+        try {
+            Properties script = FatherVoice.loadScript(day);
+            List<Scene> scenes = new ArrayList<>();
+            Set<String> ids = new HashSet<>();
+            for (String id : required(script, "scenes").split(",", -1)) {
+                id = id.trim();
+                if (!id.matches("[a-z0-9-]+") || !ids.add(id))
+                    throw new IllegalArgumentException("Invalid or repeated scene id: " + id);
+                String prefix = "scene." + id + ".";
+                Kind kind = Kind.valueOf(required(script, prefix + "kind"));
+                String trigger = required(script, prefix + "trigger");
+                List<Line> lines = new ArrayList<>();
+                for (int i = 1; script.containsKey(prefix + "line." + i); i++) {
+                    String key = prefix + "line." + i;
+                    String[] parts = required(script, key).split("\\|", 2);
+                    String speaker = FatherVoice.plain(parts[0]);
+                    String text = parts.length == 2 ? FatherVoice.plain(parts[1]) : "";
+                    if (speaker.isEmpty() || text.isEmpty())
+                        throw new IllegalArgumentException("Expected speaker | text at " + key);
+                    lines.add(new Line(speaker, text));
+                }
+                if (lines.isEmpty()) throw new IllegalArgumentException("Missing " + prefix + "line.1");
+                scenes.add(new Scene(id, kind, trigger, List.copyOf(lines)));
+            }
+            var neighbours = Arrays.stream(script.getProperty("shore.neighbours", "").split(","))
+                .map(String::trim).filter(id -> !id.isEmpty()).map(id -> AshoreDirector.neighbour(script, id)).toList();
+            return new StoryRunner(List.copyOf(scenes), neighbours, script.getProperty("shore.banner", ""));
+        } catch (IOException | IllegalArgumentException e) {
+            throw new IllegalStateException("Invalid story/day" + day + ".properties: " + e.getMessage(), e);
+        }
+    }
+
+    List<String> completedScenes() {
+        return scenes.stream().filter(scene -> fired.contains(scene.id()) && !queue.contains(scene))
+            .map(Scene::id).toList();
+    }
+
+    void restoreCompletedScenes(List<String> ids) {
+        for (Scene scene : scenes)
+            if (ids.contains(scene.id())) fired.add(scene.id());
+    }
+
+    boolean hasUnfiredSceneFor(String trigger) {
+        return scenes.stream().anyMatch(scene -> scene.trigger().equals(trigger) && !fired.contains(scene.id()));
+    }
+
+    AshoreDirector land(int day) {
+        while (kind() != null) advanceLine();
+        fire("shore");
+        return new AshoreDirector(day, this, neighbours, banner);
+    }
+
+    public void fire(String... triggers) {
+        List<String> event = List.of(triggers);
+        for (Scene scene : scenes)
+            if (event.contains(scene.trigger()) && fired.add(scene.id())) queue.addLast(scene);
+    }
+
+    public String sceneId() { return queue.isEmpty() ? "" : queue.element().id(); }
+    public Kind kind() { return queue.isEmpty() ? null : queue.element().kind(); }
+    public boolean cutsceneActive() { return kind() == Kind.CUTSCENE; }
+    public String speaker() { return queue.isEmpty() ? "" : currentLine().speaker(); }
+    public String line() { return queue.isEmpty() ? "" : currentLine().text(); }
+    public int lineIndex() { return lineIndex; }
+    private Line currentLine() { return queue.element().lines().get(lineIndex); }
+
+    public void advanceLine() {
+        if (queue.isEmpty()) return;
+        lineAge = 0;
+        if (++lineIndex == queue.element().lines().size()) {
+            queue.removeFirst();
+            lineIndex = 0;
+        }
+    }
+
+    /** Monologues advance on a reading timer. Other scenes advance when their caller is ready. */
+    public void update(float dt) {
+        if (!Float.isFinite(dt) || dt <= 0) return;
+        while (kind() == Kind.MONOLOGUE) {
+            float remaining = Math.max(3f, 1.6f + line().length() * .065f) - lineAge;
+            if (dt < remaining) {
+                lineAge += dt;
+                return;
+            }
+            dt -= remaining;
+            advanceLine();
+        }
+    }
+}
