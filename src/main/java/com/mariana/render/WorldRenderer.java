@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx;
 import com.mariana.model.VillageLayout;
 import com.mariana.model.WaveHazard;
 import com.mariana.model.BoatDeck;
+import com.mariana.model.CapsizeMotion;
 import com.mariana.model.FatherVoice;
 import com.mariana.model.FishView;
 import com.mariana.model.Fish;
@@ -174,7 +175,7 @@ public final class WorldRenderer implements Disposable {
     private final ModelInstance boat;
     private float seaRoughness = -1, previousSeaTime, boatHeel;
     private float waterAge,waterActive;
-    private int waterPortMask;
+    private int waterPortMask,waterCrestCount=WaveHazard.CREST_COUNT;
     private final Vector3 temporary = new Vector3();
 
     private final ModelInstance[] rods = new ModelInstance[3];
@@ -400,9 +401,11 @@ public final class WorldRenderer implements Disposable {
     public boolean celShading() { return celShading; }
     public void render(PerspectiveCamera gameplayCamera, SceneState state, float dt) {
         if(disposed)return;
-        boolean scaled=worldTarget.begin(quality,celShading),rendered=false;
+        boolean capsize=state.endingBeat==com.mariana.model.EndingDirector.Beat.CAPSIZE;
+        float wetness=capsize?com.mariana.model.EndingDirector.capsizeWetness(state.endingProgress):0;
+        boolean scaled=worldTarget.begin(quality,celShading,wetness>0),rendered=false;
         try {renderWorld(gameplayCamera,state,dt);rendered=true;}
-        finally {if(scaled){if(rendered)worldTarget.end();else worldTarget.abort();}}
+        finally {if(scaled){if(rendered)worldTarget.end(state.submersion(),wetness,state.endingProgress,quality);else worldTarget.abort();}}
     }
     public boolean bucketScoopStarted() { return bucketCycle.scoopStarted(); }
     public boolean bucketPourStarted() { return bucketCycle.pourStarted(); }
@@ -447,9 +450,17 @@ public final class WorldRenderer implements Disposable {
         } else if(wasShore) {
             wasShore=false;
         }
-        if(state.balanceSide!=0){waterAge=state.waveAge;waterPortMask=state.wavePortMask;}
-        else waterAge+=seaDt;
-        waterActive=MathUtils.lerp(waterActive,state.balanceSide!=0?1:0,1-(float)Math.exp(-seaDt*2));
+        if(state.capsizeMotion!=null) {
+            waterAge=state.capsizeMotion.crestAge();
+            waterActive=state.capsizeMotion.crestStrength();
+            waterPortMask=0;
+            waterCrestCount=1;
+        } else {
+            if(state.balanceSide!=0){waterAge=state.waveAge;waterPortMask=state.wavePortMask;}
+            else waterAge+=seaDt;
+            waterActive=MathUtils.lerp(waterActive,state.balanceSide!=0?1:0,1-(float)Math.exp(-seaDt*2));
+            waterCrestCount=WaveHazard.CREST_COUNT;
+        }
         if(!idleAshore) {
             float hullAverage=(ocean.height(-4,0)+ocean.height(4,0)+ocean.height(0,6.5f)+ocean.height(0,-6.5f))*.25f;
             wake.update(state,seaDt,ocean.height(0,0)-hullAverage);
@@ -662,7 +673,7 @@ public final class WorldRenderer implements Disposable {
             horizonMesh.render(outerShader,GL20.GL_TRIANGLES);
         } else {
             // The cut-out describes an upright cockpit. An inverted boat keeps the sea outside its shell.
-            ShaderProgram nearOcean=state.endingRoll>90?openOceanShader:oceanShader;
+            ShaderProgram nearOcean=state.endingRoll>90||state.submersion()>0?openOceanShader:oceanShader;
             nearOcean.bind();
             waterMaterial.capture(nearOcean);
             configureOcean(nearOcean,camera,state,storm);
@@ -787,16 +798,17 @@ public final class WorldRenderer implements Disposable {
         shader.setUniformf("u_roughness",seaRoughness);
         shader.setUniformf("u_windSpeed",OceanSpectrum.wind(seaRoughness));
         shader.setUniformf("u_wave",waterAge,waterActive,WaveHazard.FIRST_IMPACT,WaveHazard.IMPACT_SPACING);
-        shader.setUniformi("u_wavePattern",waterPortMask,WaveHazard.CREST_COUNT);
+        shader.setUniformi("u_wavePattern",waterPortMask,waterCrestCount);
         shader.setUniformi("u_hull",0);
         shader.setUniformf("u_travelWake",state.travelWake);
         shader.setUniformf("u_capsize",MathUtils.clamp((state.endingRoll-70)/65,0,1));
+        shader.setUniformf("u_submersion",state.submersion());
         if(shader.hasUniform("u_hullTransform"))shader.setUniformMatrix("u_hullTransform",boatTransform);
         if(shader.hasUniform("u_inverseHullTransform"))shader.setUniformMatrix("u_inverseHullTransform",inverseBoatTransform.set(boatTransform).inv());
     }
 
     private float seaHeight(float x, float z, float time) {
-        return ocean.height(x,z)+wake.height(x,z)+(waterActive>.0001f?WaterHazard.height(x,z,waterAge,waterPortMask)*waterActive:0);
+        return ocean.height(x,z)+wake.height(x,z)+(waterActive>.0001f?WaterHazard.height(x,z,waterAge,waterPortMask,waterCrestCount)*waterActive:0);
     }
 
     private void updateBoatPresentation(PerspectiveCamera source, SceneState state) {
@@ -821,11 +833,8 @@ public final class WorldRenderer implements Disposable {
         // Imported floats span y=.13..67: their .40 centre is the model's physical waterline.
         // Shift the complete presentation (including feet/props), retaining deck-local domain coordinates.
         if(state.shore&&state.travelWake==0)motion*=.2f;
-        float draft = BoatDeck.DRAFT - BoatDeck.floodDraft(state.flood);
-        // As the flooded cockpit turns under, the bottom becomes the new buoyant surface.
-        draft += 1.31f*state.endingRoll/178;
-        boatTransform.idt().translate(x,draft+heave*motion,z).rotate(Vector3.Y,state.boatYaw)
-                .rotate(Vector3.Z,state.endingRoll+MathUtils.clamp(roll*motion*(state.balanceSide!=0?0:1-Math.abs(state.boatTilt))+boatHeel,-WaveHazard.CAPSIZE_DEGREES,WaveHazard.CAPSIZE_DEGREES)).rotate(Vector3.X,pitch*motion);
+        poseBoat(boatTransform,state,heave*motion,roll*motion,pitch*motion,boatHeel);
+        var beat = state.endingBeat;
         renderCamera.fieldOfView=source.fieldOfView;
         renderCamera.viewportWidth=source.viewportWidth;
         renderCamera.viewportHeight=source.viewportHeight;
@@ -858,8 +867,7 @@ public final class WorldRenderer implements Disposable {
         lodPosition.set(renderCamera.position);
         if(freeCamera!=null&&freeCamera.enabled()){renderCamera.position.set(freeCamera.position);renderCamera.direction.set(freeCamera.direction);renderCamera.up.set(Vector3.Y);}
         else {
-            var beat = state.endingBeat;
-            if (state.aboardFilm || beat != null && HomecomingDirector.onDeck(beat)) {
+            if (state.capsizeMotion == null && (state.aboardFilm || beat != null && HomecomingDirector.onDeck(beat))) {
                 renderCamera.position.sub(state.boatX,BoatDeck.DRAFT,state.boatZ)
                     .rotate(Vector3.Y,-state.boatYaw).mul(boatTransform);
                 if (!steadyView) {
@@ -868,16 +876,51 @@ public final class WorldRenderer implements Disposable {
                 }
             }
             if (state.cinematic && (!state.shore || renderCamera.position.x > VillageLayout.shoreX(renderCamera.position.z))) {
-                float submerged = HomecomingDirector.submersion(beat,state.endingProgress);
-                if (beat == com.mariana.model.EndingDirector.Beat.PRAYER || beat == com.mariana.model.EndingDirector.Beat.CLIMB
-                        || beat == com.mariana.model.EndingDirector.Beat.FADE && !state.shore)
-                    renderCamera.position.y += boatTransform.val[Matrix4.M13] - .78f;
-                renderCamera.position.y = HomecomingDirector.waterEyeY(renderCamera,(wx,wz) -> seaHeight(wx,wz,t),submerged);
+                floatFilmCamera(renderCamera,state,boatTransform,(wx,wz) -> seaHeight(wx,wz,t));
             }
             lodPosition.set(renderCamera.position);
         }
         renderCamera.update();
         porchLight.position.set(0,3.65f,2.9f).mul(boatTransform);
+    }
+
+    static void poseBoat(Matrix4 boatTransform, SceneState state, float heave, float roll, float pitch, float heel) {
+        float draft = BoatDeck.DRAFT - BoatDeck.floodDraft(state.flood);
+        // As the flooded cockpit turns under, the bottom becomes the new buoyant surface.
+        draft += 1.31f*state.endingRoll/178;
+        var beat = state.endingBeat;
+        boolean capsize = beat == com.mariana.model.EndingDirector.Beat.CAPSIZE;
+        boatTransform.idt().translate(state.boatX,draft+heave,state.boatZ).rotate(Vector3.Y,state.boatYaw);
+        if (state.capsizeMotion != null) {
+            // Roll around the port bilge so the hull turns over in the sea, then restore the prayer placement under black.
+            float angle = state.endingRoll;
+            float settle = capsize ? 1-HomecomingDirector.ease((state.endingProgress-.98f)/.02f) : 1;
+            float sinRoll = MathUtils.sinDeg(angle), cosRoll = MathUtils.cosDeg(angle);
+            float pivotX = CapsizeMotion.PIVOT_X, pivotY = CapsizeMotion.PIVOT_Y;
+            boatTransform.translate(settle*(pivotX*(1-cosRoll)+pivotY*sinRoll),
+                settle*(pivotY*(1-cosRoll)-pivotX*sinRoll-1.31f*angle/178),0);
+        }
+        float swellDamp = state.capsizeMotion != null ? 1-HomecomingDirector.ease(state.endingRoll/45f) : 1;
+        boatTransform.rotate(Vector3.Z,state.endingRoll+MathUtils.clamp(roll*swellDamp*(state.balanceSide!=0?0:1-Math.abs(state.boatTilt))+heel,-WaveHazard.CAPSIZE_DEGREES,WaveHazard.CAPSIZE_DEGREES)).rotate(Vector3.X,pitch*swellDamp);
+    }
+
+    static void floatFilmCamera(PerspectiveCamera camera, SceneState state, Matrix4 boatTransform,
+                                WaterFlows.Surface surface) {
+        var beat = state.endingBeat;
+        float submerged = state.submersion();
+        if (state.capsizeMotion != null) {
+            var motion = state.capsizeMotion;
+            var eye = camera.position.set(motion.x(),motion.footY()+motion.eyeHeight(),motion.z()).mul(boatTransform);
+            float waterY = surface.height(eye.x,eye.z);
+            float dryY = Math.max(eye.y,waterY+.18f);
+            float wetY = Math.min(eye.y,waterY-.58f);
+            eye.y = MathUtils.lerp(dryY,wetY,submerged);
+            return;
+        }
+        if (beat == com.mariana.model.EndingDirector.Beat.PRAYER || beat == com.mariana.model.EndingDirector.Beat.CLIMB
+                || beat == com.mariana.model.EndingDirector.Beat.FADE && !state.shore)
+            camera.position.y += boatTransform.val[Matrix4.M13] - .78f;
+        camera.position.y = HomecomingDirector.waterEyeY(camera,surface,submerged);
     }
 
     private Vector3 worldEye(PerspectiveCamera source,Vector3 out) {

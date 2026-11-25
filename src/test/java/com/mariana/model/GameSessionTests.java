@@ -1900,7 +1900,7 @@ public final class GameSessionTests {
         GameSession game = atDay(5);
         playDay(game, false);
         List<String> beats = endingFrames(game).stream().distinct().toList();
-        check(beats.equals(List.of("ENGINE_FAIL|", "CAPSIZE|", "CLIMB|", "PRAYER|", "FADE|", "END|")),
+        check(beats.equals(List.of("ENGINE_FAIL|", "QUIET_PAUSE|", "CAPSIZE|", "CLIMB|", "PRAYER|", "FADE|", "END|")),
             "Bad ending beats: " + beats);
     }
 

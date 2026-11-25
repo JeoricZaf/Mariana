@@ -15,7 +15,7 @@ uniform sampler2DArray u_derivatives;
 uniform sampler2D u_sceneColor, u_sceneDepth, u_foamPattern;
 uniform mat4 u_invProjectionView, u_projectionView;
 uniform mat4 u_hullTransform, u_inverseHullTransform;
-uniform float u_capsize;
+uniform float u_capsize, u_submersion;
 uniform int u_hull;
 uniform vec2 u_resolution;
 uniform int u_flowCount;
@@ -131,6 +131,16 @@ void main() {
     if (u_hull == 0 && insideMainHull(v_world)) discard;
 #endif
     vec3 V = normalize(u_cameraPosition - v_world), L = u_sunDirection;
+    if (u_submersion > 0.35 && V.y < 0.0) {
+        // Seen from below, storm light comes through a cone in the rippled surface.
+        vec2 uv = gl_FragCoord.xy / u_resolution;
+        vec2 ripples = vec2(noise(v_lag * 3.4 + u_time), noise(v_lag.yx * 4.1 - u_time)) - 0.5;
+        vec3 sky = texture(u_sceneColor, uv + ripples * 0.014).rgb;
+        float window = smoothstep(0.43, 0.89, -V.y + ripples.x * 0.26);
+        vec3 surface = vec3(0.09, 0.23, 0.24) + vec3(0.07, 0.17, 0.16) * (ripples.y + 0.5);
+        fragColor = vec4(mix(surface, sky * vec3(0.54, 0.79, 0.78), window * 0.83), 1.0);
+        return;
+    }
     float footprint = max(length(fwidth(v_lag)), 0.0001);
 #ifdef USE_SHORE
     // capped: on the compressed bore front a triangle spans crest to toe, and its (per-triangle) slope

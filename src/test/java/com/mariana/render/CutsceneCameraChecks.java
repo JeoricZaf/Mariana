@@ -2,6 +2,11 @@ package com.mariana.render;
 
 import com.badlogic.gdx.graphics.PerspectiveCamera;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Matrix4;
+import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Files;
+import com.badlogic.gdx.graphics.VertexAttributes;
+import com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader;
+import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.GdxNativesLoader;
 import com.mariana.model.BoatDeck;
@@ -85,9 +90,20 @@ public final class CutsceneCameraChecks {
                     boolean reportOrTitle = ending.beat() == EndingDirector.Beat.REPORT || ending.beat() == EndingDirector.Beat.TITLE;
                     if (endingScene.radioHatch != reportOrTitle) throw new AssertionError("Radio hatch visibility at " + ending.beat());
                     if (ending.beat() != EndingDirector.Beat.TITLE) {
-                        if (!endingScene.shore || camera.position.x > VillageLayout.shoreX(camera.position.z))
+                        if (endingScene.capsizeMotion == null && (!endingScene.shore
+                                || camera.position.x > VillageLayout.shoreX(camera.position.z)))
                             checkWater(ending.beat().name(), camera, time,
-                                HomecomingDirector.submersion(ending.beat(),ending.progress()));
+                                endingScene.submersion());
+                        if (endingScene.capsizeMotion != null) {
+                            if (ending.beat() == EndingDirector.Beat.CAPSIZE && ending.duration() < 3.5f)
+                                throw new AssertionError("Capsize duration too short: " + ending.duration());
+                            checkCapsize(camera, endingScene);
+                            endingScene.steadyCamera = true;
+                            director.endingFrame(camera, endingScene, ending, good);
+                            if (Math.abs(new Vector3(camera.direction).crs(camera.up).y) > .001f)
+                                throw new AssertionError("Steady camera banks during capsize");
+                            endingScene.steadyCamera = false;
+                        }
                         if (WorldRenderer.showsViewmodel(endingScene,true)) throw new AssertionError("Viewmodel in ending");
                     }
                     ending.advance(.02f);
@@ -95,10 +111,146 @@ public final class CutsceneCameraChecks {
                 }
             }
         }
+        checkBadEnding();
         if (!WorldRenderer.showsViewmodel(new SceneState(),true)) throw new AssertionError("Gameplay viewmodel hidden");
         if (java.util.Arrays.stream(EndingActors.Cast.values()).anyMatch(cast -> cast.name().equals("CARLO"))
                 || java.util.Arrays.stream(HousePlan.Person.values()).anyMatch(person -> person.name().equals("CARLO")))
             throw new AssertionError("Carlo is a cast member");
+    }
+
+    private static void checkCapsize(PerspectiveCamera camera, SceneState scene) {
+        var motion = scene.capsizeMotion;
+        if (Math.abs(motion.headYaw()) > 70 || motion.pitch() < -50 || motion.pitch() > 60)
+            throw new AssertionError("Capsize exceeds head movement limits: yaw=" + motion.headYaw() + " pitch=" + motion.pitch());
+        if (Math.abs(motion.x()) > .60f || motion.z() < BoatDeck.MIN_Z || motion.z() > BoatDeck.MAX_Z)
+            throw new AssertionError("Carlo leaves the bangka deck during capsize: (" + motion.x() + ", " + motion.z() + ")");
+        if (motion.eyeHeight() < .95f || motion.eyeHeight() > EyeHeight.ADULT_STANDING + .001f)
+            throw new AssertionError("Capsize eye height outside human posture range: " + motion.eyeHeight());
+    }
+
+    private static void checkBadEnding() {
+        var data = new G3dModelLoader(new JsonReader()).loadModelData(new Lwjgl3Files().classpath(BoatAsset.PATH));
+        var parts = new java.util.HashMap<String, WeatherSurfaces>();
+        for (var mesh : data.meshes) {
+            var attributes = new VertexAttributes(mesh.attributes);
+            for (var part : mesh.parts)
+                parts.put(part.id, WeatherSurfaces.from(mesh.vertices, part.indices, attributes.vertexSize/4,
+                    attributes.findByUsage(VertexAttributes.Usage.Position).offset/4, 0, part.indices.length));
+        }
+        var boatParts = new java.util.ArrayList<WeatherSurfaces.Placed>();
+        for (var node : data.nodes) {
+            var transform = new Matrix4().set(
+                node.translation == null ? Vector3.Zero : node.translation,
+                node.rotation == null ? new com.badlogic.gdx.math.Quaternion() : node.rotation,
+                node.scale == null ? new Vector3(1,1,1) : node.scale);
+            for (var part : node.parts)
+                boatParts.add(new WeatherSurfaces.Placed(parts.get(part.meshPartId), transform));
+        }
+        float minEyeClearance = Float.POSITIVE_INFINITY, minNearClearance = Float.POSITIVE_INFINITY;
+        float maxStep = 0, maxAngle = 0, maxRelativeRoll = 0, maxHeadRoll = 0;
+        var inverseBoat = new Matrix4();
+        var localPoint = new Vector3();
+        for (boolean steady : new boolean[]{false, true}) {
+            var director = new HomecomingDirector();
+            var scene = new SceneState();
+            scene.steadyCamera = steady;
+            var game = new GameSession(31);
+            game.startPracticeDay(5);
+            game.startDay();
+            game.finishDay();
+            var ending = game.endingDirector();
+            if (ending.duration() < 4.5f || ending.badEndingBlack() != 1)
+                throw new AssertionError("Engine shot must open with a half-second fade before starter pulls");
+            var camera = new PerspectiveCamera(53, 1280, 720);
+            camera.near = .08f;
+            var boat = new Matrix4();
+            var previousEye = new Vector3();
+            var previousDirection = new Vector3();
+            var previousUp = new Vector3();
+            boolean sawApproachingWave = false, sawHighRoll = false, sawSubmerged = false;
+            for (int step = 0; ; step++) {
+                float time = step*.01f;
+                director.endingFrame(camera,scene,ending,false);
+                if (camera.fieldOfView != 53) throw new AssertionError("Bad ending changed gameplay FOV");
+                var motionForSea = scene.capsizeMotion;
+                WaterFlows.Surface sea = (x,z) -> .32f*MathUtils.sin(x*.29f+z*.22f-time*2)
+                    + (motionForSea != null && motionForSea.crestStrength() > .0001f
+                        ? WaterHazard.height(x,z,motionForSea.crestAge(),0,1)*motionForSea.crestStrength() : 0);
+                float left = sea.height(-4,0), right = sea.height(4,0), stern = sea.height(0,6.5f), bow = sea.height(0,-6.5f);
+                float heave = (left+right+stern+bow)*.25f+.13f;
+                float swellRoll = MathUtils.clamp(MathUtils.atan2(right-left,8)*MathUtils.radiansToDegrees,-10,10);
+                float swellPitch = MathUtils.clamp(-MathUtils.atan2(stern-bow,13)*MathUtils.radiansToDegrees,-6,6);
+                WorldRenderer.poseBoat(boat, scene, heave, swellRoll, swellPitch, 0);
+                WorldRenderer.floatFilmCamera(camera,scene,boat,sea);
+                camera.update();
+                if (step > 0 && ending.badEndingBlack() < .99f) {
+                    float distance = previousEye.dst(camera.position);
+                    float angle = MathUtils.acos(MathUtils.clamp(previousDirection.dot(camera.direction),-1,1))
+                        *MathUtils.radiansToDegrees;
+                    angle = Math.max(angle, MathUtils.acos(MathUtils.clamp(previousUp.dot(camera.up),-1,1))
+                        *MathUtils.radiansToDegrees);
+                    if (distance > .055f || angle > 2.5f)
+                        throw new AssertionError(ending.beat()+" at "+time+"s jumps "+distance+" m / "+angle+" deg");
+                    maxStep = Math.max(maxStep,distance);
+                    maxAngle = Math.max(maxAngle,angle);
+                }
+                if (scene.capsizeMotion != null && ending.badEndingBlack() < .99f) {
+                    var motion = scene.capsizeMotion;
+                    if (ending.beat() == EndingDirector.Beat.QUIET_PAUSE) {
+                        if (ending.duration() < 2.0f)
+                            throw new AssertionError("Quiet pause too brief to notice the oncoming wave: " + ending.duration());
+                        if (motion.crestStrength() > 1f && camera.direction.x > .85f) sawApproachingWave = true;
+                    }
+                    if (ending.beat() == EndingDirector.Beat.CAPSIZE) {
+                        if (motion.roll() >= 25 && motion.roll() <= 105) {
+                            if (motion.relativeRoll() < 20)
+                                throw new AssertionError("Boat roll does not read ahead of head at roll=" + motion.roll());
+                            maxRelativeRoll = Math.max(maxRelativeRoll, motion.relativeRoll());
+                        }
+                        if (!steady) maxHeadRoll = Math.max(maxHeadRoll, motion.headRoll());
+                        if (motion.roll() >= 175) sawHighRoll = true;
+                    }
+                    if (steady && Math.abs(new Vector3(camera.direction).crs(camera.up).y) > .001f)
+                        throw new AssertionError("Steady camera banks at " + time + "s");
+                    float sub = scene.submersion();
+                    if (sub == 0) checkAbove(ending.beat().name(), camera, sea);
+                    if (sub == 1) {
+                        sawSubmerged = true;
+                        for (var point : nearPlane(camera))
+                            if (point.y >= sea.height(point.x, point.z))
+                                throw new AssertionError(ending.beat() + " fails to submerge near plane at " + time + "s");
+                    }
+                    inverseBoat.set(boat).rotate(Vector3.Y, 180).inv();
+                    float eyeClear = Float.POSITIVE_INFINITY;
+                    localPoint.set(camera.position).mul(inverseBoat);
+                    for (var placed : boatParts) eyeClear = placed.nearest(localPoint, eyeClear, null);
+                    if (eyeClear < .35f)
+                        throw new AssertionError(ending.beat()+" at "+time+"s eye clears boat by "+eyeClear+" m");
+                    minEyeClearance = Math.min(minEyeClearance, eyeClear);
+                    for (var corner : nearPlane(camera)) {
+                        float nearClear = Float.POSITIVE_INFINITY;
+                        localPoint.set(corner).mul(inverseBoat);
+                        for (var placed : boatParts) nearClear = placed.nearest(localPoint, nearClear, null);
+                        if (nearClear < .20f)
+                            throw new AssertionError(ending.beat()+" at "+time+"s near plane clears boat by "+nearClear+" m");
+                        minNearClearance = Math.min(minNearClearance, nearClear);
+                    }
+                }
+                if (ending.beat() == EndingDirector.Beat.END) break;
+                previousEye.set(camera.position);
+                previousDirection.set(camera.direction);
+                previousUp.set(camera.up);
+                ending.advance(.01f);
+            }
+            if (!sawApproachingWave) throw new AssertionError("Player never watches the oncoming wave during quiet pause");
+            if (!sawHighRoll) throw new AssertionError("Boat never completes capsize roll");
+            if (!sawSubmerged) throw new AssertionError("Carlo never submerges with the capsizing boat");
+        }
+        if (maxRelativeRoll < 40) throw new AssertionError("Relative roll too small to read: " + maxRelativeRoll);
+        if (maxHeadRoll < 45) throw new AssertionError("Camera does not visibly tip over with the boat: " + maxHeadRoll);
+        System.out.printf(java.util.Locale.ROOT,
+            "Bad ending camera: min clearance %.3f m (near %.3f m), max 10 ms step %.4f m / %.3f deg, peak relRoll %.1f deg / headRoll %.1f deg%n",
+            minEyeClearance, minNearClearance, maxStep, maxAngle, maxRelativeRoll, maxHeadRoll);
     }
 
     private static Vector3[] nearPlane(PerspectiveCamera camera) {
