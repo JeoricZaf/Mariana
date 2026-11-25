@@ -25,7 +25,7 @@ enum HouseCoverage {
     NOTEBOOK(.33f, EyeHeight.ADULT_SEATED, -.71f, TABLE.x, .94f, TABLE.z, 55, .95f),
     TELEVISION(NEWS_SEAT_X, EyeHeight.CHILD_SEATED, NEWS_SEAT_Z, FamilyHome.TV_TEXT_X, 1.10f, FamilyHome.TV_TEXT_Z, 41, 0),
     MARIA_IN_DARK(NEWS_SEAT_X, EyeHeight.CHILD_SEATED, NEWS_SEAT_Z, NEWS_SEAT_X+.09f, 1.11f, NEWS_MARIA_Z, 48, 1.15f),
-    VINCENT_IN_DARK(NEWS_SEAT_X, EyeHeight.CHILD_SEATED, NEWS_SEAT_Z, -1.16f, 1.39f, -.23f, 49, 1.3f);
+    VINCENT_IN_DARK(NEWS_SEAT_X, EyeHeight.CHILD_SEATED, NEWS_SEAT_Z, -1.16f, 1.39f, -.23f, 49, 1.8f);
 
     final float x, y, z, aimX, aimY, aimZ, fov, turnSeconds;
 
@@ -86,9 +86,19 @@ enum HouseCoverage {
         camera.fieldOfView = MathUtils.lerp(from.fov, fov, t);
         Vector3 start = direction(from);
         Vector3 end = direction(this);
-        camera.direction.set(start).slerp(end, t).nor();
+        float startYaw = MathUtils.atan2(start.x, start.z);
+        float endYaw = MathUtils.atan2(end.x, end.z);
+        float yawDelta = (endYaw - startYaw + 3*MathUtils.PI) % MathUtils.PI2 - MathUtils.PI;
+        if (from == MARIA_IN_DARK && this == VINCENT_IN_DARK
+            && MathUtils.sin(startYaw + yawDelta*.5f) < 0) {
+            yawDelta -= Math.copySign(MathUtils.PI2, yawDelta);
+        }
+        float yaw = startYaw + yawDelta*t;
+        float pitch = MathUtils.lerp((float)Math.asin(start.y), (float)Math.asin(end.y), t);
+        float horizontal = MathUtils.cos(pitch);
+        camera.direction.set(MathUtils.sin(yaw)*horizontal, MathUtils.sin(pitch),
+            MathUtils.cos(yaw)*horizontal).nor();
         camera.up.set(Vector3.Y);
-        camera.normalizeUp();
         camera.update();
     }
 
