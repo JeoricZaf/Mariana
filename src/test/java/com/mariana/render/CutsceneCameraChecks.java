@@ -113,7 +113,7 @@ public final class CutsceneCameraChecks {
         }
         checkBadEnding();
         if (!WorldRenderer.showsViewmodel(new SceneState(),true)) throw new AssertionError("Gameplay viewmodel hidden");
-        if (java.util.Arrays.stream(EndingActors.Cast.values()).anyMatch(cast -> cast.name().equals("CARLO"))
+        if (java.util.Arrays.stream(com.mariana.model.NpcStaging.Cast.values()).anyMatch(cast -> cast.name().equals("CARLO"))
                 || java.util.Arrays.stream(HousePlan.Person.values()).anyMatch(person -> person.name().equals("CARLO")))
             throw new AssertionError("Carlo is a cast member");
     }

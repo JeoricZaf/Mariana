@@ -126,6 +126,9 @@ public final class AshoreDirector {
     public float lineTime() { return lineTime; }
     public float lineDuration() { return Math.max(2.8f, 1.2f + story.line().length() * .044f); }
     public int lineIndex() { return story.lineIndex(); }
+    String speaker() { return story.speaker(); }
+    public NpcStaging.House houseCast() { return NpcStaging.house(this); }
+    public List<NpcStaging.Pose> villageCast() { return NpcStaging.village(this, story.sceneId()); }
     public boolean village() { return day == 3; }
     public List<Neighbour> neighbours() { return neighbours; }
     public String banner() { return banner; }

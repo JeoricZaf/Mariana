@@ -58,6 +58,22 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
     private void stand(float houseX,float houseZ,float yaw,float pitch) {
         set("villagePosition",AshoreDirector.toWorld(houseX,houseZ));set("yaw",yaw);set("pitch",pitch);
     }
+    private void houseFrame(String name, String shot, int line, float time) {
+        then(name, () -> {
+            var home = session().ashore();
+            return home.shot().equals(shot) && home.lineIndex() == line && home.lineTime() >= time;
+        }, () -> capture(name));
+    }
+    private void endingFrames(EndingDirector.Beat beat, float... times) {
+        for (int i = 0; i < times.length; i++) {
+            float time = times[i];
+            String name = "35-day5-" + beat.name().toLowerCase(java.util.Locale.ROOT) + "-" + i;
+            then(name, () -> {
+                var ending = session().endingDirector();
+                return ending.beat() == beat && ending.progress() >= time;
+            }, () -> capture(name));
+        }
+    }
 
     @Override public void create(){
         try{
@@ -77,13 +93,19 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         then("day 1 near shore shot",frames(40),()->capture("02-day1-boat-home-near-shore"));
         then("day 1 film ends",()->director.debugSeekShot(5));
         then("day 1 home film",()->view()==ASHORE_FILM,()->check(session().story().sceneId().equals("arrive-home"),"Home after the ride"));
+        houseFrame("03a-arrive-0", "arrive-home", 0, .15f);
+        houseFrame("03a-arrive-1", "arrive-home", 0, .85f);
         then("day 1 home capture",frames(70),()->capture("03-day1-arrive-home"));
+        houseFrame("03a-arrive-2", "arrive-home", 1, .45f);
         then("03b-birthday-0",()->session().ashore().shot().equals("birthday-at-home")&&session().ashore().shotTime()>=0.05f,()->capture("03b-birthday-0"));
         then("03b-birthday-1",()->session().ashore().shot().equals("birthday-at-home")&&session().ashore().shotTime()>=0.65f,()->capture("03b-birthday-1"));
         then("03b-birthday-2",()->session().ashore().shot().equals("birthday-at-home")&&session().ashore().shotTime()>=1.3f,()->capture("03b-birthday-2"));
         then("03b-birthday-3",()->session().ashore().shot().equals("birthday-at-home")&&session().ashore().shotTime()>=1.8f,()->capture("03b-birthday-3"));
         then("03b-birthday-4",()->session().ashore().shot().equals("birthday-at-home")&&session().ashore().shotTime()>=2.5f,()->capture("03b-birthday-4"));
         then("03b-birthday-5",()->session().ashore().shot().equals("birthday-at-home")&&session().ashore().shotTime()>=4f,()->capture("03b-birthday-5"));
+        houseFrame("03b-birthday-6", "birthday-at-home", 1, 1.05f);
+        houseFrame("03b-birthday-7", "birthday-at-home", 2, 1.10f);
+        houseFrame("03b-birthday-8", "birthday-at-home", 3, 1.00f);
         then("day 2 card",()->session().dayNumber()==2&&view()==NONE&&!((TimeSkip)get("timeSkip")).active(),()->{});
 
         // Day 2 morning: black card, wake in bed, walk the house, board the boat.
@@ -140,9 +162,13 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         then("settling",()->(float)get("settleTime")>.45f,()->capture("17-day2-easing-into-first-shot"));
         then("scene start",()->view()==ASHORE_FILM,()->{});
         then("scene start capture",frames(3),()->capture("18-day2-scene-starts"));
+        houseFrame("18a-dinner-news-1", "dinner-news", 0, .55f);
+        houseFrame("18a-dinner-news-2", "dinner-news", 0, 1.45f);
         then("18b-serving-0",()->session().ashore().shot().equals("dinner-together")&&session().ashore().shotTime()>=0.05f,()->capture("18b-serving-0"));
         then("18b-serving-1",()->session().ashore().shot().equals("dinner-together")&&session().ashore().shotTime()>=0.3f,()->capture("18b-serving-1"));
         then("18b-serving-2",()->session().ashore().shot().equals("dinner-together")&&session().ashore().shotTime()>=0.75f,()->capture("18b-serving-2"));
+        houseFrame("18b-serving-3", "dinner-together", 1, .65f);
+        houseFrame("18b-serving-4", "dinner-together", 2, .8f);
         then("return",()->view()==RETURN,()->{});
         then("return capture",frames(20),()->capture("19-day2-easing-back-to-carlo"));
         then("free",()->view()==VILLAGE,()->check(session().ashore().bedReady(),"Bed opens after dinner"));
@@ -170,6 +196,38 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
 
         // Day 3 runs the same loop (film included) and ends at the bed with no house scene.
         dayAtSea(director,"25-day3-ashore-beside-boat");
+        for (String id : List.of("lina", "beto", "rosa")) {
+            String name = "25b-day3-" + id;
+            then(name + "-approach", () -> {
+                var neighbour = session().ashore().neighbours().stream()
+                    .filter(person -> person.id().equals(id)).findFirst().orElseThrow();
+                var p = neighbour.position();
+                set("villagePosition", new VillageLayout.Point(p.x() + 1.45f, p.z()));
+                set("yaw", -90f); set("pitch", -11f);
+            });
+            then(name + "-idle", frames(10), () -> { capture(name + "-idle"); call("interactAshore"); });
+            then(name + "-talk-1", frames(20), () -> {
+                check(session().story().sceneId().equals("neighbour-" + id), id + " speaks to Carlo");
+                capture(name + "-talk-1");
+            });
+            then(name + "-talk-2", frames(35), () -> capture(name + "-talk-2"));
+            then(name + "-done", () -> session().story().kind() == null, () -> {});
+        }
+        then("Rosa sees the tuna", () -> {
+            try {
+                var caught = GameSession.class.getDeclaredField("tunaCaughtOnDayThree");
+                caught.setAccessible(true);
+                caught.setBoolean(session(), true);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException(e);
+            }
+            call("interactAshore");
+            check(session().story().sceneId().equals("neighbour-rosa-tuna"), "Rosa reacts to the tuna");
+        });
+        then("Rosa tuna 1", frames(18), () -> capture("25c-day3-rosa-tuna-1"));
+        then("Rosa tuna 2", frames(26), () -> capture("25c-day3-rosa-tuna-2"));
+        then("Rosa tuna 3", frames(23), () -> capture("25c-day3-rosa-tuna-3"));
+        then("Rosa tuna done", () -> session().story().kind() == null, () -> {});
         then("day 3 bed",()->stand(HousePlan.WAKE_X,HousePlan.WAKE_Z+.4f,270,-25));
         then("day 3 sleep",frames(5),()->{check(session().ashore().bedReady(),"Day 3 bed is open");call("interactAshore");call("interactAshore");});
         then("day 4",()->session().dayNumber()==4&&view()==NONE,()->{});
@@ -186,6 +244,9 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         then("28b-notebook-0",()->session().ashore().lineIndex()==1&&session().ashore().lineTime()>=0.05f,()->capture("28b-notebook-0"));
         then("28b-notebook-1",()->session().ashore().lineIndex()==1&&session().ashore().lineTime()>=0.35f,()->capture("28b-notebook-1"));
         then("28b-notebook-2",()->session().ashore().lineIndex()==1&&session().ashore().lineTime()>=0.8f,()->capture("28b-notebook-2"));
+        houseFrame("28c-vincent-turn-0", "brothers-catch-up", 3, .9f);
+        houseFrame("28c-vincent-turn-1", "brothers-catch-up", 3, 1.36f);
+        houseFrame("28c-vincent-turn-2", "brothers-catch-up", 3, 1.90f);
         then("after vincent",()->view()==VILLAGE,()->stand(four.tv.x(),four.tv.z(),180,-8));
         then("tv prompt",frames(5),()->{capture("29-day4-watch-the-news-prompt");call("interactAshore");});
         then("tv walking",frames(18),()->capture("29b-tv-walking"));
@@ -195,7 +256,10 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         then("29d-weather-1",()->session().ashore().shot().equals("weather-handoff")&&session().ashore().shotTime()>=0.25f,()->capture("29d-weather-1"));
         then("29d-weather-2",()->session().ashore().shot().equals("weather-handoff")&&session().ashore().shotTime()>=0.77f,()->capture("29d-weather-2"));
         then("tv shot",frames(60),()->capture("30-day4-weather-handoff"));
+        houseFrame("30b-blackout-0", "evening-blackout", 0, .15f);
+        houseFrame("30b-blackout-1", "evening-blackout", 0, .70f);
         then("30b-blackout-nanay",()->session().ashore().shot().equals("evening-blackout")&&session().ashore().lineIndex()==1&&session().ashore().lineTime()>1.2f,()->capture("30b-blackout-nanay"));
+        houseFrame("30b-blackout-2", "evening-blackout", 2, 1.90f);
         then("after tv",()->view()==VILLAGE,()->{check(session().ashore().bedReady(),"Bed after the TV");});
         then("blackout",frames(30),()->capture("31-day4-after-blackout-lights-out"));
 
@@ -226,6 +290,9 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
             // The title card masks the deck. Capture that beat's world at the report eye for comparison.
             captureWorld("34-day5-deck-under-title",radioView);
         });
+        endingFrames(EndingDirector.Beat.REUNION, .04f, .32f, .65f, .90f);
+        endingFrames(EndingDirector.Beat.EVACUATION, .04f, .18f, .41f, .64f, .90f);
+        endingFrames(EndingDirector.Beat.FADE, .04f, .35f, .60f);
     }
 
     /** Morning card to waking, the boat, an empty-handed shift, the haul page, the ride home and the shore. */

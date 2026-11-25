@@ -33,6 +33,44 @@ public final class StoryRunnerChecks {
         }
     }
 
+    static void npcCues() {
+        AshoreDirector home = StoryRunner.load(1).land(1);
+        check(home.houseCast().cake() == NpcStaging.Cake.HELD, "Maria is holding the cake on arrival");
+        check(pose(home, NpcStaging.Cast.AUGUSTIN).move() == NpcStaging.Move.WALK, "Augustin enters on foot");
+        check(pose(home, NpcStaging.Cast.VINCENT).size() == .60f, "Day 1 keeps kid Vincent's scale");
+        while (home.shot().equals("arrive-home")) home.advance(home.lineDuration() - home.lineTime() + .001f);
+        home.advance(1.69f);
+        check(pose(home, NpcStaging.Cast.AUGUSTIN).move() == NpcStaging.Move.SIT_DOWN, "Augustin sits at his timed mark");
+        check(pose(home, NpcStaging.Cast.MARIA).move() == NpcStaging.Move.CARRY, "Maria takes the cake to the table");
+        home.advance(.30f);
+        check(pose(home, NpcStaging.Cast.MARIA).move() == NpcStaging.Move.PLACE
+            && home.houseCast().cake() == NpcStaging.Cake.HELD, "Maria reaches while holding the cake");
+        home.advance(.50f);
+        check(home.houseCast().cake() == NpcStaging.Cake.ON_TABLE, "Maria releases the cake");
+
+        AshoreDirector village = StoryRunner.load(3).land(3);
+        var neighbour = village.neighbours().get(0);
+        check(village.talk(neighbour.position(), false), "A neighbour greets Carlo");
+        var talking = village.villageCast().stream().filter(person -> person.move() == NpcStaging.Move.TALK).toList();
+        check(talking.size() == 1 && talking.get(0).id().equals(neighbour.id())
+                && talking.get(0).look() == NpcStaging.Look.CARLO,
+            "Only the active neighbour speaks and looks at Carlo");
+
+        AshoreDirector evening = StoryRunner.load(4).land(4);
+        check(evening.use(evening.spots().get(0)), "Carlo starts the brothers' scene");
+        check(pose(evening, NpcStaging.Cast.VINCENT).size() == 1.09f, "Adult Vincent keeps his scale");
+        evening.advance(evening.lineDuration() + .1f);
+        check(pose(evening, NpcStaging.Cast.VINCENT).look() == NpcStaging.Look.NOTEBOOK, "Vincent looks down at the sketch");
+        while (evening.lineIndex() < 3) evening.advance(evening.lineDuration() - evening.lineTime() + .001f);
+        evening.advance(1.35f);
+        check(pose(evening, NpcStaging.Cast.VINCENT).move() == NpcStaging.Move.TURN
+            && pose(evening, NpcStaging.Cast.VINCENT).look() == NpcStaging.Look.TELEVISION, "Vincent turns to the TV");
+    }
+
+    private static NpcStaging.Pose pose(AshoreDirector home, NpcStaging.Cast cast) {
+        return home.houseCast().people().stream().filter(person -> person.cast() == cast).findFirst().orElseThrow();
+    }
+
     public static void housePlan() {
         check(Set.of(Room.values()).equals(Set.of(Room.LIVING, Room.DINING, Room.KITCHEN, Room.BEDROOM, Room.BATHROOM)),
             "The living, dining and kitchen areas share an open room; bedroom and CR have their own space");

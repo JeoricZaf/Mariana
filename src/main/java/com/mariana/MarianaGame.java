@@ -315,6 +315,8 @@ public final class MarianaGame extends ApplicationAdapter {
         scene.capsizeMotion=null;scene.endingBeat=null;scene.endingRoll=0;scene.endingCredit="";
         scene.wind=inWorld?session.fishingWind():0;
         scene.aboardFilm=showingFilm;
+        scene.endingCast=null;
+        scene.villagePosition=villagePosition;
         scene.father=!title&&firstMorning();
         scene.ashore=title||session==null?null:session.ashore();
         camera.fieldOfView=preferences.get(FOV);

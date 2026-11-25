@@ -49,6 +49,8 @@ public final class SceneState {
     /** Carlo is inside the family home; the camera is in house-local metres. */
     public boolean indoors;
     public com.mariana.model.AshoreDirector ashore;
+    public com.mariana.model.VillageLayout.Point villagePosition = com.mariana.model.VillageLayout.LANDING;
+    public com.mariana.model.NpcStaging.Ending endingCast;
     public com.mariana.model.EndingDirector.Beat endingBeat;
     public String endingCredit = "";
     public float endingProgress, endingRoll, starterPull;
