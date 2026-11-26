@@ -36,5 +36,8 @@ __pycache__/
 ._*
 .lwjgl/
 
+# Blender backup files.
+*.blend1
+
 # Story drafts.
 docs/story/DRAFT

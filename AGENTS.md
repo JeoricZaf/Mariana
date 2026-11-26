@@ -1,6 +1,7 @@
 # Mariana
 Java 17 + LibGDX desktop game. Read the code and tests; ask the owner when intent is unclear.
 
+- The whole game is first person. Every camera, cutscenes included, is the player character's own eyes, moving only as their body could; never a detached, orbiting or third-person shot.
 - Test with `python tools/build.py --test`. Gradle `test` alone skips the suite.
 - For visual, animation, or control changes, check the affected behavior in a representative rendered scene or playtest. Report any details or interactions you couldn't verify, including checks that timed out.
 - Don't overwrite the JAR of a running game.
