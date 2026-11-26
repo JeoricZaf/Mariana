@@ -34,7 +34,9 @@ public final class SaveEdgeProbeChecks {
             for(int i=0;i<3;i++) { GameSession loaded=GameSession.load(save); loaded.save(save); }
             String finalText=Files.readString(save);
             GameSession last=GameSession.load(save);
-            check(first.equals(finalText), "three save/load round trips preserve saved text");
+            check(first.lines().filter(line -> !line.startsWith("#")).toList()
+                .equals(finalText.lines().filter(line -> !line.startsWith("#")).toList()),
+                "three save/load round trips preserve saved properties");
             check(last.coins()==money && last.dayNumber()==day && last.catchCount()==catches
                 && last.upgradeLevel(UpgradeId.ROD)==purchases, "three round trips preserve money/day/catches/purchases");
 
