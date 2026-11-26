@@ -100,6 +100,7 @@ public final class GameSessionTests {
         run("family fish reserved before surplus sale", GameSessionTests::familyReservation);
         run("day one father script, shipped lines and time skip", FatherVoiceChecks::verify);
         run("story triggers queue once and expose each line in order", StoryRunnerChecks::verify);
+        run("House door travel, waiting and Day 1 arrival checkpoints", StoryRunnerChecks::houseDoorsAndArrivalSave);
         run("Day 1 comes home before celebrating", () -> StoryRunnerChecks.ashoreOrder(1, "arrive-home", "birthday-at-home"));
         run("NPC cues follow house films and village conversations", StoryRunnerChecks::npcCues);
         run("Family home rooms, furniture and stage paths fit the floor plan", StoryRunnerChecks::housePlan);

@@ -1,5 +1,6 @@
 package com.mariana.model;
 
+import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Properties;
 
@@ -7,7 +8,7 @@ import static com.mariana.model.FatherVoice.required;
 
 /** Advances the home films, the evening's house interactions and the Day 3 neighbours. */
 public final class AshoreDirector {
-    public static final float FRONT_X = -18.65f, HOUSE_Z = 21f;
+    public static final float FRONT_X = -20.10f, HOUSE_Z = 23.60f;
 
     public record Neighbour(String id, String name, VillageLayout.Point position) {}
     /** A house-local place Carlo can interact with; it fires the trigger {@code spot-<id>}. */
@@ -23,6 +24,12 @@ public final class AshoreDirector {
     private final List<Spot> spots;
     private final String banner;
     private float lineTime, shotTime;
+    private record Footstep(VillageLayout.Point at, double distance) {}
+    private final ArrayDeque<Footstep> fatherTrail = new ArrayDeque<>();
+    private double walkedDistance;
+    private VillageLayout.Point father;
+    private float fatherYaw = VillageLayout.LANDING_YAW;
+    private boolean fatherMoving;
 
     AshoreDirector(int day, StoryRunner story, List<Neighbour> neighbours, List<Spot> spots, String banner) {
         this.day = day;
@@ -30,6 +37,11 @@ public final class AshoreDirector {
         this.neighbours = neighbours;
         this.spots = spots;
         this.banner = banner;
+        if (walkingHome()) {
+            father = new VillageLayout.Point(VillageLayout.LANDING.x()+.52f, VillageLayout.LANDING.z());
+            fatherTrail.add(new Footstep(father, -.52));
+        }
+
     }
 
     static Neighbour neighbour(Properties script, String id) {
@@ -57,11 +69,70 @@ public final class AshoreDirector {
     public static float houseZ(VillageLayout.Point p) { return HousePlan.FRONT + p.x() - FRONT_X; }
     public static boolean indoors(VillageLayout.Point p) { return HousePlan.inside(houseX(p), houseZ(p)); }
 
+    public static float houseBase() { return VillageLayout.ground(FRONT_X, HOUSE_Z-HousePlan.ENTRY_X)-.008f; }
+
+    public static float outdoorFloor(VillageLayout.Point position) {
+        float ground = VillageLayout.ground(position.x(), position.z());
+        float x = houseX(position), z = houseZ(position);
+        // Ease the eye up to the cap as the leading foot reaches the low step.
+        float edge = Math.min(Math.min(x-1.38f, 2.62f-x), .52f-z);
+        if (z <= 0 || edge <= -.09f) return ground;
+        float t = Math.min(1, (edge+.09f)/.17f);
+        return ground + Math.max(0, houseBase()+.095f-ground)*t*t*(3-2*t);
+    }
+
+    public static VillageLayout.Point frontDoorDestination(VillageLayout.Point from) {
+        float x = houseX(from), z = houseZ(from);
+        if (Math.abs(x-HousePlan.ENTRY_X) > .66f || Math.abs(z) > .95f) return null;
+        return toWorld(HousePlan.ENTRY_X, indoors(from) ? HousePlan.PORCH_Z : HousePlan.ENTRY_Z);
+    }
+
+    public boolean walkingHome() { return day == 1 && !played("arrive-home") && !filming(); }
+    public boolean dayOneFinished() { return day == 1 && played("birthday-at-home"); }
+
+    public boolean enterFirstHome() {
+        if (day != 1 || dayOneFinished() || filming()) return false;
+        story.fire("shore");
+        return filming();
+    }
+
+    void follow(VillageLayout.Point from, VillageLayout.Point to) {
+        fatherMoving = false;
+        if (father == null || !walkingHome() || from.equals(to)) return;
+        fatherTrail.addLast(new Footstep(from, walkedDistance));
+        walkedDistance += Math.hypot(to.x()-from.x(), to.z()-from.z());
+        double behind = walkedDistance - 1.35;
+        if (behind <= fatherTrail.getFirst().distance()) return;
+        while (fatherTrail.size() > 1) {
+            var first = fatherTrail.removeFirst();
+            var next = fatherTrail.getFirst();
+            if (next.distance() > behind) {
+                fatherTrail.addFirst(first);
+                break;
+            }
+        }
+        var first = fatherTrail.removeFirst();
+        var next = fatherTrail.isEmpty() ? new Footstep(to, walkedDistance) : fatherTrail.getFirst();
+        fatherTrail.addFirst(first);
+        float t = (float)((behind-first.distance())/(next.distance()-first.distance()));
+        float x = first.at().x() + (next.at().x()-first.at().x())*t;
+        float z = first.at().z() + (next.at().z()-first.at().z())*t;
+        fatherYaw = (float)Math.toDegrees(Math.atan2(x-father.x(), z-father.z()));
+        father = new VillageLayout.Point(x, z);
+        fatherMoving = true;
+    }
+
+    NpcStaging.Pose walkingFather() {
+        if (father == null || !walkingHome()) return null;
+        return new NpcStaging.Pose("home-father", NpcStaging.Cast.AUGUSTIN, father.x(), father.z(),
+            fatherYaw, 1.12f, 0, fatherMoving ? NpcStaging.Move.WALK : NpcStaging.Move.IDLE, -1, NpcStaging.Look.AHEAD);
+    }
+
     public List<Spot> spots() { return spots; }
 
     /** The closest usable spot. House scenes unlock one at a time, in file order; lore props any time. */
     public Spot nearbySpot(VillageLayout.Point position) {
-        if (story.kind() != null || !indoors(position)) return null;
+        if (story.kind() != null || !indoors(position) || houseX(position) > 3.60f) return null;
         Spot best = null;
         boolean sceneOffered = false;
         for (Spot spot : spots) {
@@ -91,12 +162,13 @@ public final class AshoreDirector {
 
     /** Sleep waits for every house scene of the evening. */
     public boolean bedReady() {
-        return story.kind() == null && spots.stream().noneMatch(s -> story.cutsceneFor(s.trigger())
+        return (day != 1 || dayOneFinished()) && story.kind() == null && spots.stream().noneMatch(s -> story.cutsceneFor(s.trigger())
             && story.hasUnfiredSceneFor(s.trigger()));
     }
 
     public static boolean nearBed(VillageLayout.Point position) {
-        return HousePlan.Room.BEDROOM.area.contains(houseX(position), houseZ(position))
+        return indoors(position) && houseX(position) > HousePlan.Door.X + HousePlan.BODY
+            && HousePlan.Room.BEDROOM.area.contains(houseX(position), houseZ(position))
             && position.near(toWorld(HousePlan.WAKE_X, HousePlan.WAKE_Z), BED_REACH);
     }
 
@@ -109,7 +181,9 @@ public final class AshoreDirector {
     }
 
     /** Scenes staged in the house tonight, in script order: the cast stands on these marks between films. */
-    public List<String> houseShots() { return story.cutscenesFor(spots.stream().map(Spot::trigger).toList()); }
+    public List<String> houseShots() {
+        return story.cutscenesFor(day == 1 ? List.of("shore") : spots.stream().map(Spot::trigger).toList());
+    }
     /** The shot whose marks the family holds while Carlo walks around: the next one due, else the last one played. */
     public String idleShot() {
         String last = "";
@@ -136,17 +210,11 @@ public final class AshoreDirector {
     public boolean played(String shot) { return story.completed(shot); }
     public String tvText() {
         if (powerOut() || shot().equals("evening-blackout")) return "";
-        if (shot().equals("weather-handoff")) return "VISAYAS WEATHER";
+        if (shot().equals("weather-handoff") || played("weather-handoff")) return "VISAYAS WEATHER";
         return shot().equals("brothers-catch-up") || played("brothers-catch-up") ? "EVENING NEWS" : "";
     }
 
     public boolean watchingNews(Spot spot) { return spot != null && day == 4 && spot.id().equals("tv"); }
-
-    public static VillageLayout.Point newsApproach(VillageLayout.Point from) {
-        // Clear the cabinet before crossing the living room to the bench.
-        return houseX(from) > .70f ? toWorld(.68f, houseZ(from))
-            : toWorld(HousePlan.NEWS_APPROACH_X, HousePlan.NEWS_SEAT_Z);
-    }
 
     public Neighbour nearby(VillageLayout.Point position, boolean tuna) {
         if (story.kind() != null) return null;

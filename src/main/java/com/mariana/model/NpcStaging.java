@@ -62,22 +62,9 @@ public final class NpcStaging {
                     Mark from = STAGING.get("arrive-home").stream()
                         .filter(previous -> previous.person() == mark.person()).findFirst().orElseThrow();
                     switch (cast) {
-                        case AUGUSTIN -> {
-                            float sitting = ease((time - 1.61f) / .60f);
-                            seating = sitting;
-                            x = lerp(from.x(), mark.x() + .07f, ease(time / .76f)) - .07f * sitting;
-                            z = lerp(from.z(), mark.z(), ease((time - .48f) / 1.12f));
-                            yaw = angle(from.yaw(), 238, ease(time / .28f));
-                            yaw = angle(yaw, 180, ease((time - .40f) / .30f));
-                            yaw = angle(yaw, mark.yaw(), ease((time - 1.25f) / .36f));
-                            if (time < 1.61f) move = Move.WALK;
-                            else if (time < 2.21f) {
-                                move = Move.SIT_DOWN;
-                                phase = fraction((time - 1.61f) / .60f);
-                            }
-                        }
+                        case AUGUSTIN -> yaw = angle(from.yaw(), yaw, ease(time / .65f));
                         case MARIA -> {
-                            x = lerp(from.x(), mark.x(), ease((time - .6f) / 1.25f));
+                            x = lerp(from.x(), mark.x(), ease((time - .30f) / 1.25f));
                             z = lerp(from.z(), mark.z(), ease(time / 1.25f));
                             yaw = angle(from.yaw(), mark.yaw(), ease((time - .4f) / 1.28f));
                             if (time < 1.85f) move = Move.CARRY;
@@ -122,6 +109,8 @@ public final class NpcStaging {
 
     static List<Pose> village(AshoreDirector director, String scene) {
         var people = new ArrayList<Pose>();
+        Pose father = director.walkingFather();
+        if (father != null) people.add(father);
         for (var neighbour : director.neighbours()) {
             boolean speaking = scene.equals("neighbour-" + neighbour.id()) || scene.equals("neighbour-" + neighbour.id() + "-tuna");
             int index = people.size();

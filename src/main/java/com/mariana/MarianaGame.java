@@ -143,10 +143,12 @@ public final class MarianaGame extends ApplicationAdapter {
     /** Day 1 film: the father's voice, the black title card, the fade onto the boat and the time skip. */
     private final FatherVoice father=FatherVoice.load();
     private final TimeSkip timeSkip=new TimeSkip();
-    private static final float ASHORE_FADE = .5f, WAKE = 2.4f, SETTLE = .9f, APPROACH_LIMIT = 6f;
+    private static final float ASHORE_FADE = .5f, WAKE = 2.4f, SETTLE = .9f;
     /** One fade to black at a time: the action runs at full black, then {@link #ashoreReveal} fades back in. */
     private Runnable fadeAction;
-    private float fadeOut, wakeTime, settleTime, approachTime;
+    private float fadeOut, wakeTime, settleTime;
+    private List<VillageLayout.Point> houseRoute = List.of();
+    private int houseWaypoint;
     private boolean sleepAsked;
     private AshoreDirector.Spot approachSpot;
     private final PerspectiveCamera shotPose = new PerspectiveCamera();
@@ -292,7 +294,7 @@ public final class MarianaGame extends ApplicationAdapter {
         updateGameplay(dt);
         if(developerEnabled())finishMacro(dt);
         advanceFade(dt);
-        if(!freeCamera.enabled()&&!developerFocus()&&walkingAshore()&&fadeAction==null&&!paused&&!help&&!smoke&&scriptRunner==null)moveAshore(dt);
+        if(!freeCamera.enabled()&&!developerFocus()&&walkingAshore()&&fadeAction==null&&ashoreReveal==0&&!paused&&!help&&!smoke&&scriptRunner==null)moveAshore(dt);
         if(!title&&(homecoming==HomecomingView.APPROACH||homecoming==HomecomingView.RETURN)&&!paused&&!help)advanceHouseMove(dt);
         if(session!=null&&!title) {
             observeSession();
@@ -319,6 +321,7 @@ public final class MarianaGame extends ApplicationAdapter {
         scene.villagePosition=villagePosition;
         scene.father=!title&&firstMorning();
         scene.ashore=title||session==null?null:session.ashore();
+        scene.houseDoors=title||session==null?null:session.houseDoors();
         camera.fieldOfView=preferences.get(FOV);
         if(directedStoryView()&&freeCamera.enabled())freeCamera.enabled(false,camera.position,camera.direction);
         if(showingFilm)director.frame(camera,scene);
@@ -1063,7 +1066,7 @@ public final class MarianaGame extends ApplicationAdapter {
     /** The morning card fades into Carlo waking on his mattress, facing the bedroom door. */
     private void wakeUp() {
         villagePosition=AshoreDirector.toWorld(HousePlan.WAKE_X,HousePlan.WAKE_Z);
-        yaw=90;pitch=-5;walkTime=0;jumpHeight=jumpSpeed=0;sleepAsked=false;
+        yaw=180;pitch=-5;walkTime=0;jumpHeight=jumpSpeed=0;sleepAsked=false;
         wakeTime=WAKE;ashoreReveal=ASHORE_FADE;
         homecoming=HomecomingView.VILLAGE;
         hud.resetFocus();captureCursor(true);
@@ -1084,11 +1087,41 @@ public final class MarianaGame extends ApplicationAdapter {
         ashoreReveal=ASHORE_FADE;
     }
 
+    private boolean walkingHome() { return session.ashore()!=null&&session.ashore().walkingHome(); }
+
+    private HousePlan.Door nearbyRoomDoor() {
+        if(!AshoreDirector.indoors(villagePosition))return null;
+        return session.houseDoors().nearby(AshoreDirector.houseX(villagePosition),AshoreDirector.houseZ(villagePosition));
+    }
+
+    private void useFrontDoor(VillageLayout.Point destination) {
+        boolean entering=AshoreDirector.indoors(destination);
+        villagePosition=destination;
+        yaw=entering?270:90;pitch=-5;
+        walkTime=0;jumpSpeed=jumpHeight=0;sleepAsked=false;actionBlocked=true;
+        if(entering&&session.ashore()!=null&&session.ashore().enterFirstHome()) {
+            homecoming=HomecomingView.ASHORE_FILM;
+            bars=0;hud.resetFocus();captureCursor(false);
+        }
+    }
+
     private boolean bedOffered() {
         return session.ashore()!=null&&AshoreDirector.nearBed(villagePosition)&&session.ashore().bedReady();
     }
 
     private void interactAshore() {
+        if(!walkingAshore()||fadeAction!=null||ashoreReveal>0)return;
+        var destination=AshoreDirector.frontDoorDestination(villagePosition);
+        if(destination!=null) {
+            fadeTo(()->useFrontDoor(destination));
+            return;
+        }
+        var door=nearbyRoomDoor();
+        if(door!=null) {
+            session.houseDoors().toggle(door);
+            return;
+        }
+        if(walkingHome())return;
         if(session.talkAshore(villagePosition))return;
         var home=session.ashore();
         var spot=home==null?null:home.nearbySpot(villagePosition);
@@ -1115,7 +1148,11 @@ public final class MarianaGame extends ApplicationAdapter {
 
     /** Control is taken: Carlo walks to the first shot's eye, then the view settles into it. */
     private void approach(AshoreDirector.Spot spot) {
-        approachSpot=spot;settleTime=0;approachTime=0;sleepAsked=false;
+        boolean news=session.ashore().watchingNews(spot);
+        houseRoute=session.houseRoute(villagePosition,news?HousePlan.NEWS_APPROACH_X:HousePlan.DINNER_APPROACH_X,
+            news?HousePlan.NEWS_SEAT_Z:HousePlan.DINNER_APPROACH_Z);
+        if(houseRoute.isEmpty())return;
+        houseWaypoint=0;approachSpot=spot;settleTime=0;sleepAsked=false;
         shotPose.viewportWidth=camera.viewportWidth;shotPose.viewportHeight=camera.viewportHeight;
         HomecomingDirector.houseOpening(shotPose,session.ashore().openingShot(spot));
         homecoming=HomecomingView.APPROACH;
@@ -1124,22 +1161,25 @@ public final class MarianaGame extends ApplicationAdapter {
     private void advanceHouseMove(float dt) {
         if(dt<=0)return;
         if(homecoming==HomecomingView.APPROACH) {
-            boolean news=session.ashore().watchingNews(approachSpot);
-            var target=news?AshoreDirector.newsApproach(villagePosition)
-                :AshoreDirector.toWorld(shotPose.position.x,shotPose.position.z);
-            float dx=target.x()-villagePosition.x(),dz=target.z()-villagePosition.z();
-            float d=(float)Math.hypot(dx,dz);
-            if(d>(news?.012f:.03f)) {
-                approachTime+=dt;
-                float step=Math.min(d,1.3f*dt);
-                yaw=MathUtils.lerpAngleDeg(yaw,MathUtils.atan2(dx,-dz)*MathUtils.radiansToDegrees,1-(float)Math.exp(-dt*6));
-                pitch=MathUtils.lerp(pitch,-8,1-(float)Math.exp(-dt*4));
-                var next=session.moveAshore(villagePosition,dx/d*step,dz/d*step);
-                // ponytail: a short cinematic walk; if furniture stops the slide it steps straight through, never soft-locks.
-                if(!news&&(Math.hypot(next.x()-villagePosition.x(),next.z()-villagePosition.z())<step*.3f||approachTime>APPROACH_LIMIT))
-                    next=d<=step||approachTime>APPROACH_LIMIT?target:new VillageLayout.Point(villagePosition.x()+dx/d*step,villagePosition.z()+dz/d*step);
-                walkTime+=step*3;
-                villagePosition=next;
+            if(houseWaypoint<houseRoute.size()) {
+                var target=houseRoute.get(houseWaypoint);
+                float dx=target.x()-villagePosition.x(),dz=target.z()-villagePosition.z();
+                float d=(float)Math.hypot(dx,dz);
+                if(d>.006f) {
+                    float step=Math.min(d,1.3f*dt);
+                    yaw=MathUtils.lerpAngleDeg(yaw,MathUtils.atan2(dx,-dz)*MathUtils.radiansToDegrees,1-(float)Math.exp(-dt*6));
+                    pitch=MathUtils.lerp(pitch,-8,1-(float)Math.exp(-dt*4));
+                    var next=session.moveAshore(villagePosition,dx/d*step,dz/d*step);
+                    if(next.near(villagePosition,.0001f)) {
+                        // Return control if the route becomes blocked while walking.
+                        homecoming=HomecomingView.VILLAGE;
+                        return;
+                    }
+                    walkTime+=step*3;
+                    villagePosition=next;
+                    return;
+                }
+                houseWaypoint++;
                 return;
             }
             settleTime+=dt;
@@ -1155,17 +1195,13 @@ public final class MarianaGame extends ApplicationAdapter {
     /** The scene's last framing eases back into Carlo's own eyes where he sat. */
     private void standUpFromScene() {
         shotPose.position.set(camera.position);shotPose.direction.set(camera.direction);shotPose.fieldOfView=camera.fieldOfView;
-        if(session.ashore().watchingNews(approachSpot))
-            villagePosition=AshoreDirector.toWorld(HousePlan.NEWS_APPROACH_X,HousePlan.NEWS_SEAT_Z);
-        else if(HousePlan.open(camera.position.x,camera.position.z))
-            villagePosition=AshoreDirector.toWorld(camera.position.x,camera.position.z);
-        else if(approachSpot!=null)villagePosition=approachSpot.world();
         yaw=MathUtils.atan2(camera.direction.z,camera.direction.x)*MathUtils.radiansToDegrees;
         pitch=-6;walkTime=0;jumpHeight=jumpSpeed=0;settleTime=0;
         homecoming=HomecomingView.RETURN;
     }
 
     private void moveAshore(float dt) {
+        session.houseDoors().update(dt,AshoreDirector.houseX(villagePosition),AshoreDirector.houseZ(villagePosition));
         if(wakeTime>0) {
             wakeTime=Math.max(0,wakeTime-dt);
             if(cursorCaptured)mouseMotion();
@@ -1187,7 +1223,7 @@ public final class MarianaGame extends ApplicationAdapter {
             trackStrafe(next.x()-villagePosition.x(),next.z()-villagePosition.z(),sideways/length,distance);
             walkTime+=Math.hypot(next.x()-villagePosition.x(),next.z()-villagePosition.z())*3;
             villagePosition=next;
-        }
+        } else if(walkingHome())session.moveAshore(villagePosition,0,0);
         if(actionBlocked) {
             if(!held(GameSettings.Action.INTERACT))actionBlocked=false;
             return;
@@ -1207,6 +1243,7 @@ public final class MarianaGame extends ApplicationAdapter {
         scene.boatYaw=VillageLayout.MOORING_YAW;
         camera.up.set(0,1,0);
         float bob=steadyCamera?0:MathUtils.sin(walkTime)*.025f;
+        float eye=walkingHome()?EyeHeight.CHILD_STANDING:EyeHeight.ADULT_STANDING;
         boolean moving=homecoming==HomecomingView.APPROACH||homecoming==HomecomingView.RETURN;
         if(moving||AshoreDirector.indoors(villagePosition)) {
             // Inside, the camera lives in house-local metres: the frame the house films are shot in.
@@ -1214,7 +1251,7 @@ public final class MarianaGame extends ApplicationAdapter {
             float lie=ramp(wakeTime,0,WAKE), look=MathUtils.lerp(pitch,64,lie), turn=yaw+90;
             boolean news= moving&&scene.ashore!=null&&scene.ashore.watchingNews(approachSpot);
             camera.position.set(AshoreDirector.houseX(villagePosition),
-                MathUtils.lerp(EyeHeight.ADULT_STANDING+bob+jumpHeight,.42f,lie),AshoreDirector.houseZ(villagePosition));
+                MathUtils.lerp(HousePlan.SLAB+eye+bob+jumpHeight,.66f,lie),AshoreDirector.houseZ(villagePosition));
             camera.direction.set(MathUtils.sinDeg(turn)*MathUtils.cosDeg(look),MathUtils.sinDeg(look),-MathUtils.cosDeg(turn)*MathUtils.cosDeg(look));
             if(moving) {
                 float blend=ramp(settleTime,0,SETTLE);
@@ -1225,7 +1262,7 @@ public final class MarianaGame extends ApplicationAdapter {
                 camera.fieldOfView=MathUtils.lerp(camera.fieldOfView,shotPose.fieldOfView,t);
             }
         } else {
-            camera.position.set(villagePosition.x(),VillageLayout.ground(villagePosition.x(),villagePosition.z())+EyeHeight.ADULT_STANDING+bob+jumpHeight,
+            camera.position.set(villagePosition.x(),AshoreDirector.outdoorFloor(villagePosition)+eye+bob+jumpHeight,
                 villagePosition.z());
             camera.direction.set(MathUtils.sinDeg(yaw)*MathUtils.cosDeg(pitch),MathUtils.sinDeg(pitch),-MathUtils.cosDeg(yaw)*MathUtils.cosDeg(pitch));
         }
@@ -1582,7 +1619,7 @@ public final class MarianaGame extends ApplicationAdapter {
             bars=0;
             hud.resetFocus();
             captureCursor(false);
-        } else if(firstMorning())finishAshoreFilm(); // Day 1 reloaded after its home films: on to the time skip
+        } else if(session.ashore()!=null&&session.ashore().dayOneFinished())finishAshoreFilm();
         else enterVillage();
     }
     private void finishAshoreFilm() {
@@ -1612,7 +1649,7 @@ public final class MarianaGame extends ApplicationAdapter {
         }
         String shoreScene=session.ashore()==null?"":session.story().sceneId();
         if(homecoming==HomecomingView.ASHORE_FILM) {
-            session.ashore().advance(dt);
+            if(ashoreReveal==0)session.ashore().advance(dt);
             if(!session.ashore().filming())finishAshoreFilm();
         } else if(!isPlaying())session.story().update(dt);
         if(!shoreScene.isEmpty()&&!shoreScene.equals(session.story().sceneId()))saveCheckpoint();
@@ -1890,14 +1927,19 @@ public final class MarianaGame extends ApplicationAdapter {
     private void drawVillagePrompt() {
         boolean speaking=session.story().kind()==StoryRunner.Kind.MONOLOGUE;
         if(speaking)drawDialogue(session.story().speaker(),session.story().line(),1,-115);
-        if(homecoming!=HomecomingView.VILLAGE||wakeTime>0||speaking)return;
+        if(homecoming!=HomecomingView.VILLAGE||wakeTime>0||speaking||fadeAction!=null||ashoreReveal>0)return;
         hud.circle(640,360,2,PAPER,.8f);
         var home=session.ashore();
         boolean evening=session.phase()==GameSession.Phase.SHOP;
         var neighbour=storyVillage()?home.nearby(villagePosition,session.tunaCaughtOnDayThree()):null;
         var spot=home==null?null:home.nearbySpot(villagePosition);
         String interact=key(GameSettings.Action.INTERACT)+"   ";
-        String prompt=sleepAsked?"Sleep until tomorrow?   "+key(GameSettings.Action.INTERACT)+" Yes   Esc No"
+        var destination=AshoreDirector.frontDoorDestination(villagePosition);
+        var door=nearbyRoomDoor();
+        String prompt=destination!=null?interact+(AshoreDirector.indoors(destination)?"Enter the house":"Leave the house")
+            :door!=null?interact+(session.houseDoors().opening(door)?"Close the ":"Open the ")+door.label
+            :walkingHome()?"Walk home with Tatay"
+            :sleepAsked?"Sleep until tomorrow?   "+key(GameSettings.Action.INTERACT)+" Yes   Esc No"
             :neighbour!=null?interact+"Talk to "+neighbour.name()
             :spot!=null?interact+spot.prompt()
             :bedOffered()?interact+"Go to sleep"
