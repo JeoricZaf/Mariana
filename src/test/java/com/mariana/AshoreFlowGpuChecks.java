@@ -58,6 +58,19 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
     private void stand(float houseX,float houseZ,float yaw,float pitch) {
         set("villagePosition",AshoreDirector.toWorld(houseX,houseZ));set("yaw",yaw);set("pitch",pitch);
     }
+    private VillageLayout.Point position() { return (VillageLayout.Point)get("villagePosition"); }
+    private boolean fadeClear() { return get("fadeAction")==null && (float)get("ashoreReveal")==0; }
+
+    private void walkTo(String name,VillageLayout.Point target) {
+        then(name,()->{
+            var p=position();
+            if(p.near(target,.05f)){holdForward=false;return true;}
+            float angle=(float)Math.toDegrees(Math.atan2(target.x()-p.x(),p.z()-target.z()));
+            set("yaw",angle);holdForward=true;
+            return false;
+        },()->{});
+    }
+
     private void houseFrame(String name, String shot, int line, float time) {
         then(name, () -> {
             var home = session().ashore();
@@ -92,7 +105,33 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         then("day 1 near shore",()->director.debugSeekShot(4));
         then("day 1 near shore shot",frames(40),()->capture("02-day1-boat-home-near-shore"));
         then("day 1 film ends",()->director.debugSeekShot(5));
-        then("day 1 home film",()->view()==ASHORE_FILM,()->check(session().story().sceneId().equals("arrive-home"),"Home after the ride"));
+        then("day 1 landing",()->view()==VILLAGE&&fadeClear(),()->{
+            check(position().equals(VillageLayout.LANDING)&&session().ashore().walkingHome(),
+                "Day 1 lands before the house walk");
+            call("interactAshore");
+            check(view()==VILLAGE&&get("fadeAction")==null,"Boarding is gated while Tatay follows");
+        });
+        walkTo("walk inland with Tatay",new VillageLayout.Point(-12,-6));
+        then("look back at Tatay",()->set("yaw",90f));
+        then("Tatay waits",frames(8),()->{
+            var tatay=session().ashore().villageCast().get(0);
+            check(tatay.move()==NpcStaging.Move.IDLE&&tatay.x()>position().x(),"Tatay stops behind Carlo");
+            capture("02b-day1-tatay-waits");
+        });
+        walkTo("continue down the lane",new VillageLayout.Point(-16,-6));
+        walkTo("walk south through the village",new VillageLayout.Point(-16,20));
+        var porch=AshoreDirector.toWorld(HousePlan.ENTRY_X,HousePlan.PORCH_Z);
+        walkTo("reach the yard",new VillageLayout.Point(porch.x()+2,porch.z()));
+        then("face the porch",()->set("yaw",270f));
+        then("yard view",frames(6),()->capture("02c-day1-house-approach"));
+        walkTo("step to the door",porch);
+        then("open the front door",()->{
+            call("interactAshore");
+            var transition=get("fadeAction");
+            call("interactAshore");
+            check(transition!=null&&transition==get("fadeAction"),"Repeated input keeps the same fade");
+        });
+        then("day 1 home film",()->view()==ASHORE_FILM&&fadeClear(),()->check(session().story().sceneId().equals("arrive-home"),"Home after the door fade"));
         houseFrame("03a-arrive-0", "arrive-home", 0, .15f);
         houseFrame("03a-arrive-1", "arrive-home", 0, .85f);
         then("day 1 home capture",frames(70),()->capture("03-day1-arrive-home"));
@@ -114,8 +153,24 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         then("waking",frames(25),()->capture("05-day2-waking-in-bed"));
         then("awake",()->(float)get("wakeTime")==0,()->{});
         then("awake capture",frames(5),()->capture("06-day2-awake-in-bedroom"));
-        then("walk house",()->stand(.45f,1.2f,180,-6));
-        then("walk house capture",frames(5),()->capture("07-day2-morning-walking-inside-house"));
+        then("bedroom door",()->stand(4.20f,-1.55f,180,-6));
+        then("ask door to open",frames(5),()->call("interactAshore"));
+        then("door waits in swing path",frames(12),()->{
+            check(session().houseDoors().angle(HousePlan.Door.BEDROOM)==0,"Bedroom leaf waits for Carlo");
+            stand(HousePlan.WAKE_X,HousePlan.WAKE_Z,180,-6);
+        });
+        then("bedroom door opens",()->session().houseDoors().angle(HousePlan.Door.BEDROOM)==HousePlan.Door.OPEN_ANGLE,
+            ()->capture("07a-day2-bedroom-door-open"));
+        walkTo("walk through the bedroom door",AshoreDirector.toWorld(3.07f,-1.58f));
+        then("look into the main room",frames(5),()->capture("07-day2-morning-walking-inside-house"));
+        then("approach CR",()->stand(3.08f,-3.94f,0,-5));
+        then("request CR open",frames(5),()->call("interactAshore"));
+        then("CR door opens",()->session().houseDoors().angle(HousePlan.Door.CR)==HousePlan.Door.OPEN_ANGLE,
+            ()->capture("07b-day2-cr-door-open"));
+        walkTo("walk into CR",AshoreDirector.toWorld(4.24f,-3.95f));
+        then("CR clear floor",frames(5),()->capture("07c-day2-walking-inside-cr"));
+        then("leave house",()->{stand(HousePlan.ENTRY_X,HousePlan.ENTRY_Z,90,-6);call("interactAshore");});
+        then("exit fade clears",()->!AshoreDirector.indoors(position())&&fadeClear(),()->capture("07d-day2-exit-to-porch"));
         then("walk to boat",()->{set("villagePosition",VillageLayout.LANDING);set("yaw",90f);set("pitch",-4f);});
         then("boat prompt",frames(10),()->capture("08-day2-morning-head-out-to-sea"));
         then("board",()->call("interactAshore"));
@@ -141,21 +196,24 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         then("face boat",()->set("yaw",90f));
         then("ashore capture boat",frames(5),()->capture("13-day2-ashore-beside-moored-boat"));
 
-        // Real held input: walk from the yard through the front door into the house.
-        then("front yard",()->stand(0,HousePlan.FRONT+1.3f,270,-4));
+        then("front yard",()->stand(HousePlan.ENTRY_X,1.9f,270,-4));
         then("house exterior",frames(10),()->{
-            check(!((com.mariana.render.SceneState)get("scene")).indoors,"The yard renders the village");
-            capture("13b-day2-house-from-the-yard");holdForward=true;});
-        then("walked in",()->AshoreDirector.houseZ((VillageLayout.Point)get("villagePosition"))<HousePlan.FRONT-1.2f,()->{
-            holdForward=false;check(((com.mariana.render.SceneState)get("scene")).indoors,"Crossing the door switches to the interior");});
-        then("walked in capture",frames(3),()->capture("13c-day2-walked-in-through-front-door"));
+            check(!((SceneState)get("scene")).indoors,"The yard renders the village");
+            capture("13b-day2-house-from-the-yard");
+        });
+        walkTo("porch threshold",porch);
+        then("enter house via fade",()->call("interactAshore"));
+        then("walked in",()->AshoreDirector.indoors(position())&&fadeClear(),()->{
+            check(((SceneState)get("scene")).indoors,"The door switches to the interior");
+            capture("13c-day2-walked-in-through-front-door");
+        });
 
         // Evening house: the family waits on its marks; Interact walks Carlo in and the scene starts.
         var spots=new Object(){AshoreDirector.Spot dinner,picture;};
         then("enter house",()->{spots.dinner=session().ashore().spots().get(0);spots.picture=session().ashore().spots().get(1);
-            stand(.1f,1.9f,270,-8);});
+            stand(2.05f,-1.05f,285,-8);});
         then("house idle",frames(10),()->capture("14-day2-evening-house-family-waiting"));
-        then("near dinner",()->stand(spots.dinner.x()-.2f,spots.dinner.z()+.3f,250,-6));
+        then("near dinner",()->stand(2.18f,-2.35f,270,-6));
         then("dinner prompt",frames(5),()->capture("15-day2-sit-down-for-dinner-prompt"));
         then("dinner interact",()->{call("interactAshore");check(view()==APPROACH,"Interact walks Carlo to his mark");});
         then("auto walk",frames(20),()->capture("16-day2-auto-walk-to-mark"));
@@ -173,7 +231,7 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         then("return capture",frames(20),()->capture("19-day2-easing-back-to-carlo"));
         then("free",()->view()==VILLAGE,()->check(session().ashore().bedReady(),"Bed opens after dinner"));
         then("free capture",frames(5),()->capture("20-day2-control-returned"));
-        then("table after dinner",()->stand(.58f,-.65f,180,-40));
+        then("table after dinner",()->stand(2.28f,-3.42f,180,-40));
         then("served plate after film",frames(3),()->capture("20b-day2-plate-after-film"));
         then("reload",()->{
             try{set("session",GameSession.load((Path)get("savePath")));}catch(Exception e){throw new IllegalStateException(e);}
@@ -183,7 +241,7 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
             check(!session().ashore().filming()&&session().ashore().bedReady(),"Dinner does not replay after reload");});
 
         // The lore prop and the bed.
-        then("picture",()->stand(spots.picture.x(),spots.picture.z(),0,8));
+        then("picture",()->stand(spots.picture.x(),spots.picture.z(),-23,7));
         then("picture interact",frames(5),()->call("interactAshore"));
         then("picture line",frames(15),()->{
             check(session().story().line().equals("Rest in peace, pa."),"Picture line");capture("21-day2-family-picture-line");});
@@ -228,6 +286,8 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         then("Rosa tuna 2", frames(26), () -> capture("25c-day3-rosa-tuna-2"));
         then("Rosa tuna 3", frames(23), () -> capture("25c-day3-rosa-tuna-3"));
         then("Rosa tuna done", () -> session().story().kind() == null, () -> {});
+        then("view the Day 3 banner",()->stand(HousePlan.ENTRY_X,2.2f,270,1));
+        then("Day 3 banner",frames(8),()->capture("25d-day3-vincent-banner"));
         then("day 3 bed",()->stand(HousePlan.WAKE_X,HousePlan.WAKE_Z+.4f,270,-25));
         then("day 3 sleep",frames(5),()->{check(session().ashore().bedReady(),"Day 3 bed is open");call("interactAshore");call("interactAshore");});
         then("day 4",()->session().dayNumber()==4&&view()==NONE,()->{});
@@ -236,7 +296,7 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         dayAtSea(director,"26-day4-ashore-beside-boat");
         var four=new Object(){AshoreDirector.Spot vincent,tv;};
         then("day 4 house",()->{four.vincent=session().ashore().spots().get(0);four.tv=session().ashore().spots().get(1);
-            stand(.3f,1.9f,270,-8);});
+            stand(2.05f,-1.15f,285,-8);});
         then("day 4 idle",frames(10),()->capture("27-day4-house-cast-on-marks"));
         then("talk vincent",()->{stand(four.vincent.x(),four.vincent.z(),270,-8);call("interactAshore");check(view()==APPROACH,"Talk to Vincent");});
         then("vincent film",()->view()==ASHORE_FILM,()->{});
@@ -262,6 +322,15 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         houseFrame("30b-blackout-2", "evening-blackout", 2, 1.90f);
         then("after tv",()->view()==VILLAGE,()->{check(session().ashore().bedReady(),"Bed after the TV");});
         then("blackout",frames(30),()->capture("31-day4-after-blackout-lights-out"));
+        then("reload after blackout",()->{
+            try{set("session",GameSession.load((Path)get("savePath")));}catch(Exception e){throw new IllegalStateException(e);}
+            set("homecoming",NONE);set("previousPhase",null);
+        });
+        then("persistent blackout",frames(8),()->{
+            check(view()==VILLAGE&&session().ashore().powerOut()&&session().ashore().tvText().isEmpty(),
+                "The room stays dark after reload");
+            capture("31b-day4-reload-still-dark");
+        });
 
         then("good ending",()->{
             var ending=new GameSession(31);

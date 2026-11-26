@@ -10,22 +10,23 @@ import static com.mariana.model.HousePlan.Fixture.*;
 
 /** House-local eye positions, gaze targets, vertical FOV and time to settle into each gaze. */
 enum HouseCoverage {
-    WALK_IN(.22f, EyeHeight.CHILD_STANDING, 2.65f, -.40f, 1.38f, -.69f, 61, 0),
-    HOME(.28f, EyeHeight.CHILD_STANDING, 1.17f, -.45f, 1.24f, -.89f, 61, 2.15f),
-    NANAY(-.46f, EyeHeight.CHILD_SEATED, -.02f, -.07f, 1.13f, -.49f, 69, 1.55f),
-    PROUD_TATAY(-.46f, EyeHeight.CHILD_SEATED, -.02f, -1.25f, 1.16f, -.71f, 49, .9f),
-    CAKE_AND_VINCENT(-.46f, EyeHeight.CHILD_SEATED, -.02f, -.09f, .91f, -.79f, 61, 1.1f),
-    TOMORROW(-.46f, EyeHeight.CHILD_SEATED, -.02f, -1.25f, 1.16f, -.71f, 49, 1f),
+    WALK_IN(ENTRY_X, SLAB+EyeHeight.CHILD_STANDING, ENTRY_Z, 2.10f, 1.43f, -3.35f, 62, 0),
+    HOME(2.18f, SLAB+EyeHeight.CHILD_STANDING, -1.44f, 1.92f, 1.43f, -3.66f, 62, 2.15f),
+    CHAIR(DINNER_APPROACH_X, SLAB+EyeHeight.CHILD_STANDING, DINNER_APPROACH_Z, 1.64f, 1.39f, -3.78f, 62, 1.7f),
+    NANAY(CHAIR_RIGHT.x, SLAB+EyeHeight.CHILD_SEATED, CHAIR_RIGHT.z, 1.63f, 1.39f, -3.83f, 62, 1.0f),
+    PROUD_TATAY(CHAIR_RIGHT.x, SLAB+EyeHeight.CHILD_SEATED, CHAIR_RIGHT.z, 2.65f, 1.58f, -1.72f, 52, .9f),
+    CAKE_AND_VINCENT(CHAIR_RIGHT.x, SLAB+EyeHeight.CHILD_SEATED, CHAIR_RIGHT.z, 1.10f, .99f, -3.03f, 66, 1.1f),
+    TOMORROW(CHAIR_RIGHT.x, SLAB+EyeHeight.CHILD_SEATED, CHAIR_RIGHT.z, 2.65f, 1.58f, -1.72f, 52, 1f),
 
-    OLD_PAN(.33f, EyeHeight.ADULT_SEATED, -.71f, -.68f, .89f, -.80f, 51, 0),
-    DINNER_NEWS(.33f, EyeHeight.ADULT_SEATED, -.71f, CHAIR_LEFT.x, 1.12f, CHAIR_LEFT.z, 46, 1.05f),
-    EMPTY_CHAIR(.33f, EyeHeight.ADULT_SEATED, -.71f, -.64f, .89f, -1.30f, 53, 1.25f),
+    OLD_PAN(CHAIR_RIGHT.x, SLAB+EyeHeight.ADULT_SEATED, CHAIR_RIGHT.z, TABLE.x-.22f, .96f, TABLE.z-.09f, 55, 0),
+    DINNER_NEWS(CHAIR_RIGHT.x, SLAB+EyeHeight.ADULT_SEATED, CHAIR_RIGHT.z, CHAIR_BACK.x, 1.29f, CHAIR_BACK.z, 52, 1.05f),
+    EMPTY_CHAIR(CHAIR_RIGHT.x, SLAB+EyeHeight.ADULT_SEATED, CHAIR_RIGHT.z, CHAIR_LEFT.x, .98f, CHAIR_LEFT.z, 52, 1.25f),
 
-    VINCENT(.33f, EyeHeight.ADULT_SEATED, -.71f, -1.16f, 1.39f, -.23f, 49, .9f),
-    NOTEBOOK(.33f, EyeHeight.ADULT_SEATED, -.71f, TABLE.x, .94f, TABLE.z, 55, .95f),
-    TELEVISION(NEWS_SEAT_X, EyeHeight.CHILD_SEATED, NEWS_SEAT_Z, FamilyHome.TV_TEXT_X, 1.10f, FamilyHome.TV_TEXT_Z, 41, 0),
-    MARIA_IN_DARK(NEWS_SEAT_X, EyeHeight.CHILD_SEATED, NEWS_SEAT_Z, NEWS_SEAT_X+.09f, 1.11f, NEWS_MARIA_Z, 48, 1.15f),
-    VINCENT_IN_DARK(NEWS_SEAT_X, EyeHeight.CHILD_SEATED, NEWS_SEAT_Z, -1.16f, 1.39f, -.23f, 49, 1.8f);
+    VINCENT(CHAIR_RIGHT.x, SLAB+EyeHeight.ADULT_SEATED, CHAIR_RIGHT.z, VINCENT_X, 1.46f, VINCENT_Z, 55, .9f),
+    NOTEBOOK(CHAIR_RIGHT.x, SLAB+EyeHeight.ADULT_SEATED, CHAIR_RIGHT.z, TABLE.x, TABLE_TOP, TABLE.z, 55, .95f),
+    TELEVISION(NEWS_SEAT_X, SLAB+EyeHeight.ADULT_SEATED, NEWS_SEAT_Z, TV_X, TV_Y, TV_Z, 43, 0),
+    MARIA_IN_DARK(NEWS_SEAT_X, SLAB+EyeHeight.ADULT_SEATED, NEWS_SEAT_Z, NEWS_SEAT_X+.12f, 1.23f, NEWS_MARIA_Z, 48, 1.15f),
+    VINCENT_IN_DARK(NEWS_SEAT_X, SLAB+EyeHeight.ADULT_SEATED, NEWS_SEAT_Z, VINCENT_X, 1.46f, VINCENT_Z, 49, 1.8f);
 
     final float x, y, z, aimX, aimY, aimZ, fov, turnSeconds;
 
@@ -50,7 +51,10 @@ enum HouseCoverage {
             case "arrive-home" -> HOME.frame(camera, WALK_IN, shotTime, sway);
             case "birthday-at-home" -> {
                 switch (line) {
-                    case 0 -> NANAY.frame(camera, HOME, time-2.35f, sway);
+                    case 0 -> {
+                        if (time < CHAIR.turnSeconds) CHAIR.frame(camera, HOME, time, sway);
+                        else NANAY.frame(camera, CHAIR, time-CHAIR.turnSeconds, sway);
+                    }
                     case 1 -> PROUD_TATAY.frame(camera, NANAY, time, sway);
                     case 2 -> CAKE_AND_VINCENT.frame(camera, PROUD_TATAY, time, sway);
                     default -> TOMORROW.frame(camera, CAKE_AND_VINCENT, time, sway);
@@ -80,7 +84,7 @@ enum HouseCoverage {
 
     void frame(PerspectiveCamera camera, HouseCoverage from, float time, float sway) {
         float t = turnSeconds == 0 ? 1 : HomecomingDirector.ease(time / turnSeconds);
-        float bob = from == WALK_IN && t < 1 ? .025f*MathUtils.sin(t*13)*MathUtils.sin(t*MathUtils.PI) : 0;
+        float bob = (from == WALK_IN || this == CHAIR) && t < 1 ? .025f*MathUtils.sin(t*13)*MathUtils.sin(t*MathUtils.PI) : 0;
         camera.position.set(MathUtils.lerp(from.x, x, t) + .009f*MathUtils.sin(sway*1.4f),
             MathUtils.lerp(from.y, y, t) + bob + .006f*MathUtils.sin(sway*1.8f), MathUtils.lerp(from.z, z, t));
         camera.fieldOfView = MathUtils.lerp(from.fov, fov, t);

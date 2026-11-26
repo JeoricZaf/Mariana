@@ -15,6 +15,7 @@ import com.badlogic.gdx.graphics.g3d.environment.DirectionalLight;
 import com.badlogic.gdx.graphics.g3d.environment.PointLight;
 import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Matrix3;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
@@ -34,7 +35,7 @@ import static com.mariana.render.FamilyHome.*;
 
 /** Family home, scene props and Day 3 village cast. */
 final class AshoreScene implements Disposable {
-    private static final float HOUSE_Y = VillageLayout.ground(FRONT_X,HOUSE_Z)+.07f;
+    private static final float HOUSE_Y = AshoreDirector.houseBase();
 
     private final Model cube = new ModelBuilder().createBox(1, 1, 1, new Material(), Usage.Position | Usage.Normal);
     private final Model sphere = new ModelBuilder().createSphere(1, 1, 1, 16, 8, new Material(), Usage.Position | Usage.Normal);
@@ -45,26 +46,34 @@ final class AshoreScene implements Disposable {
         pan = part(cylinder, "4d5456"),
         cake = part(cylinder, "c59462"), cakeTop = part(cylinder, "ead8aa"), candle = part(cube, "a95055"),
         flame = glowing(sphere, "ffc36b"), paper = part(cube, "ead8b2");
-    private final FamilyHome home = new FamilyHome();
+    private final FamilyHome home;
     private final Vector3 gaze = new Vector3(), platter = new Vector3();
     private final EnumMap<Cast, NpcActor> housePeople = new EnumMap<>(Cast.class);
     private final Matrix4 local = new Matrix4();
     private final Matrix4 village = new Matrix4().setToTranslation(FRONT_X, HOUSE_Y, HOUSE_Z)
         .rotate(Vector3.Y, 90).translate(0, 0, -FRONT);
+    private final PerspectiveCamera windowCamera = new PerspectiveCamera();
+    private final Matrix3 windowRotation = new Matrix3().set(village);
+    private final Environment yard = new Environment();
+    private final ColorAttribute yardFill = ColorAttribute.createAmbientLight(1,1,1,1);
+    private final DirectionalLight yardLight = new DirectionalLight();
     private final Environment room = new Environment();
     private final ColorAttribute fill = ColorAttribute.createAmbientLight(.58f, .51f, .44f, 1);
     private final DirectionalLight window = new DirectionalLight();
-    private final PointLight bulb = new PointLight();
+    private final PointLight bulb = new PointLight(), screenLight = new PointLight();
     private final EndingActors actors;
 
-    AshoreScene(EndingActors actors) {
+    AshoreScene(EndingActors actors, RealisticAssets assets) {
+        home = new FamilyHome(assets);
         this.actors = actors;
+        yard.set(yardFill);
+        yard.add(yardLight);
         room.set(fill);
-        room.add(window, bulb);
+        room.add(window, bulb, screenLight);
     }
 
     /** House films, and Carlo walking the house between them (or in the morning, when nobody is home yet). */
-    void interior(ModelBatch batch, PerspectiveCamera camera, SceneState state, float dt) {
+    void interior(ModelBatch batch, PerspectiveCamera camera, SceneState state, float dt, VillageScene villageScene) {
         AshoreDirector evening = state.ashore;
         boolean filming = evening != null && evening.filming();
         String shot = filming ? evening.shot() : "";
@@ -75,31 +84,33 @@ final class AshoreScene implements Disposable {
         String tvText = night ? evening.tvText() : "";
         float brightness = shot.equals("brothers-catch-up") ? ease(t/.8f)
             : shot.equals("evening-blackout") ? 1-ease(t/.24f) : tvText.isEmpty() ? 0 : 1;
-        float label = brightness;
-        if (shot.equals("weather-handoff")) {
-            tvText = t < .30f ? "EVENING NEWS" : tvText;
-            label = t < .30f ? 1-ease(t/.30f) : ease((t-.30f)/.45f);
-        } else if (shot.equals("evening-blackout")) {
-            tvText = "VISAYAS WEATHER";
-        }
+        Channel channel = switch (tvText) {
+            case "EVENING NEWS" -> Channel.NEWS;
+            case "VISAYAS WEATHER" -> Channel.WEATHER;
+            default -> Channel.OFF;
+        };
+        if (shot.equals("weather-handoff")) channel = t < .30f ? Channel.NEWS : Channel.WEATHER;
+        if (shot.equals("evening-blackout")) channel = Channel.WEATHER;
         float opening = !night ? 0 : shot.equals("brothers-catch-up") && evening.lineIndex() == 1
             ? ease(evening.lineTime()/.75f) : evening.played("brothers-catch-up")
                 || shot.equals("brothers-catch-up") && evening.lineIndex() > 1 ? 1 : 0;
         fill.color.set(dark ? .22f : .64f, dark ? .23f : .58f, dark ? .33f : .50f, 1);
         window.set(dark ? .37f : night ? .17f : .48f, dark ? .45f : night ? .23f : .46f,
             dark ? .61f : night ? .34f : .41f, -.62f, -.65f, -.24f);
-        bulb.set(1, .77f, .55f, BULB_X, 1.96f, BULB_Z, dark ? 0 : 1.45f);
+        bulb.set(1, .77f, .55f, BULB_X, 2.14f, BULB_Z, dark ? 0 : 1.45f);
+        screenLight.set(.29f,.48f,1, TV_X-.18f, TV_Y, TV_Z, brightness*.30f);
         Gdx.gl.glClearColor(night ? .064f : .34f, night ? .09f : .46f, night ? .125f : .50f, 1);
         Gdx.gl.glDepthMask(true);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
+        drawThroughWindows(batch, camera, villageScene, night);
         batch.begin(camera);
-        home.draw(batch, room, local, false, night, dark, brightness, state.time);
+        home.draw(batch, room, local, state.houseDoors, channel, brightness);
 
         if (evening != null) {
             var cast = evening.houseCast();
             housePeople.clear();
             for (Pose pose : cast.people()) {
-                NpcActor actor = actors.stage("house", pose, 0, dt);
+                NpcActor actor = actors.stage("house", pose, pose.seating() > 0 ? 0 : SLAB, dt);
                 housePeople.put(pose.cast(), actor);
                 if (pose.cast() == Cast.MARIA && cast.cake() == Cake.HELD) actor.cakePosition(platter);
             }
@@ -115,15 +126,15 @@ final class AshoreScene implements Disposable {
             }
         }
         switch (staged) {
-            case "arrive-home", "birthday-at-home" -> plate(batch, TABLE.x-.31f, TABLE.z-.12f, 1);
+            case "arrive-home", "birthday-at-home" -> plate(batch, TABLE.x-.29f, TABLE.z-.10f, 1);
             case "dinner-news", "dinner-together" -> {
                 box(batch, room, pan, TABLE.x-.22f, TABLE_TOP+.027f, TABLE.z-.09f, .33f, .054f, .29f);
                 box(batch, room, wood, TABLE.x+.02f, TABLE_TOP+.048f, TABLE.z-.09f, .24f, .030f, .033f);
                 box(batch, room, fish, TABLE.x-.22f, TABLE_TOP+.057f, TABLE.z-.09f, .17f, .03f, .074f);
                 float serving = shot.equals("dinner-together") ? ease(t/.68f)
                     : evening.played("dinner-together") ? 1 : 0;
-                plate(batch, TABLE.x+.26f, TABLE.z+.074f, serving);
-                plate(batch, TABLE.x-.04f, TABLE.z-.22f, 1);
+                plate(batch, TABLE.x+.35f, TABLE.z+.02f, serving);
+                plate(batch, TABLE.x-.04f, TABLE.z-.17f, 1);
             }
             case "brothers-catch-up", "weather-handoff", "evening-blackout" -> {
                 box(batch, room, tarp, TABLE.x+.112f, TABLE_TOP+.008f, TABLE.z, .225f, .016f, .32f);
@@ -138,9 +149,24 @@ final class AshoreScene implements Disposable {
             default -> { }
         }
         batch.end();
-        if (night) actors.pageLabel(camera, TABLE.x+.124f, TABLE_TOP+.038f, TABLE.z+.065f);
-        if (!tvText.isEmpty() && label > 0)
-            actors.sign(camera, tvText, TV_TEXT_X, TV_Y+.009f, TV_TEXT_Z, .00113f, -90+TV_TURN, .12f, label);
+        if (night && opening > .97f) actors.pageLabel(camera, TABLE.x+.124f, TABLE_TOP+.038f, TABLE.z+.065f);
+    }
+
+    private void drawThroughWindows(ModelBatch batch, PerspectiveCamera camera, VillageScene villageScene, boolean night) {
+        windowCamera.position.set(camera.position).mul(village);
+        windowCamera.direction.set(camera.direction).mul(windowRotation);
+        windowCamera.up.set(camera.up).mul(windowRotation);
+        windowCamera.viewportWidth = camera.viewportWidth;
+        windowCamera.viewportHeight = camera.viewportHeight;
+        windowCamera.near = camera.near;
+        windowCamera.far = camera.far;
+        windowCamera.fieldOfView = camera.fieldOfView;
+        windowCamera.update();
+        yardFill.color.set(night ? .14f : .63f, night ? .19f : .67f, night ? .30f : .72f, 1);
+        yardLight.set(night ? .15f : .64f, night ? .23f : .58f, night ? .37f : .49f, -.6f,-.7f,-.4f);
+        batch.begin(windowCamera);
+        villageScene.render(batch,yard,windowCamera);
+        batch.end();
     }
 
     private void bookCover(ModelBatch batch, ModelInstance item, float opening, float y, float width, float height, float depth) {
@@ -158,7 +184,7 @@ final class AshoreScene implements Disposable {
             case VINCENT -> eyeOf(Cast.VINCENT);
             case CAKE -> gaze.set(platter).add(0, .1f, 0);
             case NOTEBOOK -> gaze.set(TABLE.x, TABLE_TOP, TABLE.z);
-            case TELEVISION -> gaze.set(TV_TEXT_X, TV_Y, TV_TEXT_Z);
+            case TELEVISION -> gaze.set(TV_X, TV_Y, TV_Z);
         };
     }
 
@@ -187,19 +213,21 @@ final class AshoreScene implements Disposable {
         }
     }
 
+    ModelInstance exterior(SceneState state) { return home.exterior(village,state.houseDoors); }
+
     void village(ModelBatch batch, Environment light, SceneState state, float dt) {
-        home.draw(batch, light, village, false, false, false, 0, 0);
+        batch.render(exterior(state), light);
         if (state.ashore == null) return;
-        if (!state.ashore.banner().isEmpty()) box(batch, light, tarp, FRONT_X+.113f, HOUSE_Y+2.32f, HOUSE_Z, .058f, .37f, 2.77f);
+        if (!state.ashore.banner().isEmpty()) box(batch, light, tarp, FRONT_X+.035f, HOUSE_Y+2.34f, HOUSE_Z-ENTRY_X, .045f, .30f, 2.77f);
         var carlo = state.villagePosition;
-        gaze.set(carlo.x(), VillageLayout.ground(carlo.x(), carlo.z()) + EyeHeight.ADULT_STANDING, carlo.z());
+        gaze.set(carlo.x(), outdoorFloor(carlo) + EyeHeight.ADULT_STANDING, carlo.z());
         for (Pose pose : state.ashore.villageCast())
             actors.person(batch, light, "village", pose, VillageLayout.ground(pose.x(), pose.z()), dt,
                 pose.look() == Look.CARLO ? gaze : null);
     }
 
     void banner(PerspectiveCamera camera, SceneState state) {
-        actors.sign(camera, state.ashore.banner(), FRONT_X+.149f, HOUSE_Y+2.43f, HOUSE_Z, .00158f, 90, .146f);
+        actors.sign(camera, state.ashore.banner(), FRONT_X+.061f, HOUSE_Y+2.41f, HOUSE_Z-ENTRY_X, .00153f, 90, .103f);
     }
 
     private static void box(ModelBatch batch, Environment light, ModelInstance item,
