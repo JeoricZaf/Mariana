@@ -89,7 +89,13 @@ final class ShoreSim implements Disposable {
     /** Clears, then runs 40 quick 0.25 s steps over the last 10 s so wet sand and foam are live on frame 1. */
     void warmStart(float time, float roughness) {
         reset();
-        for (int i = 1; i <= 40; i++) step(.25f, time - 10f + i * .25f, roughness);
+        // Roughness is fixed here, so back-dating the surf clock by seconds matches its phase.
+        float surfNow = coast.surfTime();
+        for (int i = 1; i <= 40; i++) {
+            coast.useSurfTime(surfNow - 10f + i * .25f);
+            step(.25f, time - 10f + i * .25f, roughness);
+        }
+        coast.useSurfTime(surfNow);
     }
 
     /** Steps at most 60 Hz (High) or 30 Hz (Medium/Low), each step clamped to 0.05 s. */

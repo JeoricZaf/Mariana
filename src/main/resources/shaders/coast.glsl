@@ -8,6 +8,7 @@ uniform sampler2D u_terrainTex;
 uniform vec4 u_shoreFieldBounds; // (x0, z0, 1/sx, 1/sz)
 uniform float u_seaLevel;        // -0.13
 uniform float u_shoreEnabled;    // 1.0 ashore, 0.0 open sea
+uniform float u_surfTime;        // WaterCoast surf clock: pass to waterSurf/shoreSwashRunup instead of u_time
 
 const float SHORE_PI = 3.14159265359;
 const float SHORE_VARIATION = 0.55;

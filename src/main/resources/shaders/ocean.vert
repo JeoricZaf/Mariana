@@ -44,7 +44,7 @@ void main() {
 #ifdef USE_SHORE
     vec4 terrain = shoreTerrainSample(a_position.xz);
     float depth = u_seaLevel - terrain.r;
-    WaterSurf surf = waterSurf(a_position.xz, u_time, u_roughness);
+    WaterSurf surf = waterSurf(a_position.xz, u_surfTime, u_roughness);
     float posDepth = max(depth, 0.0);
     for (int c = 0; c < 4; c++) {
         float level = max(log2(spacing / (sizes[c] / 256.0)) + 0.7, 0.0) * lodBlend;
@@ -62,7 +62,7 @@ void main() {
     float swashBlend = 0.0;
 
     if (u_shoreEnabled > 0.5 && depth < 0.8 && terrain.a > 0.0) {
-        ShoreRunup run = shoreSwashRunup(a_position.xz, shoreFieldSample(a_position.xz), terrain, u_time, u_roughness);
+        ShoreRunup run = shoreSwashRunup(a_position.xz, shoreFieldSample(a_position.xz), terrain, u_surfTime, u_roughness);
         float front = run.Rt - run.inland;
         float thickness = shoreSwashThickness(front);
         float swashLevel = terrain.r + thickness;

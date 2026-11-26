@@ -138,9 +138,9 @@ final class SpectralOcean implements Disposable {
     }
     float height(float x,float z) {
         float a=x,b=z;
-        for(int i=0;i<2;i++) { sampleDisplacement(a,b);if(coast!=null){coast.sample(a,b,lastTime,lastRoughness);dx+=coast.dx;dz+=coast.dz;}a=x-dx;b=z-dz; }
+        for(int i=0;i<2;i++) { sampleDisplacement(a,b);if(coast!=null){coast.sample(a,b,coast.surfTime(),lastRoughness);dx+=coast.dx;dz+=coast.dz;}a=x-dx;b=z-dz; }
         sampleDisplacement(a,b);
-        if(coast!=null){coast.sample(a,b,lastTime,lastRoughness);dy+=coast.dy;}
+        if(coast!=null){coast.sample(a,b,coast.surfTime(),lastRoughness);dy+=coast.dy;}
         return -.13f+dy;
     }
     private void sampleDisplacement(float x,float z) {

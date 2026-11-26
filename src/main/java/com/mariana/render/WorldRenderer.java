@@ -445,8 +445,10 @@ public final class WorldRenderer implements Disposable {
         float targetRoughness = MathUtils.clamp(Math.max(storm,Math.max(state.balanceSide!=0?1f:0f,state.waveImpact)),0,1);
         float seaDt = MathUtils.clamp(state.time-previousSeaTime,0,.1f);
         previousSeaTime = state.time;
-        if(seaRoughness<0)seaRoughness=targetRoughness;
+        // Arriving ashore starts the village sea at its settled state instead of easing out of the open-sea weather.
+        if(seaRoughness<0||state.shore&&!wasShore)seaRoughness=targetRoughness;
         seaRoughness = MathUtils.lerp(seaRoughness,targetRoughness,1-(float)Math.exp(-seaDt*.65f));
+        coast.advanceSurf(seaDt,seaRoughness);
         ocean.update(state.time,seaDt,seaRoughness);
         if(state.shore) {
             if(!wasShore) {
