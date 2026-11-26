@@ -65,8 +65,10 @@ public final class AshoreDirector {
     public static VillageLayout.Point toWorld(float houseX, float houseZ) {
         return new VillageLayout.Point(FRONT_X + houseZ - HousePlan.FRONT, HOUSE_Z - houseX);
     }
-    public static float houseX(VillageLayout.Point p) { return HOUSE_Z - p.z(); }
-    public static float houseZ(VillageLayout.Point p) { return HousePlan.FRONT + p.x() - FRONT_X; }
+    public static float houseX(VillageLayout.Point p) { return houseX(p.z()); }
+    public static float houseZ(VillageLayout.Point p) { return houseZ(p.x()); }
+    static float houseX(float worldZ) { return HOUSE_Z - worldZ; }
+    static float houseZ(float worldX) { return HousePlan.FRONT + worldX - FRONT_X; }
     public static boolean indoors(VillageLayout.Point p) { return HousePlan.inside(houseX(p), houseZ(p)); }
 
     public static float houseBase() { return VillageLayout.ground(FRONT_X, HOUSE_Z-HousePlan.ENTRY_X)-.008f; }

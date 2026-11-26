@@ -121,11 +121,15 @@ public final class StoryRunnerChecks {
             check(!game.moveAshore(main,0,privateRoom.z()-main.z()).near(privateRoom,.1f),
                 door + " blocks a walking player when closed");
             doors.toggle(door);
-            doors.update(.25f,4.15f,door.z+.49f);
-            check(doors.angle(door)==0, door + " waits to open for an occupied swing");
-            doors.update(.25f,3.06f,z);
-            check(doors.angle(door)>0 && doors.angle(door)<Door.OPEN_ANGLE, door + " moves over time");
-            doors.update(1,3.06f,z);
+            float overlapZ = door.z + .18f;
+            doors.update(.25f,4.05f,overlapZ);
+            check(doors.angle(door)>0 && doors.angle(door)<Door.OPEN_ANGLE, door + " moves through an occupied swing");
+            doors.update(1,4.05f,overlapZ);
+            check(doors.angle(door)==Door.OPEN_ANGLE, door + " reaches fully open with Carlo still in the swing");
+            var overlap = AshoreDirector.toWorld(4.05f,overlapZ);
+            var clear = AshoreDirector.toWorld(4.05f,overlapZ+.14f);
+            check(!game.allowsAshore(overlap) && game.moveAshore(overlap,clear.x()-overlap.x(),0).near(clear,.01f),
+                door + " lets Carlo step clear if the leaf opens into him");
             check(game.moveAshore(main,0,privateRoom.z()-main.z()).near(privateRoom,.01f),
                 door + " leaves a clear opening");
             doors.toggle(door);
