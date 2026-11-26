@@ -454,8 +454,83 @@
       "prototype_id": "shrub_stems_mesh.001"
     },
     {
-      "id": "boat_gear_mesh.002/LOD0",
+      "id": "boat_mid_a/LOD0",
       "source_object": "boat_mid_a/LOD0",
+      "triangles": 111308,
+      "vertices": 139527,
+      "bounds": {
+        "min": [
+          -12.513257026672363,
+          0.19522689282894135,
+          3.14247465133667
+        ],
+        "max": [
+          -3.803757667541504,
+          3.2482612133026123,
+          8.953906059265137
+        ]
+      },
+      "material_id": "material_002",
+      "lod_level": 0,
+      "group_id": "boat_mid_a",
+      "lod_distances": [
+        5.0,
+        25.0
+      ]
+    },
+    {
+      "id": "boat_mid_a/LOD1",
+      "source_object": "boat_mid_a/LOD1",
+      "triangles": 24938,
+      "vertices": 39663,
+      "bounds": {
+        "min": [
+          -12.506514549255371,
+          0.19566069543361664,
+          3.14247465133667
+        ],
+        "max": [
+          -3.803757667541504,
+          3.2494983673095703,
+          8.949992179870605
+        ]
+      },
+      "material_id": "material_002",
+      "lod_level": 1,
+      "group_id": "boat_mid_a",
+      "lod_distances": [
+        5.0,
+        25.0
+      ]
+    },
+    {
+      "id": "boat_mid_a/LOD2",
+      "source_object": "boat_mid_a/LOD2",
+      "triangles": 7605,
+      "vertices": 12462,
+      "bounds": {
+        "min": [
+          -12.498994827270508,
+          0.19566069543361664,
+          3.14247465133667
+        ],
+        "max": [
+          -3.803757667541504,
+          3.2328145503997803,
+          8.949992179870605
+        ]
+      },
+      "material_id": "material_002",
+      "lod_level": 2,
+      "group_id": "boat_mid_a",
+      "lod_distances": [
+        5.0,
+        25.0
+      ]
+    },
+    {
+      "id": "boat_gear_mesh.002/LOD0",
+      "source_object": "boat_mid_b/LOD0",
       "triangles": 111308,
       "vertices": 139527,
       "bounds": {
@@ -477,7 +552,7 @@
     },
     {
       "id": "boat_gear_mesh.002/LOD1",
-      "source_object": "boat_mid_a/LOD1",
+      "source_object": "boat_mid_b/LOD1",
       "triangles": 24938,
       "vertices": 39663,
       "bounds": {
@@ -499,7 +574,7 @@
     },
     {
       "id": "boat_gear_mesh.002/LOD2",
-      "source_object": "boat_mid_a/LOD2",
+      "source_object": "boat_mid_b/LOD2",
       "triangles": 7605,
       "vertices": 12462,
       "bounds": {
@@ -632,16 +707,16 @@
     {
       "id": "boathouse/LOD0",
       "source_object": "boathouse/LOD0",
-      "triangles": 54888,
-      "vertices": 156586,
+      "triangles": 54920,
+      "vertices": 157981,
       "bounds": {
         "min": [
-          -32.900001525878906,
+          -32.92625045776367,
           2.035905361175537,
           -10.269818305969238
         ],
         "max": [
-          -19.240001678466797,
+          -19.22905921936035,
           8.072425842285156,
           10.236944198608398
         ]
@@ -682,16 +757,16 @@
     {
       "id": "boathouse/LOD1",
       "source_object": "boathouse/LOD1",
-      "triangles": 11759,
-      "vertices": 33865,
+      "triangles": 11771,
+      "vertices": 33998,
       "bounds": {
         "min": [
-          -32.900794982910156,
-          2.0356457233428955,
+          -32.92625427246094,
+          2.0356454849243164,
           -10.269817352294922
         ],
         "max": [
-          -19.236740112304688,
+          -19.22905731201172,
           8.072425842285156,
           10.236944198608398
         ]
@@ -732,16 +807,16 @@
     {
       "id": "boathouse/LOD2",
       "source_object": "boathouse/LOD2",
-      "triangles": 5988,
-      "vertices": 16562,
+      "triangles": 6000,
+      "vertices": 16692,
       "bounds": {
         "min": [
-          -32.90099334716797,
-          2.0356457233428955,
+          -32.92625427246094,
+          2.0356454849243164,
           -10.268876075744629
         ],
         "max": [
-          -19.236740112304688,
+          -19.226327896118164,
           8.074419975280762,
           10.236977577209473
         ]
@@ -782,8 +857,8 @@
     {
       "id": "electric_drop_wires",
       "source_object": "electric_drop_wires",
-      "triangles": 912,
-      "vertices": 1824,
+      "triangles": 960,
+      "vertices": 1920,
       "bounds": {
         "min": [
           -36.728450775146484,
@@ -1419,8 +1494,8 @@
     {
       "id": "rock_small_c.008/LOD1",
       "source_object": "front_beach_beach_rocks_1900/LOD1",
-      "triangles": 518,
-      "vertices": 711,
+      "triangles": 1718,
+      "vertices": 2145,
       "bounds": {
         "min": [
           -1.272756576538086,
@@ -1441,8 +1516,8 @@
     {
       "id": "rock_small_c.008/LOD2",
       "source_object": "front_beach_beach_rocks_1900/LOD2",
-      "triangles": 126,
-      "vertices": 228,
+      "triangles": 846,
+      "vertices": 987,
       "bounds": {
         "min": [
           -1.257025122642517,
@@ -1463,8 +1538,8 @@
     {
       "id": "rock_small_c.026/LOD2",
       "source_object": "front_beach_beach_rocks_2150/LOD2",
-      "triangles": 126,
-      "vertices": 228,
+      "triangles": 846,
+      "vertices": 987,
       "bounds": {
         "min": [
           -1.257025122642517,
@@ -1485,8 +1560,8 @@
     {
       "id": "rock_small_c.020/LOD1",
       "source_object": "front_beach_beach_rocks_2162/LOD1",
-      "triangles": 518,
-      "vertices": 711,
+      "triangles": 1718,
+      "vertices": 2145,
       "bounds": {
         "min": [
           -1.272756576538086,
@@ -1507,8 +1582,8 @@
     {
       "id": "rock_small_c.020/LOD2",
       "source_object": "front_beach_beach_rocks_2162/LOD2",
-      "triangles": 126,
-      "vertices": 228,
+      "triangles": 846,
+      "vertices": 987,
       "bounds": {
         "min": [
           -1.257025122642517,
@@ -1659,11 +1734,11 @@
       "id": "ground_detail_path_concrete",
       "source_object": "ground_detail_path_concrete",
       "triangles": 5997,
-      "vertices": 5229,
+      "vertices": 6245,
       "bounds": {
         "min": [
           -20.43320655822754,
-          1.7540277242660522,
+          1.7480592727661133,
           -178.5
         ],
         "max": [
@@ -1808,160 +1883,142 @@
       "prototype_id": "buttressed_trunk_and_branch_forks_mesh.003"
     },
     {
-      "id": "house_amakan_b/LOD0",
-      "source_object": "house_amakan_b/LOD0",
+      "id": "ground_drainage_pebbles_mesh.012/LOD0",
+      "source_object": "house_amakan_a/LOD0",
       "triangles": 87838,
-      "vertices": 175448,
+      "vertices": 175450,
       "bounds": {
         "min": [
-          -43.2053337097168,
-          2.861299991607666,
-          15.108220100402832
+          -3.3277721405029297,
+          -0.004999999888241291,
+          -3.696868896484375
         ],
         "max": [
-          -34.795753479003906,
-          7.466243267059326,
-          22.89273452758789
+          3.331780433654785,
+          4.599943161010742,
+          3.701172113418579
         ]
       },
       "material_id": "material_021",
       "lod_level": 0,
-      "group_id": "house_amakan_b",
-      "lod_distances": [
-        7.0,
-        30.0
-      ]
+      "group_id": "ground_drainage_pebbles_mesh.012",
+      "prototype_id": "ground_drainage_pebbles_mesh.012"
     },
     {
-      "id": "house_amakan_b/LOD0_cutout",
-      "source_object": "house_amakan_b/LOD0_cutout",
+      "id": "ground_drainage_pebbles_mesh.012/LOD0_cutout",
+      "source_object": "house_amakan_a/LOD0_cutout",
       "triangles": 730,
       "vertices": 1606,
       "bounds": {
         "min": [
-          -43.22868347167969,
-          2.900975465774536,
-          14.863832473754883
+          -3.80808687210083,
+          0.034675367176532745,
+          -4.16524600982666
         ],
         "max": [
-          -34.52821731567383,
-          3.8011739253997803,
-          23.1875
+          3.8246827125549316,
+          0.9348737597465515,
+          4.001509666442871
         ]
       },
       "material_id": "material_020",
       "lod_level": 0,
-      "group_id": "house_amakan_b",
-      "lod_distances": [
-        7.0,
-        30.0
-      ]
+      "group_id": "ground_drainage_pebbles_mesh.012",
+      "prototype_id": "ground_drainage_pebbles_mesh.012"
     },
     {
-      "id": "house_amakan_b/LOD1",
-      "source_object": "house_amakan_b/LOD1",
+      "id": "ground_drainage_pebbles_mesh.012/LOD1",
+      "source_object": "house_amakan_a/LOD1",
       "triangles": 24273,
       "vertices": 70249,
       "bounds": {
         "min": [
-          -43.20533752441406,
-          2.866300106048584,
-          15.108219146728516
+          -3.327772378921509,
+          0.0,
+          -3.6946072578430176
         ],
         "max": [
-          -34.795753479003906,
-          7.466243267059326,
-          22.892736434936523
+          3.3317806720733643,
+          4.599943161010742,
+          3.701172113418579
         ]
       },
       "material_id": "material_021",
       "lod_level": 1,
-      "group_id": "house_amakan_b",
-      "lod_distances": [
-        7.0,
-        30.0
-      ]
+      "group_id": "ground_drainage_pebbles_mesh.012",
+      "prototype_id": "ground_drainage_pebbles_mesh.012"
     },
     {
-      "id": "house_amakan_b/LOD1_cutout",
-      "source_object": "house_amakan_b/LOD1_cutout",
+      "id": "ground_drainage_pebbles_mesh.012/LOD1_cutout",
+      "source_object": "house_amakan_a/LOD1_cutout",
       "triangles": 730,
       "vertices": 1606,
       "bounds": {
         "min": [
-          -43.22868347167969,
-          2.900975465774536,
-          14.863832473754883
+          -3.80808687210083,
+          0.034675367176532745,
+          -4.16524600982666
         ],
         "max": [
-          -34.52821731567383,
-          3.8011739253997803,
-          23.1875
+          3.8246827125549316,
+          0.9348737597465515,
+          4.001509666442871
         ]
       },
       "material_id": "material_020",
       "lod_level": 1,
-      "group_id": "house_amakan_b",
-      "lod_distances": [
-        7.0,
-        30.0
-      ]
+      "group_id": "ground_drainage_pebbles_mesh.012",
+      "prototype_id": "ground_drainage_pebbles_mesh.012"
     },
     {
-      "id": "house_amakan_b/LOD2",
-      "source_object": "house_amakan_b/LOD2",
+      "id": "ground_drainage_pebbles_mesh.012/LOD2",
+      "source_object": "house_amakan_a/LOD2",
       "triangles": 8230,
       "vertices": 22160,
       "bounds": {
         "min": [
-          -43.208641052246094,
-          2.8661510944366455,
-          15.108572959899902
+          -3.3279030323028564,
+          -0.00014902048860676587,
+          -3.6946072578430176
         ],
         "max": [
-          -34.795921325683594,
-          7.466243267059326,
-          22.891931533813477
+          3.3313379287719727,
+          4.599943161010742,
+          3.701172113418579
         ]
       },
       "material_id": "material_021",
       "lod_level": 2,
-      "group_id": "house_amakan_b",
-      "lod_distances": [
-        7.0,
-        30.0
-      ]
+      "group_id": "ground_drainage_pebbles_mesh.012",
+      "prototype_id": "ground_drainage_pebbles_mesh.012"
     },
     {
-      "id": "house_amakan_b/LOD2_cutout",
-      "source_object": "house_amakan_b/LOD2_cutout",
+      "id": "ground_drainage_pebbles_mesh.012/LOD2_cutout",
+      "source_object": "house_amakan_a/LOD2_cutout",
       "triangles": 730,
       "vertices": 1606,
       "bounds": {
         "min": [
-          -43.22868347167969,
-          2.900975465774536,
-          14.863832473754883
+          -3.80808687210083,
+          0.034675367176532745,
+          -4.16524600982666
         ],
         "max": [
-          -34.52821731567383,
-          3.8011739253997803,
-          23.1875
+          3.8246827125549316,
+          0.9348737597465515,
+          4.001509666442871
         ]
       },
       "material_id": "material_020",
       "lod_level": 2,
-      "group_id": "house_amakan_b",
-      "lod_distances": [
-        7.0,
-        30.0
-      ]
+      "group_id": "ground_drainage_pebbles_mesh.012",
+      "prototype_id": "ground_drainage_pebbles_mesh.012"
     },
     {
       "id": "ground_stones_rubble.012/LOD0",
       "source_object": "house_masonry_a/LOD0",
       "triangles": 42228,
-      "vertices": 88759,
+      "vertices": 88769,
       "bounds": {
         "min": [
           -3.6729884147644043,
@@ -2090,70 +2147,154 @@
       "prototype_id": "ground_stones_rubble.012"
     },
     {
-      "id": "footing_weeds.002/LOD0",
+      "id": "house_plank_a/LOD0",
       "source_object": "house_plank_a/LOD0",
       "triangles": 52336,
-      "vertices": 156918,
+      "vertices": 156933,
       "bounds": {
         "min": [
-          -3.903857469558716,
-          0.0,
-          -4.1789679527282715
+          -27.52943229675293,
+          2.2149999141693115,
+          -28.90385627746582
         ],
         "max": [
-          3.884436845779419,
-          4.907805919647217,
-          4.029433250427246
+          -19.32103157043457,
+          7.122805595397949,
+          -21.115562438964844
         ]
       },
       "material_id": "material_024",
       "lod_level": 0,
-      "group_id": "footing_weeds.002",
-      "prototype_id": "footing_weeds.002"
+      "group_id": "house_plank_a",
+      "lod_distances": [
+        7.0,
+        30.0
+      ]
     },
     {
-      "id": "footing_weeds.002/LOD1",
+      "id": "house_plank_a/LOD1",
       "source_object": "house_plank_a/LOD1",
       "triangles": 15284,
-      "vertices": 45753,
+      "vertices": 45754,
       "bounds": {
         "min": [
-          -3.903857469558716,
-          0.0,
-          -4.179279327392578
+          -27.52943229675293,
+          2.2149999141693115,
+          -28.90385627746582
         ],
         "max": [
-          3.884436845779419,
-          4.907805919647217,
-          4.029432773590088
+          -19.320720672607422,
+          7.122805595397949,
+          -21.115562438964844
         ]
       },
       "material_id": "material_024",
       "lod_level": 1,
-      "group_id": "footing_weeds.002",
-      "prototype_id": "footing_weeds.002"
+      "group_id": "house_plank_a",
+      "lod_distances": [
+        7.0,
+        30.0
+      ]
     },
     {
-      "id": "footing_weeds.002/LOD2",
+      "id": "house_plank_a/LOD2",
       "source_object": "house_plank_a/LOD2",
       "triangles": 7984,
       "vertices": 23858,
       "bounds": {
         "min": [
-          -3.9041666984558105,
-          -0.007867083884775639,
-          -4.179279327392578
+          -27.52943229675293,
+          2.2071328163146973,
+          -28.90416717529297
         ],
         "max": [
-          3.884436845779419,
-          4.907805919647217,
-          4.029433250427246
+          -19.320720672607422,
+          7.122805595397949,
+          -21.115562438964844
         ]
       },
       "material_id": "material_024",
       "lod_level": 2,
-      "group_id": "footing_weeds.002",
-      "prototype_id": "footing_weeds.002"
+      "group_id": "house_plank_a",
+      "lod_distances": [
+        7.0,
+        30.0
+      ]
+    },
+    {
+      "id": "house_plank_b/LOD0",
+      "source_object": "house_plank_b/LOD0",
+      "triangles": 52338,
+      "vertices": 156937,
+      "bounds": {
+        "min": [
+          -42.4748649597168,
+          2.83240008354187,
+          -21.52076530456543
+        ],
+        "max": [
+          -33.51796340942383,
+          7.740205764770508,
+          -12.505982398986816
+        ]
+      },
+      "material_id": "material_024",
+      "lod_level": 0,
+      "group_id": "house_plank_b",
+      "lod_distances": [
+        7.0,
+        30.0
+      ]
+    },
+    {
+      "id": "house_plank_b/LOD1",
+      "source_object": "house_plank_b/LOD1",
+      "triangles": 15286,
+      "vertices": 45760,
+      "bounds": {
+        "min": [
+          -42.47294616699219,
+          2.83240008354187,
+          -21.52076530456543
+        ],
+        "max": [
+          -33.51796340942383,
+          7.740205764770508,
+          -12.505982398986816
+        ]
+      },
+      "material_id": "material_024",
+      "lod_level": 1,
+      "group_id": "house_plank_b",
+      "lod_distances": [
+        7.0,
+        30.0
+      ]
+    },
+    {
+      "id": "house_plank_b/LOD2",
+      "source_object": "house_plank_b/LOD2",
+      "triangles": 7986,
+      "vertices": 23864,
+      "bounds": {
+        "min": [
+          -42.47294616699219,
+          2.824532985687256,
+          -21.52076530456543
+        ],
+        "max": [
+          -33.51796340942383,
+          7.740205764770508,
+          -12.505982398986816
+        ]
+      },
+      "material_id": "material_024",
+      "lod_level": 2,
+      "group_id": "house_plank_b",
+      "lod_distances": [
+        7.0,
+        30.0
+      ]
     },
     {
       "id": "house_raised_a/LOD0",
@@ -2168,7 +2309,7 @@
         ],
         "max": [
           -21.28831672668457,
-          7.621830940246582,
+          7.631000518798828,
           -40.83749008178711
         ]
       },
@@ -2209,7 +2350,7 @@
       "id": "house_raised_a/LOD1",
       "source_object": "house_raised_a/LOD1",
       "triangles": 16128,
-      "vertices": 44976,
+      "vertices": 45081,
       "bounds": {
         "min": [
           -30.207958221435547,
@@ -2218,7 +2359,7 @@
         ],
         "max": [
           -21.28831672668457,
-          7.621830940246582,
+          7.631000518798828,
           -40.83390426635742
         ]
       },
@@ -2259,7 +2400,7 @@
       "id": "house_raised_a/LOD2",
       "source_object": "house_raised_a/LOD2",
       "triangles": 8946,
-      "vertices": 23432,
+      "vertices": 23537,
       "bounds": {
         "min": [
           -30.188867568969727,
@@ -2268,7 +2409,7 @@
         ],
         "max": [
           -21.28831672668457,
-          7.621830940246582,
+          7.631000518798828,
           -40.84028244018555
         ]
       },
@@ -2444,12 +2585,12 @@
       "vertices": 70249,
       "bounds": {
         "min": [
-          -3.3392820358276367,
+          -3.327772378921509,
           0.0,
           -3.6946072578430176
         ],
         "max": [
-          3.3392820358276367,
+          3.3317806720733643,
           4.599943161010742,
           3.701172113418579
         ]
@@ -2488,12 +2629,12 @@
       "vertices": 22160,
       "bounds": {
         "min": [
-          -3.3392820358276367,
+          -3.3279030323028564,
           -0.00014902048860676587,
           -3.6946072578430176
         ],
         "max": [
-          3.3392820358276367,
+          3.3313379287719727,
           4.599943161010742,
           3.701172113418579
         ]
@@ -2759,7 +2900,7 @@
         "max": [
           0.8890221118927002,
           0.9398858547210693,
-          1.1003878116607666
+          1.1001815795898438
         ]
       },
       "material_id": "material_034",
@@ -2880,8 +3021,8 @@
     {
       "id": "roof_fasteners_mesh.898/LOD2",
       "source_object": "n_mb_stall/LOD2",
-      "triangles": 3673,
-      "vertices": 11008,
+      "triangles": 3715,
+      "vertices": 11092,
       "bounds": {
         "min": [
           -3.159075975418091,
@@ -2926,8 +3067,116 @@
       ]
     },
     {
-      "id": "props_pebbles_mesh.088/LOD1",
+      "id": "n_props_a/LOD1",
       "source_object": "n_props_a/LOD1",
+      "triangles": 2811,
+      "vertices": 3675,
+      "bounds": {
+        "min": [
+          -15.96975326538086,
+          1.6947789192199707,
+          -102.06715393066406
+        ],
+        "max": [
+          -13.801265716552734,
+          2.7061116695404053,
+          -99.64226531982422
+        ]
+      },
+      "material_id": "material_034",
+      "lod_level": 1,
+      "group_id": "n_props_a",
+      "min_lod": 1,
+      "cull_distance": 90.0,
+      "lod_distances": [
+        8.0,
+        20.0
+      ]
+    },
+    {
+      "id": "n_props_a/LOD1_cutout",
+      "source_object": "n_props_a/LOD1_cutout",
+      "triangles": 576,
+      "vertices": 364,
+      "bounds": {
+        "min": [
+          -15.221174240112305,
+          1.7548468112945557,
+          -101.97911071777344
+        ],
+        "max": [
+          -14.332335472106934,
+          2.0349280834198,
+          -101.12724304199219
+        ]
+      },
+      "material_id": "material_033",
+      "lod_level": 1,
+      "group_id": "n_props_a",
+      "min_lod": 1,
+      "cull_distance": 90.0,
+      "lod_distances": [
+        8.0,
+        20.0
+      ]
+    },
+    {
+      "id": "n_props_a/LOD2",
+      "source_object": "n_props_a/LOD2",
+      "triangles": 1135,
+      "vertices": 1904,
+      "bounds": {
+        "min": [
+          -15.96975326538086,
+          1.6893665790557861,
+          -102.06539154052734
+        ],
+        "max": [
+          -13.929707527160645,
+          2.7053005695343018,
+          -99.77872467041016
+        ]
+      },
+      "material_id": "material_034",
+      "lod_level": 2,
+      "group_id": "n_props_a",
+      "min_lod": 1,
+      "cull_distance": 90.0,
+      "lod_distances": [
+        8.0,
+        20.0
+      ]
+    },
+    {
+      "id": "n_props_a/LOD2_cutout",
+      "source_object": "n_props_a/LOD2_cutout",
+      "triangles": 576,
+      "vertices": 364,
+      "bounds": {
+        "min": [
+          -15.221174240112305,
+          1.7548468112945557,
+          -101.97911071777344
+        ],
+        "max": [
+          -14.332335472106934,
+          2.0349280834198,
+          -101.12724304199219
+        ]
+      },
+      "material_id": "material_033",
+      "lod_level": 2,
+      "group_id": "n_props_a",
+      "min_lod": 1,
+      "cull_distance": 90.0,
+      "lod_distances": [
+        8.0,
+        20.0
+      ]
+    },
+    {
+      "id": "props_pebbles_mesh.088/LOD1",
+      "source_object": "n_props_b/LOD1",
       "triangles": 2811,
       "vertices": 3675,
       "bounds": {
@@ -2949,7 +3198,7 @@
     },
     {
       "id": "props_pebbles_mesh.088/LOD1_cutout",
-      "source_object": "n_props_a/LOD1_cutout",
+      "source_object": "n_props_b/LOD1_cutout",
       "triangles": 576,
       "vertices": 364,
       "bounds": {
@@ -2971,7 +3220,7 @@
     },
     {
       "id": "props_pebbles_mesh.088/LOD2",
-      "source_object": "n_props_a/LOD2",
+      "source_object": "n_props_b/LOD2",
       "triangles": 1135,
       "vertices": 1904,
       "bounds": {
@@ -2983,7 +3232,7 @@
         "max": [
           0.8890221118927002,
           0.9398858547210693,
-          1.1003878116607666
+          1.1001815795898438
         ]
       },
       "material_id": "material_034",
@@ -2993,7 +3242,7 @@
     },
     {
       "id": "props_pebbles_mesh.088/LOD2_cutout",
-      "source_object": "n_props_a/LOD2_cutout",
+      "source_object": "n_props_b/LOD2_cutout",
       "triangles": 576,
       "vertices": 364,
       "bounds": {
@@ -3104,8 +3353,8 @@
     {
       "id": "roof_fasteners_mesh.460/LOD1",
       "source_object": "n_store_1/LOD1",
-      "triangles": 12932,
-      "vertices": 38773,
+      "triangles": 12974,
+      "vertices": 38857,
       "bounds": {
         "min": [
           -3.157850742340088,
@@ -3126,8 +3375,8 @@
     {
       "id": "roof_fasteners_mesh.460/LOD2",
       "source_object": "n_store_1/LOD2",
-      "triangles": 3673,
-      "vertices": 11008,
+      "triangles": 3715,
+      "vertices": 11092,
       "bounds": {
         "min": [
           -3.159075975418091,
@@ -3532,7 +3781,7 @@
         "max": [
           0.8890221118927002,
           0.9398858547210693,
-          1.1003878116607666
+          1.1001815795898438
         ]
       },
       "material_id": "material_034",
@@ -3773,8 +4022,8 @@
     {
       "id": "store/LOD0",
       "source_object": "store/LOD0",
-      "triangles": 72449,
-      "vertices": 215019,
+      "triangles": 72491,
+      "vertices": 215134,
       "bounds": {
         "min": [
           -26.31804084777832,
@@ -3798,8 +4047,8 @@
     {
       "id": "store/LOD1",
       "source_object": "store/LOD1",
-      "triangles": 12932,
-      "vertices": 38773,
+      "triangles": 12974,
+      "vertices": 38857,
       "bounds": {
         "min": [
           -26.31804084777832,
@@ -3823,8 +4072,8 @@
     {
       "id": "store/LOD2",
       "source_object": "store/LOD2",
-      "triangles": 3673,
-      "vertices": 11008,
+      "triangles": 3715,
+      "vertices": 11092,
       "bounds": {
         "min": [
           -26.31804084777832,
@@ -6965,7 +7214,7 @@
       "textures": {
         "DIFFUSE": "textures/3aec13cc98039e6eb38a64097effdc060ad67ea607676fbad257a0494aaa0296.png",
         "NORMAL": "textures/b4bbc2006cb330dc426b63a02fa17d5ff8e8bd5432db819b8527e3504de6b57a.png",
-        "SPECULAR": "textures/3ab75c2910f97ad318003bce485e85501028e103555af2a2bd2f48a8f4f4abcb.png"
+        "SPECULAR": "textures/056a1b3816bab0d6f81b368eaf6fc2080b2c218a662d65ff491a6c5bf01b7794.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": true
@@ -7009,7 +7258,7 @@
       "textures": {
         "DIFFUSE": "textures/6b3818078fb2ceae439b5aef08b964303c6a30645df387e53d0253ca23744151.png",
         "NORMAL": "textures/0811191db80f979056fb906d22b914333bd8c87568fa72f95c18308047f3c448.png",
-        "SPECULAR": "textures/75bebb0c59f94469352c6b3c1e55ca0d381c29c460e507d3f70887aa842351c7.png"
+        "SPECULAR": "textures/132d531097acf4966fc3ea8a1db13ddab05d512605b206c6ff9e7fe5cf0c9d13.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": false
@@ -7108,7 +7357,7 @@
       "textures": {
         "DIFFUSE": "textures/877a8a3339155c9b6366874058c665940313514b246fdeb19078cc29aaba7db1.png",
         "NORMAL": "textures/97dd4007196ca477f3bebed51773b038cdd072f13684d780dc5bdba3fc9a37f9.png",
-        "SPECULAR": "textures/68a90df9cbf372f7466b29ab2917cfe6dc7537f9d087487b248de208f843735f.png"
+        "SPECULAR": "textures/3d709dcff41c4c810b4735e3c355e6653bc09cd0834810ec63185a2dd87cc6c0.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": true
@@ -7163,7 +7412,7 @@
       "textures": {
         "DIFFUSE": "textures/2c1a7c78003727d110be76155251ee69cd0c6b578559a7ce63043dc390e3d731.png",
         "NORMAL": "textures/009ae2c37e7d1961a0cf6f448ff381cca2a70469af025bc94d76b6559ad55ea9.png",
-        "SPECULAR": "textures/32ef1199af58472f29bcff43058da62ce552f94d5cb364dcff0574e6688a9a70.png"
+        "SPECULAR": "textures/13374c32a92bd18473339e34212576fa769403ebb0b4ce42b89b3868dddc557b.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": false
@@ -7262,7 +7511,7 @@
       "textures": {
         "DIFFUSE": "textures/4ea16db353ac4f00595050b563939e47957839e62a3b1cdea4e32fb4cdee2768.png",
         "NORMAL": "textures/140b9deba7117e334c8222ca84e6d6516f3eb100d3e87a30e7172052db17ef72.png",
-        "SPECULAR": "textures/da0bf01a8ffd478b05521e1cffc559ef70baf1ba476244adc5a6dbc28b59d616.png"
+        "SPECULAR": "textures/bab0269d14f2a20bffc2063438095195b6a32cd6773253f0f1525c290f4b8897.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": true
@@ -7335,9 +7584,9 @@
     }
   ],
   "totals": {
-    "triangles": 1492480,
-    "vertices": 3070985,
-    "meshes": 336
+    "triangles": 1721955,
+    "vertices": 3504193,
+    "meshes": 350
   },
   "instances": [
     {
@@ -22818,6 +23067,1605 @@
       "lod_distances": [
         0.76377,
         2.2913099999999997
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3056",
+      "prototype_id": "ribbons",
+      "transform": [
+        0.32895374298095703,
+        0.0,
+        0.13916529715061188,
+        0.0,
+        0.0,
+        0.35717999935150146,
+        0.0,
+        0.0,
+        -0.13916529715061188,
+        0.0,
+        0.32895374298095703,
+        0.0,
+        -26.36720085144043,
+        2.2799999713897705,
+        18.76420021057129,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -26.8757266998291,
+          2.2750253677368164,
+          18.157182693481445
+        ],
+        "max": [
+          -25.74294662475586,
+          2.5337090492248535,
+          19.315244674682617
+        ]
+      },
+      "cull_distance": 14.2872,
+      "lod_distances": [
+        1.07154,
+        3.21462
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3057",
+      "prototype_id": "ribbons",
+      "transform": [
+        0.04727201163768768,
+        0.0,
+        -0.2263769805431366,
+        0.0,
+        0.0,
+        0.2312600016593933,
+        0.0,
+        0.0,
+        0.2263769805431366,
+        0.0,
+        0.04727201163768768,
+        0.0,
+        -26.336299896240234,
+        2.2799999713897705,
+        18.599300384521484,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -26.702070236206055,
+          2.2767791748046875,
+          18.237215042114258
+        ],
+        "max": [
+          -26.020559310913086,
+          2.4442665576934814,
+          18.894866943359375
+        ]
+      },
+      "cull_distance": 9.250399999999999,
+      "lod_distances": [
+        0.69378,
+        2.08134
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3058",
+      "prototype_id": "ribbons",
+      "transform": [
+        -0.1871504932641983,
+        0.0,
+        -0.24019771814346313,
+        0.0,
+        0.0,
+        0.304500013589859,
+        0.0,
+        0.0,
+        0.24019771814346313,
+        0.0,
+        -0.1871504932641983,
+        0.0,
+        -26.291099548339844,
+        2.2799999713897705,
+        19.181800842285156,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -26.87040138244629,
+          2.275758981704712,
+          18.657548904418945
+        ],
+        "max": [
+          -25.821205139160156,
+          2.4962897300720215,
+          19.699678421020508
+        ]
+      },
+      "cull_distance": 12.18,
+      "lod_distances": [
+        0.9135,
+        2.7405
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3060",
+      "prototype_id": "ribbons",
+      "transform": [
+        0.28413262963294983,
+        0.0,
+        0.2095036506652832,
+        0.0,
+        0.0,
+        0.3530200123786926,
+        0.0,
+        0.0,
+        -0.2095036506652832,
+        0.0,
+        0.28413262963294983,
+        0.0,
+        -26.377899169921875,
+        2.2799999713897705,
+        20.21969985961914,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -26.91728401184082,
+          2.275083303451538,
+          19.599708557128906
+        ],
+        "max": [
+          -25.714393615722656,
+          2.5307540893554688,
+          20.81254005432129
+        ]
+      },
+      "cull_distance": 14.1208,
+      "lod_distances": [
+        1.0590600000000001,
+        3.17718
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3061",
+      "prototype_id": "ribbons",
+      "transform": [
+        -0.23550619184970856,
+        0.0,
+        -0.09385740011930466,
+        0.0,
+        0.0,
+        0.25352001190185547,
+        0.0,
+        0.0,
+        0.09385740011930466,
+        0.0,
+        -0.23550619184970856,
+        0.0,
+        -26.43280029296875,
+        2.2799999713897705,
+        20.44059944152832,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -26.871681213378906,
+          2.2764689922332764,
+          20.05364990234375
+        ],
+        "max": [
+          -26.07520866394043,
+          2.460078239440918,
+          20.86899185180664
+        ]
+      },
+      "cull_distance": 10.1408,
+      "lod_distances": [
+        0.7605600000000001,
+        2.28168
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3062",
+      "prototype_id": "ribbons",
+      "transform": [
+        0.1792476922273636,
+        0.0,
+        0.30678242444992065,
+        0.0,
+        0.0,
+        0.35530999302864075,
+        0.0,
+        0.0,
+        -0.30678242444992065,
+        0.0,
+        0.1792476922273636,
+        0.0,
+        -26.483400344848633,
+        2.2799999713897705,
+        20.95989990234375,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -27.019498825073242,
+          2.2750513553619385,
+          20.381681442260742
+        ],
+        "max": [
+          -25.82175636291504,
+          2.5323805809020996,
+          21.562435150146484
+        ]
+      },
+      "cull_distance": 14.2124,
+      "lod_distances": [
+        1.06593,
+        3.1977900000000004
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3063",
+      "prototype_id": "ribbons",
+      "transform": [
+        -0.28224536776542664,
+        0.0,
+        -0.28184178471565247,
+        0.0,
+        0.0,
+        0.39886999130249023,
+        0.0,
+        0.0,
+        0.28184178471565247,
+        0.0,
+        -0.28224536776542664,
+        0.0,
+        -26.51449966430664,
+        2.2799999713897705,
+        21.18720054626465,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -27.276229858398438,
+          2.274444580078125,
+          20.501800537109375
+        ],
+        "max": [
+          -25.896013259887695,
+          2.563321828842163,
+          21.882070541381836
+        ]
+      },
+      "cull_distance": 15.9548,
+      "lod_distances": [
+        1.19661,
+        3.58983
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3064",
+      "prototype_id": "ribbons",
+      "transform": [
+        -0.23442324995994568,
+        0.0,
+        -0.08614414930343628,
+        0.0,
+        0.0,
+        0.24975000321865082,
+        0.0,
+        0.0,
+        0.08614414930343628,
+        0.0,
+        -0.23442324995994568,
+        0.0,
+        -26.478200912475586,
+        2.2799999713897705,
+        21.979700088500977,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -26.90492820739746,
+          2.2765214443206787,
+          21.604061126708984
+        ],
+        "max": [
+          -26.130420684814453,
+          2.457400321960449,
+          22.398319244384766
+        ]
+      },
+      "cull_distance": 9.99,
+      "lod_distances": [
+        0.74925,
+        2.24775
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3065",
+      "prototype_id": "ribbons",
+      "transform": [
+        -0.013079943135380745,
+        0.0,
+        0.34345099329948425,
+        0.0,
+        0.0,
+        0.34369999170303345,
+        0.0,
+        0.0,
+        -0.34345099329948425,
+        0.0,
+        -0.013079943135380745,
+        0.0,
+        -26.397300720214844,
+        2.2799999713897705,
+        22.325300216674805,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -26.799583435058594,
+          2.2752130031585693,
+          21.942638397216797
+        ],
+        "max": [
+          -25.905197143554688,
+          2.5241339206695557,
+          22.79301643371582
+        ]
+      },
+      "cull_distance": 13.748000000000001,
+      "lod_distances": [
+        1.0311,
+        3.0933
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3067",
+      "prototype_id": "ribbons",
+      "transform": [
+        -0.27275553345680237,
+        0.0,
+        -0.25479400157928467,
+        0.0,
+        0.0,
+        0.37325000762939453,
+        0.0,
+        0.0,
+        0.25479400157928467,
+        0.0,
+        -0.27275553345680237,
+        0.0,
+        -26.47089958190918,
+        2.2799999713897705,
+        23.16830062866211,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -27.182558059692383,
+          2.27480149269104,
+          22.52894401550293
+        ],
+        "max": [
+          -25.892913818359375,
+          2.545123815536499,
+          23.820980072021484
+        ]
+      },
+      "cull_distance": 14.930000000000001,
+      "lod_distances": [
+        1.11975,
+        3.3592500000000003
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3068",
+      "prototype_id": "ribbons",
+      "transform": [
+        -0.3637847304344177,
+        0.0,
+        -0.12631310522556305,
+        0.0,
+        0.0,
+        0.3850899934768677,
+        0.0,
+        0.0,
+        0.12631310522556305,
+        0.0,
+        -0.3637847304344177,
+        0.0,
+        -26.49020004272461,
+        2.2799999713897705,
+        23.207500457763672,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -27.14215087890625,
+          2.2746365070343018,
+          22.634214401245117
+        ],
+        "max": [
+          -25.95876693725586,
+          2.5535337924957275,
+          23.849233627319336
+        ]
+      },
+      "cull_distance": 15.403599999999999,
+      "lod_distances": [
+        1.15527,
+        3.46581
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3069",
+      "prototype_id": "ribbons",
+      "transform": [
+        -0.28279852867126465,
+        0.0,
+        -0.20770590007305145,
+        0.0,
+        0.0,
+        0.3508799970149994,
+        0.0,
+        0.0,
+        0.20770590007305145,
+        0.0,
+        -0.28279852867126465,
+        0.0,
+        -25.998199462890625,
+        2.2799999713897705,
+        23.564800262451172,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -26.657455444335938,
+          2.275113105773926,
+          22.97580909729004
+        ],
+        "max": [
+          -25.462261199951172,
+          2.529233932495117,
+          24.181007385253906
+        ]
+      },
+      "cull_distance": 14.035200000000001,
+      "lod_distances": [
+        1.05264,
+        3.1579200000000003
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3071",
+      "prototype_id": "ribbons",
+      "transform": [
+        -0.221944659948349,
+        0.0,
+        -0.2070971578359604,
+        0.0,
+        0.0,
+        0.3035599887371063,
+        0.0,
+        0.0,
+        0.2070971578359604,
+        0.0,
+        -0.221944659948349,
+        0.0,
+        -25.300800323486328,
+        2.2799999713897705,
+        23.621400833129883,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -25.87956428527832,
+          2.2757720947265625,
+          23.101451873779297
+        ],
+        "max": [
+          -24.830747604370117,
+          2.495622158050537,
+          24.152246475219727
+        ]
+      },
+      "cull_distance": 12.1424,
+      "lod_distances": [
+        0.9106799999999999,
+        2.73204
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3072",
+      "prototype_id": "ribbons",
+      "transform": [
+        0.13185326755046844,
+        0.0,
+        0.30734044313430786,
+        0.0,
+        0.0,
+        0.3344300091266632,
+        0.0,
+        0.0,
+        -0.30734044313430786,
+        0.0,
+        0.13185326755046844,
+        0.0,
+        -25.055299758911133,
+        2.2799999713897705,
+        23.698999404907227,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -25.541242599487305,
+          2.2753422260284424,
+          23.186155319213867
+        ],
+        "max": [
+          -24.45490837097168,
+          2.517549514770508,
+          24.249113082885742
+        ]
+      },
+      "cull_distance": 13.3772,
+      "lod_distances": [
+        1.00329,
+        3.0098700000000003
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3073",
+      "prototype_id": "ribbons",
+      "transform": [
+        0.21990568935871124,
+        0.0,
+        -0.14514979720115662,
+        0.0,
+        0.0,
+        0.2634899914264679,
+        0.0,
+        0.0,
+        0.14514979720115662,
+        0.0,
+        0.21990568935871124,
+        0.0,
+        -24.694700241088867,
+        2.2799999713897705,
+        23.775800704956055,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -25.132369995117188,
+          2.2763302326202393,
+          23.27971649169922
+        ],
+        "max": [
+          -24.244108200073242,
+          2.4671599864959717,
+          24.177936553955078
+        ]
+      },
+      "cull_distance": 10.5396,
+      "lod_distances": [
+        0.79047,
+        2.37141
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3074",
+      "prototype_id": "ribbons",
+      "transform": [
+        0.15967655181884766,
+        0.0,
+        -0.31385666131973267,
+        0.0,
+        0.0,
+        0.35214000940322876,
+        0.0,
+        0.0,
+        0.31385666131973267,
+        0.0,
+        0.15967655181884766,
+        0.0,
+        -23.993999481201172,
+        2.2799999713897705,
+        23.698699951171875,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -24.601978302001953,
+          2.2750954627990723,
+          23.06565284729004
+        ],
+        "max": [
+          -23.433040618896484,
+          2.5301289558410645,
+          24.214054107666016
+        ]
+      },
+      "cull_distance": 14.0856,
+      "lod_distances": [
+        1.0564200000000001,
+        3.16926
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3075",
+      "prototype_id": "ribbons",
+      "transform": [
+        0.29217958450317383,
+        0.0,
+        0.17707572877407074,
+        0.0,
+        0.0,
+        0.34165000915527344,
+        0.0,
+        0.0,
+        -0.17707572877407074,
+        0.0,
+        0.29217958450317383,
+        0.0,
+        -23.903099060058594,
+        2.2799999713897705,
+        23.730499267578125,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -24.414737701416016,
+          2.2752416133880615,
+          23.134052276611328
+        ],
+        "max": [
+          -23.274202346801758,
+          2.5226778984069824,
+          24.289920806884766
+        ]
+      },
+      "cull_distance": 13.666,
+      "lod_distances": [
+        1.02495,
+        3.07485
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3076",
+      "prototype_id": "ribbons",
+      "transform": [
+        -0.06076774746179581,
+        0.0,
+        0.376315176486969,
+        0.0,
+        0.0,
+        0.3811900019645691,
+        0.0,
+        0.0,
+        -0.376315176486969,
+        0.0,
+        -0.06076774746179581,
+        0.0,
+        -23.679500579833984,
+        2.2799999713897705,
+        23.7283992767334,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -24.181053161621094,
+          2.274690866470337,
+          23.25704574584961
+        ],
+        "max": [
+          -23.09055519104004,
+          2.5507636070251465,
+          24.305509567260742
+        ]
+      },
+      "cull_distance": 15.247599999999998,
+      "lod_distances": [
+        1.14357,
+        3.43071
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3077",
+      "prototype_id": "ribbons",
+      "transform": [
+        0.2636737823486328,
+        0.0,
+        -0.2529689371585846,
+        0.0,
+        0.0,
+        0.3653999865055084,
+        0.0,
+        0.0,
+        0.2529689371585846,
+        0.0,
+        0.2636737823486328,
+        0.0,
+        -23.27440071105957,
+        2.2799999713897705,
+        23.81570053100586,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -23.9090518951416,
+          2.2749106884002686,
+          23.117576599121094
+        ],
+        "max": [
+          -22.645612716674805,
+          2.5395476818084717,
+          24.382442474365234
+        ]
+      },
+      "cull_distance": 14.616,
+      "lod_distances": [
+        1.0962,
+        3.2886
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3079",
+      "prototype_id": "ribbons",
+      "transform": [
+        0.23311080038547516,
+        0.0,
+        -0.2198953628540039,
+        0.0,
+        0.0,
+        0.3204599916934967,
+        0.0,
+        0.0,
+        0.2198953628540039,
+        0.0,
+        0.23311080038547516,
+        0.0,
+        -22.40250015258789,
+        2.2799999713897705,
+        23.78350067138672,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -22.95836639404297,
+          2.2755367755889893,
+          23.171207427978516
+        ],
+        "max": [
+          -21.85080337524414,
+          2.5076262950897217,
+          24.28053092956543
+        ]
+      },
+      "cull_distance": 12.8184,
+      "lod_distances": [
+        0.9613800000000001,
+        2.8841400000000004
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3081",
+      "prototype_id": "ribbons",
+      "transform": [
+        -0.24940034747123718,
+        0.0,
+        0.19307157397270203,
+        0.0,
+        0.0,
+        0.31540000438690186,
+        0.0,
+        0.0,
+        -0.19307157397270203,
+        0.0,
+        -0.24940034747123718,
+        0.0,
+        -21.152000427246094,
+        2.2799999713897705,
+        23.733800888061523,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -21.694936752319336,
+          2.275607109069824,
+          23.247241973876953
+        ],
+        "max": [
+          -20.61602020263672,
+          2.5040321350097656,
+          24.333662033081055
+        ]
+      },
+      "cull_distance": 12.616,
+      "lod_distances": [
+        0.9462,
+        2.8386
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3083",
+      "prototype_id": "ribbons",
+      "transform": [
+        -0.11757930368185043,
+        0.0,
+        -0.26313516497612,
+        0.0,
+        0.0,
+        0.2882100045681,
+        0.0,
+        0.0,
+        0.26313516497612,
+        0.0,
+        -0.11757930368185043,
+        0.0,
+        -20.94770050048828,
+        2.2799999713897705,
+        18.386999130249023,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -21.467876434326172,
+          2.2759859561920166,
+          17.910747528076172
+        ],
+        "max": [
+          -20.526626586914062,
+          2.4847187995910645,
+          18.832609176635742
+        ]
+      },
+      "cull_distance": 11.528400000000001,
+      "lod_distances": [
+        0.86463,
+        2.59389
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3084",
+      "prototype_id": "ribbons",
+      "transform": [
+        0.13662442564964294,
+        0.0,
+        -0.3513834476470947,
+        0.0,
+        0.0,
+        0.3770099878311157,
+        0.0,
+        0.0,
+        0.3513834476470947,
+        0.0,
+        0.13662442564964294,
+        0.0,
+        -21.463499069213867,
+        2.2799999713897705,
+        18.264799118041992,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -22.099016189575195,
+          2.2747490406036377,
+          17.61472511291504
+        ],
+        "max": [
+          -20.890625,
+          2.5477943420410156,
+          18.79450798034668
+        ]
+      },
+      "cull_distance": 15.080400000000001,
+      "lod_distances": [
+        1.13103,
+        3.39309
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3085",
+      "prototype_id": "ribbons",
+      "transform": [
+        0.3871194124221802,
+        0.0,
+        0.036218658089637756,
+        0.0,
+        0.0,
+        0.38881000876426697,
+        0.0,
+        0.0,
+        -0.036218658089637756,
+        0.0,
+        0.3871194124221802,
+        0.0,
+        -21.281299591064453,
+        2.2799999713897705,
+        18.3887996673584,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -21.736698150634766,
+          2.2745847702026367,
+          17.81111717224121
+        ],
+        "max": [
+          -20.724220275878906,
+          2.55617618560791,
+          18.870338439941406
+        ]
+      },
+      "cull_distance": 15.552399999999999,
+      "lod_distances": [
+        1.16643,
+        3.49929
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3086",
+      "prototype_id": "ribbons",
+      "transform": [
+        0.1085018739104271,
+        0.0,
+        0.33542776107788086,
+        0.0,
+        0.0,
+        0.352539986371994,
+        0.0,
+        0.0,
+        -0.33542776107788086,
+        0.0,
+        0.1085018739104271,
+        0.0,
+        -22.018400192260742,
+        2.2799999713897705,
+        18.265600204467773,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -22.510820388793945,
+          2.275089979171753,
+          17.75516700744629
+        ],
+        "max": [
+          -21.409473419189453,
+          2.5304131507873535,
+          18.8262882232666
+        ]
+      },
+      "cull_distance": 14.101600000000001,
+      "lod_distances": [
+        1.05762,
+        3.17286
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3087",
+      "prototype_id": "ribbons",
+      "transform": [
+        -0.22739820182323456,
+        0.0,
+        -0.2753758728504181,
+        0.0,
+        0.0,
+        0.3571299910545349,
+        0.0,
+        0.0,
+        0.2753758728504181,
+        0.0,
+        -0.22739820182323456,
+        0.0,
+        -22.122299194335938,
+        2.2799999713897705,
+        18.293899536132812,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -22.803245544433594,
+          2.2750260829925537,
+          17.678470611572266
+        ],
+        "max": [
+          -21.56983184814453,
+          2.5336735248565674,
+          18.905494689941406
+        ]
+      },
+      "cull_distance": 14.2852,
+      "lod_distances": [
+        1.07139,
+        3.21417
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3088",
+      "prototype_id": "ribbons",
+      "transform": [
+        -0.008982253260910511,
+        0.0,
+        -0.2704809308052063,
+        0.0,
+        0.0,
+        0.27063000202178955,
+        0.0,
+        0.0,
+        0.2704809308052063,
+        0.0,
+        -0.008982253260910511,
+        0.0,
+        -22.99329948425293,
+        2.2799999713897705,
+        18.360599517822266,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -23.381568908691406,
+          2.276230812072754,
+          17.99652099609375
+        ],
+        "max": [
+          -22.680343627929688,
+          2.47223162651062,
+          18.662912368774414
+        ]
+      },
+      "cull_distance": 10.825199999999999,
+      "lod_distances": [
+        0.81189,
+        2.43567
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3089",
+      "prototype_id": "ribbons",
+      "transform": [
+        0.29116687178611755,
+        0.0,
+        -0.24707601964473724,
+        0.0,
+        0.0,
+        0.38187000155448914,
+        0.0,
+        0.0,
+        0.24707601964473724,
+        0.0,
+        0.29116687178611755,
+        0.0,
+        -22.914499282836914,
+        2.2799999713897705,
+        18.205799102783203,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -23.570405960083008,
+          2.274681329727173,
+          17.47711753845215
+        ],
+        "max": [
+          -22.256336212158203,
+          2.5512466430664062,
+          18.797060012817383
+        ]
+      },
+      "cull_distance": 15.274799999999999,
+      "lod_distances": [
+        1.14561,
+        3.43683
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3091",
+      "prototype_id": "ribbons",
+      "transform": [
+        0.2742747366428375,
+        0.0,
+        -0.012512309476733208,
+        0.0,
+        0.0,
+        0.27456000447273254,
+        0.0,
+        0.0,
+        0.012512309476733208,
+        0.0,
+        0.2742747366428375,
+        0.0,
+        -23.986099243164062,
+        2.2799999713897705,
+        18.327199935913086,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -24.29738998413086,
+          2.2761759757995605,
+          17.92902946472168
+        ],
+        "max": [
+          -23.613096237182617,
+          2.475023031234741,
+          18.648191452026367
+        ]
+      },
+      "cull_distance": 10.982400000000002,
+      "lod_distances": [
+        0.8236800000000001,
+        2.4710400000000003
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3092",
+      "prototype_id": "ribbons",
+      "transform": [
+        0.12036274373531342,
+        0.0,
+        0.34509193897247314,
+        0.0,
+        0.0,
+        0.3654800057411194,
+        0.0,
+        0.0,
+        -0.34509193897247314,
+        0.0,
+        0.12036274373531342,
+        0.0,
+        -24.58679962158203,
+        2.2799999713897705,
+        18.207000732421875,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -25.102766036987305,
+          2.274909734725952,
+          17.669702529907227
+        ],
+        "max": [
+          -23.948896408081055,
+          2.539604663848877,
+          18.793638229370117
+        ]
+      },
+      "cull_distance": 14.619200000000001,
+      "lod_distances": [
+        1.09644,
+        3.28932
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3094",
+      "prototype_id": "ribbons",
+      "transform": [
+        0.13780075311660767,
+        0.0,
+        0.17202188074588776,
+        0.0,
+        0.0,
+        0.22041000425815582,
+        0.0,
+        0.0,
+        -0.17202188074588776,
+        0.0,
+        0.13780075311660767,
+        0.0,
+        -25.098899841308594,
+        2.2799999713897705,
+        18.20439910888672,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -25.43946075439453,
+          2.276930093765259,
+          17.828264236450195
+        ],
+        "max": [
+          -24.679088592529297,
+          2.4365596771240234,
+          18.584077835083008
+        ]
+      },
+      "cull_distance": 8.8164,
+      "lod_distances": [
+        0.66123,
+        1.98369
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3095",
+      "prototype_id": "ribbons",
+      "transform": [
+        -0.2059781402349472,
+        0.0,
+        -0.2666487693786621,
+        0.0,
+        0.0,
+        0.3369399905204773,
+        0.0,
+        0.0,
+        0.2666487693786621,
+        0.0,
+        -0.2059781402349472,
+        0.0,
+        -25.640300750732422,
+        2.2799999713897705,
+        18.194499969482422,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -26.281063079833984,
+          2.2753071784973145,
+          17.61451530456543
+        ],
+        "max": [
+          -25.12057113647461,
+          2.5193324089050293,
+          18.76692771911621
+        ]
+      },
+      "cull_distance": 13.4776,
+      "lod_distances": [
+        1.01082,
+        3.0324600000000004
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3096",
+      "prototype_id": "ribbons",
+      "transform": [
+        0.22368474304676056,
+        0.0,
+        0.07937352359294891,
+        0.0,
+        0.0,
+        0.2373500019311905,
+        0.0,
+        0.0,
+        -0.07937352359294891,
+        0.0,
+        0.22368474304676056,
+        0.0,
+        -25.833999633789062,
+        2.2799999713897705,
+        18.096799850463867,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -26.162681579589844,
+          2.2766942977905273,
+          17.700382232666016
+        ],
+        "max": [
+          -25.43075180053711,
+          2.4485924243927,
+          18.451536178588867
+        ]
+      },
+      "cull_distance": 9.494,
+      "lod_distances": [
+        0.7120500000000001,
+        2.13615
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3099",
+      "prototype_id": "ribbons",
+      "transform": [
+        0.1854829490184784,
+        0.0,
+        0.2628317177295685,
+        0.0,
+        0.0,
+        0.32168999314308167,
+        0.0,
+        0.0,
+        -0.2628317177295685,
+        0.0,
+        0.1854829490184784,
+        0.0,
+        -20.530799865722656,
+        2.2799999713897705,
+        19.701799392700195,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -21.024290084838867,
+          2.275519609451294,
+          19.161991119384766
+        ],
+        "max": [
+          -19.92217445373535,
+          2.508500099182129,
+          20.253803253173828
+        ]
+      },
+      "cull_distance": 12.8676,
+      "lod_distances": [
+        0.9650699999999999,
+        2.8952099999999996
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3100",
+      "prototype_id": "ribbons",
+      "transform": [
+        -0.1191682368516922,
+        0.0,
+        -0.36138901114463806,
+        0.0,
+        0.0,
+        0.3805299997329712,
+        0.0,
+        0.0,
+        0.36138901114463806,
+        0.0,
+        -0.1191682368516922,
+        0.0,
+        -20.483600616455078,
+        2.2799999713897705,
+        20.167699813842773,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -21.14262580871582,
+          2.274700164794922,
+          19.561071395874023
+        ],
+        "max": [
+          -19.95063591003418,
+          2.550294876098633,
+          20.720796585083008
+        ]
+      },
+      "cull_distance": 15.2212,
+      "lod_distances": [
+        1.1415899999999999,
+        3.4247699999999996
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3101",
+      "prototype_id": "ribbons",
+      "transform": [
+        0.2205096185207367,
+        0.0,
+        0.0004079541249666363,
+        0.0,
+        0.0,
+        0.22051000595092773,
+        0.0,
+        0.0,
+        -0.0004079541249666363,
+        0.0,
+        0.2205096185207367,
+        0.0,
+        -20.611299514770508,
+        2.2799999713897705,
+        22.19930076599121,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -20.848024368286133,
+          2.276928663253784,
+          21.891910552978516
+        ],
+        "max": [
+          -20.322128295898438,
+          2.4366307258605957,
+          22.447126388549805
+        ]
+      },
+      "cull_distance": 8.820400000000001,
+      "lod_distances": [
+        0.6615300000000001,
+        1.98459
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3102",
+      "prototype_id": "ribbons",
+      "transform": [
+        0.25459760427474976,
+        0.0,
+        -0.14938943088054657,
+        0.0,
+        0.0,
+        0.2951900064945221,
+        0.0,
+        0.0,
+        0.14938943088054657,
+        0.0,
+        0.25459760427474976,
+        0.0,
+        -20.611799240112305,
+        2.2799999713897705,
+        22.519899368286133,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -21.092540740966797,
+          2.275888681411743,
+          21.969974517822266
+        ],
+        "max": [
+          -20.111047744750977,
+          2.4896767139434814,
+          22.965482711791992
+        ]
+      },
+      "cull_distance": 11.8076,
+      "lod_distances": [
+        0.88557,
+        2.65671
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3103",
+      "prototype_id": "ribbons",
+      "transform": [
+        -0.194101944565773,
+        0.0,
+        0.24568744003772736,
+        0.0,
+        0.0,
+        0.31310999393463135,
+        0.0,
+        0.0,
+        -0.24568744003772736,
+        0.0,
+        -0.194101944565773,
+        0.0,
+        -20.602500915527344,
+        2.2799999713897705,
+        23.08639907836914,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -21.132068634033203,
+          2.275639057159424,
+          22.605480194091797
+        ],
+        "max": [
+          -20.052528381347656,
+          2.5024056434631348,
+          23.67814826965332
+        ]
+      },
+      "cull_distance": 12.5244,
+      "lod_distances": [
+        0.93933,
+        2.81799
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3104",
+      "prototype_id": "ribbons",
+      "transform": [
+        -0.17140530049800873,
+        0.0,
+        -0.1423691064119339,
+        0.0,
+        0.0,
+        0.2228199988603592,
+        0.0,
+        0.0,
+        0.1423691064119339,
+        0.0,
+        -0.17140530049800873,
+        0.0,
+        -20.709299087524414,
+        2.2799999713897705,
+        23.480100631713867,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -21.13181495666504,
+          2.2768967151641846,
+          23.101545333862305
+        ],
+        "max": [
+          -20.365985870361328,
+          2.4382715225219727,
+          23.871240615844727
+        ]
+      },
+      "cull_distance": 8.912799999999999,
+      "lod_distances": [
+        0.6684599999999999,
+        2.0053799999999997
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3105",
+      "prototype_id": "ribbons",
+      "transform": [
+        -0.372162401676178,
+        0.0,
+        -0.06770048290491104,
+        0.0,
+        0.0,
+        0.3782700002193451,
+        0.0,
+        0.0,
+        0.06770048290491104,
+        0.0,
+        -0.372162401676178,
+        0.0,
+        -20.45789909362793,
+        2.2799999713897705,
+        20.161699295043945,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -21.039226531982422,
+          2.2747316360473633,
+          19.655731201171875
+        ],
+        "max": [
+          -19.98322105407715,
+          2.548689365386963,
+          20.75229263305664
+        ]
+      },
+      "cull_distance": 15.1308,
+      "lod_distances": [
+        1.1348099999999999,
+        3.40443
+      ]
+    },
+    {
+      "group_id": "contact_grass_patch_3106",
+      "prototype_id": "ribbons",
+      "transform": [
+        0.2595602869987488,
+        0.0,
+        0.08198349177837372,
+        0.0,
+        0.0,
+        0.27219998836517334,
+        0.0,
+        0.0,
+        -0.08198349177837372,
+        0.0,
+        0.2595602869987488,
+        0.0,
+        -20.490100860595703,
+        2.2799999713897705,
+        21.898500442504883,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -20.860149383544922,
+          2.2762088775634766,
+          21.4493465423584
+        ],
+        "max": [
+          -20.036266326904297,
+          2.473346710205078,
+          22.296884536743164
+        ]
+      },
+      "cull_distance": 10.888,
+      "lod_distances": [
+        0.8166,
+        2.4497999999999998
       ]
     },
     {
@@ -41307,6 +43155,396 @@
       ]
     },
     {
+      "group_id": "contact_scrub_cluster_3059",
+      "prototype_id": "shrub_stems_mesh.001",
+      "transform": [
+        0.16317284107208252,
+        0.0,
+        -0.19059231877326965,
+        0.0,
+        0.0,
+        0.250900000333786,
+        0.0,
+        0.0,
+        0.19059231877326965,
+        0.0,
+        0.16317284107208252,
+        0.0,
+        -26.431400299072266,
+        2.2799999713897705,
+        19.627599716186523,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -27.077604293823242,
+          1.9808835983276367,
+          18.97527313232422
+        ],
+        "max": [
+          -25.801097869873047,
+          2.910055637359619,
+          20.256614685058594
+        ]
+      },
+      "cull_distance": 15.054,
+      "lod_distances": [
+        1.0036,
+        2.0072
+      ]
+    },
+    {
+      "group_id": "contact_scrub_cluster_3066",
+      "prototype_id": "shrub_stems_mesh.001",
+      "transform": [
+        -0.015083451755344868,
+        0.0,
+        0.23769192397594452,
+        0.0,
+        0.0,
+        0.23816999793052673,
+        0.0,
+        0.0,
+        -0.23769192397594452,
+        0.0,
+        -0.015083451755344868,
+        0.0,
+        -26.533300399780273,
+        2.2799999713897705,
+        22.633800506591797,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -26.96771812438965,
+          1.9960598945617676,
+          22.1713809967041
+        ],
+        "max": [
+          -26.073518753051758,
+          2.8780882358551025,
+          23.10483741760254
+        ]
+      },
+      "cull_distance": 14.290199999999999,
+      "lod_distances": [
+        0.95268,
+        1.90536
+      ]
+    },
+    {
+      "group_id": "contact_scrub_cluster_3070",
+      "prototype_id": "shrub_stems_mesh.001",
+      "transform": [
+        0.05978292599320412,
+        0.0,
+        -0.2088729739189148,
+        0.0,
+        0.0,
+        0.21726000308990479,
+        0.0,
+        0.0,
+        0.2088729739189148,
+        0.0,
+        0.05978292599320412,
+        0.0,
+        -25.645299911499023,
+        2.2799999713897705,
+        23.72879981994629,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -26.134807586669922,
+          2.0209882259368896,
+          23.230295181274414
+        ],
+        "max": [
+          -25.176713943481445,
+          2.8255794048309326,
+          24.21468162536621
+        ]
+      },
+      "cull_distance": 13.0356,
+      "lod_distances": [
+        0.86904,
+        1.73808
+      ]
+    },
+    {
+      "group_id": "contact_scrub_cluster_3078",
+      "prototype_id": "shrub_stems_mesh.001",
+      "transform": [
+        0.009479692205786705,
+        0.0,
+        0.22827324271202087,
+        0.0,
+        0.0,
+        0.22846999764442444,
+        0.0,
+        0.0,
+        -0.22827324271202087,
+        0.0,
+        0.009479692205786705,
+        0.0,
+        -22.455699920654297,
+        2.2799999713897705,
+        23.682100296020508,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -22.863283157348633,
+          2.0076239109039307,
+          23.24553108215332
+        ],
+        "max": [
+          -22.023054122924805,
+          2.853729724884033,
+          24.124343872070312
+        ]
+      },
+      "cull_distance": 13.7082,
+      "lod_distances": [
+        0.91388,
+        1.82776
+      ]
+    },
+    {
+      "group_id": "contact_scrub_cluster_3080",
+      "prototype_id": "shrub_stems_mesh.001",
+      "transform": [
+        -0.24213187396526337,
+        0.0,
+        -0.01659606397151947,
+        0.0,
+        0.0,
+        0.24269999563694,
+        0.0,
+        0.0,
+        0.01659606397151947,
+        0.0,
+        -0.24213187396526337,
+        0.0,
+        -21.59600067138672,
+        2.2799999713897705,
+        23.869199752807617,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -22.078073501586914,
+          1.9906593561172485,
+          23.42436981201172
+        ],
+        "max": [
+          -21.122838973999023,
+          2.8894639015197754,
+          24.33983039855957
+        ]
+      },
+      "cull_distance": 14.562,
+      "lod_distances": [
+        0.9708,
+        1.9416
+      ]
+    },
+    {
+      "group_id": "contact_scrub_cluster_3082",
+      "prototype_id": "shrub_stems_mesh.001",
+      "transform": [
+        -0.0004031419230159372,
+        0.0,
+        0.20261958241462708,
+        0.0,
+        0.0,
+        0.2026199996471405,
+        0.0,
+        0.0,
+        -0.20261958241462708,
+        0.0,
+        -0.0004031419230159372,
+        0.0,
+        -21.172300338745117,
+        2.2799999713897705,
+        23.902599334716797,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -21.519372940063477,
+          2.0384416580200195,
+          23.529699325561523
+        ],
+        "max": [
+          -20.803239822387695,
+          2.78881573677063,
+          24.281492233276367
+        ]
+      },
+      "cull_distance": 12.1572,
+      "lod_distances": [
+        0.81048,
+        1.62096
+      ]
+    },
+    {
+      "group_id": "contact_scrub_cluster_3090",
+      "prototype_id": "shrub_stems_mesh.001",
+      "transform": [
+        -0.25250372290611267,
+        0.0,
+        -0.07001123577356339,
+        0.0,
+        0.0,
+        0.2620300054550171,
+        0.0,
+        0.0,
+        0.07001123577356339,
+        0.0,
+        -0.25250372290611267,
+        0.0,
+        -23.905799865722656,
+        2.2799999713897705,
+        18.178199768066406,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -24.50432777404785,
+          1.9676146507263184,
+          17.615949630737305
+        ],
+        "max": [
+          -23.32228660583496,
+          2.938004970550537,
+          18.76580810546875
+        ]
+      },
+      "cull_distance": 15.721799999999998,
+      "lod_distances": [
+        1.04812,
+        2.09624
+      ]
+    },
+    {
+      "group_id": "contact_scrub_cluster_3093",
+      "prototype_id": "shrub_stems_mesh.001",
+      "transform": [
+        -0.2118147909641266,
+        0.0,
+        -0.15326641499996185,
+        0.0,
+        0.0,
+        0.26144999265670776,
+        0.0,
+        0.0,
+        0.15326641499996185,
+        0.0,
+        -0.2118147909641266,
+        0.0,
+        -24.907699584960938,
+        2.2799999713897705,
+        18.22100067138672,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -25.581628799438477,
+          1.968306064605713,
+          17.572912216186523
+        ],
+        "max": [
+          -24.25663185119629,
+          2.9365484714508057,
+          18.887584686279297
+        ]
+      },
+      "cull_distance": 15.687000000000001,
+      "lod_distances": [
+        1.0458,
+        2.0916
+      ]
+    },
+    {
+      "group_id": "contact_scrub_cluster_3097",
+      "prototype_id": "shrub_stems_mesh.001",
+      "transform": [
+        0.11916758120059967,
+        0.0,
+        0.1971416175365448,
+        0.0,
+        0.0,
+        0.2303600013256073,
+        0.0,
+        0.0,
+        -0.1971416175365448,
+        0.0,
+        0.11916758120059967,
+        0.0,
+        -20.505399703979492,
+        2.2799999713897705,
+        18.713300704956055,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -21.061267852783203,
+          2.005370855331421,
+          18.134531021118164
+        ],
+        "max": [
+          -19.92462921142578,
+          2.858475923538208,
+          19.284921646118164
+        ]
+      },
+      "cull_distance": 13.8216,
+      "lod_distances": [
+        0.92144,
+        1.84288
+      ]
+    },
+    {
+      "group_id": "contact_scrub_cluster_3098",
+      "prototype_id": "shrub_stems_mesh.001",
+      "transform": [
+        -0.23048000037670135,
+        0.0,
+        -0.10120242089033127,
+        0.0,
+        0.0,
+        0.25172001123428345,
+        0.0,
+        0.0,
+        0.10120242089033127,
+        0.0,
+        -0.23048000037670135,
+        0.0,
+        -20.554800033569336,
+        2.2799999713897705,
+        19.13249969482422,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -21.168922424316406,
+          1.9799059629440308,
+          18.549678802490234
+        ],
+        "max": [
+          -19.958431243896484,
+          2.9121146202087402,
+          19.73737144470215
+        ]
+      },
+      "cull_distance": 15.1032,
+      "lod_distances": [
+        1.00688,
+        2.01376
+      ]
+    },
+    {
       "group_id": "contact_scrub_cluster_3113",
       "prototype_id": "shrub_stems_mesh.001",
       "transform": [
@@ -45048,44 +47286,6 @@
       "lod_distances": [
         4.0,
         8.0
-      ]
-    },
-    {
-      "group_id": "boat_mid_a",
-      "prototype_id": "boat_gear_mesh.002",
-      "transform": [
-        -0.13610859215259552,
-        0.036573927849531174,
-        -0.9900185465812683,
-        0.0,
-        0.16620711982250214,
-        0.9859974384307861,
-        0.013575080782175064,
-        0.0,
-        0.9766522645950317,
-        -0.16270044445991516,
-        -0.1402815878391266,
-        0.0,
-        -8.0,
-        0.7617999911308289,
-        6.0,
-        1.0
-      ],
-      "bounds": {
-        "min": [
-          -13.148731231689453,
-          -0.10136941820383072,
-          2.876563549041748
-        ],
-        "max": [
-          -3.2702088356018066,
-          3.3681585788726807,
-          9.245430946350098
-        ]
-      },
-      "lod_distances": [
-        5.0,
-        25.0
       ]
     },
     {
@@ -61714,6 +63914,82 @@
       ]
     },
     {
+      "group_id": "house_amakan_a",
+      "prototype_id": "ground_drainage_pebbles_mesh.012",
+      "transform": [
+        -0.03489946201443672,
+        0.0,
+        0.9993908405303955,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        -0.9993908405303955,
+        0.0,
+        -0.03489946201443672,
+        0.0,
+        -23.5,
+        2.2149999141693115,
+        21.0,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -27.632551193237305,
+          2.2099997997283936,
+          17.054582595825195
+        ],
+        "max": [
+          -19.204391479492188,
+          6.814943313598633,
+          24.96771812438965
+        ]
+      },
+      "lod_distances": [
+        7.0,
+        30.0
+      ]
+    },
+    {
+      "group_id": "house_amakan_b",
+      "prototype_id": "ground_drainage_pebbles_mesh.012",
+      "transform": [
+        0.17364808917045593,
+        0.0,
+        0.9848077297210693,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        -0.9848077297210693,
+        0.0,
+        0.17364808917045593,
+        0.0,
+        -39.0,
+        2.866300106048584,
+        19.0,
+        1.0
+      ],
+      "bounds": {
+        "min": [
+          -43.601985931396484,
+          2.861299991607666,
+          14.526479721069336
+        ],
+        "max": [
+          -34.233882904052734,
+          7.466243267059326,
+          23.4614315032959
+        ]
+      },
+      "lod_distances": [
+        7.0,
+        30.0
+      ]
+    },
+    {
       "group_id": "house_masonry_a",
       "prototype_id": "ground_stones_rubble.012",
       "transform": [
@@ -61782,82 +64058,6 @@
           -31.83514404296875,
           7.579248428344727,
           -27.61347007751465
-        ]
-      },
-      "lod_distances": [
-        7.0,
-        30.0
-      ]
-    },
-    {
-      "group_id": "house_plank_a",
-      "prototype_id": "footing_weeds.002",
-      "transform": [
-        7.549789415861596e-08,
-        0.0,
-        0.9999999403953552,
-        0.0,
-        0.0,
-        1.0,
-        0.0,
-        0.0,
-        -0.9999999403953552,
-        0.0,
-        7.549789415861596e-08,
-        0.0,
-        -23.5,
-        2.2149999141693115,
-        -25.0,
-        1.0
-      ],
-      "bounds": {
-        "min": [
-          -27.52943229675293,
-          2.2071328163146973,
-          -28.90416717529297
-        ],
-        "max": [
-          -19.320720672607422,
-          7.122805595397949,
-          -21.115562438964844
-        ]
-      },
-      "lod_distances": [
-        7.0,
-        30.0
-      ]
-    },
-    {
-      "group_id": "house_plank_b",
-      "prototype_id": "footing_weeds.002",
-      "transform": [
-        -0.1736481934785843,
-        0.0,
-        0.9848077297210693,
-        0.0,
-        0.0,
-        1.0,
-        0.0,
-        0.0,
-        -0.9848077297210693,
-        0.0,
-        -0.1736481934785843,
-        0.0,
-        -38.0,
-        2.83240008354187,
-        -17.0,
-        1.0
-      ],
-      "bounds": {
-        "min": [
-          -42.64274215698242,
-          2.824532985687256,
-          -21.544557571411133
-        ],
-        "max": [
-          -33.206260681152344,
-          7.740205764770508,
-          -12.4488525390625
         ]
       },
       "lod_distances": [
@@ -64077,11 +66277,11 @@
       "bounds": {
         "min": [
           -13.205079078674316,
-          1.2383527755737305,
-          -127.39803314208984
+          1.2383668422698975,
+          -127.3978500366211
         ],
         "max": [
-          -10.460444450378418,
+          -10.460546493530273,
           2.6083457469940186,
           -124.74112701416016
         ]
@@ -64116,13 +66316,13 @@
       ],
       "bounds": {
         "min": [
-          -13.320377349853516,
+          -13.320274353027344,
           1.3018138408660889,
-          124.54149627685547
+          124.54167938232422
         ],
         "max": [
           -10.584550857543945,
-          2.638805866241455,
+          2.638793468475342,
           127.19796752929688
         ]
       },
@@ -64369,46 +66569,6 @@
       "lod_distances": [
         7.0,
         30.0
-      ]
-    },
-    {
-      "group_id": "n_props_a",
-      "prototype_id": "props_pebbles_mesh.088",
-      "transform": [
-        0.8190645575523376,
-        -0.01832493208348751,
-        -0.5734086632728577,
-        0.0,
-        0.009395835921168327,
-        0.9997841715812683,
-        -0.0185298603028059,
-        0.0,
-        0.5736244320869446,
-        0.009789497591555119,
-        0.8190599083900452,
-        0.0,
-        -15.0,
-        1.761299967765808,
-        -101.0,
-        1.0
-      ],
-      "bounds": {
-        "min": [
-          -16.32769203186035,
-          1.6533273458480835,
-          -102.23980712890625
-        ],
-        "max": [
-          -13.622432708740234,
-          2.732253313064575,
-          -99.5042724609375
-        ]
-      },
-      "min_lod": 1,
-      "cull_distance": 90.0,
-      "lod_distances": [
-        8.0,
-        20.0
       ]
     },
     {
