@@ -58,8 +58,8 @@ JAMB_T = 0.04
 FRONT_DOOR_X0, FRONT_DOOR_X1 = 1.50, 2.50
 BED_DOOR_Y0, BED_DOOR_Y1 = 1.11, 2.11
 CR_DOOR_Y0, CR_DOOR_Y1 = 3.64, 4.64
-FRONT_DOOR_DEG = -72.0  # propped ajar inward with generous ~0.69m straight walk-in clearance
-CR_DOOR_DEG = +52.0     # left slightly ajar inward into CR
+INTERIOR_DOORS = {"Door_Bedroom", "Door_CR"}
+DOOR_LEAVES = INTERIOR_DOORS | {"Door_Front"}
 
 # Window openings
 BED_WIN_X0, BED_WIN_X1 = 4.45, 5.45
@@ -132,7 +132,8 @@ DECAL_ATLAS: dict[str, tuple[float, float, float, float]] = {
     "last_supper_altar": atlas_cell(2, 0),
     "calendar_nov": atlas_cell(3, 0),
     "wall_clock": atlas_cell(0, 1),
-    "tv_screen": atlas_cell(1, 1),
+    "tv_news": atlas_cell(1, 1, sub_u=(.045, .955), sub_y=(.025, .435), pad=.001),
+    "tv_weather": atlas_cell(1, 1, sub_u=(.045, .955), sub_y=(.50, .907), pad=.001),
     "radio_front": atlas_cell(2, 1),
     "stove_top": atlas_cell(3, 1, sub_u=(0.04, 0.96), sub_y=(0.05, 0.70), pad=0.002),
     "stove_panel": atlas_cell(3, 1, sub_u=(0.04, 0.96), sub_y=(0.72, 0.98), pad=0.002),
@@ -1667,7 +1668,7 @@ def build_roof_structure(col: bpy.types.Collection, mats: dict[str, bpy.types.Ma
 
 
 # ---------------------------------------------------------------------------
-# Section 4: Doors & Windows (Hinged Ajar Doors, Open Bedroom Jamb, Tukod Shutters, Jalousies)
+# Section 4: Doors & Windows (Hinged Plank Doors, Tukod Shutters, Jalousies)
 # ---------------------------------------------------------------------------
 def build_plank_door(
     name: str,
@@ -1747,13 +1748,19 @@ def build_doors_and_windows(col: bpy.types.Collection, mats: dict[str, bpy.types
     # 2. Hinged Doors (separate objects, pivot on hinge edge, scale = 1,1,1)
     build_plank_door(
         "Door_Front", width=0.98, height=2.08, thickness=0.036,
-        axis="-X", pivot_loc=(FRONT_DOOR_X1 - 0.005, 0.138, SLAB_Z + 0.006), rot_z_deg=FRONT_DOOR_DEG,
+        axis="-X", pivot_loc=(FRONT_DOOR_X1 - 0.005, 0.138, SLAB_Z + 0.006), rot_z_deg=0,
         col=col, mats=mats, plank_mat="Mat_Ext_Plywood_Weathered",
     )
 
     build_plank_door(
         "Door_CR", width=0.98, height=2.08, thickness=0.032,
-        axis="-Y", pivot_loc=(X_DIV + PART_T / 2 - 0.004, CR_DOOR_Y1 - 0.005, SLAB_Z + 0.006), rot_z_deg=CR_DOOR_DEG,
+        axis="-Y", pivot_loc=(X_DIV + PART_T / 2 - 0.004, CR_DOOR_Y1 - 0.005, SLAB_Z + 0.006), rot_z_deg=0,
+        col=col, mats=mats, plank_mat="Mat_Int_Plywood_Raw",
+    )
+
+    build_plank_door(
+        "Door_Bedroom", width=0.98, height=2.08, thickness=0.032,
+        axis="-Y", pivot_loc=(X_DIV + PART_T / 2 - 0.004, BED_DOOR_Y1 - 0.005, SLAB_Z + 0.006), rot_z_deg=0,
         col=col, mats=mats, plank_mat="Mat_Int_Plywood_Raw",
     )
 
@@ -2253,17 +2260,7 @@ def build_interior_furniture(col: bpy.types.Collection, mats: dict[str, bpy.type
     # Coastal woven seafoam table runner down the middle
     add_box(bm_dn, tx0 + 0.06, tx1 - 0.06, 3.07, 3.31, t_top, t_top + 0.008, 2)
 
-    # Tabletop place settings & family centerpiece
-    for px, py in ((0.76, 3.19), (1.40, 3.19), (1.08, 2.98), (1.08, 3.40)):
-        add_cylinder(bm_dn, px, py, t_top + 0.006, t_top + 0.022, 0.072, 0.095, segs=16, mat_idx=3)
-    # Stainless thermos / water pitcher + woven covered bowl + 2 enamel mugs
-    add_cylinder(bm_dn, 1.00, 3.18, t_top + 0.008, t_top + 0.215, 0.052, 0.046, segs=14, mat_idx=4)
-    add_cylinder(bm_dn, 1.00, 3.18, t_top + 0.215, t_top + 0.245, 0.038, 0.036, segs=12, mat_idx=5)
-    add_hollow_vessel(bm_dn, 1.17, 3.20, t_top + 0.008, t_top + 0.078, 0.078, 0.105, wall_t=0.012, floor_t=0.012, segs=16, mat_idx=6)
-    add_ellipsoid(bm_dn, 1.17, 3.20, t_top + 0.076, 0.078, 0.078, 0.036, seg_u=12, seg_v=6, mat_idx=5)  # fruit/bread inside bowl
-    add_hollow_vessel(bm_dn, 0.87, 3.04, t_top + 0.006, t_top + 0.088, 0.030, 0.034, wall_t=0.008, floor_t=0.010, segs=12, mat_idx=3)
-    add_hollow_vessel(bm_dn, 1.29, 3.34, t_top + 0.006, t_top + 0.088, 0.030, 0.034, wall_t=0.008, floor_t=0.010, segs=12, mat_idx=3)
-
+    # Story props and place settings are staged by the game; keep the working surface clear.
     def add_dining_chair(cx: float, cy: float, back_dir: tuple[int, int]) -> None:
         cw, cd = 0.38, 0.38
         seat_z = SLAB_Z + 0.43  # 0.53m
@@ -2291,7 +2288,7 @@ def build_interior_furniture(col: bpy.types.Collection, mats: dict[str, bpy.type
                 add_box(bm_dn, cx - hx + 0.03, cx + hx - 0.03, ry - 0.014, ry + 0.014, rz - 0.024, rz + 0.024, 1)
 
     add_dining_chair(0.39, 3.19, (-1, 0))  # Left chair
-    add_dining_chair(1.77, 3.19, (+1, 0))  # Right chair
+    add_dining_chair(1.90, 3.19, (+1, 0))  # Right chair
     add_dining_chair(1.08, 3.66, (0, +1))  # Back chair
     add_dining_chair(1.08, 2.72, (0, -1))  # Front chair
 
@@ -2383,8 +2380,12 @@ def build_interior_furniture(col: bpy.types.Collection, mats: dict[str, bpy.type
     # Main TV casing (charcoal) + stepped screen bezel & brushed bottom speaker strip
     add_box(bm_tv, 3.285, 3.41, tv_y - 0.36, tv_y + 0.36, cab_top + 0.10, cab_top + 0.56, 3)
     add_box(bm_tv, 3.274, 3.288, tv_y - 0.355, tv_y + 0.355, cab_top + 0.105, cab_top + 0.125, 7)  # subtle brushed trim strip
-    add_decal_box(bm_tv, 3.276, 3.286, tv_y - 0.335, tv_y + 0.335, cab_top + 0.132, cab_top + 0.538, "xmin", 3, 8,
-                  atlas_cell(1, 1, sub_u=(0.04, 0.96), sub_y=(0.30, 0.88), pad=0.002))
+    add_box(bm_tv, 3.276, 3.286, tv_y - 0.335, tv_y + 0.335, cab_top + 0.132, cab_top + 0.538, 3)
+    for name, feed in (("TV_News", "tv_news"), ("TV_Weather", "tv_weather")):
+        bm_broadcast = bmesh.new()
+        add_decal_box(bm_broadcast, 3.274, 3.281, tv_y - 0.335, tv_y + 0.335,
+                      cab_top + 0.132, cab_top + 0.538, "xmin", 0, 1, DECAL_ATLAS[feed])
+        finalize_mesh_object(name, bm_broadcast, col, mats, ["Mat_Screen_Dark", "Mat_Home_Decals"])
     # Classic coastal indoor rabbit-ear antenna atop TV (clean stainless rods)
     add_cylinder(bm_tv, 3.35, tv_y, cab_top + 0.56, cab_top + 0.585, 0.032, 0.026, segs=10, mat_idx=3)
     add_beam(bm_tv, Vector((3.35, tv_y, cab_top + 0.58)), Vector((3.34, tv_y - 0.18, cab_top + 0.78)), 0.008, 0.008, 7)
@@ -2762,7 +2763,7 @@ def run_geometry_hygiene() -> None:
         bpy.context.view_layer.objects.active = obj
 
         # Apply transforms on all objects EXCEPT hinged doors (preserve door pivot & rotation, apply scale only)
-        if obj.name in {"Door_Front", "Door_CR"}:
+        if obj.name in DOOR_LEAVES:
             bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
         else:
             bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
@@ -2848,7 +2849,7 @@ def run_geometry_assertions() -> dict:
 
     # Assertion 2: All 3 doorways (Front, CR, Bedroom) have unobstructed 1.0m x 2.1m openings
     # Check against ALL structural walls, frames, partitions, roof framing, builtins (exclude ajar door leaves which swing open)
-    structural_objs = [o for o in mesh_objs if o.name not in {"Door_Front", "Door_CR"}]
+    structural_objs = [o for o in mesh_objs if o.name not in DOOR_LEAVES]
     bvh_struct = build_bvh_for_objects(structural_objs)
 
     def assert_doorway_clear(label: str, axis: str, pos: float, u0: float, u1: float, z0: float, z1: float) -> None:
@@ -2872,30 +2873,12 @@ def run_geometry_assertions() -> dict:
     assert_doorway_clear("CR", "X", X_DIV, CR_DOOR_Y0, CR_DOOR_Y1, DOOR_Z0, DOOR_Z1)
     assert_doorway_clear("Bedroom", "X", X_DIV, BED_DOOR_Y0, BED_DOOR_Y1, DOOR_Z0, DOOR_Z1)
 
-    # Also verify hinged door leaves are rotated ajar and Front doorway keeps wide walk-in clearance!
-    door_front = bpy.data.objects["Door_Front"]
-    door_cr = bpy.data.objects["Door_CR"]
-    assert abs(math.degrees(door_front.rotation_euler.z) - FRONT_DOOR_DEG) < 0.1, (
-        f"Door_Front not rotated {FRONT_DOOR_DEG} deg inward!"
-    )
-    assert abs(math.degrees(door_cr.rotation_euler.z) - CR_DOOR_DEG) < 0.1, (
-        f"Door_CR not rotated {CR_DOOR_DEG} deg inward!"
-    )
-    # Verify Bedroom doorway has NO door object
-    assert "Door_Bedroom" not in bpy.data.objects, "Bedroom doorway must have NO door leaf!"
-
-    # Verify straight walk-in clearance through Front Doorway INCLUDING the ajar Door_Front leaf
-    bvh_all = build_bvh_for_objects(mesh_objs)
-    for ix in range(8):
-        x = (FRONT_DOOR_X0 + 0.03) + (0.60) * ix / 7.0
-        for iz in range(10):
-            z = (DOOR_Z0 + 0.05) + (DOOR_Z1 - DOOR_Z0 - 0.10) * iz / 9.0
-            hit, _n, _idx, dist = bvh_all.ray_cast(Vector((x, -0.45, z)), Vector((0.0, 1.0, 0.0)), 2.0)
-            assert hit is None, f"Front walk-in corridor blocked at x={x:.3f}, z={z:.3f} (hit={hit}, dist={dist:.3f})"
-    print(
-        "[ASSERT 2 PASS] All 3 doorways (Front, CR, Bedroom) verified 100% unobstructed 1.0m x 2.1m clear openings "
-        "with >=0.60m straight walk-in clearance past ajar Door_Front."
-    )
+    for name in DOOR_LEAVES:
+        leaf = bpy.data.objects[name]
+        assert abs(leaf.rotation_euler.z) < 0.001, f"{name} must export closed"
+        assert abs(leaf.location.z - (SLAB_Z + 0.006)) < 0.001, f"{name} has invalid pivot"
+    bvh_all = bvh_struct
+    print("[ASSERT 2 PASS] Three clear framed openings and three closed door leaves.")
 
     # Assertion 3: Zero non-applied scales and zero single-plane walls
     for obj in mesh_objs:
@@ -2976,7 +2959,7 @@ def run_geometry_assertions() -> dict:
 
     # Assertion 6: Main Room central walkway (front->kitchen/CR) & CR interior step-in remain clear around furniture
     for ix in range(8):
-        x = 2.08 + (0.94) * ix / 7.0  # 0.94m wide corridor X: 2.08..3.02 between Dining Chairs & TV Console
+        x = 2.13 + (0.89) * ix / 7.0  # Between the dining chairs and TV console
         for iz in range(8):
             z = (SLAB_Z + 0.05) + 1.95 * iz / 7.0
             hit, _n, _idx, dist = bvh_all.ray_cast(Vector((x, 1.45, z)), Vector((0.0, 1.0, 0.0)), 2.55)
@@ -2994,7 +2977,7 @@ def run_geometry_assertions() -> dict:
             hit, _n, _idx, dist = bvh_struct.ray_cast(Vector((3.25, y, z)), Vector((1.0, 0.0, 0.0)), 1.40)
             assert hit is None, f"CR interior floor blocked by fixture at y={y:.3f}, z={z:.3f} (hit={hit}, dist={dist:.3f})"
     print(
-        "[ASSERT 6 PASS] Furnished Main Room central walkway (0.94m wide) and CR step-in floor verified 100% unobstructed."
+        "[ASSERT 6 PASS] Furnished Main Room central walkway (0.89m wide) and CR step-in floor verified 100% unobstructed."
     )
 
     # Bonus Assertion 7: Triangles count & UV map check
@@ -3036,7 +3019,7 @@ def export_libgdx_g3dj(out_dir: Path, asset_id: str = "barangay-house") -> Path:
     # Build material entries preserving exact required material names
     for mname, slug, _, _, _, _ in MATERIAL_SPECS:
         model["materials"].append({
-            "id": mname,
+            "id": f"real-house-{mname}",
             "diffuse": [1, 1, 1],
             "specular": [1, 1, 1],
             "shininess": 32,
@@ -3055,7 +3038,10 @@ def export_libgdx_g3dj(out_dir: Path, asset_id: str = "barangay-house") -> Path:
         try:
             mesh.calc_loop_triangles()
             uv_layer = mesh.uv_layers.active
-            mw = obj.matrix_world
+            mw = obj.matrix_world.copy()
+            pivot = to_runtime(mw.translation) if obj.name in INTERIOR_DOORS else None
+            if pivot is not None:
+                mw.translation = Vector((0, 0, 0))
             n_mat = mw.to_3x3().inverted().transposed()
             flip = mw.to_3x3().determinant() < 0
 
@@ -3091,7 +3077,7 @@ def export_libgdx_g3dj(out_dir: Path, asset_id: str = "barangay-house") -> Path:
                 for mname, idxs in sorted(parts_by_mat.items()):
                     pid = f"{cid}_{mname}"
                     mesh_parts.append({"id": pid, "type": "TRIANGLES", "indices": idxs})
-                    node_parts.append({"meshpartid": pid, "materialid": mname})
+                    node_parts.append({"meshpartid": pid, "materialid": f"real-house-{mname}"})
                 model["meshes"].append({
                     "id": f"{cid}_mesh",
                     "attributes": ["POSITION", "NORMAL", "TEXCOORD0"],
@@ -3102,6 +3088,7 @@ def export_libgdx_g3dj(out_dir: Path, asset_id: str = "barangay-house") -> Path:
                     "id": cid,
                     "mesh": f"{cid}_mesh",
                     "parts": node_parts,
+                    **({"translation": list(pivot)} if pivot is not None else {}),
                 })
                 unique = {}
                 vertices = []
@@ -3351,11 +3338,16 @@ def main() -> None:
 
     run_geometry_hygiene()
     stats = run_geometry_assertions()
+    for name in ("TV_News", "TV_Weather"):
+        bpy.data.objects[name].hide_set(True)
+        bpy.data.objects[name].hide_render = True
     save_source_blend(SOURCE_BLEND)
     export_libgdx_g3dj(RUNTIME_DIR, asset_id="barangay-house")
-    render_verification_views(RENDER_DIR)
+    options = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    if "--skip-renders" not in options:
+        render_verification_views(RENDER_DIR)
 
-    print("[DONE] Barangay house build + assertions + export + renders complete:", json.dumps(stats))
+    print("[DONE] Barangay house build + assertions + export complete:", json.dumps(stats))
 
 
 if __name__ == "__main__":

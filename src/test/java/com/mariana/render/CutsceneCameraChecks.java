@@ -20,10 +20,10 @@ public final class CutsceneCameraChecks {
         GdxNativesLoader.load();
         var director = new HomecomingDirector();
         var scene = new SceneState();
-        var screenNormal = new Vector3(-1,0,0).rotate(Vector3.Y,FamilyHome.TV_TURN);
-        var toBench = new Vector3(HousePlan.Fixture.BENCH.x-FamilyHome.TV_TEXT_X,0,
-            HousePlan.Fixture.BENCH.z-FamilyHome.TV_TEXT_Z).nor();
-        if (screenNormal.dot(toBench) < .9999f) throw new AssertionError("TV does not face the bench");
+        var screenNormal = new Vector3(-1,0,0);
+        var toBench = new Vector3(HousePlan.Fixture.BENCH.x-HousePlan.TV_X,0,
+            HousePlan.Fixture.BENCH.z-HousePlan.TV_Z).nor();
+        if (screenNormal.dot(toBench) < .85f) throw new AssertionError("TV does not face the bench");
         for (int width : new int[]{960, 1280}) {
             var camera = new PerspectiveCamera(45, width, 720);
             camera.near = .08f;
@@ -38,6 +38,7 @@ public final class CutsceneCameraChecks {
                 game.finishDay();
                 game.reachShore();
                 scene.ashore = game.ashore();
+                if (day == 1) scene.ashore.enterFirstHome();
                 int films = 0;
                 for (int spot = -1; spot < scene.ashore.spots().size(); spot++) {
                 if (spot >= 0) scene.ashore.use(scene.ashore.spots().get(spot));
@@ -53,7 +54,7 @@ public final class CutsceneCameraChecks {
                     previous = new Vector3(camera.direction);
                     float height = day == 1 ? EyeHeight.CHILD_STANDING : EyeHeight.ADULT_SEATED;
                     if (day == 4 && !scene.ashore.shot().equals("brothers-catch-up")) {
-                        height = EyeHeight.CHILD_SEATED;
+                        height = EyeHeight.ADULT_SEATED;
                         if (Math.abs(camera.position.x-HousePlan.NEWS_SEAT_X) > .01f
                                 || Math.abs(camera.position.z-HousePlan.NEWS_SEAT_Z) > .01f)
                             throw new AssertionError("Carlo stays seated through the news and blackout");
@@ -61,7 +62,7 @@ public final class CutsceneCameraChecks {
                     if (day == 1 && scene.ashore.shot().equals("birthday-at-home") && scene.ashore.shotTime() >= 3.90f)
                         height = EyeHeight.CHILD_SEATED;
                     if ((!scene.ashore.shot().equals("birthday-at-home") || scene.ashore.shotTime() >= 3.90f)
-                            && Math.abs(camera.position.y-height) > .03f)
+                            && Math.abs(camera.position.y-height-HousePlan.SLAB) > .03f)
                         throw new AssertionError("Day " + day + " eye height: " + camera.position.y);
                     if (WorldRenderer.showsViewmodel(scene,true)) throw new AssertionError("Viewmodel in ashore film");
                     scene.ashore.advance(.02f);

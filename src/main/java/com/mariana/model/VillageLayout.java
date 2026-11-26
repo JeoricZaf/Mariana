@@ -225,11 +225,17 @@ public final class VillageLayout {
         if (!walkable(start.x, start.z) || !Float.isFinite(dx) || !Float.isFinite(dz)) return start;
         dx = Math.max(-20, Math.min(20, dx));
         dz = Math.max(-20, Math.min(20, dz));
-        int steps = Math.max(1, (int)Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / .08f));
+        int steps = Math.max(1, (int)Math.ceil(Math.max(Math.abs(dx), Math.abs(dz)) / .03f));
         float x = start.x, z = start.z;
         for (int i = 0; i < steps; i++) {
-            if (walkable(x + dx / steps, z) && passage.allows(x + dx / steps, z)) x += dx / steps;
-            if (walkable(x, z + dz / steps) && passage.allows(x, z + dz / steps)) z += dz / steps;
+            float nextX = x+dx/steps, nextZ = z+dz/steps;
+            if (walkable(nextX,nextZ) && passage.allows(nextX,nextZ)) {
+                x = nextX;
+                z = nextZ;
+            } else {
+                if (walkable(nextX,z) && passage.allows(nextX,z)) x = nextX;
+                if (walkable(x,nextZ) && passage.allows(x,nextZ)) z = nextZ;
+            }
         }
         return new Point(x, z);
     }

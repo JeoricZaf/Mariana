@@ -68,7 +68,7 @@ final class NpcActor {
             yaw -= MathUtils.atan2(-ahead.x, -ahead.z) * MathUtils.radDeg;
         }
         float scale = SCALE * pose.size();
-        float seat = (FamilyHome.SEAT - SEATED_CONTACT_Y * scale) * pose.seating();
+        float seat = (com.mariana.model.HousePlan.SEAT - SEATED_CONTACT_Y * scale) * pose.seating();
         body.transform.setToTranslation(pose.x(), floor + seat, pose.z())
             .rotate(Vector3.Y, yaw).scale(scale, scale, scale);
     }

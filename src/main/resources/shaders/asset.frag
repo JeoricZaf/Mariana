@@ -11,6 +11,9 @@ varying vec2 v_uv;
 uniform sampler2D u_diffuseTexture;
 uniform sampler2D u_specularTexture;
 uniform sampler2D u_normalTexture;
+#ifdef emissiveColorFlag
+uniform vec4 u_emissiveColor;
+#endif
 #ifdef alphaTestFlag
 uniform float u_alphaTest;
 #endif
@@ -194,16 +197,26 @@ void main() {
     #endif
     vec3 ambient=vec3(.28);
     #ifdef ambientCubemapFlag
-        vec3 sq=n*n;
-        ambient=sq.x*u_ambientCubemap[n.x>=0.0?0:1]
-              +sq.y*u_ambientCubemap[n.y>=0.0?2:3]
-              +sq.z*u_ambientCubemap[n.z>=0.0?4:5];
+        vec3 ambientNormal=n;
+        #ifdef villageBeach
+            if(u_celShading>0.5)ambientNormal=geoN;
+        #endif
+        vec3 sq=ambientNormal*ambientNormal;
+        ambient=sq.x*u_ambientCubemap[ambientNormal.x>=0.0?0:1]
+              +sq.y*u_ambientCubemap[ambientNormal.y>=0.0?2:3]
+              +sq.z*u_ambientCubemap[ambientNormal.z>=0.0?4:5];
     #endif
     vec3 color;
     if(u_celShading>0.5) {
-        // Soften high-frequency bump noise so cel light bands stay clean across planks and foliage.
-        vec3 nDiff=normalize(mix(geoN,n,0.32));
-        vec3 nSpec=normalize(mix(geoN,n,0.58));
+        #ifdef villageBeach
+            // Sand normal-map mip levels must not move cel bands as the player walks.
+            vec3 nDiff=geoN;
+            vec3 nSpec=geoN;
+        #else
+            // Soften high-frequency bump noise across planks and foliage.
+            vec3 nDiff=normalize(mix(geoN,n,0.32));
+            vec3 nSpec=normalize(mix(geoN,n,0.58));
+        #endif
         vec3 celAmbient=ambient;
         #ifdef ambientCubemapFlag
             vec3 avgAmb=(u_ambientCubemap[0]+u_ambientCubemap[1]+u_ambientCubemap[2]
@@ -249,7 +262,9 @@ void main() {
         color+=sky*celAmbient*fresnel*(1.0-.65*rough)*surface.b;
         float rim=pow(1.0-nv,3.0);
         float rimBand=smoothstep(0.30,0.46,rim)*(0.18+0.82*litNorm)*(1.0-0.52*rough)*surface.b;
+#ifndef villageBeach
         color+=rimLight*mix(vec3(0.86,0.93,1.0),celAlbedo,metal)*rimBand*0.26;
+#endif
     } else {
         color=ambient*albedo*(1.0-metal)*surface.b;
         #if numDirectionalLights > 0
@@ -276,6 +291,9 @@ void main() {
         vec3 fresnel=f0+(max(vec3(1.0-rough),f0)-f0)*pow(1.0-max(dot(n,v),0.0),5.0);
         color+=sky*ambient*fresnel*(1.0-.65*rough)*surface.b;
     }
+    #ifdef emissiveColorFlag
+        color=mix(color,albedo,clamp(u_emissiveColor.rgb,0.0,1.0));
+    #endif
     color=pow(max(color,vec3(0.0)),vec3(1.0/2.2));
     #ifdef fogFlag
         vec3 delta=u_cameraPosition.xyz-v_position;

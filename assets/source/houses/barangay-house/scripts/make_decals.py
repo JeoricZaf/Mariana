@@ -484,7 +484,7 @@ def _tile_tv_screen(rng, yy, xx):
     _rect(c, 22, 368, 490, 376, (0.84, 0.56, 0.20))
     _rect(c, 36, 386, 134, 426, (0.74, 0.18, 0.16))
     _draw_text(c, "LIVE", 85, 396, 3, (0.96, 0.96, 0.94), center=True)
-    _draw_text(c, "BALITA SA DAGAT", 152, 390, 3, (0.94, 0.94, 0.90))
+    _draw_text(c, "VISAYAS WEATHER", 152, 390, 3, (0.94, 0.94, 0.90))
     _draw_text(c, "MALITBOG BAY 29C", 152, 420, 2, (0.82, 0.88, 0.92))
     # Gentle CRT/LCD scanlines
     scan = 0.93 + 0.07 * np.sin(yy * 1.6)
@@ -498,6 +498,24 @@ def _tile_tv_screen(rng, yy, xx):
     _ellipse(c, yy, xx, 462, 476, 7, 7, (0.28, 0.84, 0.36))  # green power LED
     for bx in (210, 236, 262, 288):
         _rect(c, bx - 7, 470, bx + 7, 482, (0.34, 0.36, 0.38))
+    # Stack two 16:9 feeds in the atlas tile. Each uses the full screen at runtime.
+    news, nr, nm, nh, nao = _make_canvas(CELL, bg=(0.09, 0.15, 0.27), rough=0.18, metal=0.08)
+    _rect(news, 22, 24, 490, 444, (0.12, 0.26, 0.43))
+    _ellipse(news, yy, xx, 317, 201, 143, 139, (0.17, 0.35, 0.55))
+    _ring(news, yy, xx, 317, 201, 130, 136, (0.24, 0.43, 0.64))
+    _ellipse(news, yy, xx, 146, 294, 96, 98, (0.18, 0.20, 0.27))
+    _ellipse(news, yy, xx, 147, 181, 46, 58, (0.72, 0.47, 0.34))
+    _ellipse(news, yy, xx, 148, 143, 47, 28, (0.16, 0.13, 0.15))
+    _poly(news, yy, xx, [(120, 235), (152, 276), (178, 234), (194, 285), (104, 285)], (0.83, 0.85, 0.90))
+    _rect(news, 26, 345, 486, 431, (0.08, 0.16, 0.32))
+    _rect(news, 26, 345, 486, 353, (0.76, 0.22, 0.18))
+    _draw_text(news, "EVENING NEWS", 256, 367, 5, (0.98, 0.96, 0.88), center=True)
+    _draw_text(news, "SOUTHERN LEYTE", 256, 409, 3, (0.80, 0.88, 0.99), center=True)
+    for atlas, studio in zip((c, r, m, h, ao), (news, nr, nm, nh, nao)):
+        weather = atlas[24:444:2].copy()
+        atlas[:256] = studio[0:CELL:2]
+        atlas[256:466] = weather
+        atlas[466:] = weather[-1]
     return c, r, m, h, ao
 
 
