@@ -78,7 +78,8 @@ final class RealisticAssets implements Disposable {
         var owned=model.getManagedDisposables().iterator();
         while(owned.hasNext())if(owned.next() instanceof Texture)owned.remove();
         // Village sheets already have reverse faces; drawing both layers causes depth fighting.
-        int cullFace=file.path().equals("models/malitbog/village.g3dj")?GL20.GL_BACK:GL20.GL_NONE;
+        int cullFace=file.path().equals("models/malitbog/village.g3dj")
+            || file.path().startsWith("models/houses/") ? GL20.GL_BACK : GL20.GL_NONE;
         for(var material:model.materials)material.set(IntAttribute.createCullFace(cullFace));
         for(Pixmap p : preloadedPixmaps.values()) p.dispose();
         preloadedPixmaps.clear();
@@ -108,13 +109,19 @@ final class RealisticAssets implements Disposable {
     }
 
     static class AssetShader extends DefaultShader {
+        private final boolean packed;
         private final boolean village;
         private final boolean beach;
 
         AssetShader(Renderable renderable, Config fallback) {
             super(renderable,config(renderable,fallback));
+            packed=isPacked(renderable);
             village=isVillage(renderable);
             beach=isBeach(renderable);
+        }
+
+        private static boolean isPacked(Renderable renderable) {
+            return renderable.material.id.startsWith("real-");
         }
 
         private static boolean isVillage(Renderable renderable) {
@@ -126,7 +133,7 @@ final class RealisticAssets implements Disposable {
         }
 
         private static Config config(Renderable renderable, Config fallback) {
-            if(!renderable.material.id.startsWith("real-"))return fallback;
+            if(!isPacked(renderable))return fallback;
             Config config=shaderConfig();
             if(isVillage(renderable)) {
                 config.vertexShader="#define villageCentroidUV\n"+config.vertexShader;
@@ -138,7 +145,7 @@ final class RealisticAssets implements Disposable {
 
         @Override public boolean canRender(Renderable renderable) {
             // DefaultShader's material mask does not distinguish shader variants by ID.
-            return village==isVillage(renderable)&&beach==isBeach(renderable)&&super.canRender(renderable);
+            return packed==isPacked(renderable)&&village==isVillage(renderable)&&beach==isBeach(renderable)&&super.canRender(renderable);
         }
 
         protected void bindBeachTextures(Renderable renderable) {}

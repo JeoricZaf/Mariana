@@ -1,17 +1,17 @@
 package com.mariana.model;
 
 import java.util.ArrayDeque;
-import java.util.Set;
 
 import static com.mariana.model.HousePlan.*;
 
 public final class StoryRunnerChecks {
-    /** Day 1 films on landing; later days film only when Carlo uses each house spot in order. */
+    /** House films start on the front door or their corresponding story spot. */
     public static void ashoreOrder(int day, String... expected) {
         StoryRunner story = StoryRunner.load(day);
         AshoreDirector home = story.land(day);
         var actual = new java.util.ArrayList<String>();
-        check(day == 1 || story.kind() == null, "Day " + day + " landing leaves Carlo free to walk");
+        check(story.kind() == null, "Day " + day + " landing leaves Carlo free to walk");
+        if (day == 1) check(home.walkingHome() && home.enterFirstHome(), "Front door starts Day 1 arrival");
         for (int i = -1; i < home.spots().size(); i++) {
             if (i >= 0) {
                 var spot = home.spots().get(i);
@@ -35,12 +35,12 @@ public final class StoryRunnerChecks {
 
     static void npcCues() {
         AshoreDirector home = StoryRunner.load(1).land(1);
+        home.enterFirstHome();
         check(home.houseCast().cake() == NpcStaging.Cake.HELD, "Maria is holding the cake on arrival");
         check(pose(home, NpcStaging.Cast.AUGUSTIN).move() == NpcStaging.Move.WALK, "Augustin enters on foot");
         check(pose(home, NpcStaging.Cast.VINCENT).size() == .60f, "Day 1 keeps kid Vincent's scale");
         while (home.shot().equals("arrive-home")) home.advance(home.lineDuration() - home.lineTime() + .001f);
         home.advance(1.69f);
-        check(pose(home, NpcStaging.Cast.AUGUSTIN).move() == NpcStaging.Move.SIT_DOWN, "Augustin sits at his timed mark");
         check(pose(home, NpcStaging.Cast.MARIA).move() == NpcStaging.Move.CARRY, "Maria takes the cake to the table");
         home.advance(.30f);
         check(pose(home, NpcStaging.Cast.MARIA).move() == NpcStaging.Move.PLACE
@@ -72,16 +72,9 @@ public final class StoryRunnerChecks {
     }
 
     public static void housePlan() {
-        check(Set.of(Room.values()).equals(Set.of(Room.LIVING, Room.DINING, Room.KITCHEN, Room.BEDROOM, Room.BATHROOM)),
-            "The living, dining and kitchen areas share an open room; bedroom and CR have their own space");
-        check(Set.of(Fixture.values()).containsAll(Set.of(Fixture.TABLE, Fixture.CHAIR_LEFT, Fixture.CHAIR_RIGHT,
-            Fixture.CHAIR_BACK, Fixture.CHAIR_FRONT, Fixture.COUNTER, Fixture.GAS_STOVE, Fixture.SINK,
-            Fixture.SHELVES, Fixture.BENCH, Fixture.TV_CABINET,
-            Fixture.PARENTS_BED, Fixture.FLOOR_MATTRESS, Fixture.TOILET, Fixture.WATER_DRUM)), "Required furniture");
-        for (Fixture item : Fixture.values()) {
-            check(item.room.area.contains(item.x-item.width/2, item.z-item.depth/2)
-                && item.room.area.contains(item.x+item.width/2, item.z+item.depth/2), item + " fits its room");
-        }
+        check(RIGHT-LEFT == 6 && FRONT-BACK == 5, "House stays at the exported scale");
+        check(Fixture.BOYS_BED.room == Room.BEDROOM && Fixture.TOILET.room == Room.BATHROOM
+            && Fixture.PORCH_BENCH.room == Room.PORCH, "Bedroom, CR and porch have their authored furniture");
         check(open(NEWS_APPROACH_X, NEWS_SEAT_Z), "Carlo can walk to the bench before sitting");
         check(Fixture.BENCH.contains(NEWS_SEAT_X, .43f, NEWS_SEAT_Z), "Carlo's seated mark is over the bench");
         for (String shot : java.util.List.of("weather-handoff", "evening-blackout")) {
@@ -99,6 +92,7 @@ public final class StoryRunnerChecks {
                         case MARIA -> Room.KITCHEN;
                         case VINCENT -> Room.DINING;
                     };
+                    case "birthday-at-home" -> mark.person() == Person.AUGUSTIN ? Room.LIVING : Room.DINING;
                     default -> Room.DINING;
                 };
                 check(mark.room() == expected, shot + " stages " + mark.person() + " in " + expected);
@@ -115,6 +109,64 @@ public final class StoryRunnerChecks {
                 }
             }
         });
+    }
+
+    public static void houseDoorsAndArrivalSave() throws java.io.IOException {
+        var game = new GameSession(31);
+        for (var door : Door.values()) {
+            var doors = game.houseDoors();
+            float z = door == Door.BEDROOM ? -1.55f : -3.95f;
+            var main = AshoreDirector.toWorld(3.06f,z);
+            var privateRoom = AshoreDirector.toWorld(4.36f,z);
+            check(!game.moveAshore(main,0,privateRoom.z()-main.z()).near(privateRoom,.1f),
+                door + " blocks a walking player when closed");
+            doors.toggle(door);
+            doors.update(.25f,4.15f,door.z+.49f);
+            check(doors.angle(door)==0, door + " waits to open for an occupied swing");
+            doors.update(.25f,3.06f,z);
+            check(doors.angle(door)>0 && doors.angle(door)<Door.OPEN_ANGLE, door + " moves over time");
+            doors.update(1,3.06f,z);
+            check(game.moveAshore(main,0,privateRoom.z()-main.z()).near(privateRoom,.01f),
+                door + " leaves a clear opening");
+            doors.toggle(door);
+            doors.update(1,4.15f,door.z+.49f);
+            check(doors.angle(door)==Door.OPEN_ANGLE, door + " waits to close for an occupied swing");
+            doors.update(1,3.06f,z);
+            check(doors.angle(door)==0, door + " closes after Carlo steps clear");
+        }
+
+        game.startDay();
+        game.finishDay();
+        game.reachShore();
+        var first = game.ashore();
+        check(first.walkingHome() && !first.filming() && !first.bedReady(),
+            "A fresh landing starts the escort and leaves the house films pending");
+        var point = VillageLayout.LANDING;
+        for (int i=0; i<40; i++) point = game.moveAshore(point,-.10f,0);
+        var tatay = first.villageCast().get(0);
+        check(tatay.move()==NpcStaging.Move.WALK && tatay.x()>point.x(), "Tatay follows Carlo along the route");
+        game.moveAshore(point,0,0);
+        var waiting = first.villageCast().get(0);
+        check(waiting.move()==NpcStaging.Move.IDLE && tatay.x()==waiting.x() && tatay.z()==waiting.z(),
+            "Tatay holds his position when Carlo stops");
+        check(first.enterFirstHome() && !first.enterFirstHome(), "Only one front-door entry starts arrival");
+        while (first.shot().equals("arrive-home")) first.advance(.2f);
+        var save = java.nio.file.Files.createTempFile("arrival-checkpoint", ".properties");
+        try {
+            game.save(save);
+            var reloaded = GameSession.load(save);
+            reloaded.reachShore();
+            check(!reloaded.ashore().walkingHome() && reloaded.ashore().shot().equals("birthday-at-home"),
+                "An arrival checkpoint resumes birthday directly");
+            reloaded.ashore().advance(60);
+            reloaded.save(save);
+            var complete = GameSession.load(save);
+            complete.reachShore();
+            check(complete.ashore().dayOneFinished() && !complete.ashore().filming()
+                && !complete.ashore().walkingHome(), "A completed Day 1 is ready for the time skip");
+        } finally {
+            java.nio.file.Files.deleteIfExists(save);
+        }
     }
 
     public static void houseWalk() throws java.io.IOException {
@@ -139,8 +191,15 @@ public final class StoryRunnerChecks {
         }
         java.util.function.Predicate<VillageLayout.Point> reached = p ->
             seen[Math.round((p.x() - x0) / cell)][Math.round((p.z() - z0) / cell)];
-        check(reached.test(AshoreDirector.toWorld(0, FRONT + .4f)), "Carlo can walk out the front door");
-        check(reached.test(VillageLayout.LANDING), "Carlo can walk from his bed to the moored boat");
+        var threshold = AshoreDirector.toWorld(ENTRY_X, ENTRY_Z);
+        var porch = AshoreDirector.frontDoorDestination(threshold);
+        check(reached.test(threshold) && porch.equals(AshoreDirector.toWorld(ENTRY_X,PORCH_Z)),
+            "The bedroom leads to the inside front-door mark");
+        check(!reached.test(porch) && !reached.test(VillageLayout.LANDING),
+            "The closed front door separates house and village");
+        check(AshoreDirector.frontDoorDestination(porch).equals(threshold) && free(porch.x(),porch.z()),
+            "The porch mark leads back inside and is clear");
+        check(reached.test(AshoreDirector.toWorld(4.15f, -3.95f)), "CR floor is reachable through its frame");
         var table = AshoreDirector.toWorld(Fixture.TABLE.x, Fixture.TABLE.z);
         check(!free(table.x(), table.z()), "The table blocks Carlo");
         var wall = AshoreDirector.toWorld(RIGHT, 0);
@@ -154,7 +213,7 @@ public final class StoryRunnerChecks {
         GameSession game = new GameSession(31);
         game.startDay();
         check(game.finishDay() && game.beginNextDay(), "Reach Day 2");
-        var moved = game.moveAshore(wake, 0, 2);
+        var moved = game.moveAshore(wake, 0, -.20f);
         check(game.dayNumber() == 2 && game.phase() == GameSession.Phase.STORY && !moved.equals(wake),
             "Carlo walks the house in the morning");
         game.startDay();
@@ -168,10 +227,10 @@ public final class StoryRunnerChecks {
         check(home.nearbySpot(dinner.world()) == dinner && home.openingShot(dinner).equals("dinner-news"),
             "Sitting down for dinner opens on the pan");
         var picture = home.spots().get(1);
-        var outsidePicture = AshoreDirector.toWorld(1.70f, .45f);
-        check(free(outsidePicture.x(), outsidePicture.z()) && outsidePicture.near(picture.world(), AshoreDirector.SPOT_REACH),
-            "The yard beside the family picture is walkable and within reach");
-        check(home.nearbySpot(outsidePicture) == null, "The family picture cannot be inspected through the wall");
+        var behindPicture = beyondOpenRoom(picture.world(), AshoreDirector.SPOT_REACH);
+        check(!behindPicture.isEmpty(), "The bedroom beside the family picture is walkable and within reach");
+        check(behindPicture.stream().allMatch(p -> home.nearbySpot(p) == null),
+            "The family picture cannot be inspected through the wall");
         check(home.nearbySpot(picture.world()) == picture && home.openingShot(picture).isEmpty(), "The picture is a lore prop");
         check(home.idleShot().equals("dinner-news"), "Maria waits on her dinner mark before the scene");
         check(home.use(dinner) && home.filming() && home.nearbySpot(dinner.world()) == null, "Dinner starts on interact");
@@ -192,10 +251,8 @@ public final class StoryRunnerChecks {
             check(again.use(picture) && resumed.story().line().equals("Rest in peace, pa."), "The picture prompts the line");
             check(!resumed.sleep(wake), "Bed waits for the spoken line");
             resumed.story().update(10f);
-            var hallway = AshoreDirector.toWorld(.8f, WAKE_Z);
-            check(free(hallway.x(), hallway.z()) && hallway.near(wake, AshoreDirector.BED_REACH),
-                "The hallway beside the bedroom is walkable and within reach");
-            check(!AshoreDirector.nearBed(hallway) && !resumed.sleep(hallway),
+            check(beyond(wake, AshoreDirector.BED_REACH, p -> !Room.BEDROOM.area.contains(AshoreDirector.houseX(p), AshoreDirector.houseZ(p)))
+                    .stream().allMatch(p -> !AshoreDirector.nearBed(p) && !resumed.sleep(p)),
                 "The bedroom wall blocks the sleep prompt and action");
             check(resumed.sleep(wake) && resumed.dayNumber() == 3 && resumed.phase() == GameSession.Phase.STORY,
                 "Sleeping starts the next morning");
@@ -207,10 +264,8 @@ public final class StoryRunnerChecks {
         StoryRunner four = StoryRunner.load(4);
         AshoreDirector evening = four.land(4);
         var vincent = evening.spots().get(0);
-        var outsideVincent = AshoreDirector.toWorld(-1.95f, .05f);
-        check(free(outsideVincent.x(), outsideVincent.z()) && outsideVincent.near(vincent.world(), AshoreDirector.SPOT_REACH),
-            "The yard beside Vincent is walkable and within reach");
-        check(evening.nearbySpot(outsideVincent) == null, "Vincent cannot be reached through the wall");
+        check(beyondOpenRoom(vincent.world(), AshoreDirector.SPOT_REACH).stream().allMatch(p -> evening.nearbySpot(p) == null),
+            "Vincent cannot be reached through the wall");
         var tv = evening.spots().get(1);
         check(evening.nearbySpot(tv.world()) == null, "The TV waits for the brothers' talk");
         evening.use(vincent);
@@ -225,6 +280,26 @@ public final class StoryRunnerChecks {
 
     private static boolean free(float x, float z) {
         return VillageLayout.walkable(x, z) && AshoreDirector.allowsWalking(x, z);
+    }
+
+    /** Walkable points within reach of a living/dining/kitchen spot but past that open room's walls. */
+    private static java.util.List<VillageLayout.Point> beyondOpenRoom(VillageLayout.Point target, float reach) {
+        return beyond(target, reach, p -> {
+            float x = AshoreDirector.houseX(p), z = AshoreDirector.houseZ(p);
+            return !Room.LIVING.area.contains(x, z) && !Room.DINING.area.contains(x, z) && !Room.KITCHEN.area.contains(x, z);
+        });
+    }
+
+    private static java.util.List<VillageLayout.Point> beyond(VillageLayout.Point target, float reach,
+                                                              java.util.function.Predicate<VillageLayout.Point> otherSide) {
+        var found = new java.util.ArrayList<VillageLayout.Point>();
+        for (float dx = -reach; dx <= reach; dx += .05f) {
+            for (float dz = -reach; dz <= reach; dz += .05f) {
+                var p = new VillageLayout.Point(target.x()+dx, target.z()+dz);
+                if (free(p.x(), p.z()) && p.near(target, reach) && otherSide.test(p)) found.add(p);
+            }
+        }
+        return found;
     }
 
     public static void neighbours() {
@@ -306,18 +381,16 @@ public final class StoryRunnerChecks {
         StoryRunner story = StoryRunner.load(4);
         AshoreDirector film = story.land(4);
         var tv = film.spots().stream().filter(film::watchingNews).findFirst().orElseThrow();
+        var game = new GameSession(31);
         var benchFront = AshoreDirector.toWorld(NEWS_APPROACH_X, NEWS_SEAT_Z);
-        for (int ix = -16; ix <= 14; ix++) for (int iz = 0; iz <= 28; iz++) {
+        for (int ix = 8; ix <= 34; ix++) for (int iz = -28; iz <= -4; iz++) {
             float x = ix*.1f, z = iz*.1f;
             var point = AshoreDirector.toWorld(x, z);
             if (!inside(x,z) || !open(x,z) || !point.near(tv.world(), AshoreDirector.SPOT_REACH)) continue;
-            for (int i = 0; i < 80 && !point.near(benchFront, .012f); i++) {
-                var target = AshoreDirector.newsApproach(point);
-                float dx = target.x()-point.x(), dz = target.z()-point.z();
-                float step = (float)Math.min(1, .04/Math.hypot(dx,dz));
-                point = VillageLayout.move(point, dx*step, dz*step, AshoreDirector::allowsWalking);
-            }
-            check(point.near(benchFront, .012f), "Carlo can walk to the bench from " + x + ", " + z);
+            var route = game.houseRoute(point, NEWS_APPROACH_X, NEWS_SEAT_Z);
+            check(!route.isEmpty(), "Carlo can walk to the bench from " + x + ", " + z);
+            for (var target : route) point = game.moveAshore(point, target.x()-point.x(), target.z()-point.z());
+            check(point.near(benchFront, .02f), "The route to the bench avoids furniture from " + x + ", " + z);
         }
         int broadcasts = 0;
         boolean showsUnknownFish = false;

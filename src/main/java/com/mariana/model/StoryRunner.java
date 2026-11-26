@@ -105,10 +105,10 @@ public final class StoryRunner {
             .map(Scene::id).toList();
     }
 
-    /** Only scenes marked trigger=shore play on landing (Day 1); the rest wait for an interaction. */
+    /** Clear offshore dialogue before handing control to ashore interactions. */
     AshoreDirector land(int day) {
         while (kind() != null) advanceLine();
-        fire("shore");
+        if (day == 1 && completed("arrive-home")) fire("shore");
         return new AshoreDirector(day, this, neighbours, spots, banner);
     }
 

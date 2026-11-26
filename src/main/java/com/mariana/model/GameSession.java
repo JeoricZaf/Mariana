@@ -46,6 +46,7 @@ public final class GameSession {
     private final CatchLog catchLog = new CatchLog();
     private StoryRunner story;
     private AshoreDirector ashore;
+    private HousePlan.Doors houseDoors = new HousePlan.Doors();
     private final Ocean ocean = new Ocean(0);
     private final List<Fish> catches = new ArrayList<>();
     public record SharkStrike(float x, float z, boolean repelled) { }
@@ -234,7 +235,7 @@ public final class GameSession {
             int level = upgradeLevel(id);
             int cost = id.costAtLevel(level);
             offers.add(new UpgradeOffer(id, id.title(), id.description(), level, id.maxLevel(), cost,
-                phase == Phase.SHOP && level < id.maxLevel() && wallet.balance() >= cost));
+                shopOpen() && level < id.maxLevel() && wallet.balance() >= cost));
         }
         return List.copyOf(offers);
     }
@@ -271,7 +272,23 @@ public final class GameSession {
 
     /** Morning and evening walks share the village and the family home's walls and furniture. */
     public VillageLayout.Point moveAshore(VillageLayout.Point from, float dx, float dz) {
-        return VillageLayout.move(from, dx, dz, AshoreDirector::allowsWalking);
+        var next = VillageLayout.move(from, dx, dz, (x, z) -> allowsAshore(new VillageLayout.Point(x,z)));
+        if (ashore != null) ashore.follow(from, next);
+        return next;
+    }
+
+    public HousePlan.Doors houseDoors() { return houseDoors; }
+
+    public boolean allowsAshore(VillageLayout.Point position) {
+        return AshoreDirector.allowsWalking(position.x(), position.z())
+            && houseDoors.allows(AshoreDirector.houseX(position), AshoreDirector.houseZ(position));
+    }
+
+    public List<VillageLayout.Point> houseRoute(VillageLayout.Point from, float x, float z) {
+        var start = new VillageLayout.Point(AshoreDirector.houseX(from), AshoreDirector.houseZ(from));
+        return HousePlan.route(start, new VillageLayout.Point(x,z),
+            p -> HousePlan.inside(p.x(),p.z()) && HousePlan.open(p.x(),p.z()) && houseDoors.allows(p.x(),p.z()))
+            .stream().map(p -> AshoreDirector.toWorld(p.x(),p.z())).toList();
     }
 
     /** Carlo's bed ends the evening, once tonight's house scenes have played. */
@@ -532,8 +549,12 @@ public final class GameSession {
         return settlement;
     }
 
+    private boolean shopOpen() {
+        return phase == Phase.SHOP && (ashore == null || dayNumber != 1 || ashore.dayOneFinished());
+    }
+
     public boolean buyUpgrade(UpgradeId id) {
-        if (phase != Phase.SHOP || id == null) return false;
+        if (!shopOpen() || id == null) return false;
         int level = upgradeLevel(id);
         if (level >= id.maxLevel()) {
             announce(id.title() + " is already fully upgraded.");
@@ -580,6 +601,7 @@ public final class GameSession {
         if (dayNumber <= 3) tunaCaughtOnDayThree = false;
         story = StoryRunner.load(dayNumber);
         ashore = null;
+        houseDoors = new HousePlan.Doors();
         elapsed = 0f;
         failedBoatTilt = 0f;
         boat.repairOvernight();

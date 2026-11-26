@@ -11,6 +11,9 @@ varying vec2 v_uv;
 uniform sampler2D u_diffuseTexture;
 uniform sampler2D u_specularTexture;
 uniform sampler2D u_normalTexture;
+#ifdef emissiveColorFlag
+uniform vec4 u_emissiveColor;
+#endif
 #ifdef alphaTestFlag
 uniform float u_alphaTest;
 #endif
@@ -200,7 +203,12 @@ void main() {
               +sq.z*u_ambientCubemap[n.z>=0.0?4:5];
     #endif
     vec3 color;
-    if(u_celShading>0.5) {
+    bool celLit=u_celShading>0.5;
+    #ifdef villageBeach
+        // Village ground keeps normal lighting; cel bands looked like blotches on it.
+        celLit=false;
+    #endif
+    if(celLit) {
         // Soften high-frequency bump noise so cel light bands stay clean across planks and foliage.
         vec3 nDiff=normalize(mix(geoN,n,0.32));
         vec3 nSpec=normalize(mix(geoN,n,0.58));
@@ -276,6 +284,9 @@ void main() {
         vec3 fresnel=f0+(max(vec3(1.0-rough),f0)-f0)*pow(1.0-max(dot(n,v),0.0),5.0);
         color+=sky*ambient*fresnel*(1.0-.65*rough)*surface.b;
     }
+    #ifdef emissiveColorFlag
+        color=mix(color,albedo,clamp(u_emissiveColor.rgb,0.0,1.0));
+    #endif
     color=pow(max(color,vec3(0.0)),vec3(1.0/2.2));
     #ifdef fogFlag
         vec3 delta=u_cameraPosition.xyz-v_position;

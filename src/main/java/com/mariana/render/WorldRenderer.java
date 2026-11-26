@@ -87,7 +87,7 @@ public final class WorldRenderer implements Disposable {
     private BoundingBox villageBounds;
     /** Set just before the main opaque pass at sea: its flush draws the map from the exact submitted transforms. */
     private boolean seaShadowPending;
-    private boolean currentShore, bayPass, wasShore;
+    private boolean currentShore, bayPass, wasShore, houseInterior;
     private int currentEffectsTier = 2;
     private final RenderContext batchContext = new RenderContext(new DefaultTextureBinder(DefaultTextureBinder.LRU, 1, 13));
     private final ModelBatch batch = new ModelBatch(
@@ -103,7 +103,7 @@ public final class WorldRenderer implements Disposable {
                         float density = clearAir+typhoonFog*typhoonFog*.006f;
                         set(u_cameraPosition,camera.position.x,camera.position.y,camera.position.z,density);
                         // The far bay pass uses a chart-offset camera; it never samples the map.
-                        shadows.bindAsset(program,camera!=bayCamera);
+                        shadows.bindAsset(program,camera!=bayCamera&&!houseInterior);
                         if(program.hasUniform("u_celShading"))program.setUniformf("u_celShading",celShading?1f:0f);
                     }
                     @Override protected void bindBeachTextures(Renderable renderable) {
@@ -412,7 +412,7 @@ public final class WorldRenderer implements Disposable {
 
     private AshoreScene shoreStory() {
         if (endingActors==null) endingActors=new EndingActors(() -> keep(assets.loadPath(NpcActor.PATH)));
-        if (ashoreScene==null) ashoreScene=new AshoreScene(endingActors);
+        if (ashoreScene==null) ashoreScene=new AshoreScene(endingActors,assets);
         return ashoreScene;
     }
 
@@ -425,7 +425,9 @@ public final class WorldRenderer implements Disposable {
         if (disposed) return;
         if (state.indoors || state.ashore!=null && state.ashore.filming()) {
             seaShadowPending=false;
-            shoreStory().interior(batch,gameplayCamera,state,dt);
+            houseInterior=true;
+            try { shoreStory().interior(batch,gameplayCamera,state,dt,village); }
+            finally { houseInterior=false; }
             worldTarget.outline(gameplayCamera,0f,false);
             return;
         }
@@ -572,7 +574,7 @@ public final class WorldRenderer implements Disposable {
 
         if(state.shore) {
             village.ride((x,z)->seaHeight(x,z,state.time));
-            drawShoreShadow();
+            drawShoreShadow(state);
         }
         bayAmbient.color.set(ambient.color).add(.13f,.17f,.20f,0);
         drawBay(camera,state.shore);
@@ -989,7 +991,7 @@ public final class WorldRenderer implements Disposable {
     public VillageScene.Counters villageCounters() { return village.counters(); }
 
     /** Ashore: one map over the whole static village, redrawn only when tier or light changes. */
-    private void drawShoreShadow() {
+    private void drawShoreShadow(SceneState state) {
         if(!shadows.active())return;
         if(villageBounds==null)villageBounds=village.bounds(new BoundingBox());
         Vector3 center=villageBounds.getCenter(new Vector3());
@@ -998,6 +1000,7 @@ public final class WorldRenderer implements Disposable {
         if(!shadows.begin(lightDirection,center,radius,true))return;
         shadowCasters.clear();
         village.shadowCasters(shadowPool,shadowCasters::add);
+        if(state.endingBeat==null)shoreStory().exterior(state).getRenderables(shadowCasters,shadowPool);
         try { shadows.draw(shadowCasters); }
         finally { shadowPool.freeAll(shadowCasters);shadowCasters.clear(); }
     }
