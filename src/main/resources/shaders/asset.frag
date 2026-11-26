@@ -84,10 +84,12 @@ vec3 surfaceNormal() {
     // Cotangent frame from derivatives also follows the CPU-flexed fishing rod.
     vec3 qx=dFdx(v_position), qy=dFdy(v_position);
     vec2 tx=dFdx(v_uv), ty=dFdy(v_uv);
+    // Test for collapsed UVs without a cutoff tied to their screen-space size.
+    if(tx.x*ty.y==tx.y*ty.x)return n;
     vec3 px=cross(qy,n), py=cross(n,qx);
     vec3 t=px*tx.x+py*ty.x, b=px*tx.y+py*ty.y;
     float magnitude=max(dot(t,t),dot(b,b));
-    if(magnitude<1e-15)return n;
+    if(magnitude==0.0)return n;
     float scale=inversesqrt(magnitude);
     vec3 detail=texture2D(u_normalTexture,v_uv).xyz*2.0-1.0;
     return normalize(mat3(t*scale,b*scale,n)*detail);
