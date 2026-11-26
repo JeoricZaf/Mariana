@@ -44,6 +44,7 @@ public final class GameSessionTests {
     }
 
     public static void main(String[] args) throws Exception {
+        run("save economy and malformed input edge probes", com.mariana.SaveEdgeProbeChecks::verify);
         run("FPS and frame time over a bounded rolling window", GameSessionTests::frameStats);
         run("end of day tally reconciliation, timing, skip and bounded sound", com.mariana.ui.DaySummaryChecks::verify);
         run("catch log discoveries, checkpoint rollback, legacy migration and content", GameSessionTests::catchLogRules);
