@@ -96,7 +96,8 @@ public final class AshoreDirector {
     }
 
     public static boolean nearBed(VillageLayout.Point position) {
-        return position.near(toWorld(HousePlan.WAKE_X, HousePlan.WAKE_Z), BED_REACH);
+        return HousePlan.Room.BEDROOM.area.contains(houseX(position), houseZ(position))
+            && position.near(toWorld(HousePlan.WAKE_X, HousePlan.WAKE_Z), BED_REACH);
     }
 
     /** Reload stands Carlo where his last finished house scene happened, else beside the moored boat. */
