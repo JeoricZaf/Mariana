@@ -3,6 +3,7 @@
 from pathlib import Path
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -34,7 +35,13 @@ def main():
     destination = parser.add_mutually_exclusive_group()
     destination.add_argument("--output-dir", type=Path, help="Place classes, tests and JAR below this directory")
     destination.add_argument("--root", action="store_true", help="Explicitly rebuild the root distribution JAR")
+    parser.add_argument("--distribution-commit", help="Record the source commit and use a sibling lib directory")
     args = parser.parse_args()
+    if args.distribution_commit and (
+        not args.output_dir or args.output_dir.resolve() == ROOT
+        or not re.fullmatch(r"[0-9a-f]{40}", args.distribution_commit)
+    ):
+        parser.error("--distribution-commit requires an isolated --output-dir and a full commit SHA")
     libraries = sorted((ROOT / "lib").glob("*.jar"))
     if not libraries:
         raise SystemExit("No dependencies found. Run: python3 tools/fetch-dependencies.py")
@@ -49,7 +56,12 @@ def main():
         shutil.copytree(resources, classes, dirs_exist_ok=True)
     manifest = "Manifest-Version: 1.0\r\n"
     manifest += manifest_line("Main-Class", MAIN)
-    manifest += manifest_line("Class-Path", " ".join(Path(os.path.relpath(p, output)).as_posix().replace(" ", "%20") for p in libraries))
+    if args.distribution_commit:
+        manifest += manifest_line("Source-Commit", args.distribution_commit)
+        classpath = (p.relative_to(ROOT) for p in libraries)
+    else:
+        classpath = (Path(os.path.relpath(p, output)) for p in libraries)
+    manifest += manifest_line("Class-Path", " ".join(p.as_posix().replace(" ", "%20") for p in classpath))
     manifest += "\r\n"
     jar = output / "mariana.jar"
     with zipfile.ZipFile(jar, "w", zipfile.ZIP_DEFLATED) as archive:

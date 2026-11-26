@@ -28,8 +28,11 @@ loaded, separate files; users can inspect, replace, or rebuild them under their
 respective licenses. No restriction is added to reverse engineering the
 combined program for debugging modifications to those LGPL libraries.
 
-The downloaded distribution does not contain a Java runtime. Install a
-compatible Java 17 or later runtime separately under its distributor's terms.
+The Windows playtest ZIP bundles Eclipse Temurin 17.0.21.1+2 for Windows x64
+under the GPL v2 with the Classpath Exception and other terms listed in
+`runtime/legal`. The [upstream release](https://github.com/adoptium/temurin17-binaries/releases/tag/jdk-17.0.21.1%2B2)
+provides the runtime and its matching source archive. The developer
+distributions require a separately installed Java 17 or later runtime.
 
 ## Tidewater ocean reconstruction
 
