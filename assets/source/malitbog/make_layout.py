@@ -125,12 +125,16 @@ def make_plan():
     plan['shop'] = [-19.7,-14.5]
     # 12.5m offshore clearance; north/south boat orientation.
     plan['mooring'],plan['mooringYaw'] = [round(interpolate(shore,-6)+12.5,4),-6],90
+    small_boat = next(obj for obj in data['instances'] if obj['id'] == 'boat_moored_a')
+    plan['nearbyBoatMooring'] = [small_boat['x'], -small_boat['y']]
     plan['reach'] = 2.5
     # Pole_3 is 7.25m tall and sunk .25m; warm lamp at its head above sampled terrain.
     plan['lamp'] = [-17.9,round(sample(grid,-17.9,-8)+7,4),-8]
     for name in ['landing','shop']:
         assert walkable(plan,*plan[name]), f'{name} blocked: {plan[name]}'
     assert plan['mooring'][0] > interpolate(shore,plan['mooring'][1])
+    boat_x,boat_z = plan['nearbyBoatMooring']
+    assert small_boat['afloat'] and boat_x > interpolate(shore,boat_z), 'Small bangka must stay afloat'
     for a,b in [('landing','shop')]:
         path = route(plan,plan[a],plan[b])
         print(f'ROUTE {a} -> {b}: {len(path)} cells at .25m')
@@ -151,7 +155,7 @@ def main():
              f'# 0.28m contour: 16 knots, max sampled X error {error:.6f}m.',
              '# Original fallback/foreshore retained; art must conform seaward of shore.',
              'ground=.28,.055,1.12,.32','foreshore=.10,.85,.12,7','heightGrid=heights.csv']
-    for key in ['landing','landingYaw','shop','mooring','mooringYaw','reach','lamp','shore','walkArea','buildings','fences','shedPosts']:
+    for key in ['landing','landingYaw','shop','mooring','mooringYaw','nearbyBoatMooring','reach','lamp','shore','walkArea','buildings','fences','shedPosts']:
         lines.append(f'{key}={values(plan[key])}')
     OUTPUT.mkdir(parents=True,exist_ok=True)
     (OUTPUT/'layout.properties').write_bytes(('\n'.join(lines)+'\n').encode('ascii'))

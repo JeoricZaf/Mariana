@@ -13,9 +13,10 @@ public final class EndingDirector {
 
     private static final List<String> CREDITS = List.of("Nathaniel Ryan Ponce", "Jeoric Iden Zafra");
     private static final float CREDIT_SECONDS = 4f;
+    public static final float GOOD_CROSSING_SECONDS = 2.6f, GOOD_DOCKING_SECONDS = 2.7f;
     private static final List<Cue> GOOD = List.of(new Cue(REPORT, 0), new Cue(TITLE, 2.4f),
-        new Cue(ENGINE_START, 2.8f), new Cue(CROSSING, 2.6f), new Cue(ARRIVAL, CREDIT_SECONDS),
-        new Cue(DOCKING, 2.7f), new Cue(REUNION, 3.6f), new Cue(EVACUATION, CREDIT_SECONDS * (CREDITS.size() - 1)),
+        new Cue(ENGINE_START, 2.8f), new Cue(CROSSING, GOOD_CROSSING_SECONDS), new Cue(ARRIVAL, CREDIT_SECONDS),
+        new Cue(DOCKING, GOOD_DOCKING_SECONDS), new Cue(REUNION, 3.6f), new Cue(EVACUATION, CREDIT_SECONDS * (CREDITS.size() - 1)),
         new Cue(FADE, 1.2f), new Cue(END, 0));
     private static final List<Cue> BAD = List.of(new Cue(ENGINE_FAIL, 4.6f), new Cue(QUIET_PAUSE, 2.2f), new Cue(CAPSIZE, 4.4f),
         new Cue(CLIMB, 3.2f), new Cue(PRAYER, 3.6f), new Cue(FADE, 1.8f), new Cue(END, 0));

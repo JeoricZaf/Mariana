@@ -1,5 +1,5 @@
 #version 430
-// Tidewater WaterMaterial / WaterSurface adaptation (MIT © 2026 DRG Software Solutions LLC).
+// Tidewater WaterMaterial / WaterSurface adaptation (MIT Â© 2026 DRG Software Solutions LLC).
 #if defined(SHORE_WATER) || (!defined(OPEN_WATER) && !defined(HULL_WATER))
 #define USE_SHORE 1
 #endif
@@ -335,7 +335,9 @@ void main() {
         float horizonOcc = smoothstep(-0.12, 0.08, Rraw.y);
 #endif
         skyRefl = sky(R);
-        refl = mix(sky(vec3(R.x, 0.01, R.z)) * 0.35, skyRefl, horizonOcc);
+        refl = skyRefl;
+        if (horizonOcc < 1.0)
+            refl = mix(sky(vec3(R.x, 0.01, R.z)) * 0.35, skyRefl, horizonOcc);
 
         // Guarded 24-step SSR: skip completely on opaque foam or thin swash.
         if (Rraw.y < 0.45 && F > 0.05 && foam < 0.85 && coverage < 0.85
@@ -497,12 +499,12 @@ void main() {
         vec2 refrUV = uv + bend * (0.25 * min(thick0, 4.0) / max(dist, 1.0));
         vec3 refrGround = worldAt(refrUV, texture(u_sceneDepth, refrUV).r);
         float refrZ = (u_projectionView * vec4(refrGround, 1.0)).w;
-        if (refrZ < surfaceZ) {
-            refrUV = uv;
+        vec3 refraction = rawScene;
+        if (refrZ < surfaceZ)
             refrZ = sceneZ;
-        }
+        else
+            refraction = pow(texture(u_sceneColor, refrUV).rgb, vec3(2.2));
         float thickness = max(refrZ - surfaceZ, 0.0) * dist / surfaceZ;
-        vec3 refraction = pow(texture(u_sceneColor, refrUV).rgb, vec3(2.2));
         float lostVar = mss * 2.0 * unresolved * rough * rough;
         float sigma = sqrt(waterAlpha2(owlShoreMaterial().roughness, lostVar));
         vec3 owlReflection = u_reflectionSteps > 0 ? refl : sky(waterReflectDir(N, V, sigma));
@@ -514,7 +516,9 @@ void main() {
 #endif
 
     float distanceV = length(v_world.xz - u_cameraPosition.xz);
-    vec3 horizon = pow(sky(normalize(vec3(v_world.x - u_cameraPosition.x, 0.00001, v_world.z - u_cameraPosition.z))) / 1.6, vec3(1.0 / 2.2));
+    // Clouds have zero coverage on the horizontal fog ray.
+    vec3 horizonRay = normalize(vec3(v_world.x - u_cameraPosition.x, 0.00001, v_world.z - u_cameraPosition.z));
+    vec3 horizon = max(atmosphereDirection(horizonRay, false), vec3(0.0));
     float fog = 1.0 - exp(-distanceV * (mix(0.0016, 0.0145, u_storm * u_storm) + u_fogAmount * 0.14));
     water = mix(water, horizon, fog);
     water = mix(water, water * vec3(1.08, 1.025, 0.89), u_heat * (1.0 - u_storm) * 0.5);
