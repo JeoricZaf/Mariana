@@ -100,6 +100,10 @@ final class SpectralOcean implements Disposable {
                 glUseProgram(readbackProgram);glBindBufferBase(GL_SHADER_STORAGE_BUFFER,3,target);
                 glDispatchCompute(32,32,4);glMemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT);
                 samples.end();
+                if(coast!=null&&coast.nearShore) {
+                    // Give the readback fence time to signal while the CPU prepares the village draws.
+                    glFlush();
+                }
             }
         }
         glBindTexture(GL_TEXTURE_2D_ARRAY,0);glUseProgram(old);
