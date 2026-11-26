@@ -159,7 +159,7 @@ void main() {
     bool shoreActive = (u_hull == 0 && u_shoreEnabled > 0.5);
     float seaDepth = shoreActive ? v_shore.x : 500.0;
     float shoreWeight = shoreSurfEndWeight(v_lag);
-    WaterSurf surf = waterSurf(v_lag, u_time, u_roughness);
+    WaterSurf surf = waterSurf(v_lag, u_surfTime, u_roughness);
 
     ShoreSwashEdge swash;
     swash.thickness = v_shore.y;
@@ -172,7 +172,7 @@ void main() {
     swash.edgeAA = 1.0;
     swash.contactShadow = 0.0;
     if (shoreActive && seaDepth < 0.45) {
-        swash = shoreSwashEdge(v_world.xz, v_world.y, v_shore.y, seaDepth, u_time, u_roughness, thickDeriv);
+        swash = shoreSwashEdge(v_world.xz, v_world.y, v_shore.y, seaDepth, u_surfTime, u_roughness, thickDeriv);
     }
 #else
     float seaDepth = 500.0;

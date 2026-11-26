@@ -49,7 +49,7 @@ void main() {
     }
 
     vec4 field = shoreFieldSample(p);
-    WaterSurf surf = waterSurf(p, u_time, u_roughness);
+    WaterSurf surf = waterSurf(p, u_surfTime, u_roughness);
     vec2 dir = field.yz / max(length(field.yz), 1e-4);
     float speed = sqrt(9.81 * clamp(depth, 0.25, 25.0));
     float waveFlow = clamp(speed * surf.height / (max(depth, 0.0) + max(surf.height, -0.8 * depth) + 0.15), -2.5, 4.0);
@@ -64,7 +64,7 @@ void main() {
     // edge (soft over one texel, so no stored field shows the texel grid)
     // Beyond the run-up band, swash contributes zero foam or velocity and coverage is full.
     if (depth < 0.35) {
-        ShoreRunup run = shoreSwashRunup(p, field, ter, u_time, u_roughness);
+        ShoreRunup run = shoreSwashRunup(p, field, ter, u_surfTime, u_roughness);
         if (depth < 0.3)
             flow = mix(shoreSwashVelocity(run, u_roughness), waveFlow, smoothstep(0.05, 0.3, depth));
         if (depth <= 0.03)
