@@ -227,6 +227,10 @@ public final class StoryRunnerChecks {
         check(home.nearbySpot(dinner.world()) == dinner && home.openingShot(dinner).equals("dinner-news"),
             "Sitting down for dinner opens on the pan");
         var picture = home.spots().get(1);
+        var behindPicture = beyondOpenRoom(picture.world(), AshoreDirector.SPOT_REACH);
+        check(!behindPicture.isEmpty(), "The bedroom beside the family picture is walkable and within reach");
+        check(behindPicture.stream().allMatch(p -> home.nearbySpot(p) == null),
+            "The family picture cannot be inspected through the wall");
         check(home.nearbySpot(picture.world()) == picture && home.openingShot(picture).isEmpty(), "The picture is a lore prop");
         check(home.idleShot().equals("dinner-news"), "Maria waits on her dinner mark before the scene");
         check(home.use(dinner) && home.filming() && home.nearbySpot(dinner.world()) == null, "Dinner starts on interact");
@@ -247,6 +251,9 @@ public final class StoryRunnerChecks {
             check(again.use(picture) && resumed.story().line().equals("Rest in peace, pa."), "The picture prompts the line");
             check(!resumed.sleep(wake), "Bed waits for the spoken line");
             resumed.story().update(10f);
+            check(beyond(wake, AshoreDirector.BED_REACH, p -> !Room.BEDROOM.area.contains(AshoreDirector.houseX(p), AshoreDirector.houseZ(p)))
+                    .stream().allMatch(p -> !AshoreDirector.nearBed(p) && !resumed.sleep(p)),
+                "The bedroom wall blocks the sleep prompt and action");
             check(resumed.sleep(wake) && resumed.dayNumber() == 3 && resumed.phase() == GameSession.Phase.STORY,
                 "Sleeping starts the next morning");
         } finally {
@@ -257,6 +264,8 @@ public final class StoryRunnerChecks {
         StoryRunner four = StoryRunner.load(4);
         AshoreDirector evening = four.land(4);
         var vincent = evening.spots().get(0);
+        check(beyondOpenRoom(vincent.world(), AshoreDirector.SPOT_REACH).stream().allMatch(p -> evening.nearbySpot(p) == null),
+            "Vincent cannot be reached through the wall");
         var tv = evening.spots().get(1);
         check(evening.nearbySpot(tv.world()) == null, "The TV waits for the brothers' talk");
         evening.use(vincent);
@@ -271,6 +280,26 @@ public final class StoryRunnerChecks {
 
     private static boolean free(float x, float z) {
         return VillageLayout.walkable(x, z) && AshoreDirector.allowsWalking(x, z);
+    }
+
+    /** Walkable points within reach of a living/dining/kitchen spot but past that open room's walls. */
+    private static java.util.List<VillageLayout.Point> beyondOpenRoom(VillageLayout.Point target, float reach) {
+        return beyond(target, reach, p -> {
+            float x = AshoreDirector.houseX(p), z = AshoreDirector.houseZ(p);
+            return !Room.LIVING.area.contains(x, z) && !Room.DINING.area.contains(x, z) && !Room.KITCHEN.area.contains(x, z);
+        });
+    }
+
+    private static java.util.List<VillageLayout.Point> beyond(VillageLayout.Point target, float reach,
+                                                              java.util.function.Predicate<VillageLayout.Point> otherSide) {
+        var found = new java.util.ArrayList<VillageLayout.Point>();
+        for (float dx = -reach; dx <= reach; dx += .05f) {
+            for (float dz = -reach; dz <= reach; dz += .05f) {
+                var p = new VillageLayout.Point(target.x()+dx, target.z()+dz);
+                if (free(p.x(), p.z()) && p.near(target, reach) && otherSide.test(p)) found.add(p);
+            }
+        }
+        return found;
     }
 
     public static void neighbours() {
