@@ -85,9 +85,17 @@ public final class CutsceneCameraChecks {
                 boolean started = good ? game.turnOnRadio(0, BoatDeck.RADIO_HATCH_Z) : game.finishDay();
                 if (!started) throw new AssertionError("Could not start ending");
                 var ending = game.endingDirector();
-                float time = 0;
+                float time = 0, lastBoatX = Float.NaN, lastSpeed = Float.NaN;
                 while (ending.beat() != EndingDirector.Beat.END) {
                     director.endingFrame(camera, endingScene, ending, good);
+                    if (ending.beat() == EndingDirector.Beat.CROSSING || ending.beat() == EndingDirector.Beat.ARRIVAL
+                            || ending.beat() == EndingDirector.Beat.DOCKING) {
+                        float speed = (lastBoatX - endingScene.boatX) / .02f;
+                        if (Float.isFinite(lastSpeed) && (speed < 0 || Math.abs(speed - lastSpeed) > .4f))
+                            throw new AssertionError("The bangka's approach jumps in speed at " + ending.beat());
+                        lastSpeed = speed;
+                        lastBoatX = endingScene.boatX;
+                    }
                     boolean reportOrTitle = ending.beat() == EndingDirector.Beat.REPORT || ending.beat() == EndingDirector.Beat.TITLE;
                     if (endingScene.radioHatch != reportOrTitle) throw new AssertionError("Radio hatch visibility at " + ending.beat());
                     if (ending.beat() != EndingDirector.Beat.TITLE) {

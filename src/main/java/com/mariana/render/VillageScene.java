@@ -247,6 +247,14 @@ public final class VillageScene implements Disposable {
                 Vector3 min=point(instEntry.require("bounds").require("min"));
                 Vector3 max=point(instEntry.require("bounds").require("max"));
                 require(min.x<=max.x&&min.y<=max.y&&min.z<=max.z,"Inverted instance bounds: "+gid);
+                if(packaged&&gid.equals("boat_moored_a")) {
+                    var mooring=VillageLayout.NEARBY_BOAT_MOORING;
+                    float dx=mooring.x()-group.transform.val[Matrix4.M03];
+                    float dz=mooring.z()-group.transform.val[Matrix4.M23];
+                    group.transform.trn(dx,0,dz);
+                    min.add(dx,0,dz);
+                    max.add(dx,0,dz);
+                }
                 group.bounds.set(min,max);
                 if(instEntry.has("min_lod"))group.minLod=instEntry.getInt("min_lod");
                 if(instEntry.has("cull_distance"))group.cullDistance=instEntry.getFloat("cull_distance");
