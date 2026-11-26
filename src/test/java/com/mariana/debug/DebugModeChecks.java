@@ -8,7 +8,7 @@ import java.nio.file.Path;
 public final class DebugModeChecks {
     public static void verify() throws Exception {
         options(); script(); scriptBoundariesRejected(); scenarioResetDoesNotRetainSessionState();
-        frozenFramesDoNotAdvance(); stepCountHasExactTickCount(); telemetry();
+        frozenFramesDoNotAdvance(); stepCountHasExactTickCount(); invalidLiveDeltasDoNotPoisonClock(); telemetry();
     }
     private static void options() {
         DebugOptions defaults = DebugOptions.parse(new String[0]);
@@ -108,6 +108,14 @@ public final class DebugModeChecks {
                 && session.flood() == reference.flood() && session.heat() == reference.heat(), "real seeded session advances three seconds deterministically");
         clock.setFrozen(false);
         check(clock.nextDelta(true) == DebugClock.STEP && clock.steps() == 181, "resume does not catch up wall time");
+    }
+    private static void invalidLiveDeltasDoNotPoisonClock() {
+        DebugClock clock = new DebugClock();
+        clock.setFrozen(false);
+        for (float invalid : new float[]{0f, -1f, Float.NaN, Float.POSITIVE_INFINITY})
+            check(clock.liveDelta(invalid, true) == 0f, "invalid live frame delta is ignored");
+        check(clock.steps() == 0 && clock.time() == 0d, "invalid live frame deltas cannot poison clock state");
+        check(clock.liveDelta(.04f, true) == .04f && clock.steps() == 1, "valid live frame delta still advances");
     }
     private static void telemetry() {
         DebugTelemetry telemetry = new DebugTelemetry();
