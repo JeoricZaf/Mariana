@@ -17,12 +17,12 @@
     {
       "hand": "hand_l",
       "forearm": "lowerarm_l",
-      "max_degrees": 29.98
+      "max_degrees": 28.9
     },
     {
       "hand": "hand_r",
       "forearm": "lowerarm_r",
-      "max_degrees": 29.98
+      "max_degrees": 28.9
     }
   ],
   "clips": {
@@ -50,10 +50,204 @@
             1
           ]
         }
+      ],
+      "offsets": [
+        {
+          "bone": "index_01_r",
+          "rotation_deg": [
+            12,
+            0,
+            9
+          ]
+        },
+        {
+          "bone": "index_02_r",
+          "rotation_deg": [
+            6,
+            0,
+            0
+          ]
+        },
+        {
+          "bone": "index_03_r",
+          "rotation_deg": [
+            5,
+            0,
+            0
+          ]
+        },
+        {
+          "bone": "middle_01_r",
+          "rotation_deg": [
+            12,
+            0,
+            -6
+          ]
+        },
+        {
+          "bone": "middle_02_r",
+          "rotation_deg": [
+            7,
+            0,
+            0
+          ]
+        },
+        {
+          "bone": "middle_03_r",
+          "rotation_deg": [
+            5,
+            0,
+            0
+          ]
+        },
+        {
+          "bone": "ring_01_r",
+          "rotation_deg": [
+            -32,
+            0,
+            -10
+          ]
+        },
+        {
+          "bone": "ring_02_r",
+          "rotation_deg": [
+            -29,
+            0,
+            0
+          ]
+        },
+        {
+          "bone": "ring_03_r",
+          "rotation_deg": [
+            -11,
+            0,
+            0
+          ]
+        },
+        {
+          "bone": "pinky_01_r",
+          "rotation_deg": [
+            -31,
+            0,
+            -15
+          ]
+        },
+        {
+          "bone": "pinky_02_r",
+          "rotation_deg": [
+            -29,
+            0,
+            0
+          ]
+        },
+        {
+          "bone": "pinky_03_r",
+          "rotation_deg": [
+            -9,
+            0,
+            0
+          ]
+        },
+        {
+          "bone": "index_01_l",
+          "rotation_deg": [
+            13,
+            0,
+            0
+          ]
+        },
+        {
+          "bone": "index_02_l",
+          "rotation_deg": [
+            7,
+            0,
+            0
+          ]
+        },
+        {
+          "bone": "index_03_l",
+          "rotation_deg": [
+            5,
+            0,
+            0
+          ]
+        },
+        {
+          "bone": "middle_01_l",
+          "rotation_deg": [
+            -32,
+            0,
+            7
+          ]
+        },
+        {
+          "bone": "middle_02_l",
+          "rotation_deg": [
+            -23,
+            0,
+            0
+          ]
+        },
+        {
+          "bone": "middle_03_l",
+          "rotation_deg": [
+            -9,
+            0,
+            0
+          ]
+        },
+        {
+          "bone": "ring_01_l",
+          "rotation_deg": [
+            -31,
+            0,
+            13
+          ]
+        },
+        {
+          "bone": "ring_02_l",
+          "rotation_deg": [
+            -28,
+            0,
+            0
+          ]
+        },
+        {
+          "bone": "ring_03_l",
+          "rotation_deg": [
+            -11,
+            0,
+            0
+          ]
+        },
+        {
+          "bone": "pinky_01_l",
+          "rotation_deg": [
+            -31,
+            0,
+            18
+          ]
+        },
+        {
+          "bone": "pinky_02_l",
+          "rotation_deg": [
+            -29,
+            0,
+            0
+          ]
+        },
+        {
+          "bone": "pinky_03_l",
+          "rotation_deg": [
+            -9,
+            0,
+            0
+          ]
+        }
       ]
     },
     "lean": {
-      "base": "bow-rest",
+      "base": "sit-idle",
       "base_time": 0,
       "duration": 4,
       "fade": [
@@ -76,6 +270,27 @@
             "thumb_01_l",
             "thumb_02_l",
             "thumb_03_l",
+            "clavicle_r",
+            "upperarm_r",
+            "lowerarm_r",
+            "hand_r",
+            "thumb_01_r",
+            "thumb_02_r",
+            "thumb_03_r",
+            "eye_l",
+            "eye_r",
+            "jaw",
+            "eyelid_upper_l",
+            "eyelid_upper_r",
+            "mouth_corner_l",
+            "mouth_corner_r",
+            "cheek_l",
+            "cheek_r"
+          ]
+        },
+        {
+          "action": "bow-guide-lean",
+          "bones": [
             "index_01_l",
             "index_02_l",
             "index_03_l",
@@ -88,13 +303,6 @@
             "pinky_01_l",
             "pinky_02_l",
             "pinky_03_l",
-            "clavicle_r",
-            "upperarm_r",
-            "lowerarm_r",
-            "hand_r",
-            "thumb_01_r",
-            "thumb_02_r",
-            "thumb_03_r",
             "index_01_r",
             "index_02_r",
             "index_03_r",
@@ -106,17 +314,10 @@
             "ring_03_r",
             "pinky_01_r",
             "pinky_02_r",
-            "pinky_03_r",
-            "eye_l",
-            "eye_r",
-            "jaw",
-            "eyelid_upper_l",
-            "eyelid_upper_r",
-            "mouth_corner_l",
-            "mouth_corner_r",
-            "cheek_l",
-            "cheek_r"
-          ]
+            "pinky_03_r"
+          ],
+          "reference_time": 0,
+          "weight": 0.75
         },
         {
           "action": "m2m-idle-rail",
@@ -182,11 +383,51 @@
             -3,
             0
           ]
+        },
+        {
+          "bone": "clavicle_r",
+          "rotation_deg": [
+            0,
+            3,
+            0
+          ]
+        },
+        {
+          "bone": "upperarm_r",
+          "rotation_deg": [
+            3,
+            6,
+            0
+          ]
+        },
+        {
+          "bone": "lowerarm_r",
+          "rotation_deg": [
+            -3,
+            0,
+            0
+          ]
+        },
+        {
+          "bone": "upperarm_l",
+          "rotation_deg": [
+            4,
+            -3,
+            0
+          ]
+        },
+        {
+          "bone": "lowerarm_l",
+          "rotation_deg": [
+            1.5,
+            0,
+            0
+          ]
         }
       ]
     },
     "shoulder-hold": {
-      "base": "bow-rest",
+      "base": "sit-idle",
       "base_time": 0,
       "duration": 4,
       "fade": [
@@ -209,6 +450,28 @@
             "thumb_01_l",
             "thumb_02_l",
             "thumb_03_l",
+            "clavicle_r",
+            "upperarm_r",
+            "lowerarm_r",
+            "hand_r",
+            "thumb_01_r",
+            "thumb_02_r",
+            "thumb_03_r",
+            "eye_l",
+            "eye_r",
+            "jaw",
+            "eyelid_upper_l",
+            "eyelid_upper_r",
+            "mouth_corner_l",
+            "mouth_corner_r",
+            "cheek_l",
+            "cheek_r",
+            "pelvis"
+          ]
+        },
+        {
+          "action": "bow-guide-shoulder-hold",
+          "bones": [
             "index_01_l",
             "index_02_l",
             "index_03_l",
@@ -221,13 +484,6 @@
             "pinky_01_l",
             "pinky_02_l",
             "pinky_03_l",
-            "clavicle_r",
-            "upperarm_r",
-            "lowerarm_r",
-            "hand_r",
-            "thumb_01_r",
-            "thumb_02_r",
-            "thumb_03_r",
             "index_01_r",
             "index_02_r",
             "index_03_r",
@@ -239,18 +495,10 @@
             "ring_03_r",
             "pinky_01_r",
             "pinky_02_r",
-            "pinky_03_r",
-            "eye_l",
-            "eye_r",
-            "jaw",
-            "eyelid_upper_l",
-            "eyelid_upper_r",
-            "mouth_corner_l",
-            "mouth_corner_r",
-            "cheek_l",
-            "cheek_r",
-            "pelvis"
-          ]
+            "pinky_03_r"
+          ],
+          "reference_time": 0,
+          "weight": 0.75
         },
         {
           "action": "m2m-idle-listening",
@@ -270,7 +518,7 @@
       ]
     },
     "point": {
-      "base": "bow-rest",
+      "base": "sit-idle",
       "base_time": 0,
       "duration": 2.8,
       "fade": [
@@ -288,6 +536,12 @@
             "thumb_01_r",
             "thumb_02_r",
             "thumb_03_r",
+            "spine_03"
+          ]
+        },
+        {
+          "action": "bow-guide-point",
+          "bones": [
             "index_01_r",
             "index_02_r",
             "index_03_r",
@@ -299,9 +553,10 @@
             "ring_03_r",
             "pinky_01_r",
             "pinky_02_r",
-            "pinky_03_r",
-            "spine_03"
-          ]
+            "pinky_03_r"
+          ],
+          "reference_time": 0,
+          "weight": 0.75
         },
         {
           "action": "m2m-interact",
@@ -373,7 +628,7 @@
       ]
     },
     "point-left": {
-      "base": "bow-rest",
+      "base": "sit-idle",
       "base_time": 0,
       "duration": 2.8,
       "fade": [
@@ -391,6 +646,12 @@
             "thumb_01_l",
             "thumb_02_l",
             "thumb_03_l",
+            "spine_03"
+          ]
+        },
+        {
+          "action": "bow-guide-point-left",
+          "bones": [
             "index_01_l",
             "index_02_l",
             "index_03_l",
@@ -402,9 +663,10 @@
             "ring_03_l",
             "pinky_01_l",
             "pinky_02_l",
-            "pinky_03_l",
-            "spine_03"
-          ]
+            "pinky_03_l"
+          ],
+          "reference_time": 0,
+          "weight": 0.75
         },
         {
           "action": "m2m-interact",
@@ -472,11 +734,39 @@
             0.96,
             1
           ]
+        },
+        {
+          "bone": "lowerarm_l",
+          "rotation_deg": [
+            0,
+            0,
+            0
+          ],
+          "window": [
+            0.12,
+            0.25,
+            0.68,
+            0.91
+          ]
+        },
+        {
+          "bone": "upperarm_l",
+          "rotation_deg": [
+            10,
+            0,
+            0
+          ],
+          "window": [
+            0.12,
+            0.25,
+            0.68,
+            0.91
+          ]
         }
       ]
     },
     "cast": {
-      "base": "bow-rest",
+      "base": "sit-idle",
       "base_time": 0,
       "duration": 2.6,
       "fade": [
@@ -512,7 +802,7 @@
           "weight": 0.9,
           "sample_range": [
             0.11,
-            0.7
+            0.62
           ]
         }
       ],
@@ -526,78 +816,50 @@
           ],
           "window": [
             0,
-            0.045,
-            0.11,
-            0.23
+            0,
+            0.16,
+            0.28
           ]
         },
         {
           "bone": "upperarm_r",
           "rotation_deg": [
-            10,
+            15,
             0,
             0
           ],
           "window": [
             0,
-            0.045,
-            0.11,
-            0.23
-          ]
-        },
-        {
-          "bone": "clavicle_r",
-          "rotation_deg": [
             0,
-            12,
-            0
-          ],
-          "window": [
-            0,
-            0.045,
-            0.11,
-            0.23
-          ]
-        },
-        {
-          "bone": "upperarm_r",
-          "rotation_deg": [
-            0,
-            -8,
-            0
-          ],
-          "window": [
-            0,
-            0.045,
-            0.11,
-            0.23
+            0.16,
+            0.28
           ]
         },
         {
           "bone": "lowerarm_r",
           "rotation_deg": [
-            13,
+            25,
             0,
             0
           ],
           "window": [
-            0.72,
-            0.85,
-            0.96,
+            0.66,
+            0.8,
+            1,
             1
           ]
         },
         {
           "bone": "upperarm_r",
           "rotation_deg": [
-            10,
+            23,
             0,
             0
           ],
           "window": [
-            0.72,
-            0.85,
-            0.96,
+            0.66,
+            0.8,
+            1,
             1
           ]
         },
@@ -605,13 +867,13 @@
           "bone": "clavicle_r",
           "rotation_deg": [
             0,
-            12,
+            13,
             0
           ],
           "window": [
-            0.72,
-            0.85,
-            0.96,
+            0.66,
+            0.81,
+            1,
             1
           ]
         },
@@ -619,25 +881,67 @@
           "bone": "upperarm_r",
           "rotation_deg": [
             0,
-            -8,
+            5,
+            -12
+          ],
+          "window": [
+            0.48,
+            0.64,
+            0.86,
+            0.98
+          ]
+        },
+        {
+          "bone": "clavicle_r",
+          "rotation_deg": [
+            0,
+            29,
             0
           ],
           "window": [
-            0.72,
             0.85,
-            0.96,
+            0.92,
+            1,
+            1
+          ]
+        },
+        {
+          "bone": "upperarm_r",
+          "rotation_deg": [
+            20,
+            0,
+            0
+          ],
+          "window": [
+            0.85,
+            0.92,
+            1,
+            1
+          ]
+        },
+        {
+          "bone": "lowerarm_r",
+          "rotation_deg": [
+            50,
+            0,
+            0
+          ],
+          "window": [
+            0.88,
+            0.94,
+            1,
             1
           ]
         }
       ]
     },
     "reel": {
-      "base": "bow-rest",
+      "base": "sit-idle",
       "base_time": 0,
       "duration": 2.6,
       "fade": [
-        0.17,
-        0.22
+        0,
+        0
       ],
       "layers": [
         {
@@ -684,7 +988,13 @@
             "neck_01",
             "head"
           ],
-          "weight": 0.9
+          "weight": 0.9,
+          "window": [
+            0,
+            0.17,
+            0.78,
+            1
+          ]
         }
       ],
       "offsets": [
@@ -694,6 +1004,12 @@
             20,
             0,
             0
+          ],
+          "window": [
+            0,
+            0.085,
+            0.935,
+            1
           ]
         },
         {
@@ -702,6 +1018,40 @@
             12,
             0,
             0
+          ],
+          "window": [
+            0,
+            0.085,
+            0.935,
+            1
+          ]
+        },
+        {
+          "bone": "upperarm_l",
+          "rotation_deg": [
+            0,
+            0,
+            12
+          ],
+          "window": [
+            0.09,
+            0.2,
+            0.79,
+            0.96
+          ]
+        },
+        {
+          "bone": "clavicle_l",
+          "rotation_deg": [
+            -9,
+            0,
+            0
+          ],
+          "window": [
+            0.1,
+            0.22,
+            0.75,
+            0.94
           ]
         },
         {
@@ -710,6 +1060,12 @@
             20,
             0,
             0
+          ],
+          "window": [
+            0,
+            0.085,
+            0.935,
+            1
           ]
         },
         {
@@ -718,12 +1074,46 @@
             12,
             0,
             0
+          ],
+          "window": [
+            0,
+            0.085,
+            0.935,
+            1
+          ]
+        },
+        {
+          "bone": "upperarm_r",
+          "rotation_deg": [
+            0,
+            0,
+            -12
+          ],
+          "window": [
+            0.09,
+            0.2,
+            0.79,
+            0.96
+          ]
+        },
+        {
+          "bone": "clavicle_r",
+          "rotation_deg": [
+            -9,
+            0,
+            0
+          ],
+          "window": [
+            0.1,
+            0.22,
+            0.75,
+            0.94
           ]
         }
       ]
     },
     "easy": {
-      "base": "bow-rest",
+      "base": "sit-idle",
       "base_time": 0,
       "duration": 2.4,
       "fade": [
@@ -741,6 +1131,20 @@
             "thumb_01_l",
             "thumb_02_l",
             "thumb_03_l",
+            "clavicle_r",
+            "upperarm_r",
+            "lowerarm_r",
+            "hand_r",
+            "thumb_01_r",
+            "thumb_02_r",
+            "thumb_03_r",
+            "spine_03",
+            "jaw"
+          ]
+        },
+        {
+          "action": "bow-guide-easy",
+          "bones": [
             "index_01_l",
             "index_02_l",
             "index_03_l",
@@ -753,13 +1157,6 @@
             "pinky_01_l",
             "pinky_02_l",
             "pinky_03_l",
-            "clavicle_r",
-            "upperarm_r",
-            "lowerarm_r",
-            "hand_r",
-            "thumb_01_r",
-            "thumb_02_r",
-            "thumb_03_r",
             "index_01_r",
             "index_02_r",
             "index_03_r",
@@ -771,10 +1168,10 @@
             "ring_03_r",
             "pinky_01_r",
             "pinky_02_r",
-            "pinky_03_r",
-            "spine_03",
-            "jaw"
-          ]
+            "pinky_03_r"
+          ],
+          "reference_time": 0,
+          "weight": 0.75
         },
         {
           "action": "m2m-sitting-talking",
@@ -788,7 +1185,7 @@
       ]
     },
     "shh": {
-      "base": "bow-rest",
+      "base": "sit-idle",
       "base_time": 0,
       "duration": 2.2,
       "fade": [
@@ -806,6 +1203,13 @@
             "thumb_01_r",
             "thumb_02_r",
             "thumb_03_r",
+            "spine_03",
+            "head"
+          ]
+        },
+        {
+          "action": "bow-guide-shh",
+          "bones": [
             "index_01_r",
             "index_02_r",
             "index_03_r",
@@ -817,10 +1221,10 @@
             "ring_03_r",
             "pinky_01_r",
             "pinky_02_r",
-            "pinky_03_r",
-            "spine_03",
-            "head"
-          ]
+            "pinky_03_r"
+          ],
+          "reference_time": 0,
+          "weight": 0.75
         },
         {
           "action": "m2m-greeting",
@@ -830,10 +1234,68 @@
           "weight": 0.35,
           "reference_time": 0
         }
+      ],
+      "offsets": [
+        {
+          "bone": "lowerarm_r",
+          "rotation_deg": [
+            3.5,
+            0,
+            0
+          ],
+          "window": [
+            0.13,
+            0.29,
+            0.65,
+            0.85
+          ]
+        },
+        {
+          "bone": "upperarm_r",
+          "rotation_deg": [
+            -5.5,
+            0,
+            0
+          ],
+          "window": [
+            0.13,
+            0.29,
+            0.65,
+            0.85
+          ]
+        },
+        {
+          "bone": "hand_r",
+          "rotation_deg": [
+            0,
+            0,
+            -5
+          ],
+          "window": [
+            0.13,
+            0.29,
+            0.65,
+            0.85
+          ]
+        },
+        {
+          "bone": "index_01_r",
+          "rotation_deg": [
+            0,
+            0,
+            -4
+          ],
+          "window": [
+            0.13,
+            0.29,
+            0.65,
+            0.85
+          ]
+        }
       ]
     },
     "shrug": {
-      "base": "bow-rest",
+      "base": "sit-idle",
       "base_time": 0,
       "duration": 1.866666667,
       "fade": [
@@ -851,6 +1313,22 @@
             "thumb_01_l",
             "thumb_02_l",
             "thumb_03_l",
+            "clavicle_r",
+            "upperarm_r",
+            "lowerarm_r",
+            "hand_r",
+            "thumb_01_r",
+            "thumb_02_r",
+            "thumb_03_r",
+            "neck_01",
+            "head",
+            "spine_02",
+            "spine_03"
+          ]
+        },
+        {
+          "action": "bow-guide-shrug",
+          "bones": [
             "index_01_l",
             "index_02_l",
             "index_03_l",
@@ -863,13 +1341,6 @@
             "pinky_01_l",
             "pinky_02_l",
             "pinky_03_l",
-            "clavicle_r",
-            "upperarm_r",
-            "lowerarm_r",
-            "hand_r",
-            "thumb_01_r",
-            "thumb_02_r",
-            "thumb_03_r",
             "index_01_r",
             "index_02_r",
             "index_03_r",
@@ -881,12 +1352,10 @@
             "ring_03_r",
             "pinky_01_r",
             "pinky_02_r",
-            "pinky_03_r",
-            "neck_01",
-            "head",
-            "spine_02",
-            "spine_03"
-          ]
+            "pinky_03_r"
+          ],
+          "reference_time": 0,
+          "weight": 0.75
         },
         {
           "action": "m2m-confused",
@@ -918,7 +1387,7 @@
       ]
     },
     "aww": {
-      "base": "bow-rest",
+      "base": "sit-idle",
       "base_time": 0,
       "duration": 2.8,
       "fade": [
@@ -936,18 +1405,6 @@
             "thumb_01_r",
             "thumb_02_r",
             "thumb_03_r",
-            "index_01_r",
-            "index_02_r",
-            "index_03_r",
-            "middle_01_r",
-            "middle_02_r",
-            "middle_03_r",
-            "ring_01_r",
-            "ring_02_r",
-            "ring_03_r",
-            "pinky_01_r",
-            "pinky_02_r",
-            "pinky_03_r",
             "spine_03",
             "neck_01",
             "head",
@@ -963,6 +1420,25 @@
           ]
         },
         {
+          "action": "bow-guide-aww",
+          "bones": [
+            "index_01_r",
+            "index_02_r",
+            "index_03_r",
+            "middle_01_r",
+            "middle_02_r",
+            "middle_03_r",
+            "ring_01_r",
+            "ring_02_r",
+            "ring_03_r",
+            "pinky_01_r",
+            "pinky_02_r",
+            "pinky_03_r"
+          ],
+          "reference_time": 0,
+          "weight": 0.75
+        },
+        {
           "action": "m2m-idle-listening",
           "bones": [
             "neck_01",
@@ -971,10 +1447,54 @@
           "weight": 0.4,
           "reference_time": 0
         }
+      ],
+      "offsets": [
+        {
+          "bone": "upperarm_r",
+          "rotation_deg": [
+            -3,
+            0,
+            0
+          ],
+          "window": [
+            0.1,
+            0.23,
+            0.58,
+            0.75
+          ]
+        },
+        {
+          "bone": "lowerarm_r",
+          "rotation_deg": [
+            17,
+            0,
+            0
+          ],
+          "window": [
+            0.1,
+            0.23,
+            0.58,
+            0.75
+          ]
+        },
+        {
+          "bone": "clavicle_r",
+          "rotation_deg": [
+            0,
+            3,
+            0
+          ],
+          "window": [
+            0.1,
+            0.23,
+            0.58,
+            0.75
+          ]
+        }
       ]
     },
     "laugh": {
-      "base": "bow-rest",
+      "base": "sit-idle",
       "base_time": 0,
       "duration": 3.2,
       "fade": [
@@ -992,18 +1512,6 @@
             "thumb_01_r",
             "thumb_02_r",
             "thumb_03_r",
-            "index_01_r",
-            "index_02_r",
-            "index_03_r",
-            "middle_01_r",
-            "middle_02_r",
-            "middle_03_r",
-            "ring_01_r",
-            "ring_02_r",
-            "ring_03_r",
-            "pinky_01_r",
-            "pinky_02_r",
-            "pinky_03_r",
             "spine_03",
             "neck_01",
             "head",
@@ -1019,6 +1527,25 @@
           ]
         },
         {
+          "action": "bow-guide-laugh",
+          "bones": [
+            "index_01_r",
+            "index_02_r",
+            "index_03_r",
+            "middle_01_r",
+            "middle_02_r",
+            "middle_03_r",
+            "ring_01_r",
+            "ring_02_r",
+            "ring_03_r",
+            "pinky_01_r",
+            "pinky_02_r",
+            "pinky_03_r"
+          ],
+          "reference_time": 0,
+          "weight": 0.75
+        },
+        {
           "action": "m2m-sitting-talking",
           "bones": [
             "neck_01",
@@ -1030,7 +1557,7 @@
       ]
     },
     "chuckle": {
-      "base": "bow-rest",
+      "base": "sit-idle",
       "base_time": 0,
       "duration": 2,
       "fade": [
@@ -1069,7 +1596,7 @@
       ]
     },
     "cheer": {
-      "base": "bow-rest",
+      "base": "sit-idle",
       "base_time": 0,
       "duration": 3.2,
       "fade": [
@@ -1126,17 +1653,22 @@
       ]
     },
     "clap": {
-      "base": "bow-rest",
+      "base": "sit-idle",
       "base_time": 0,
       "duration": 2.2,
       "fade": [
-        0.17,
-        0.22
+        0,
+        0
       ],
       "layers": [
         {
-          "action": "m2m-clapping",
+          "action": "bow-guide-clap",
           "bones": [
+            "spine_01",
+            "spine_02",
+            "spine_03",
+            "neck_01",
+            "head",
             "clavicle_l",
             "upperarm_l",
             "lowerarm_l",
@@ -1144,6 +1676,27 @@
             "thumb_01_l",
             "thumb_02_l",
             "thumb_03_l",
+            "clavicle_r",
+            "upperarm_r",
+            "lowerarm_r",
+            "hand_r",
+            "thumb_01_r",
+            "thumb_02_r",
+            "thumb_03_r",
+            "eye_l",
+            "eye_r",
+            "jaw",
+            "eyelid_upper_l",
+            "eyelid_upper_r",
+            "mouth_corner_l",
+            "mouth_corner_r",
+            "cheek_l",
+            "cheek_r"
+          ]
+        },
+        {
+          "action": "bow-guide-clap",
+          "bones": [
             "index_01_l",
             "index_02_l",
             "index_03_l",
@@ -1156,13 +1709,6 @@
             "pinky_01_l",
             "pinky_02_l",
             "pinky_03_l",
-            "clavicle_r",
-            "upperarm_r",
-            "lowerarm_r",
-            "hand_r",
-            "thumb_01_r",
-            "thumb_02_r",
-            "thumb_03_r",
             "index_01_r",
             "index_02_r",
             "index_03_r",
@@ -1174,11 +1720,29 @@
             "ring_03_r",
             "pinky_01_r",
             "pinky_02_r",
-            "pinky_03_r",
+            "pinky_03_r"
+          ],
+          "window": [
+            0,
+            0.13,
+            0.78,
+            1
+          ]
+        },
+        {
+          "action": "m2m-clapping",
+          "bones": [
             "neck_01",
             "head"
           ],
-          "weight": 0.99,
+          "weight": 0.25,
+          "reference_time": 0,
+          "window": [
+            0,
+            0.16,
+            0.75,
+            1
+          ],
           "sample_range": [
             0.16,
             0.72
@@ -1189,7 +1753,7 @@
         {
           "bone": "lowerarm_l",
           "rotation_deg": [
-            11,
+            9,
             0,
             0
           ],
@@ -1203,7 +1767,7 @@
         {
           "bone": "upperarm_l",
           "rotation_deg": [
-            8,
+            10,
             0,
             0
           ],
@@ -1217,13 +1781,13 @@
         {
           "bone": "lowerarm_l",
           "rotation_deg": [
-            11,
+            9,
             0,
             0
           ],
           "window": [
-            0.72,
-            0.85,
+            0.73,
+            0.83,
             0.96,
             1
           ]
@@ -1231,13 +1795,13 @@
         {
           "bone": "upperarm_l",
           "rotation_deg": [
-            8,
+            10,
             0,
             0
           ],
           "window": [
-            0.72,
-            0.85,
+            0.73,
+            0.83,
             0.96,
             1
           ]
@@ -1245,7 +1809,7 @@
         {
           "bone": "lowerarm_r",
           "rotation_deg": [
-            11,
+            9,
             0,
             0
           ],
@@ -1259,22 +1823,8 @@
         {
           "bone": "upperarm_r",
           "rotation_deg": [
-            8,
+            10,
             0,
-            0
-          ],
-          "window": [
-            0,
-            0.045,
-            0.11,
-            0.23
-          ]
-        },
-        {
-          "bone": "clavicle_r",
-          "rotation_deg": [
-            0,
-            11,
             0
           ],
           "window": [
@@ -1287,13 +1837,13 @@
         {
           "bone": "lowerarm_r",
           "rotation_deg": [
-            11,
+            9,
             0,
             0
           ],
           "window": [
-            0.72,
-            0.85,
+            0.73,
+            0.83,
             0.96,
             1
           ]
@@ -1301,27 +1851,13 @@
         {
           "bone": "upperarm_r",
           "rotation_deg": [
-            8,
+            10,
             0,
             0
           ],
           "window": [
-            0.72,
-            0.85,
-            0.96,
-            1
-          ]
-        },
-        {
-          "bone": "clavicle_r",
-          "rotation_deg": [
-            0,
-            11,
-            0
-          ],
-          "window": [
-            0.72,
-            0.85,
+            0.73,
+            0.83,
             0.96,
             1
           ]
@@ -1329,7 +1865,7 @@
       ]
     },
     "thumbs": {
-      "base": "bow-rest",
+      "base": "sit-idle",
       "base_time": 0,
       "duration": 2,
       "fade": [
@@ -1347,18 +1883,6 @@
             "thumb_01_r",
             "thumb_02_r",
             "thumb_03_r",
-            "index_01_r",
-            "index_02_r",
-            "index_03_r",
-            "middle_01_r",
-            "middle_02_r",
-            "middle_03_r",
-            "ring_01_r",
-            "ring_02_r",
-            "ring_03_r",
-            "pinky_01_r",
-            "pinky_02_r",
-            "pinky_03_r",
             "neck_01",
             "head",
             "eye_l",
@@ -1373,6 +1897,25 @@
           ]
         },
         {
+          "action": "bow-guide-thumbs",
+          "bones": [
+            "index_01_r",
+            "index_02_r",
+            "index_03_r",
+            "middle_01_r",
+            "middle_02_r",
+            "middle_03_r",
+            "ring_01_r",
+            "ring_02_r",
+            "ring_03_r",
+            "pinky_01_r",
+            "pinky_02_r",
+            "pinky_03_r"
+          ],
+          "reference_time": 0,
+          "weight": 0.75
+        },
+        {
           "action": "m2m-victory-fist-pump",
           "bones": [
             "neck_01",
@@ -1384,7 +1927,7 @@
       ]
     },
     "nod": {
-      "base": "bow-rest",
+      "base": "sit-idle",
       "base_time": 0,
       "duration": 1.4,
       "fade": [
@@ -1404,7 +1947,7 @@
       ]
     },
     "knock": {
-      "base": "bow-rest",
+      "base": "sit-idle",
       "base_time": 0,
       "duration": 2.4,
       "fade": [
@@ -1454,9 +1997,9 @@
           ],
           "window": [
             0,
-            0.045,
-            0.11,
-            0.23
+            0,
+            0.12,
+            0.25
           ]
         },
         {
@@ -1468,43 +2011,57 @@
           ],
           "window": [
             0,
-            0.045,
-            0.11,
-            0.23
+            0,
+            0.12,
+            0.25
           ]
         },
         {
           "bone": "lowerarm_r",
           "rotation_deg": [
-            20,
+            26,
             0,
             0
           ],
           "window": [
             0.72,
             0.85,
-            0.96,
+            1,
             1
           ]
         },
         {
           "bone": "upperarm_r",
           "rotation_deg": [
-            19,
+            26,
             0,
             0
           ],
           "window": [
             0.72,
             0.85,
-            0.96,
+            1,
+            1
+          ]
+        },
+        {
+          "bone": "clavicle_r",
+          "rotation_deg": [
+            0,
+            10,
+            0
+          ],
+          "window": [
+            0.74,
+            0.88,
+            1,
             1
           ]
         }
       ]
     },
     "bail": {
-      "base": "bow-rest",
+      "base": "sit-idle",
       "base_time": 0,
       "duration": 2.6,
       "fade": [
@@ -1522,6 +2079,23 @@
             "thumb_01_l",
             "thumb_02_l",
             "thumb_03_l",
+            "clavicle_r",
+            "upperarm_r",
+            "lowerarm_r",
+            "hand_r",
+            "thumb_01_r",
+            "thumb_02_r",
+            "thumb_03_r",
+            "spine_01",
+            "spine_02",
+            "spine_03",
+            "neck_01",
+            "head"
+          ]
+        },
+        {
+          "action": "bow-guide-bail",
+          "bones": [
             "index_01_l",
             "index_02_l",
             "index_03_l",
@@ -1534,13 +2108,6 @@
             "pinky_01_l",
             "pinky_02_l",
             "pinky_03_l",
-            "clavicle_r",
-            "upperarm_r",
-            "lowerarm_r",
-            "hand_r",
-            "thumb_01_r",
-            "thumb_02_r",
-            "thumb_03_r",
             "index_01_r",
             "index_02_r",
             "index_03_r",
@@ -1552,13 +2119,10 @@
             "ring_03_r",
             "pinky_01_r",
             "pinky_02_r",
-            "pinky_03_r",
-            "spine_01",
-            "spine_02",
-            "spine_03",
-            "neck_01",
-            "head"
-          ]
+            "pinky_03_r"
+          ],
+          "reference_time": 0,
+          "weight": 0.75
         },
         {
           "action": "m2m-farm-watering",
@@ -1574,71 +2138,127 @@
         {
           "bone": "lowerarm_l",
           "rotation_deg": [
-            19,
+            24,
             0,
             0
           ],
           "window": [
             0,
-            0.065,
+            0,
             0.2,
-            0.28
+            0.3
           ]
         },
         {
           "bone": "upperarm_l",
           "rotation_deg": [
-            8,
+            16,
             0,
             0
           ],
           "window": [
             0,
-            0.065,
+            0,
             0.2,
-            0.28
+            0.3
+          ]
+        },
+        {
+          "bone": "lowerarm_l",
+          "rotation_deg": [
+            18,
+            0,
+            0
+          ],
+          "window": [
+            0.79,
+            0.9,
+            1,
+            1
+          ]
+        },
+        {
+          "bone": "upperarm_l",
+          "rotation_deg": [
+            12,
+            0,
+            0
+          ],
+          "window": [
+            0.79,
+            0.9,
+            1,
+            1
           ]
         },
         {
           "bone": "lowerarm_r",
           "rotation_deg": [
-            19,
+            24,
             0,
             0
           ],
           "window": [
             0,
-            0.065,
+            0,
             0.2,
-            0.28
+            0.3
           ]
         },
         {
           "bone": "upperarm_r",
           "rotation_deg": [
-            8,
+            16,
             0,
             0
           ],
           "window": [
             0,
-            0.065,
+            0,
             0.2,
-            0.28
+            0.3
+          ]
+        },
+        {
+          "bone": "lowerarm_r",
+          "rotation_deg": [
+            18,
+            0,
+            0
+          ],
+          "window": [
+            0.79,
+            0.9,
+            1,
+            1
+          ]
+        },
+        {
+          "bone": "upperarm_r",
+          "rotation_deg": [
+            12,
+            0,
+            0
+          ],
+          "window": [
+            0.79,
+            0.9,
+            1,
+            1
           ]
         },
         {
           "bone": "clavicle_r",
           "rotation_deg": [
             0,
-            7,
+            11,
             0
           ],
           "window": [
             0,
-            0.09,
-            0.16,
-            0.26
+            0,
+            0.18,
+            0.28
           ]
         },
         {
@@ -1654,11 +2274,123 @@
             0.47,
             0.55
           ]
+        },
+        {
+          "bone": "clavicle_r",
+          "rotation_deg": [
+            0,
+            14,
+            0
+          ],
+          "window": [
+            0.79,
+            0.9,
+            1,
+            1
+          ]
+        },
+        {
+          "bone": "upperarm_l",
+          "rotation_deg": [
+            7,
+            0,
+            0
+          ],
+          "window": [
+            0.38461538,
+            0.47435897,
+            0.55128205,
+            0.64102564
+          ]
+        },
+        {
+          "bone": "lowerarm_l",
+          "rotation_deg": [
+            10,
+            0,
+            0
+          ],
+          "window": [
+            0.38461538,
+            0.47435897,
+            0.55128205,
+            0.64102564
+          ]
+        },
+        {
+          "bone": "upperarm_r",
+          "rotation_deg": [
+            7,
+            3,
+            0
+          ],
+          "window": [
+            0.38461538,
+            0.47435897,
+            0.55128205,
+            0.64102564
+          ]
+        },
+        {
+          "bone": "lowerarm_r",
+          "rotation_deg": [
+            13,
+            0,
+            0
+          ],
+          "window": [
+            0.38461538,
+            0.47435897,
+            0.55128205,
+            0.64102564
+          ]
+        },
+        {
+          "bone": "upperarm_l",
+          "rotation_deg": [
+            20,
+            -14,
+            0
+          ],
+          "window": [
+            0.74358974,
+            0.82051282,
+            0.91025641,
+            0.94871795
+          ]
+        },
+        {
+          "bone": "upperarm_l",
+          "rotation_deg": [
+            7,
+            -5,
+            0
+          ],
+          "window": [
+            0.08333333,
+            0.11282051,
+            0.13205128,
+            0.17948718
+          ]
+        },
+        {
+          "bone": "lowerarm_l",
+          "rotation_deg": [
+            14,
+            0,
+            0
+          ],
+          "window": [
+            0.08333333,
+            0.11282051,
+            0.13205128,
+            0.17948718
+          ]
         }
       ]
     },
     "tease": {
-      "base": "bow-rest",
+      "base": "sit-idle",
       "base_time": 0,
       "duration": 2,
       "fade": [
@@ -1676,18 +2408,6 @@
             "thumb_01_r",
             "thumb_02_r",
             "thumb_03_r",
-            "index_01_r",
-            "index_02_r",
-            "index_03_r",
-            "middle_01_r",
-            "middle_02_r",
-            "middle_03_r",
-            "ring_01_r",
-            "ring_02_r",
-            "ring_03_r",
-            "pinky_01_r",
-            "pinky_02_r",
-            "pinky_03_r",
             "neck_01",
             "head",
             "eye_l",
@@ -1702,6 +2422,25 @@
           ]
         },
         {
+          "action": "bow-guide-tease",
+          "bones": [
+            "index_01_r",
+            "index_02_r",
+            "index_03_r",
+            "middle_01_r",
+            "middle_02_r",
+            "middle_03_r",
+            "ring_01_r",
+            "ring_02_r",
+            "ring_03_r",
+            "pinky_01_r",
+            "pinky_02_r",
+            "pinky_03_r"
+          ],
+          "reference_time": 0,
+          "weight": 0.75
+        },
+        {
           "action": "m2m-greeting",
           "bones": [
             "neck_01",
@@ -1713,7 +2452,7 @@
       ]
     },
     "wink": {
-      "base": "bow-rest",
+      "base": "sit-idle",
       "base_time": 0,
       "duration": 1.6,
       "fade": [
@@ -1749,7 +2488,7 @@
       ]
     },
     "shoulder": {
-      "base": "bow-rest",
+      "base": "sit-idle",
       "base_time": 0,
       "duration": 1.8,
       "fade": [
@@ -1772,6 +2511,28 @@
             "thumb_01_l",
             "thumb_02_l",
             "thumb_03_l",
+            "clavicle_r",
+            "upperarm_r",
+            "lowerarm_r",
+            "hand_r",
+            "thumb_01_r",
+            "thumb_02_r",
+            "thumb_03_r",
+            "eye_l",
+            "eye_r",
+            "jaw",
+            "eyelid_upper_l",
+            "eyelid_upper_r",
+            "mouth_corner_l",
+            "mouth_corner_r",
+            "cheek_l",
+            "cheek_r",
+            "pelvis"
+          ]
+        },
+        {
+          "action": "bow-guide-shoulder",
+          "bones": [
             "index_01_l",
             "index_02_l",
             "index_03_l",
@@ -1784,13 +2545,6 @@
             "pinky_01_l",
             "pinky_02_l",
             "pinky_03_l",
-            "clavicle_r",
-            "upperarm_r",
-            "lowerarm_r",
-            "hand_r",
-            "thumb_01_r",
-            "thumb_02_r",
-            "thumb_03_r",
             "index_01_r",
             "index_02_r",
             "index_03_r",
@@ -1802,18 +2556,10 @@
             "ring_03_r",
             "pinky_01_r",
             "pinky_02_r",
-            "pinky_03_r",
-            "eye_l",
-            "eye_r",
-            "jaw",
-            "eyelid_upper_l",
-            "eyelid_upper_r",
-            "mouth_corner_l",
-            "mouth_corner_r",
-            "cheek_l",
-            "cheek_r",
-            "pelvis"
-          ]
+            "pinky_03_r"
+          ],
+          "reference_time": 0,
+          "weight": 0.75
         },
         {
           "action": "m2m-interact",
