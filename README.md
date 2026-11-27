@@ -8,7 +8,9 @@ A Java/LibGDX first-person fishing game set in the Philippines.
 
 Install a Java 17+ JDK and Python 3.9+. On Windows double-click `play.bat`; elsewhere run `python tools/playtest.py`. This builds the current source and runs it with a separate save in `build/playtest-save/`.
 
-From a downloaded CI package, keep `mariana.jar` beside `lib/` and run `play.bat` (Windows) or `sh play.sh` (macOS/Linux). The launchers use `-Xmx3G`.
+Install Git LFS before cloning so the checkout includes the game assets. If you already cloned, run `git lfs pull`.
+
+Standalone packages ship `mariana.jar` beside `lib/`. Use the launchers included in the ZIP. To use `sh play.sh` from a source checkout, first run `python tools/build.py --root`.
 
 Requires a desktop display with OpenGL 4.3 compute shader support (the spectral ocean). macOS OpenGL (maximum 4.1) cannot run it.
 
