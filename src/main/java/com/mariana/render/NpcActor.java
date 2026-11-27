@@ -32,7 +32,7 @@ final class NpcActor {
         final String tint;
 
         Profile(String model, int blinkSign, String tint) {
-            this.path = "models/characters/" + model + ".g3dj";
+            this.path = "models/characters/" + model + (model.equals("fisherman-ashore") ? ".g3dj" : ".g3db");
             this.blinkSign = blinkSign;
             this.tint = tint;
         }

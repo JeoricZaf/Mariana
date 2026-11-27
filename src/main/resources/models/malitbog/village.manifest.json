@@ -7142,9 +7142,9 @@
       "id": "material_000",
       "source_material": "banana_plant_cutout",
       "textures": {
-        "DIFFUSE": "textures/177fcc7fed4d740a6bd9d74db7f2df21424245cd86005679ab4b468d417caab2.png",
-        "NORMAL": "textures/e07c7f996a2c595cc77c902e19e57df5a60030f17345b062bbaf50de3daa4c8f.png",
-        "SPECULAR": "textures/4ca96d84eefc8091a07c3d58fa84537a6c2b26510b0ceb7b99b9f79ec8746a97.png"
+        "DIFFUSE": "textures/0fc838f43970641257dd2b30d6c8a822f8b4e632578923323919e773d687f7f7.png",
+        "NORMAL": "textures/db33e49fbc23b3011c4984d2afbf95721da19e4863b7fa8400d51d2589edb68c.png",
+        "SPECULAR": "textures/9f1d1d4d7a79f86cef7cfc01c5449827af895c87cb0190f9e92a0a812d14b1b2.png"
       },
       "cutout_threshold": 0.5,
       "double_sided": true
@@ -7153,9 +7153,9 @@
       "id": "material_001",
       "source_material": "banana_plant_opaque",
       "textures": {
-        "DIFFUSE": "textures/c18e9e734961103292c1490f66d0ee3bb96024ebe98571e543c4958c76d44e63.png",
-        "NORMAL": "textures/558e30b28f9576c9fd9e5b8a1cc18399b6700856a486954d89ab9889b9fb23fe.png",
-        "SPECULAR": "textures/951566143b91bd7b39912e8cdb275362911669690535de025866f31e9a87f565.png"
+        "DIFFUSE": "textures/b4456cad6ca66e4f775fa8120d6c60e1b977dae8e9177e5c42ca43d6312575c0.png",
+        "NORMAL": "textures/fd1f9a41b78d90db526b176f9164e54a0af198f719bf219bdbd214f8b3f77e16.png",
+        "SPECULAR": "textures/042cb8e0182edaa703dc681061d4f4fe94539c2863944d6162a615283aec3414.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": false
@@ -7164,9 +7164,9 @@
       "id": "material_002",
       "source_material": "bangka_mid_opaque",
       "textures": {
-        "DIFFUSE": "textures/bb6ee7f642563f4cfee2c22f7944a3a31e482ab1d7dc13ec68011e93d6fa107b.png",
-        "NORMAL": "textures/2d8caacfae535629b55ad19c85d9c900e04610e111a269662efffa4e1f66ff26.png",
-        "SPECULAR": "textures/8d2d1faeac8e87cc70fa808be4497be40608e5271f927a075120920b8ea6ac6a.png"
+        "DIFFUSE": "textures/2b6dab619ebf5462b2cd1438b2f1d78648ef7066039a540fac5c5987ecef05a9.png",
+        "NORMAL": "textures/0f4d506623bdb15f0dbe797643537a44bf744eccef97b9ff4b60195e387b28ab.png",
+        "SPECULAR": "textures/d1abde17180d3663ae2e56170c3be30b261a8a3b09c1c6d22e6f9554ab63272a.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": true
@@ -7175,9 +7175,9 @@
       "id": "material_003",
       "source_material": "bangka_small_opaque",
       "textures": {
-        "DIFFUSE": "textures/8c20c67f3d3182360730d7f1e3c73d8fefe5f97488e27a7e4e9007d0ec90b717.png",
-        "NORMAL": "textures/725683343465cf6b21d56373797e2466df8cd036b3a64bc0fc2efe127b7b0d65.png",
-        "SPECULAR": "textures/9ef71284ffd34e4830fcb1d2e8f62181b23d4e465dbcd329492077f21078b4b2.png"
+        "DIFFUSE": "textures/89ca6f3e776dfe32419a56fff5017cde99b2da5fc6f6a04368d36e72597b7146.png",
+        "NORMAL": "textures/13844fa4251281931c46a4d6e612b4032cc7c275d821803b42a7c966a5941d7b.png",
+        "SPECULAR": "textures/67950cfa4633af67ac00a24cc1616a2584da16f25d7cff5652cc4832f30ae46d.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": false
@@ -7186,9 +7186,9 @@
       "id": "material_004",
       "source_material": "barangay_hall_opaque",
       "textures": {
-        "DIFFUSE": "textures/b4e993427b079e9280c5de7a780b7577e5e49c93c1bd3747f21a292f9dcf5e5c.png",
-        "NORMAL": "textures/5bd3a8cef41fcf7b877df57091028db27ea4dcb6f317e1047be1929026e65bea.png",
-        "SPECULAR": "textures/07771f47258b8c7b2205f87f9dd7cd9b65a8a8cbf02ff9a4c3e893a05a833bba.png"
+        "DIFFUSE": "textures/c29e5476c822ade24d854190f3545bdafc645ed574058fa74a4035f811d7b753.png",
+        "NORMAL": "textures/21dc2faa40b1925d4eb4fa99ece267a354ea5f15e8d84da22f0f9ad88ac53eec.png",
+        "SPECULAR": "textures/cba5da6c815ab192b2cf6d52a481ae320ba319b48e625d3c93a032ed31d42b35.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": true
@@ -7197,9 +7197,9 @@
       "id": "material_005",
       "source_material": "beach_debris_opaque",
       "textures": {
-        "DIFFUSE": "textures/9ec9f78568010cd4b16c8a68c6d5c3be1313f2830054cd1df14d69da74fd9fff.png",
-        "NORMAL": "textures/7e16f303306f697676352d10043a447a5f726e9d4bead044298c224baea21509.png",
-        "SPECULAR": "textures/d7558c404994e474c0459cce30db94fafde571d52b117cc9d4f19ef6c01cff49.png"
+        "DIFFUSE": "textures/357f3802a65617fd40be407c5e917eb373ba7be009f532eaf3a49f4aa819c4e2.png",
+        "NORMAL": "textures/18026c8d9e718746940c63749d1322194b8247191062ec6d34e749fccee827c2.png",
+        "SPECULAR": "textures/a759de221e8f6122c335e005a6ad21da8997333737042a137eff7895be142177.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": true
@@ -7208,9 +7208,9 @@
       "id": "material_006",
       "source_material": "beach_rocks_opaque",
       "textures": {
-        "DIFFUSE": "textures/1f7ae4984513caa1ae1652dc3a547e2a77af262c7c4835f73971fe0e97ccd073.png",
-        "NORMAL": "textures/537aa22b98e6bbedc831a809489db4aa0998e60a24484083a1d8e7c88aa9c7b7.png",
-        "SPECULAR": "textures/bff893ba0a2cbb0edb861ebfab96e00dd9f5438d77d51722e0c2ccae81bbf290.png"
+        "DIFFUSE": "textures/ec673e3ed63e594938ad73fc42e3cdf0a77cd63998a5435b8e59cb59ddfe0f65.png",
+        "NORMAL": "textures/359168b6de64fd06d4bf3e089dc13c002c823751e130fbdb171cd52a6b77f4d1.png",
+        "SPECULAR": "textures/fc4046b80ba1a5ed6361f38cf3028eb92700a03c302a87dee7f451155375fc98.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": false
@@ -7220,8 +7220,8 @@
       "source_material": "boathouse_cutout",
       "textures": {
         "DIFFUSE": "textures/e48fdc9fa8cf2d03554210b4fd31a50cb652b471862891a2b911d3e0b712461b.png",
-        "NORMAL": "textures/5e0617cae498f12886a11007893e23b4c5a8c33e0eeed8d54a9b75141fc275cf.png",
-        "SPECULAR": "textures/93863f6afa2f2168e0d962f7fad866e70b31985f6fec39fcbc79ad34e4753969.png"
+        "NORMAL": "textures/1c68248b0300ddae5b39df3944447b7ff74fb1e65751c398f1b4d1b15f5eea3f.png",
+        "SPECULAR": "textures/d1fd8eee1b37a472f313ba5e8693c6fe1c81759eb30447e2842c4c3113d5b45b.png"
       },
       "cutout_threshold": 0.5,
       "double_sided": true
@@ -7230,9 +7230,9 @@
       "id": "material_008",
       "source_material": "boathouse_opaque",
       "textures": {
-        "DIFFUSE": "textures/3aec13cc98039e6eb38a64097effdc060ad67ea607676fbad257a0494aaa0296.png",
-        "NORMAL": "textures/b4bbc2006cb330dc426b63a02fa17d5ff8e8bd5432db819b8527e3504de6b57a.png",
-        "SPECULAR": "textures/056a1b3816bab0d6f81b368eaf6fc2080b2c218a662d65ff491a6c5bf01b7794.png"
+        "DIFFUSE": "textures/0ccf59b27ccb2ebaa65ce3ed9ce78223bc7814ee8a565a991f135ae8ea361729.png",
+        "NORMAL": "textures/79f830d3c80da3f173851ca48f82f64e0dafb7e9452a2577a606fe6a1aca24cc.png",
+        "SPECULAR": "textures/cae502fd4db5008a67f997c34bc2e4a16fd4fc3792f71f1af2d54557938f9870.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": true
@@ -7241,9 +7241,9 @@
       "id": "material_009",
       "source_material": "detail_beach_palm_debris",
       "textures": {
-        "DIFFUSE": "textures/53b8253c0eb919198446ec578bc28295759592715ea8d794d7712acce222ff2b.png",
-        "NORMAL": "textures/08fe26dffaaa44e45625963574123dc3817b9ad98e3852e1a8874a3b06a00f82.png",
-        "SPECULAR": "textures/c6f9cd2018406d34835bbc44c229808a3035329954b88ae0cd559d667f6eadf4.png"
+        "DIFFUSE": "textures/c47d3e1537fb188f3482f7b200cdec5048e35590a83e29f39736a74cc1ec89b1.png",
+        "NORMAL": "textures/149345907e584f2795e0491e245997f17707ab414af7eacaef89dc13e4860a31.png",
+        "SPECULAR": "textures/0bcadce72f402fe4e0ab71793a70c90157b135a34992921ff2c6a0c64360df9c.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": false
@@ -7252,9 +7252,9 @@
       "id": "material_010",
       "source_material": "detail_culvert_crossing_treads",
       "textures": {
-        "DIFFUSE": "textures/d3a654427a1f2ec88f8e7ebdcde4353313b49e641033ede40ad24f3c5a397df5.png",
-        "NORMAL": "textures/b6a03270320ba9ced9626af96e129f4150ca1eb588c18e8219ba3672e3d43088.png",
-        "SPECULAR": "textures/3bd42b755b1ab4954548dc09f7a3488db2c78f15c4e3413d953524d1e53d436e.png"
+        "DIFFUSE": "textures/aedcd30a5a2c2f1831b7e8e26ec513df40762978436ad9b53b853450a4609bdd.png",
+        "NORMAL": "textures/6c90cc47959644d0cdfd2423de4c37692ed263b91d26396fa4a3915d085b4d86.png",
+        "SPECULAR": "textures/6a9164c5128b698d6c645150dc6b36daddff6d300bb7d76eb1439a6112b22d7c.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": false
@@ -7263,9 +7263,9 @@
       "id": "material_011",
       "source_material": "detail_drainage_culvert_barrels",
       "textures": {
-        "DIFFUSE": "textures/ff371f7f6a3fbf062616be1e6d4b66d2461152603cbf76bf91045761837d04c5.png",
-        "NORMAL": "textures/798a0b34cc18707376105372b33f1d9e41246ee29e967d79d16d28b17157aee9.png",
-        "SPECULAR": "textures/482afe89b25b33291bd41200284a2cabbcc4ae4d31a1108738645c10a1f7c16e.png"
+        "DIFFUSE": "textures/f641a654ef752f910a55126a7a6686df12cee0714123e5fc37b9f2f5cf81fe98.png",
+        "NORMAL": "textures/e6687d303068cf1eebf4e5c6c4449c030597ba11bb274a86d6405511bacf46ca.png",
+        "SPECULAR": "textures/b52f9e7a23b27a8dbec7b848f60435deab60b0921e7892a84c030f58bf4cd4cd.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": false
@@ -7274,9 +7274,9 @@
       "id": "material_012",
       "source_material": "detail_path_concrete",
       "textures": {
-        "DIFFUSE": "textures/6b3818078fb2ceae439b5aef08b964303c6a30645df387e53d0253ca23744151.png",
-        "NORMAL": "textures/0811191db80f979056fb906d22b914333bd8c87568fa72f95c18308047f3c448.png",
-        "SPECULAR": "textures/132d531097acf4966fc3ea8a1db13ddab05d512605b206c6ff9e7fe5cf0c9d13.png"
+        "DIFFUSE": "textures/13732793cdfe17c1750707258fbfccea42c072e49affc868bdc8e6f81649215a.png",
+        "NORMAL": "textures/4a55b75e32d20a55f8b0306d1ad98b47de111650cb280c5a5c90d8bfb3b5c2fd.png",
+        "SPECULAR": "textures/31a597f7f1a95d32ee4d0329cb7e60456721d708057d90996463dc37993d35a4.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": false
@@ -7285,9 +7285,9 @@
       "id": "material_013",
       "source_material": "detail_rocks_pocket",
       "textures": {
-        "DIFFUSE": "textures/0d0efaaec34ed41cfafca74b89f17a61c02108d395ae3f42febb8eaa9ac3291c.png",
-        "NORMAL": "textures/e97b00f5146aeef565701f07dd5b22d649bf1f36919073e43745cd3cc9fe3455.png",
-        "SPECULAR": "textures/b65286021ea0fcb44d67e23b6ab7ce02e623052a8857cbea73f89451c647c2a6.png"
+        "DIFFUSE": "textures/623884bf4dec74ade098cf1c348f62c682d90bf9439bd1533c93bcb8ea3c08db.png",
+        "NORMAL": "textures/8582f5fc058407a039dc64b0a52c255ca7b9145283f00cf61096fd0da6ea013e.png",
+        "SPECULAR": "textures/3898001cb24d116625bfe98f29b29ce8f469e7fb3220adbc23c8a4760b038c79.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": false
@@ -7296,9 +7296,9 @@
       "id": "material_014",
       "source_material": "fence_section_opaque",
       "textures": {
-        "DIFFUSE": "textures/23caadd18d6291df3ac9e6c61144a9f5340e6e99e9ef7dddf277636a7e509c0f.png",
-        "NORMAL": "textures/e967d5ce8b5f198ab67b3fefcdfcec9341f47ebcba41feb77d5b8d4cd514ff8c.png",
-        "SPECULAR": "textures/59175531af652e10bef4c157d3a245070ba54ecd2dfe3b981a4bc0ae261f402f.png"
+        "DIFFUSE": "textures/27626d6573680832e0afe634efccf9de791da9ec9b7da6cbcb920782ea5cfc61.png",
+        "NORMAL": "textures/352fc03776fc8b4fa1ca899bbbed1a2e0d6987f65c0ba3720d9571acf8fd4588.png",
+        "SPECULAR": "textures/d06ec68d57f706d940f5add7658fcf4140fa800be9cafb114a7d689c575c9c2c.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": false
@@ -7307,9 +7307,9 @@
       "id": "material_015",
       "source_material": "gear_cluster_opaque",
       "textures": {
-        "DIFFUSE": "textures/4023e9e3b694db80244db270a69e462c8f6dc6a885da0c30b4d250924993bf6e.png",
-        "NORMAL": "textures/53585f9112a2240c0b67608f8bae3e5acadeccdd8487d14207e19ebd2bb88e9f.png",
-        "SPECULAR": "textures/30c8e0a60e4dda6354d23ac5021afb679f8a9ccc9a04ca38fe8b72a4210dc069.png"
+        "DIFFUSE": "textures/275302c7f5ad0a148a287003d1e61847f10a3fc45d57eca32346c04e3f4cfe6e.png",
+        "NORMAL": "textures/95ff4cb4270f6a53d814f4eb37bb733ecf8a0ed48182170511c37a44043397c0.png",
+        "SPECULAR": "textures/c563e388f0565638b94132cb66117aca31545e2f2d50ee498915c524de7015ef.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": false
@@ -7318,9 +7318,9 @@
       "id": "material_016",
       "source_material": "gear_net_rack_cutout",
       "textures": {
-        "DIFFUSE": "textures/5354654e08b86c3432ce40a16f12a28f8ab3170520e22aeb62e20a044ea6f40a.png",
-        "NORMAL": "textures/8e515a9aff4ca58a72789fbe544d528a41c64c7b07e8af6cb162dfcde9a9749e.png",
-        "SPECULAR": "textures/81456b3fd3c8c5bd4f2c46ad2b719b43bc1db18fa864b13a32de21e0e341728e.png"
+        "DIFFUSE": "textures/42e41db42a7b8ea45d88c9c195d78780714ed67265df4fe98187d0877dec56a9.png",
+        "NORMAL": "textures/414a691987f4428434216b68ca2ae65c911ad627aa08940c816bb4acccdb58e7.png",
+        "SPECULAR": "textures/42618370161467ae50abc99edd6ab993e35fdfe00312ce690bf054972e2ef368.png"
       },
       "cutout_threshold": 0.5,
       "double_sided": true
@@ -7329,9 +7329,9 @@
       "id": "material_017",
       "source_material": "gear_net_rack_opaque",
       "textures": {
-        "DIFFUSE": "textures/75a39fa0ebc9a3db84d31026153d0bc19755d124292090368627f0e657dd1936.png",
-        "NORMAL": "textures/3f4b32705f21864270618d4d38cc7a420309ce154f1e4e9d93c76eeaff7705bc.png",
-        "SPECULAR": "textures/5c133490060cab7bd72ac785f6f22937345c3bc4c159b1aa4f875ff33a131a74.png"
+        "DIFFUSE": "textures/93ad54a5f8fdfbcfbe5c2f4553eb6c270ec3ae21cecbb321695529d834c0a818.png",
+        "NORMAL": "textures/0c3766f6164b804c6f58d558f021fe1ac5632b8692c74a7f146b4d5a4d511003.png",
+        "SPECULAR": "textures/774fd339b3222ab1406b1221e151c42b901d81d83b9da3c31787c95b7ef526ba.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": false
@@ -7340,9 +7340,9 @@
       "id": "material_018",
       "source_material": "grass_patch_cutout",
       "textures": {
-        "DIFFUSE": "textures/2dbe6f55714a0e67b9a9e6dc7e17f6c4f220808053d72e58fd7ed8a4d6e16e5a.png",
-        "NORMAL": "textures/27447249d7fe46e0c58f9bce02c4655e98e3ceb4c6c2897985853958fa75db05.png",
-        "SPECULAR": "textures/917eab919d3eb8582002ffb113f1df62d498f4d828d66eac2e00a50479da078c.png"
+        "DIFFUSE": "textures/3672b73c5a5d3a64188d6dc17014c02aa026194004e9e2b967b78183eabc1c93.png",
+        "NORMAL": "textures/7388b54a91c3b42bb25114618ebbccf54d6184505fa1ac2b727082be765ca841.png",
+        "SPECULAR": "textures/72a0478f9e9892c70ce19ff1599a3411430f8d4b9075ce19656174aa89d94ef8.png"
       },
       "cutout_threshold": 0.5,
       "double_sided": true
@@ -7351,9 +7351,9 @@
       "id": "material_019",
       "source_material": "grass_patch_opaque",
       "textures": {
-        "DIFFUSE": "textures/7109c30fdcdc8fc8825b28398048986db8138713789dcda4fbac8c916b931169.png",
-        "NORMAL": "textures/2a37097d002c7245b2a672ff0336249e5af2653458bc882bd86d30d9558ab784.png",
-        "SPECULAR": "textures/1c85daf662c68f638f5fb1aa04f74b8091fa1e6e35721eae92ff11429df47e52.png"
+        "DIFFUSE": "textures/c71dac39b1f03852c6bcc93279377bb759dd479e23405956e2bdf382b900c2be.png",
+        "NORMAL": "textures/3d873d67af1870e686e3e1b2aa7589f594d94b0c2775f71f2aaa88fe88fc4bab.png",
+        "SPECULAR": "textures/05468f8407607a8f5efbd70b9e4ba3c7bd154969064c98ead1721bfb54a0d5c7.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": true
@@ -7362,9 +7362,9 @@
       "id": "material_020",
       "source_material": "house_amakan_cutout",
       "textures": {
-        "DIFFUSE": "textures/e06c5d947e308e3de1752340abed64d4bf1655552e5f7dae082f84a8a553be9f.png",
-        "NORMAL": "textures/187cba97d7dc636d7e6733d7e6191f1d7286f498ed74b1b0c6bbab4287b40e63.png",
-        "SPECULAR": "textures/bffc77ce9ceb88b0faa694a97963889ac5db43de54ebb9c64aa672a78a8378b2.png"
+        "DIFFUSE": "textures/44011040855ae69bb744012fd4d7cce4ad134bb63bbfbb29f1b74dfbba4b666f.png",
+        "NORMAL": "textures/03ef8ff6bb02df6b25fd719ac527f67f81d7780ba6bdb42f2d047287d8a53b6f.png",
+        "SPECULAR": "textures/33df9bcaaabb8ed87269471d26f7470e6372f85f90eda0b3ec98506f4ae0fcf6.png"
       },
       "cutout_threshold": 0.5,
       "double_sided": true
@@ -7373,9 +7373,9 @@
       "id": "material_021",
       "source_material": "house_amakan_opaque",
       "textures": {
-        "DIFFUSE": "textures/877a8a3339155c9b6366874058c665940313514b246fdeb19078cc29aaba7db1.png",
-        "NORMAL": "textures/97dd4007196ca477f3bebed51773b038cdd072f13684d780dc5bdba3fc9a37f9.png",
-        "SPECULAR": "textures/3d709dcff41c4c810b4735e3c355e6653bc09cd0834810ec63185a2dd87cc6c0.png"
+        "DIFFUSE": "textures/ee0647847496626ce04a8075f4b1692b2cbce35d0571560ce95101bd9824efbe.png",
+        "NORMAL": "textures/8e77ef1b81db2331d84cec04e45d5cf62dc8f0af13253380f1f3ad2228a6297d.png",
+        "SPECULAR": "textures/a2a104e533d7579a8526343adf2e922012667dceb9d8507e04a4deebd69e1f49.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": true
@@ -7384,9 +7384,9 @@
       "id": "material_022",
       "source_material": "house_masonry_cutout",
       "textures": {
-        "DIFFUSE": "textures/b8a1c3efddf0e3c6d060efbfd4d2795c41c5debc3c34ab57b4ef8c2130d3c329.png",
-        "NORMAL": "textures/ff468439be66aec7a28ad0750fa3ca09feb31ca0bd9f5571cefdee0675dd7945.png",
-        "SPECULAR": "textures/4bd485ca027041f8efd9f775ec9972bb48782d84bb728a8921acf6a0e466e462.png"
+        "DIFFUSE": "textures/fb7bc2547950a6581092984eeace98ae3038e3c9483296d5dcf1604e08f8aba0.png",
+        "NORMAL": "textures/be1005121c192b468d4d5564c1451c6d12deb27742c0d14611cb02f27e0121ea.png",
+        "SPECULAR": "textures/7cca38f31913356e70bb0e4baac5610c013f411cc3072498cef09155359a646a.png"
       },
       "cutout_threshold": 0.5,
       "double_sided": true
@@ -7395,9 +7395,9 @@
       "id": "material_023",
       "source_material": "house_masonry_opaque",
       "textures": {
-        "DIFFUSE": "textures/e4ae79563ca099f014c6447a4d173d6a0b6b6ad3146851b01503327b0a678131.png",
-        "NORMAL": "textures/d73bddd70bcd23d42dd39e9355df78b12e13ca02a5e874e02930a1d679ff40e3.png",
-        "SPECULAR": "textures/6b21474043c0ad8d4ea109457db7d415e9199c02de5443f9c486952ac35c28a0.png"
+        "DIFFUSE": "textures/98da35d1ddb9709443f4c361fc29afa12eebd2a917138fdd2e386aa8247cb209.png",
+        "NORMAL": "textures/fc638934713001d1b9172b8c25dee6e35cecb2422c385c282428da54d19a1487.png",
+        "SPECULAR": "textures/179c9ba9851a4ff3a75aea03f8524312f90792fbc8b907c07dd05ce2b2c5c3a9.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": true
@@ -7406,9 +7406,9 @@
       "id": "material_024",
       "source_material": "house_plank_opaque",
       "textures": {
-        "DIFFUSE": "textures/c6afeeb191da537ecd227484273ad9c75c2b3fcf368ac92fd1d32e66b0640358.png",
-        "NORMAL": "textures/73ecfa1a5df97b6069e2337b4e3bd35392c120ea87f7f80fa653f54c3b45fb13.png",
-        "SPECULAR": "textures/0b71bebf031d13e8d449f924f0819b0483e3ce22492bb25bf559ba7486f769b9.png"
+        "DIFFUSE": "textures/984b875d5b7a3abdd935e17a8913224fc940aa771fb0d401d5995ed63bfb736d.png",
+        "NORMAL": "textures/de4047d957e7a42bfaf4b0599c50ed89b453b344f8bf66ebedaa6ff618b57a21.png",
+        "SPECULAR": "textures/0ac237c03e93de20cf20a69227b5115ffd142f14aed533dc3dc0cf5aa44ef5a4.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": true
@@ -7417,9 +7417,9 @@
       "id": "material_025",
       "source_material": "house_raised_cutout",
       "textures": {
-        "DIFFUSE": "textures/fadee9defaed970857dc5920ed39a10dca8d2d6fc284d784fc927b1e9d12e1d9.png",
-        "NORMAL": "textures/2f81fda919f5f56de096e01a1c29e40e9d1d19501369d89d28f2b654a592a095.png",
-        "SPECULAR": "textures/8e0669f68a15a59d5c9a06f8c596fa8e1d8ae4d682a84c30ff715e94c8e0563f.png"
+        "DIFFUSE": "textures/6fbc46a934be76c07093cbcb48492392c928c9ac9108daee30178bad5fe2bebc.png",
+        "NORMAL": "textures/fe2e1204f28673701cd33556e3af90c1e1e97254a399518f314a7ee21a742a81.png",
+        "SPECULAR": "textures/fed39c0389bc293f3a5d753098af710ba94deef5fcf1c51ab8a39cdb65d647c0.png"
       },
       "cutout_threshold": 0.5,
       "double_sided": true
@@ -7428,9 +7428,9 @@
       "id": "material_026",
       "source_material": "house_raised_opaque",
       "textures": {
-        "DIFFUSE": "textures/2c1a7c78003727d110be76155251ee69cd0c6b578559a7ce63043dc390e3d731.png",
-        "NORMAL": "textures/009ae2c37e7d1961a0cf6f448ff381cca2a70469af025bc94d76b6559ad55ea9.png",
-        "SPECULAR": "textures/13374c32a92bd18473339e34212576fa769403ebb0b4ce42b89b3868dddc557b.png"
+        "DIFFUSE": "textures/e1b30bb6a1d43317ad17b8a3ecc027678372749f87b7c07a2cbe1c0603377f59.png",
+        "NORMAL": "textures/5faa2c4232335aec4e877e78c0751962940966af3b541d818aa12f05e8c65a09.png",
+        "SPECULAR": "textures/cf5757bcf7a7f86fc7135e734a799431f5b1c5dd6c56412615a77e2426ecf135.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": false
@@ -7439,9 +7439,9 @@
       "id": "material_027",
       "source_material": "laundry_line_opaque",
       "textures": {
-        "DIFFUSE": "textures/4ab6802170b9e5fc78d5d897af1350bd6d8e2627466f42a0cd7a4ce37d56daf9.png",
-        "NORMAL": "textures/36344ae9e6bca5f021c1dc3251588f3e2352f94c7d27eed2152b8f61418f670e.png",
-        "SPECULAR": "textures/607ed0d28870642dd7c3b6a518c029cd745cc50f189b1ffe7c2b38e9c8fec6c0.png"
+        "DIFFUSE": "textures/94f8c7822ae59719093c9d20dc9ead10edd22a51cf4ea2d863a4b0f3e50fcb6f.png",
+        "NORMAL": "textures/a9a1f668e817cffb411393b4f125f2536ad59d4672df5f3fcf0cab83aa9fefbc.png",
+        "SPECULAR": "textures/57e98312974c4cd8c72a515d6c30b587d5316684cc3f6118a9ead5f37454bce7.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": true
@@ -7450,9 +7450,9 @@
       "id": "material_028",
       "source_material": "palm_coconut_cutout",
       "textures": {
-        "DIFFUSE": "textures/f6efceef211394a41f894f67ef68fc2fd6a236124ce8592a33a2103424be3a8d.png",
-        "NORMAL": "textures/4437642a00516a8beb92f00eae5d9764b7a165c1017624dabe452c402e724797.png",
-        "SPECULAR": "textures/f8fda96fd907e811e0febd758cbfc2fa149402c52ba684395f53178211f93721.png"
+        "DIFFUSE": "textures/f3c0a7aa09cee065714fb36e42fcd6ae17ec44a9065217331eed285efe9ab8bc.png",
+        "NORMAL": "textures/5a6eb108622d753897df159741d9aa49f0fd1c74085433ad13918ea61bce680f.png",
+        "SPECULAR": "textures/c16f214c175138f9a545158e5abeffe5545eabadaf9c8bc415ace622ddb77430.png"
       },
       "cutout_threshold": 0.5,
       "double_sided": true
@@ -7461,9 +7461,9 @@
       "id": "material_029",
       "source_material": "palm_coconut_opaque",
       "textures": {
-        "DIFFUSE": "textures/198da7f56de6ab08973602c27cace2d6d4a0511e2b32fe19ba5b93da8f9c286f.png",
-        "NORMAL": "textures/3117d9a56a827eb509fa704520c2c3ad81e118d1f1245462209a2d2399fb2b80.png",
-        "SPECULAR": "textures/377945cdc1f72a7b67f7787efa44012a9da713aef009a0c0f0e6808b9ee2b692.png"
+        "DIFFUSE": "textures/16428fcc1e0836565f37fdd648248cfe05eed07ee95c5107ead64bfa9dbeb79f.png",
+        "NORMAL": "textures/4344fd4024dbd17b98fb53459a96be23219181b9948c8292e32fcab298d53508.png",
+        "SPECULAR": "textures/906cba6ccf38d7cd9a9181b8e14bbacfef21cd119ae8e3af88a01a65921e59d4.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": false
@@ -7472,9 +7472,9 @@
       "id": "material_030",
       "source_material": "scrub_cluster_cutout",
       "textures": {
-        "DIFFUSE": "textures/7c694238ff3d3bd4482055d2ee7b355e4750724400a3c7733a659898f70d2ff1.png",
-        "NORMAL": "textures/a8481df539d552cac41cfe56599c2dd97cebc9e41ccf204c7f7d2e8f2e04f1b5.png",
-        "SPECULAR": "textures/5b1e2e2596349a0ab049baaf172f5cca0c533458e45a682e31a7597691d10fba.png"
+        "DIFFUSE": "textures/ed4105db04cff03c36173ab0385ba9d2d0b616e0d611c46731575d09ca454ec5.png",
+        "NORMAL": "textures/d40d6b7473b147b1adea7a48178d7e3cc4e934c7f7956a9e5e0ba162b4f2e1df.png",
+        "SPECULAR": "textures/85800693a38966d8adc5efe5f16a2120bf2b286921dfba3c1a41b28277ba51fa.png"
       },
       "cutout_threshold": 0.5,
       "double_sided": true
@@ -7483,9 +7483,9 @@
       "id": "material_031",
       "source_material": "scrub_cluster_opaque",
       "textures": {
-        "DIFFUSE": "textures/e3ef2ea7aa33c571dcff7e4c94a9bf49c167d60b1d5a615a683a1f34b959fc6b.png",
-        "NORMAL": "textures/eb211f68c1f195d78997b774d4390f5b24d2ceebe2a7746b25c3fb7e6d530578.png",
-        "SPECULAR": "textures/2f584f3ce625b6e9f59d3b8b9298192f7bf24010f660924e3d698a88529666e8.png"
+        "DIFFUSE": "textures/e19667fb118c28f7724543f8e9abb7274a8332da71a8787762021cc5c46e77a5.png",
+        "NORMAL": "textures/cf05a5b1fa15b799b237af7a351fbdede2cff533c2d54b61cd9aa926d9da5a09.png",
+        "SPECULAR": "textures/e6d211b9c239b31aa5832d1ce13d76574daa5584a8f92efccc0edc5cbdd9afcd.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": false
@@ -7494,9 +7494,9 @@
       "id": "material_032",
       "source_material": "shelter_nipa_opaque",
       "textures": {
-        "DIFFUSE": "textures/3a7a43df86f5825bf379cfa3f00c0e3dd79160b034d733b81f357d936ff1dabb.png",
-        "NORMAL": "textures/3d1c33bec40ca6491b46db6740c2cfffcb559192f724e58f1c9db23d9fc35d14.png",
-        "SPECULAR": "textures/ab67c8ed498dafd30644deefd63f68c42d50cdd04169c0a77232accbeb219898.png"
+        "DIFFUSE": "textures/9e14defbacb030b1ff2ca395975355bebaa8e3ec8133f23b3afbacd2cc35a34d.png",
+        "NORMAL": "textures/56cb5c9dfc5fd7a8793348898787784d62f71635b68720c523293cda0d3506c6.png",
+        "SPECULAR": "textures/a7b1ff16a914e079b2a8bc9bfa0a9da677e2fd670bb973bbd07f3a392eac4168.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": true
@@ -7505,9 +7505,9 @@
       "id": "material_033",
       "source_material": "shore_props_cutout",
       "textures": {
-        "DIFFUSE": "textures/ee433031815d1fb2c38e339449235c3a50b2983a4e002cb87897b2db7cf728a1.png",
-        "NORMAL": "textures/b3cdaac4c12defebbbef3a4337ad0f05c4c65f9fb4bcfd3c68c9bf936033c841.png",
-        "SPECULAR": "textures/54a4bb857ecb019c9ec97728ee69037bdbb94757c0096de2d3bb299aaf779ea9.png"
+        "DIFFUSE": "textures/c630a1cb7f6376a0da8ef85381f911d2ab0a88694f8604fdf14b9d47e04ac104.png",
+        "NORMAL": "textures/619c49437bc9a83fb0051c1c36d55f7908bb61cded5085e5f0df47ef927016d0.png",
+        "SPECULAR": "textures/9361270c3a1d589bfa33036ce2210e7b0a671aa276160026331d1aba4acaa975.png"
       },
       "cutout_threshold": 0.5,
       "double_sided": true
@@ -7516,9 +7516,9 @@
       "id": "material_034",
       "source_material": "shore_props_opaque",
       "textures": {
-        "DIFFUSE": "textures/dc0f850b95e433783015912fa61eea1edb6a9a20d24a707f444fcc3dbcf439a2.png",
-        "NORMAL": "textures/755c0569150a657945778c91ff828cf442771471797730626fd7b129df8ea40d.png",
-        "SPECULAR": "textures/e1063e363bc146b11a272efb2b8db3629ec3905d85398dd5da2de0d75cd40ae7.png"
+        "DIFFUSE": "textures/312c89ea2afe61390b0d1325233f5761fb35733a33d4d71d6137d2e232bb4d89.png",
+        "NORMAL": "textures/11305a4441d1112d672d18838e83bf41a56f7d2e88c8c810c0e97438f2c9fa11.png",
+        "SPECULAR": "textures/b926fb6b2dfe425ff5fbcc20e950e25b9f8e3099479df4ee388adcacf593199a.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": true
@@ -7527,9 +7527,9 @@
       "id": "material_035",
       "source_material": "store_sari_opaque",
       "textures": {
-        "DIFFUSE": "textures/4ea16db353ac4f00595050b563939e47957839e62a3b1cdea4e32fb4cdee2768.png",
-        "NORMAL": "textures/140b9deba7117e334c8222ca84e6d6516f3eb100d3e87a30e7172052db17ef72.png",
-        "SPECULAR": "textures/bab0269d14f2a20bffc2063438095195b6a32cd6773253f0f1525c290f4b8897.png"
+        "DIFFUSE": "textures/b20495dd9b4020e8a0362fcab947e5652f635dee14fa5dd7e71ec4674f150a02.png",
+        "NORMAL": "textures/40c02bd19d2a8733f32800b3d99c444c10217beded8935d4b9246ac7ad03fccf.png",
+        "SPECULAR": "textures/0cb81fb274dbff8e4bcaf6bd95353eeb26fa7d1bfae00e58dafa981c06363e77.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": true
@@ -7538,9 +7538,9 @@
       "id": "material_036",
       "source_material": "terrain_backdrop",
       "textures": {
-        "DIFFUSE": "textures/60d58d233592d27944d0ad32eba354907762d8338f152862a5d5559cbd8c1e18.png",
-        "NORMAL": "textures/b127ecc68598c0b0b062f5147856e7bf258ccff8e4e7798166b47631f8c5d6e1.png",
-        "SPECULAR": "textures/91db8966c89d60a0688fec1c052cd02e2b3638498553e8119ec2fd08fbf63a90.png"
+        "DIFFUSE": "textures/1f16833fc74caa934efe4872da7b58dc39989be1f866fdf2363be61a3934f1db.png",
+        "NORMAL": "textures/c22f6645d3e8eeb01530752c9bc9800ab04a4288d5dd5df35227ffe8d9ca4200.png",
+        "SPECULAR": "textures/20930f63d163d3754e5fc8ee33f0334af5ff171333659d852bff5c2404df0464.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": false
@@ -7549,9 +7549,9 @@
       "id": "material_037",
       "source_material": "terrain_near_north",
       "textures": {
-        "DIFFUSE": "textures/e85dce96fde19d4c9142e1cbd5ce3873a50ceca1d38b928257ffcee81718f505.png",
-        "NORMAL": "textures/ef30478e97b79c4cf3f954205fb1c4774ea5d0219c9f1bf9dad1a2ecf433ad31.png",
-        "SPECULAR": "textures/eebf17d716ca9f9f0ca527bcff2dfb8d1d9e5202fb6c74869890c61a8156978a.png"
+        "DIFFUSE": "textures/7cf49cec15a903b9285b812e26b0e9efc2054bb835466a3aa3aef638c3021a74.png",
+        "NORMAL": "textures/5a719efd5c07c1785e42afd7cf57c2f0f1789170e1c1f33935875f80f2711555.png",
+        "SPECULAR": "textures/775dd5d58e4ea88c418c91c44578bd25d4589ee46b862eb0e3754d5a52f44c13.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": false
@@ -7560,9 +7560,9 @@
       "id": "material_038",
       "source_material": "terrain_near_south",
       "textures": {
-        "DIFFUSE": "textures/0b7a507211d26c474ba072512a2ae8708814220acf45db99fceb619856f1470e.png",
-        "NORMAL": "textures/16a64f66c240456e3b07ed927e84c38c97eeaa7dce436702e615b199d3cae73c.png",
-        "SPECULAR": "textures/21b20a1842ca815005a28afc285f08e9814bc5746abedf8548aa1f3e25ac8671.png"
+        "DIFFUSE": "textures/3d84256749b2f7ef7fdb7f6fad892f50bd399287e4e97b80859d698ff0c2de23.png",
+        "NORMAL": "textures/80981fd3e38bba8caef196ffa6ed37afb40762782e7fe34cee2c4b77c249f10c.png",
+        "SPECULAR": "textures/b26dc8a2476dec84c878f31d6581d1399d71cd007068b0ba8f5cd472ad484f30.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": false
@@ -7571,9 +7571,9 @@
       "id": "material_039",
       "source_material": "tree_broadleaf_cutout",
       "textures": {
-        "DIFFUSE": "textures/2216120442315cd07ec1e84da7bbe0cb6913592c2adc3008e112578d74ded9a2.png",
-        "NORMAL": "textures/59c1490c220b1a7984b68cd099180c7b45f5f6020fe1225920cb653ab24d1a8e.png",
-        "SPECULAR": "textures/f206b3894bbf49dfeb02fc28a351dd6132685da4209eedf1466ad7c9597cfe17.png"
+        "DIFFUSE": "textures/c2e113b7215fe3c36cfd10e141916e70b84b3c9847373c00e0c1152f936e427a.png",
+        "NORMAL": "textures/92c39abd0cd72a3350f5d42c59afdd6d06771a460a3f83dd3eb5f68b210adfd0.png",
+        "SPECULAR": "textures/0e3a6eee2137d6d3a5a705f439b7c215f43c19f07f824372e894dd9c6ff4825f.png"
       },
       "cutout_threshold": 0.5,
       "double_sided": true
@@ -7582,9 +7582,9 @@
       "id": "material_040",
       "source_material": "tree_broadleaf_opaque",
       "textures": {
-        "DIFFUSE": "textures/949141005c76851d021ab97cada83a08e272bc77db2293c5974ee0e861a41cb9.png",
-        "NORMAL": "textures/3761d06be05e1d32de8263a7b10c32bde963a4377dd79d92208f39aace23f959.png",
-        "SPECULAR": "textures/d55d1e289f7debb997a2634647b5dea8f37713e6023dd2ffc6687b3ff81dc57e.png"
+        "DIFFUSE": "textures/9a92eb395b38a07f3c2a9e9869d444c7e87ab173e47b5fd2d4b51dad1106fc1f.png",
+        "NORMAL": "textures/cccf63011c92fee2828a38a8e2f22aae6f6ab4a2f6bc80d10dd11130228d4835.png",
+        "SPECULAR": "textures/1503e40286db6c24b2de8ec3cf9868ad2b2152326dff646375a708f7fffef08a.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": false
@@ -7593,9 +7593,9 @@
       "id": "material_041",
       "source_material": "utility_pole_opaque",
       "textures": {
-        "DIFFUSE": "textures/111bd13ef9b33b737279ec311e003ad7f29caf4e7401f8b724db071e80537b33.png",
-        "NORMAL": "textures/61d5725ba823760b2434c95e4e221c731f04a3e2f687531f4b8456f3029ae1d9.png",
-        "SPECULAR": "textures/aa30b593c07428831a8aba0544251a5c10cfeb090039643f4bc55875ab02cc8d.png"
+        "DIFFUSE": "textures/beb6cc6602108bc82d363d65fecc97b3f7827209f1ab3e01a38875b3e57c62bb.png",
+        "NORMAL": "textures/e49b5d7c164b5d3bb916059d65580f682761565e8c0c58409a9e5623825b3b3b.png",
+        "SPECULAR": "textures/e99b9535c6cccca97d78c0d0e499f22045a1de2c007335b74959d56e666d18d8.png"
       },
       "cutout_threshold": 0.0,
       "double_sided": true
@@ -7604,7 +7604,7 @@
   "totals": {
     "triangles": 1721907,
     "vertices": 3504032,
-    "meshes": 350
+    "meshes": 284
   },
   "instances": [
     {
