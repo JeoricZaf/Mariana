@@ -6,7 +6,7 @@ if ! command -v java >/dev/null 2>&1; then
   exit 1
 fi
 if [ ! -f mariana.jar ]; then
-  echo "Build the game first with: python3 tools/build.py"
+  echo "Build the distribution JAR with python3 tools/build.py --root"
   exit 1
 fi
 case "$(uname -s)" in
