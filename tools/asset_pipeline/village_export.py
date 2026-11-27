@@ -345,6 +345,8 @@ def export_blender(args):
                 export_items.append((obj.name, obj, False, is_neg, None))
 
     chunk_seq = 0
+    chunks_by_digest = {}
+    chunks = []
     with binary:
         binary.write(b'{l\x00\x00\x00\x07version')
         ub_write(binary, [0, 1])
@@ -403,16 +405,18 @@ def export_blender(args):
                     cid = 'chunk_%04d' % chunk_seq
                     chunk_seq += 1
                     part_id = cid + '_part'
-                    chunk = {'id': cid, 'attributes': ['POSITION', 'NORMAL', 'TEXCOORD0'],
-                             'vertices': weld.vertices, 'parts': [{'id': part_id, 'type': 'TRIANGLES', 'indices': weld.indices}]}
-                    ub_write(binary, chunk)
-                    if debug:
-                        if totals['meshes']:
-                            debug.write(',')
-                        json_write(debug, chunk)
+                    vertex_bytes = memoryview(weld.vertices).cast('B')
+                    matches = chunks_by_digest.setdefault(hashlib.sha256(vertex_bytes).digest(), [])
+                    chunk = next((candidate for candidate in matches
+                                  if memoryview(candidate['vertices']).cast('B') == vertex_bytes), None)
+                    if chunk is None:
+                        chunk = {'id': cid, 'attributes': ['POSITION', 'NORMAL', 'TEXCOORD0'],
+                                 'vertices': weld.vertices, 'parts': []}
+                        matches.append(chunk)
+                        chunks.append(chunk)
+                    chunk['parts'].append({'id': part_id, 'type': 'TRIANGLES', 'indices': weld.indices})
                     parts.append({'meshpartid': part_id, 'materialid': mid})
                     vertex_count += len(weld.vertices) // 8
-                    totals['meshes'] += 1
                     weld = Weld()
 
                 for triangle in mesh.loop_triangles:
@@ -526,6 +530,13 @@ def export_blender(args):
                         inst_meta['lod_distances'] = lod_dist
                     instances_meta.append(inst_meta)
 
+        totals['meshes'] = len(chunks)
+        for index, chunk in enumerate(chunks):
+            ub_write(binary, chunk)
+            if debug:
+                if index:
+                    debug.write(',')
+                json_write(debug, chunk)
         binary.write(b']')
         for key, value in [('materials', material_data), ('nodes', nodes)]:
             encoded = key.encode()

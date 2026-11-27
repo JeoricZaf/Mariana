@@ -21,7 +21,7 @@ import java.util.Random;
  * his mouth corners lift with the warmth of the line.
  */
 final class FatherActor {
-    static final String PATH = "models/characters/fisherman-day1.g3dj";
+    static final String PATH = "models/characters/fisherman-day1.g3db";
     /** Seated pose in model space, measured in Blender (review/fisherman-day1-checks.json): seat contact height and deck edge. */
     static final float SEAT_Y = .8269f, EDGE_Z = .3129f;
     static final String[] LAYERED = {"neck_01", "head", "eye_l", "eye_r", "jaw", "eyelid_upper_l", "eyelid_upper_r",

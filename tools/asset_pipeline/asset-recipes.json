@@ -15,49 +15,49 @@
       "note": "Boat source bundle; texture and provenance sidecars are tracked with it."
     },
     {
-      "runtime": "characters/fisherman-day1.g3dj",
+      "runtime": "characters/fisherman-day1.g3db",
       "status": "recipe",
       "source": "characters/fisherman-day1/sources.json",
       "note": "Editable rig, pinned source clips and adjustments."
     },
     {
-      "runtime": "characters/mannequin.g3dj",
+      "runtime": "characters/mannequin.g3db",
       "status": "recipe",
       "source": "characters/mannequin/mannequin.blend",
       "note": "Editable body, motion clips and retarget profiles."
     },
     {
-      "runtime": "characters/fisherman.g3dj",
+      "runtime": "characters/fisherman.g3db",
       "status": "recipe",
       "source": "characters/fisherman/fisherman.blend",
       "note": "Editable fisherman source recipe."
     },
     {
-      "runtime": "characters/dock-worker.g3dj",
+      "runtime": "characters/dock-worker.g3db",
       "status": "recipe",
       "source": "characters/dock-worker/dock-worker.blend",
       "note": "Editable character recipe."
     },
     {
-      "runtime": "characters/fish-seller.g3dj",
+      "runtime": "characters/fish-seller.g3db",
       "status": "recipe",
       "source": "characters/fish-seller/fish-seller.blend",
       "note": "Editable character recipe."
     },
     {
-      "runtime": "characters/madder-wrap.g3dj",
+      "runtime": "characters/madder-wrap.g3db",
       "status": "recipe",
       "source": "characters/madder-wrap/madder-wrap.blend",
       "note": "Editable character recipe."
     },
     {
-      "runtime": "characters/pandan-brim.g3dj",
+      "runtime": "characters/pandan-brim.g3db",
       "status": "recipe",
       "source": "characters/pandan-brim/pandan-brim.blend",
       "note": "Editable character recipe."
     },
     {
-      "runtime": "characters/salt-towel.g3dj",
+      "runtime": "characters/salt-towel.g3db",
       "status": "recipe",
       "source": "characters/salt-towel/salt-towel.blend",
       "note": "Editable character recipe."
@@ -120,6 +120,12 @@
       "status": "recipe",
       "source": "villages/malitbog/village_game.blend",
       "note": "Village game recipe target. Runtime textures are expected to reuse content-addressed PNGs from the shipped village runtime directory."
+    },
+    {
+      "runtime": "realistic/islands-sogod-bay.g3db",
+      "status": "recipe",
+      "source": "realistic/sogod-bay/source/asset.blend",
+      "note": "Sogod Bay skyline source, exported to G3DJ and packed for runtime."
     },
     {
       "runtime": "realistic/**",
@@ -188,7 +194,6 @@
         "realistic/iron-color.png",
         "realistic/iron-normal.png",
         "realistic/iron-surface.png",
-        "realistic/islands-sogod-bay.g3dj",
         "realistic/islands.g3dj",
         "realistic/line-color.png",
         "realistic/line-normal.png",

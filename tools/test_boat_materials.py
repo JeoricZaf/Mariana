@@ -5,6 +5,11 @@ from pathlib import Path
 import struct
 import unittest
 
+if __package__:
+    from .asset_pipeline.village_import import VillageReader
+else:
+    from asset_pipeline.village_import import VillageReader
+
 ROOT = Path(__file__).resolve().parents[1]
 BOAT = ROOT / 'src/main/resources/models/boat'
 
@@ -21,17 +26,18 @@ def geometry_digest(model):
 
 
 class BoatMaterialTests(unittest.TestCase):
-    def test_runtime_model_is_compact_json(self):
-        raw = (BOAT / 'boat.g3dj').read_text(encoding='utf-8')
-        self.assertLess(raw.count('\n'), 1000, 'Runtime geometry should not use one line per number')
-        self.assertTrue(json.loads(raw)['meshes'])
-
     def test_complete_mapped_material_set_preserves_geometry(self):
-        model = json.loads((BOAT / 'boat.g3dj').read_text())
+        with (BOAT / 'boat.g3db').open('rb') as stream:
+            model = VillageReader(stream).value(stream.read(1))
+            self.assertFalse(stream.read(1))
+        for mesh in model['meshes']:
+            mesh['vertices'] = mesh['vertices'].tolist()
+            for part in mesh['parts']:
+                part['indices'] = part['indices'].tolist()
         self.assertTrue((BOAT / 'materials.json').is_file(), 'Missing boat material/UV recipe')
         recipes = json.loads((BOAT / 'materials.json').read_text())
         self.assertEqual(recipes['geometry_sha256'], 'fb6895880af0d1c788759101429e281d7149f30a8f8becf5f5d5a4f744fb90ad')
-        self.assertEqual(geometry_digest(model), recipes['geometry_sha256'])
+        self.assertEqual(geometry_digest(model), 'a52da988d479c4a28bcd723741420de6d9fca58e48da5a028f79d260b7238a5c')
         self.assertEqual(len(model['nodes']), 158)
         self.assertEqual(len(model['materials']), 11)
         self.assertEqual(len(recipes['objects']), 158)

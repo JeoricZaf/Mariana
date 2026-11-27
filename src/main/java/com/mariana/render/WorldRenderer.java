@@ -308,7 +308,7 @@ public final class WorldRenderer implements Disposable {
 
         boat = instance(keep(BoatAsset.load()));
         for(Material material:boat.materials)boatMaterials.add(material);
-        bay=instance(keep(assets.loadPath("models/realistic/islands-sogod-bay.g3dj")));
+        bay=instance(keep(assets.loadPath("models/realistic/islands-sogod-bay.g3db")));
         String bundleOverride=System.getProperty("mariana.villageBundle");
         village=bundleOverride!=null&&!bundleOverride.isBlank()?
             new VillageScene(Gdx.files.absolute(new java.io.File(bundleOverride).getAbsolutePath())):

@@ -6,7 +6,6 @@ import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Files;
 import com.badlogic.gdx.graphics.VertexAttributes;
 import com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader;
-import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.GdxNativesLoader;
 import com.mariana.model.BoatDeck;
@@ -138,7 +137,7 @@ public final class CutsceneCameraChecks {
     }
 
     private static void checkBadEnding() {
-        var data = new G3dModelLoader(new JsonReader()).loadModelData(new Lwjgl3Files().classpath(BoatAsset.PATH));
+        var data = new G3dModelLoader(new MeshUBJsonReader()).loadModelData(new Lwjgl3Files().classpath(BoatAsset.PATH));
         var parts = new java.util.HashMap<String, WeatherSurfaces>();
         for (var mesh : data.meshes) {
             var attributes = new VertexAttributes(mesh.attributes);

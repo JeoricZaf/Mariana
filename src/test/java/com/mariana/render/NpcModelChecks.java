@@ -20,7 +20,8 @@ public final class NpcModelChecks {
 
     public static void verify() {
         var files = new Lwjgl3Files();
-        var loader = new G3dModelLoader(new JsonReader());
+        var binaryLoader = new G3dModelLoader(new MeshUBJsonReader());
+        var jsonLoader = new G3dModelLoader(new JsonReader());
         var checkedPaths = new HashSet<String>();
         for (Role role : new Role[]{
             new Role("AUGUSTIN", Cast.AUGUSTIN, "fisherman-ashore", 1),
@@ -35,11 +36,12 @@ public final class NpcModelChecks {
         }) {
             var pose = new Pose(role.id(), role.cast(), 0, 0, 0, 1, 0, Move.IDLE, -1, Look.AHEAD);
             var profile = NpcActor.Profile.forPose(pose);
-            String path = "models/characters/" + role.model() + ".g3dj";
+            boolean legacy = role.cast() == Cast.AUGUSTIN;
+            String path = "models/characters/" + role.model() + (legacy ? ".g3dj" : ".g3db");
             check(path.equals(profile.path) && profile.blinkSign == role.blinkSign(), "Wrong model or blink sign for " + role.id());
             if (!checkedPaths.add(path)) continue;
 
-            var data = loader.loadModelData(files.classpath(path));
+            var data = (legacy ? jsonLoader : binaryLoader).loadModelData(files.classpath(path));
             var nodeIds = new HashSet<String>();
             int skinnedParts = 0;
             for (var node : data.nodes) skinnedParts += checkPalettes(path, node, nodeIds);

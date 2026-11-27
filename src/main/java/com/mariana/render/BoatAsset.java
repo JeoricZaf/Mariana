@@ -7,11 +7,10 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g3d.Model;
 import com.badlogic.gdx.graphics.g3d.attributes.TextureAttribute;
 import com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader;
-import com.badlogic.gdx.utils.JsonReader;
 import java.util.HashMap;
 
 final class BoatAsset {
-    static final String PATH = "models/boat/boat.g3dj";
+    static final String PATH = "models/boat/boat.g3db";
     /** Packed asset-shader surface (roughness, metalness, occlusion): matte painted wood, glossier fittings. */
     static final float WOOD_ROUGHNESS = .92f, FITTING_ROUGHNESS = .6f;
     private BoatAsset() { }
@@ -22,7 +21,7 @@ final class BoatAsset {
         var textures = new HashMap<String, Texture>();
         Model model;
         try {
-            model = new G3dModelLoader(new JsonReader()).loadModel(Gdx.files.internal(PATH), filename ->
+            model = new G3dModelLoader(new MeshUBJsonReader()).loadModel(Gdx.files.internal(PATH), filename ->
                 textures.computeIfAbsent(filename, key -> {
                     var texture = TextureSettings.load(key);
                     texture.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);
