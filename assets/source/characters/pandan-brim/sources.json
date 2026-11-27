@@ -1,0 +1,16 @@
+{
+    "file":  "pandan-brim.blend",
+    "source_artifact":  "build/phase1-assets/v2/final2/pandan-brim.blend",
+    "sha256":  "3a16ed6c0a3a6d0015637334070e52ee3b5a019382c36bc807b05d361d6cdeaa",
+    "size_bytes":  6862279,
+    "embedded_actions":  [
+                             "idle-subtle",
+                             "idle-talking",
+                             "QA cloth mobility"
+                         ],
+    "packed_images":  27,
+    "linked_libraries":  [
+
+                         ],
+    "note":  "Project-authored recipe copied byte-for-byte. Original action clip files were not present in the referenced build directories."
+}
