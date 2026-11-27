@@ -1,0 +1,16 @@
+{
+    "file":  "fish-seller.blend",
+    "source_artifact":  "build/phase1-assets/v2/final2/fish-seller.blend",
+    "sha256":  "90f570872a4b7959e716addec1c5d4fed1bbb792a7a4130f7cc7dbb885096db8",
+    "size_bytes":  6921876,
+    "embedded_actions":  [
+                             "Cloth study rigAction",
+                             "idle-subtle",
+                             "idle-talking"
+                         ],
+    "packed_images":  24,
+    "linked_libraries":  [
+
+                         ],
+    "note":  "Project-authored recipe copied byte-for-byte. Original action clip files were not present in the referenced build directories."
+}
