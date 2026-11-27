@@ -7,7 +7,7 @@ Requires a Java 17+ JDK and Python 3.9+ (use `python3` where that is the command
 ```sh
 python tools/build.py --test                  # compile and run the custom suite under build/dev/; root JAR untouched
 python tools/build.py --test --output-dir D   # same, under directory D
-python tools/build.py --root                  # rebuild the root mariana.jar (tracked); close any running game first
+python tools/build.py --root                  # build the local mariana.jar after closing any running game
 ```
 
 Gradle is optional. `gradle verifyGame` or `gradle check` runs the custom suite; `gradle test` alone does not.

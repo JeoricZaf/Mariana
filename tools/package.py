@@ -4,6 +4,9 @@ from pathlib import Path
 import hashlib, json, zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+JAR = ROOT / 'mariana.jar'
+if not JAR.is_file():
+    raise SystemExit('Build the distribution JAR with python tools/build.py --root')
 OUT = ROOT.parent / 'output'
 OUT.mkdir(exist_ok=True)
 ARCHIVE = OUT / 'Mariana_Java_Game.zip'
@@ -24,7 +27,7 @@ manifest={
     'title':'Mariana', 'status':'Playable Java/LibGDX class-project prototype',
     'java_release':17,'libgdx':'1.14.2','lwjgl':'3.3.3',
     'proposal':'docs/reference/Fisherman_Game_Proposal_draft1.pdf',
-    'jar_sha256':hashlib.sha256((ROOT/'mariana.jar').read_bytes()).hexdigest(),
+    'jar_sha256':hashlib.sha256(JAR.read_bytes()).hexdigest(),
     'files':{name:hashlib.sha256(p.read_bytes()).hexdigest() for name,p in packaged.items()}
 }
 with zipfile.ZipFile(ARCHIVE,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
