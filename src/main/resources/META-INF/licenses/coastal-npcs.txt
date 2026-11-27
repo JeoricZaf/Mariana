@@ -1,6 +1,6 @@
 ﻿Mariana coastal NPCs — canvas-brim, pandan-brim, madder-wrap
 
-Editable derivatives of the project's MARIANA-CHARACTERS-V_SIFU child, dock-worker and fish-seller models. The character pack supplied the fitted body topology, opaque sculpted hair, eyes, layered garments, sandals, painted material maps, skin weights, anatomical rig and editable cloth studies. The new models reshape the faces and body proportions, refit the garments and adapt the painted textiles. The bucket hat, chest patch, salakot, kerchief and ties, faced waistbands, and headwear maps were modeled or painted computationally for these versions.
+Editable derivatives of the project's MARIANA-CHARACTER-PACKS child, dock-worker and fish-seller models. The character pack supplied the fitted body topology, opaque sculpted hair, eyes, layered garments, sandals, painted material maps, skin weights, anatomical rig and editable cloth studies. The new models reshape the faces and body proportions, refit the garments and adapt the painted textiles. The bucket hat, chest patch, salakot, kerchief and ties, faced waistbands, and headwear maps were modeled or painted computationally for these versions.
 
 All three — Base mesh, shape targets, rig definition, base weights and low-poly eyes from MakeHuman Community MPFB/system assets, CC0 1.0. MPFB revision 9de0707fdc88438d7c53a1a2ac7937d9221e2431.
 https://github.com/makehumancommunity/mpfb2/tree/9de0707fdc88438d7c53a1a2ac7937d9221e2431

@@ -415,9 +415,13 @@ public final class WorldRenderer implements Disposable {
     public boolean bucketScoopStarted() { return bucketCycle.scoopStarted(); }
     public boolean bucketPourStarted() { return bucketCycle.pourStarted(); }
 
+    private EndingActors endingActors() {
+        if (endingActors==null) endingActors=new EndingActors(path -> keep(assets.loadPath(path)));
+        return endingActors;
+    }
+
     private AshoreScene shoreStory() {
-        if (endingActors==null) endingActors=new EndingActors(() -> keep(assets.loadPath(NpcActor.PATH)));
-        if (ashoreScene==null) ashoreScene=new AshoreScene(endingActors,assets);
+        if (ashoreScene==null) ashoreScene=new AshoreScene(endingActors(),assets);
         return ashoreScene;
     }
 
@@ -597,9 +601,9 @@ public final class WorldRenderer implements Disposable {
             if(state.endingBeat==null)shoreStory().village(batch,environment,state,dt);
         }
         if(state.endingBeat!=null||state.dayOneRideHome()) {
-            if(endingActors==null)endingActors=new EndingActors(() -> keep(assets.loadPath(NpcActor.PATH)));
-            if(state.dayOneRideHome())endingActors.drawEngine(batch,environment,boatTransform,0,0);
-            else endingActors.draw(batch,environment,state,boatTransform,dt);
+            var actors = endingActors();
+            if(state.dayOneRideHome())actors.drawEngine(batch,environment,boatTransform,0,0);
+            else actors.draw(batch,environment,state,boatTransform,dt);
         } else drawCrate(state);
         if(state.radioHatch&&!state.shore)renderOnBoat(radioHatch);
         drawFather(state,seaDt);

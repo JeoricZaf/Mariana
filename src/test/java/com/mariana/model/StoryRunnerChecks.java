@@ -67,6 +67,53 @@ public final class StoryRunnerChecks {
             && pose(evening, NpcStaging.Cast.VINCENT).look() == NpcStaging.Look.TELEVISION, "Vincent turns to the TV");
     }
 
+    static void bystanders() {
+        for (int day = 0; day <= 6; day++) {
+            check(NpcStaging.bystanders(day, false).isEmpty(), "Bystanders stay inside when it rains");
+            check(NpcStaging.bystanders(day, true).size() == (day >= 1 && day <= 4 ? 2 : 0),
+                "Two dry-weather bystanders only on Days 1–4");
+        }
+        var pair = NpcStaging.bystanders(1, true);
+        var speaker = pair.get(0);
+        var listener = pair.get(1);
+        check(speaker.move() == NpcStaging.Move.TALK && listener.move() == NpcStaging.Move.IDLE,
+            "One resident speaks and the other listens");
+        var house = new VillageLayout.Point(AshoreDirector.FRONT_X, AshoreDirector.HOUSE_Z);
+        var neighbours = StoryRunner.load(3).land(3).neighbours();
+        for (var resident : pair) {
+            check(resident.look() == NpcStaging.Look.AHEAD && resident.phase() < 0,
+                "Bystanders loop the conversation without tracking Carlo");
+            // Sample the space occupied around each mark as well as the mark itself.
+            for (float dx : new float[]{-.4f, 0, .4f}) for (float dz : new float[]{-.4f, 0, .4f}) {
+                float x = resident.x() + dx, z = resident.z() + dz;
+                check(VillageLayout.walkable(x, z) && AshoreDirector.allowsWalking(x, z),
+                    "Bystanders keep clear of village and house obstacles");
+            }
+            check(laneDistance(resident, VillageLayout.LANDING, VillageLayout.SHOP) > 2
+                && laneDistance(resident, VillageLayout.SHOP, house) > 2
+                && laneDistance(resident, VillageLayout.LANDING, house) > 2, "Bystanders leave Carlo's routes clear");
+            for (var neighbour : neighbours)
+                check(resident.z() < neighbour.position().z() - 10, "Bystanders stage well south of the Day 3 dialogue");
+        }
+        float dx = listener.x() - speaker.x(), dz = listener.z() - speaker.z();
+        double distance = Math.hypot(dx, dz);
+        check(Math.abs(distance - 1.4) < .05, "Bystanders converse at about 1.4 metres apart");
+        check(facing(speaker, dx, dz) > distance * .99 && facing(listener, -dx, -dz) > distance * .99,
+            "Both bystanders face their conversation partner");
+    }
+
+    private static double laneDistance(NpcStaging.Pose pose, VillageLayout.Point from, VillageLayout.Point to) {
+        float dx = to.x() - from.x(), dz = to.z() - from.z();
+        float along = ((pose.x() - from.x()) * dx + (pose.z() - from.z()) * dz) / (dx * dx + dz * dz);
+        along = Math.max(0, Math.min(1, along));
+        return Math.hypot(pose.x() - (from.x() + along * dx), pose.z() - (from.z() + along * dz));
+    }
+
+    private static double facing(NpcStaging.Pose pose, float dx, float dz) {
+        double yaw = Math.toRadians(pose.yaw());
+        return Math.sin(yaw) * dx + Math.cos(yaw) * dz;
+    }
+
     private static NpcStaging.Pose pose(AshoreDirector home, NpcStaging.Cast cast) {
         return home.houseCast().people().stream().filter(person -> person.cast() == cast).findFirst().orElseThrow();
     }
