@@ -69,7 +69,7 @@ vec3 tone(vec3 c) { c*=.6;return pow(clamp(c*(2.51*c+.03)/(c*(2.43*c+.59)+.14),0
 bool insideMainHull(vec3 world) {
     vec3 p=(u_inverseHullTransform*vec4(world,1.0)).xyz;
     float z=-p.z;
-    if(p.y<.68 || z< -6.0 || z>6.0) return false;
+    if(p.y<.68 || p.y>1.45 || z< -6.0 || z>6.0) return false;
     const float low[13]=float[13](.077,.317,.477,.581,.641,.666,.665,.642,.595,.517,.401,.221,0.0);
     const float mid[13]=float[13](.175,.427,.595,.708,.777,.811,.815,.793,.743,.661,.539,.366,.112);
     const float high[13]=float[13](.235,.511,.690,.805,.870,.930,.938,.916,.863,.775,.644,.461,.190);

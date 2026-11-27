@@ -41,7 +41,7 @@ public final class BucketCycle {
     private static float lift(float p) {return .32f*(1-ramp(p,0,.16f))+swing(p)-.68f*ramp(p,.84f,1);}
     static float gripX(float p,float inboard,float side) {return inboard+(side*POUR_X-inboard)*reach(p);}
     // Default first-person forward is -Z.
-    static float gripZ(float p,float playerZ) {return playerZ-1.25f-.4f*reach(p);}
+    static float gripZ(float p,float playerZ) {return playerZ-.85f-.4f*reach(p);}
     static float gripY(float p,float scoopY) {
         return scoopY+(APEX_Y-scoopY)*lift(p)+.015f*followThrough(p);
     }

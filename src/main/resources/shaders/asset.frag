@@ -67,6 +67,12 @@ vec3 directLight(vec3 n,vec3 v,vec3 l,vec3 radiance,vec3 albedo,float rough,floa
 }
 
 void main() {
+    #ifdef depthFadeFlag
+        // The ocean refracts the opaque depth buffer. Remove matching color/depth
+        // samples during retreat so a transparent shark cannot leave a solid outline.
+        float coverage=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+        if(coverage>=u_opacity)discard;
+    #endif
     vec4 base=texture2D(u_diffuseTexture,v_uv);
     #ifdef alphaTestFlag
         if(base.a<u_alphaTest)discard;
@@ -120,7 +126,7 @@ void main() {
         float fog=min(dot(delta,delta)*u_cameraPosition.w,1.0);
         color=mix(color,u_fogColor.rgb,fog);
     #endif
-    #ifdef blendedFlag
+    #if defined(blendedFlag) && !defined(depthFadeFlag)
         gl_FragColor=vec4(color,u_opacity);
     #else
         gl_FragColor=vec4(color,1.0);

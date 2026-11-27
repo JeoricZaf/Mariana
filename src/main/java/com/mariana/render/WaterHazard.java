@@ -7,8 +7,12 @@ final class WaterHazard {
     private WaterHazard() {}
 
     static float height(float x, float z, float age, int portMask) {
+        return height(x,z,age,portMask,WaveHazard.CREST_COUNT);
+    }
+
+    static float height(float x, float z, float age, int portMask, int crestCount) {
         float height=0;
-        for(int crest=0;crest<WaveHazard.CREST_COUNT;crest++) {
+        for(int crest=0;crest<crestCount;crest++) {
             float center=2.4f+7*(WaveHazard.impactTime(crest)-age);
             float q=x*WaveHazard.crestSide(portMask,crest)-center;
             if(Math.abs(q)>11)continue;

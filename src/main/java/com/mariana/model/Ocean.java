@@ -4,32 +4,83 @@ import java.util.Random;
 
 /** Seeded, bounded living populations. The line attracts these same fish, never a catch roll. */
 public final class Ocean {
-    private record School(float x, float z, int capacity) { }
-    private static final School[] SCHOOLS = {
-        new School(-6.8f, -1.6f, 4), new School(6.8f, 1.4f, 4),
-        new School(0, -8.4f, 4), new School(0, 8.4f, 3),
-        new School(-8.7f, 3, 2), new School(8.7f, -3, 2)
-    };
-    private static final int MIN_SCHOOL_SIZE = 2;
-    private static final int SCHOOL_POPULATION = java.util.Arrays.stream(SCHOOLS).mapToInt(School::capacity).sum();
+    private static final int SCHOOL_COUNT = 6;
+    private static final float FULL_TURN = (float)(Math.PI * 2);
+    private static final float SWIM_SPEED = .9f;
+    private static final class School {
+        final float radiusX, radiusZ;
+        final int capacity;
+        float angle, x, z, speed, targetSpeed, courseRemaining;
+
+        School(float angle, float radiusX, float radiusZ, int capacity) {
+            this.angle = angle;
+            this.radiusX = radiusX;
+            this.radiusZ = radiusZ;
+            this.capacity = capacity;
+        }
+
+        void position() {
+            x = (float)Math.cos(angle) * radiusX;
+            z = (float)Math.sin(angle) * radiusZ;
+        }
+    }
+    private final School[] schools = new School[SCHOOL_COUNT];
+    private int schoolPopulation;
     private final java.util.List<Swimmer> swimmers=new java.util.ArrayList<>();
     private static final Fish.Species[] ACTIVE=Fish.Species.active().toArray(Fish.Species[]::new);
     private static final int[] WEIGHTS={50,40,22,18,12,8};
     private int day=1;
     private float time,renewal;
+    private Random movementRandom;
     private int nextId;
     public java.util.List<FishView> fish() { return swimmers.stream().map(Swimmer::view).toList(); }
     public void update(float dt) {
         if(!Float.isFinite(dt)||dt<=0||dt>3600)return;
+        for (float remaining = dt; remaining > .00001f; remaining -= .1f)
+            updateStep(Math.min(.1f, remaining));
+    }
+
+    private void updateStep(float dt) {
         time+=dt;renewal+=dt;
+        for (School school : schools) {
+            school.courseRemaining -= dt;
+            if (school.courseRemaining <= 0f) chooseCourse(school);
+            school.speed += (school.targetSpeed - school.speed) * Math.min(1f, dt * .8f);
+            float nextAngle = (school.angle + school.speed * dt) % FULL_TURN;
+            boolean clear = true;
+            for (School other : schools) if (school != other) {
+                float gap=(float)Math.atan2(Math.sin(nextAngle-other.angle),Math.cos(nextAngle-other.angle));
+                if(Math.abs(gap)<.48f)clear=false;
+            }
+            if(clear)school.angle=nextAngle;
+            else {
+                school.targetSpeed=-Math.copySign(Math.abs(school.targetSpeed),school.speed);
+                school.speed=0f;
+            }
+            school.position();
+        }
         for(Swimmer f:swimmers) if(f.activity==FishView.Activity.SWIMMING) {
             float phase=time*.38f+f.phase;
-            float x=f.homeX+(float)Math.cos(phase)*.65f,z=f.homeZ+(float)Math.sin(phase)*.45f;
+            float homeX = f.school == null ? f.homeX : f.school.x + f.offsetX;
+            float homeZ = f.school == null ? f.homeZ : f.school.z + f.offsetZ;
+            float x=homeX+(float)Math.cos(phase)*.65f,z=homeZ+(float)Math.sin(phase)*.45f;
+            if (f.school != null && Math.hypot(x-f.x,z-f.z)>3f) {
+                // A released fish rejoins along the outside of the hull, even after a long fight.
+                float angle=(float)Math.atan2(f.z/f.school.radiusZ,f.x/f.school.radiusX);
+                float radius=(float)Math.hypot(f.x/f.school.radiusX,f.z/f.school.radiusZ);
+                if (radius>=.98f) {
+                    float targetAngle=(float)Math.atan2(z/f.school.radiusZ,x/f.school.radiusX);
+                    float turn=(float)Math.atan2(Math.sin(targetAngle-angle),Math.cos(targetAngle-angle));
+                    angle+=Math.max(-.12f,Math.min(.12f,turn));
+                }
+                x=(float)Math.cos(angle)*f.school.radiusX;
+                z=(float)Math.sin(angle)*f.school.radiusZ;
+            }
             f.heading=(float)Math.toDegrees(Math.atan2(x-f.x,-(z-f.z)));
-            float distance=(float)Math.hypot(x-f.x,z-f.z),step=Math.min(distance,.9f*dt);
+            float distance=(float)Math.hypot(x-f.x,z-f.z),step=Math.min(distance,SWIM_SPEED*dt);
             if(distance>0) {f.x+=(x-f.x)/distance*step;f.z+=(z-f.z)/distance*step;}
         }
-        if (renewal >= 4f && swimmers.size() < SCHOOL_POPULATION) {
+        if (renewal >= 4f && swimmers.size() < schoolPopulation) {
             renewSchool();
             renewal = 0f;
         }
@@ -41,17 +92,48 @@ public final class Ocean {
         if(day<1||day>5)throw new IllegalArgumentException("Invalid fishing day");
         this.day=day;
         random = new Random(seed);swimmers.clear();time=renewal=0;nextId=1;
-        for (School school : SCHOOLS) {
+        movementRandom = new Random(seed ^ 0x5C40015L);
+        float angle = movementRandom.nextFloat() * FULL_TURN;
+        float[] gaps = new float[SCHOOL_COUNT];
+        float totalGap = 0;
+        for (int group=0;group<SCHOOL_COUNT;group++) {
+            gaps[group]=1f+movementRandom.nextFloat()*4f;
+            totalGap+=gaps[group];
+        }
+        Random populationRandom = new Random(seed ^ 0x51A11F15L);
+        schoolPopulation = 0;
+        for (int group=0;group<SCHOOL_COUNT;group++) {
+            School school = new School(angle,
+                9f+movementRandom.nextFloat()*.6f,11f+movementRandom.nextFloat()*.4f,schoolCapacity(populationRandom));
+            chooseCourse(school);
+            school.speed=school.targetSpeed;
+            school.position();
+            schools[group]=school;
+            schoolPopulation += school.capacity;
             Fish.Species species = nextSpecies();
-            for (int slot = 0; slot < school.capacity(); slot++) spawn(school, slot, species);
+            for (int slot = 0; slot < school.capacity; slot++) spawn(school, slot, species);
+            angle+=.50f+(FULL_TURN-SCHOOL_COUNT*.50f)*gaps[group]/totalGap;
         }
         random=new Random(seed);
     }
 
+    private static int schoolCapacity(Random populationRandom) {
+        int draw = populationRandom.nextInt(100);
+        if (draw < 40) return 1;
+        if (draw < 80) return 2;
+        if (draw < 95) return 3;
+        return 4;
+    }
+
+    private void chooseCourse(School school) {
+        school.targetSpeed=(movementRandom.nextBoolean()?1:-1)*(.024f+movementRandom.nextFloat()*.014f);
+        school.courseRemaining=24f+movementRandom.nextFloat()*18f;
+    }
+
     private void renewSchool() {
-        for (int offset = 0; offset < SCHOOLS.length; offset++) {
-            School school = SCHOOLS[(nextId + offset) % SCHOOLS.length];
-            boolean[] occupied = new boolean[school.capacity()];
+        for (int offset = 0; offset < schools.length; offset++) {
+            School school = schools[(nextId + offset) % schools.length];
+            boolean[] occupied = new boolean[school.capacity];
             int count = 0;
             for (Swimmer fish : swimmers) {
                 if (fish.school == school) {
@@ -59,22 +141,20 @@ public final class Ocean {
                     count++;
                 }
             }
-            if (count == school.capacity()) continue;
+            if (count == school.capacity) continue;
             Fish.Species species = nextSpecies();
-            int replacements = Math.max(1, MIN_SCHOOL_SIZE - count);
-            for (int slot = 0; slot < occupied.length && replacements > 0; slot++) {
+            for (int slot = 0; slot < occupied.length; slot++) {
                 if (!occupied[slot]) {
                     spawn(school, slot, species);
-                    replacements--;
+                    return;
                 }
             }
-            return;
         }
     }
 
     private void spawn(School school, int slot, Fish.Species species) {
-        float x = school.x() + (slot % 3 - 1) * .42f;
-        float z = school.z() + (slot / 3 - 1) * .40f;
+        float x = school.x + (slot % 3 - 1) * .42f;
+        float z = school.z + (slot / 3 - 1) * .40f;
         swimmers.add(new Swimmer(nextId++, species, x, z, random.nextFloat() * 6.28f, school, slot));
     }
     void spawnForTesting(Fish.Species species, float playerZ) {
@@ -100,11 +180,13 @@ public final class Ocean {
         final int id;final Fish.Species species;final float homeX,homeZ,phase;
         private final School school;
         private final int slot;
+        private final float offsetX, offsetZ;
         float x,z,heading;
         FishView.Activity activity=FishView.Activity.SWIMMING;
         Swimmer(int id,Fish.Species species,float x,float z,float phase,School school,int slot) {
             this.id=id;this.species=species;homeX=this.x=x;homeZ=this.z=z;this.phase=phase;
             this.school=school;this.slot=slot;
+            offsetX=school==null?0f:x-school.x;offsetZ=school==null?0f:z-school.z;
         }
         FishView view() {return new FishView(id,species,x,z,heading,activity);}
     }

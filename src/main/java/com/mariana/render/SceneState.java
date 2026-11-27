@@ -32,8 +32,12 @@ public final class SceneState {
     public float swingKick;
     public float repairProgress;
     public boolean cinematic;
+    /** A hidden-tools deck view, such as the tally, still travels with the hull. */
+    public boolean deckCamera;
     public boolean shore;
     public float boatX, boatZ, boatYaw, travelWake;
+    public boolean deathPose;
+    public float deathSink, deathRoll;
     public boolean steadyCamera;
 
     public boolean rodVisible = true;
@@ -42,7 +46,7 @@ public final class SceneState {
     public float leakDanger, sharkDanger;
     public boolean bailing, heatwave;
     public float waveAge;
-    public int wavePortMask, waveImpactSide=1;
+    public int wavePortMask, waveCrestCount=com.mariana.model.WaveHazard.CREST_COUNT, waveImpactSide=1;
     public int balanceSide;
     /** Signed player-controlled lean about the bracing pivot, in degrees. */
     public float counterbalanceLean;

@@ -129,24 +129,26 @@ public final class DeveloperToolkitChecks {
     }
 
     private static void hazardFactory() throws Exception {
-        var spawn=GameSession.class.getDeclaredMethod("spawnHazard");spawn.setAccessible(true);
+        var spawn=GameSession.class.getDeclaredMethod("spawnHazard",int.class);spawn.setAccessible(true);
         Hazard.Type[] first={Hazard.Type.LEAK,Hazard.Type.WAVE,Hazard.Type.HEATWAVE,Hazard.Type.TYPHOON,Hazard.Type.TYPHOON};
         for(int day=1;day<=5;day++){
-            GameSession session=practice(day);spawn.invoke(session);
+            GameSession session=practice(day);spawn.invoke(session,1);
             check(session.hazards().get(0).type()==first[day-1],"natural seeded introduction order day "+day);
             if (day>1) {
-                spawn.invoke(session);
+                spawn.invoke(session,1);
                 check(session.hazards().stream().anyMatch(h -> h.type()==Hazard.Type.LEAK), "Hull leak is scheduled on day " + day);
             }
         }
         GameSession a=practice(1),b=practice(1);
         reject(()->a.developerSpawn(Hazard.Type.TYPHOON));
-        spawn.invoke(a);spawn.invoke(b);
+        spawn.invoke(a,1);spawn.invoke(b,1);
         check(a.hazards().equals(b.hazards()),"rejected spawn preserves seeded scheduler");
         GameSession forced=practice(1);forced.developerSpawn(Hazard.Type.LEAK);
         check(forced.hazards().get(0).type()==Hazard.Type.LEAK,"forced spawn uses real hazard");
         reject(()->forced.developerSpawn(Hazard.Type.LEAK));
         GameSession capped=practice(5);capped.developerSpawn(Hazard.Type.LEAK);capped.developerSpawn(Hazard.Type.LEAK);
+        capped.developerSpawn(Hazard.Type.LEAK);capped.developerSpawn(Hazard.Type.LEAK);
+        check(capped.hazards().size()==4,"Four leaks can share a Day 5 emergency period");
         reject(()->capped.developerSpawn(Hazard.Type.LEAK));
         reject(()->new GameSession(72831).developerSpawn(Hazard.Type.LEAK));
         for (Hazard.Type type : Hazard.Type.values()) {

@@ -21,8 +21,11 @@ import com.mariana.model.*;
 import com.mariana.input.MouseLookFilter;
 import com.mariana.input.FishingButtons;
 import com.mariana.render.HomecomingDirector;
+import com.mariana.render.DeathDirector;
 import com.mariana.render.SceneState;
 import com.mariana.render.WorldRenderer;
+import com.mariana.render.WeatherTransition;
+import com.mariana.render.ScreenFlood;
 import com.mariana.render.WaterLod;
 import com.mariana.ui.SettingsMenu;
 import com.mariana.ui.CatchLogMenu;
@@ -99,7 +102,7 @@ public final class MarianaGame extends ApplicationAdapter {
     private GameSession session;
     private final SceneState scene = new SceneState();
     private final Vector3 direction = new Vector3(), projection = new Vector3();
-    private boolean title=true, paused=false, help=false, credits=false, hasSave=false, confirmNew=false;
+    private boolean title=true, paused=false, help=false, credits=false, hasSave=false, confirmNew=false, confirmExit=false;
     private final MouseLookFilter mouseLook = new MouseLookFilter();
     private final double[] cursorX = new double[1], cursorY = new double[1];
     private final FishingButtons fishingInput = new FishingButtons();
@@ -109,6 +112,7 @@ public final class MarianaGame extends ApplicationAdapter {
     private boolean chooseStage;
     private GameSession campaignSession;
     private FishingButtons.CastFrame fishingButtons;
+    private static final Color HULL_GREEN=Color.valueOf("A6DFA5");
     private static final Color SARDINE_BLUE=Color.valueOf("84b8d9"), ANCHOVY_SILVER=Color.valueOf("c0d4bf"),
         MACKEREL_BLUE=Color.valueOf("6dabc4");
     private float jumpHeight, jumpSpeed, castKick, reelKick, workAmount, spearKick;
@@ -130,6 +134,11 @@ public final class MarianaGame extends ApplicationAdapter {
     public enum HomecomingView { NONE, SUMMARY, CINEMATIC, DEBRIEF, VILLAGE, SHOP, DEPARTURE }
     private HomecomingView homecoming=HomecomingView.NONE;
     private final HomecomingDirector director=new HomecomingDirector();
+    private final DeathDirector deathDirector=new DeathDirector();
+    private boolean failureInputReady;
+    private static final Color BLOOD=Color.valueOf("8C1126");
+    private final WeatherTransition weatherTransition=new WeatherTransition();
+    private final ScreenFlood screenFlood=new ScreenFlood();
     private VillageLayout.Point villagePosition=VillageLayout.LANDING;
     private boolean villageModalOpened;
     private int smokeShot;
@@ -272,14 +281,21 @@ public final class MarianaGame extends ApplicationAdapter {
         if(session!=null&&!title) {
             observeSession();
             updateScene();
+            updateWeather(paused||help||credits?0f:dt);
         } else {
             scene.day=1;scene.storm=.12f;scene.dayProgress=.26f;scene.flood=0;
             scene.rain=0;scene.heat=0;scene.heatwave=false;scene.boatTilt=0;scene.balanceSide=0;scene.bailing=false;
             scene.fish=List.of();scene.catchFish=List.of();scene.leaks.clear();scene.sharks.clear();scene.waveImpact=0;
         }
         advanceDaySummary(dt);
+        if(!title&&session!=null&&session.phase()==GameSession.Phase.FAILED&&deathDirector.started()) {
+            deathDirector.advance(paused||help||credits?0f:dt);
+            if(!deathDirector.active()&&!summaryActivationHeld())failureInputReady=true;
+        }
         boolean showingSummary=!title&&homecoming==HomecomingView.SUMMARY;
         boolean inWorld=!title&&session!=null&&session.phase()==GameSession.Phase.PLAYING;
+        if(inWorld)screenFlood.update(scene.flood,paused||help||credits?0f:dt);
+        else screenFlood.reset();
         boolean showingFilm=homecoming==HomecomingView.CINEMATIC;
         boolean showingShore=ashore()||homecoming==HomecomingView.DEBRIEF;
         scene.boatX=0;scene.boatZ=0;scene.boatYaw=0;scene.travelWake=0;scene.shore=false;
@@ -293,11 +309,12 @@ public final class MarianaGame extends ApplicationAdapter {
                 scene.toolTarget=true;scene.toolTargetX=hazard.x();scene.toolTargetY=BoatDeck.FLOOR_Y+.12f;scene.toolTargetZ=hazard.z();break;
             }
         }
-        scene.time=visualTime;scene.cinematic=!inWorld;scene.rodVisible=inWorld;
+        scene.time=visualTime;scene.cinematic=!inWorld;scene.deckCamera=showingSummary;scene.rodVisible=inWorld;
+        scene.deathPose=false;scene.deathSink=0;scene.deathRoll=0;
         scene.equippedTool=equippedTool.name();
         scene.spearEquipped=inWorld&&equippedTool==Tool.SPEAR;
         boolean typhoon=(inWorld||showingFilm||showingShore||showingSummary)&&(session.dayNumber()==5||session.hazards().stream().anyMatch(h->h.type()==Hazard.Type.TYPHOON));
-        scene.fogAmount=typhoon?MathUtils.clamp((scene.storm-.45f)/.5f,0,1):0;
+        scene.fogAmount=typhoon||weatherTransition.flash()>0f?MathUtils.clamp((scene.storm-.45f)/.5f,0,1):0;
         if(showingFilm||showingShore||showingSummary) {
             scene.fogAmount=Math.min(.52f,scene.fogAmount);
             scene.bailing=false;scene.balanceSide=0;scene.waveImpact=0;scene.boatTilt=0;
@@ -310,6 +327,8 @@ public final class MarianaGame extends ApplicationAdapter {
         scene.castKick=castKick;scene.reelKick=reelKick;scene.workAmount=workAmount;scene.catchAmount=MathUtils.clamp((catchFlash-1.2f)/1.8f,0,1);
         scene.catchSpecies=latestFish==null?Fish.Species.SARDINE:latestFish.species();
         if(preferences.on(FLASHING))scene.lightning=0;
+        if(!title&&session!=null&&session.phase()==GameSession.Phase.FAILED&&deathDirector.started())
+            deathDirector.frame(camera,scene);
         if(developerEnabled())world.setDebugOverlays(inWorld&&(debugController.overlay("spatial")||debugController.overlay("collision")||debugController.overlay("regions")),
             inWorld&&debugController.overlay("water"),inWorld&&debugController.overlay("fishing"));
         if(developerEnabled()){updateFreeCamera();world.debugCamera(freeCamera);}
@@ -320,6 +339,8 @@ public final class MarianaGame extends ApplicationAdapter {
         if(smoke&&!verifySmokeViewport())return;
         Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
         hud.keyboard(spawnMenu||!freeCamera.enabled()&&!developerFocus()&&(help||title||paused||credits||!isPlaying()&&!walkingAshore())&&!settingsMenu.capturing()&&!bindingInputConsumed&&!villageModalOpened);
+        if(deathDirector.active()||!title&&session!=null&&session.phase()==GameSession.Phase.FAILED&&!failureInputReady)
+            hud.keyboard(false);
         hud.begin();
         hud.setInteractive(!freeCamera.enabled()&&!paused&&!help&&!credits&&!villageModalOpened&&!developerFocus());
         if(!freeCamera.enabled()) {
@@ -341,14 +362,17 @@ public final class MarianaGame extends ApplicationAdapter {
                             default -> { }
                         }
                     }
-                    case FAILED -> drawFailed();
+                    case FAILED -> {
+                        drawDeathOverlay();
+                        if(!deathDirector.active()) {hud.setInteractive(failureInputReady&&!developerFocus());drawFailed();}
+                    }
                     case WON -> { if(homecoming==HomecomingView.DEBRIEF)drawDebrief();else drawWon(); }
                 }
             }
             if(paused&&!title&&!help&&!catchLogOpen) {hud.setInteractive(!developerFocus());drawPause();}
             if(help&&!catchLogOpen) {hud.setInteractive(!developerFocus());drawHelp();}
             if(credits&&!catchLogOpen) {hud.setInteractive(!developerFocus());drawCredits();}
-            if(!showingFilm&&!showingSummary&&toastTime>0) {
+            if(!showingFilm&&!showingSummary&&!deathDirector.active()&&toastTime>0) {
                 if(agentUi!=null)agentUi.toast(toast);
                 hud.hudPanel(310,23,660,44,.98f);hud.centered("body",toast,640,51,13,PAPER);
             }
@@ -356,6 +380,8 @@ public final class MarianaGame extends ApplicationAdapter {
         if(developerEnabled()&&(!showingFilm||freeCamera.enabled()))drawDebug();
         if(developerEnabled()){drawSelection();drawConsole();}
         if (spawnMenu) drawSpawnMenu();
+        if(inWorld&&!paused&&!help&&!credits&&!preferences.on(FLASHING))
+            hud.horizontalGradient(0,0,1280,720,Color.WHITE,weatherTransition.flash(),weatherTransition.flash());
         int cursorMode=cursorCaptured?GLFW.GLFW_CURSOR_DISABLED:Gdx.graphics.isFullscreen()?GLFW.GLFW_CURSOR_HIDDEN:GLFW.GLFW_CURSOR_NORMAL;
         if(!agentMode&&GLFW.glfwGetInputMode(windowHandle(),GLFW.GLFW_CURSOR)!=cursorMode)
             GLFW.glfwSetInputMode(windowHandle(),GLFW.GLFW_CURSOR,cursorMode);
@@ -829,11 +855,17 @@ public final class MarianaGame extends ApplicationAdapter {
     private void closeSettings(){if(settingsEdit.trial())revertSettings();applyRuntime(settingsEdit.confirmed());settingsEdit.cancel();help=false;captureCursor(!title&&!paused&&(isPlaying()||walkingAshore()));}
     private void shortcut(GameSettings.Key k){var next=preferences.with(k,preferences.on(k)?0:1);applyRuntime(next);settingsEdit.draft(next);settingsEdit.confirm();try{settingsStore.save(next);}catch(IOException e){notifyPlayer("Settings changed, but could not be saved.");}}
     private void globalInput() {
+        if(deathDirector.active()||!title&&session!=null&&session.phase()==GameSession.Phase.FAILED
+            &&previousPhase!=GameSession.Phase.FAILED)return;
         if(catchLogOpen){if(Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))closeCatchLog();return;}
         if(homecoming==HomecomingView.CINEMATIC)return;
         if(help){
             if(bindingInputConsumed||settingsMenu.capturing())return;
             if(Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)){if(settingsEdit.trial())revertSettings();else closeSettings();}return;
+        }
+        if(title&&confirmExit) {
+            if(Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)){confirmExit=false;hud.resetFocus();}
+            return;
         }
         if(!title&&isPlaying()&&!credits&&Gdx.input.isKeyJustPressed(Input.Keys.M)) {finishDay();return;}
         if(pressed(GameSettings.Action.MUTE)){shortcut(MUTE);notifyPlayer(audio.muted()?"Sound muted":"Sound on");}
@@ -848,6 +880,7 @@ public final class MarianaGame extends ApplicationAdapter {
             else if(!title&&(isPlaying()||walkingAshore())){paused=!paused;captureCursor(!paused);if(paused){hud.resetFocus();saveCheckpoint();}}
             else if(homecoming==HomecomingView.DEBRIEF||homecoming==HomecomingView.SUMMARY)return;
             else if(!title)returnToTitle();else if(chooseStage)chooseStage=false;else if(confirmNew)confirmNew=false;
+            else requestExit();
         }
     }
     private boolean isPlaying() {return session!=null&&session.phase()==GameSession.Phase.PLAYING;}
@@ -870,23 +903,24 @@ public final class MarianaGame extends ApplicationAdapter {
         if(scriptedInput!=null)scriptedInput.cursor(cursorX,cursorY);else GLFW.glfwGetCursorPos(windowHandle(),cursorX,cursorY);
         return mouseLook.sample(cursorX[0],cursorY[0]);
     }
-    private void lookAround() {
+    private void lookAround(boolean horizontalOnly) {
         if(cursorCaptured) {
             MouseLookFilter.Motion motion=mouseMotion();
             float previousPitch=pitch;
             yaw=(float)(((yaw+motion.dx()*sensitivity)%360+360)%360);
-            pitch=MathUtils.clamp((float)(pitch-motion.dy()*sensitivity*(preferences.on(INVERT)?-1:1)),-75,72);
+            if(!horizontalOnly)
+                pitch=MathUtils.clamp((float)(pitch-motion.dy()*sensitivity*(preferences.on(INVERT)?-1:1)),-75,72);
             if(developerEnabled())telemetry.recordInput(System.nanoTime(),cursorX[0],cursorY[0],motion.dx()*sensitivity,pitch-previousPitch,true);
         }
     }
     private void movePlayer(float dt) {
         if(session.waveBraced()) {
-            if(cursorCaptured&&!macroForward)mouseMotion();
+            if(!macroForward)lookAround(true);
             playerX=WaveHazard.BRACE_X;playerZ=WaveHazard.BRACE_Z;
             jumpHeight=jumpSpeed=0;
             return;
         }
-        if(!macroForward)lookAround();
+        if(!macroForward)lookAround(false);
         if(pressed(GameSettings.Action.JUMP)&&session.fishing().state()==FishingState.NONE&&jumpHeight==0) {
             jumpSpeed=3.7f;session.jump(playerX,playerZ);
         }
@@ -938,7 +972,7 @@ public final class MarianaGame extends ApplicationAdapter {
     }
 
     private void moveAshore(float dt) {
-        lookAround();
+        lookAround(false);
         if (pressed(GameSettings.Action.JUMP)&&jumpHeight==0) jumpSpeed=3.7f;
         advanceJump(dt,false);
         float forward=(held(GameSettings.Action.FORWARD)?1:0)-(held(GameSettings.Action.BACKWARD)?1:0);
@@ -996,7 +1030,7 @@ public final class MarianaGame extends ApplicationAdapter {
             float angle = scene.counterbalanceLean;
             camera.position.set(WaveHazard.BRACE_X+radius*MathUtils.sinDeg(angle),
                 BoatDeck.FLOOR_Y+radius*MathUtils.cosDeg(angle),WaveHazard.BRACE_Z);
-            camera.up.set(0,1,0);camera.direction.set(0,-.27f,-1).nor();
+            camera.up.set(0,1,0);camera.direction.set(MathUtils.sinDeg(yaw),-.27f,-MathUtils.cosDeg(yaw)).nor();
         } else {
             float bob=steadyCamera?0:(float)Math.sin(walkTime)*.025f;
             camera.position.set(playerX,BoatDeck.EYE_Y+bob+jumpHeight,playerZ);
@@ -1166,7 +1200,11 @@ public final class MarianaGame extends ApplicationAdapter {
                 if(smoke)smokeEvents.add("Settled day "+session.dayNumber()+" phase="+session.phase());
             } else if(previousPhase==GameSession.Phase.SHOP)enterVillage();
             else homecoming=HomecomingView.NONE;
-            if(previousPhase==GameSession.Phase.FAILED) {hud.resetFocus();audio.play("fail");}
+            if(previousPhase==GameSession.Phase.FAILED) {
+                paused=false;help=false;credits=false;failureInputReady=false;
+                deathDirector.start(session.failureCause(),camera,world.debugEye(),session.boatTilt());
+                hud.resetFocus();audio.play("fail");
+            }
         }
     }
     private void updateScene() {
@@ -1178,7 +1216,7 @@ public final class MarianaGame extends ApplicationAdapter {
         scene.leakDanger=0;scene.sharkDanger=0;
         scene.heat=session.heat()/100;scene.boatTilt=session.boatTilt();scene.balanceSide=session.balanceSide();
         if (scene.balanceSide==0) scene.counterbalanceLean = 0;
-        scene.waveAge=session.waveElapsed();scene.wavePortMask=session.wavePortMask();
+        scene.waveAge=session.waveElapsed();scene.wavePortMask=session.wavePortMask();scene.waveCrestCount=session.waveCrestCount();
         scene.waveImpact=session.waveStrength();scene.waveImpactSide=session.waveImpactSide();
         var strike=session.sharkStrike();
         if (strike!=null && strike!=previousSharkStrike) {
@@ -1215,13 +1253,29 @@ public final class MarianaGame extends ApplicationAdapter {
         scene.baitX=fishing.baitX();scene.baitZ=fishing.baitZ();scene.castFlight=fishing.castProgress();
         scene.fishing=fishing.state()!=FishingState.NONE&&!scene.charging;
         scene.bite=fishing.state()==FishingState.BITE;scene.lineTension=fishing.tension();
+    }
+
+    private void updateWeather(float dt) {
+        if(session.phase()!=GameSession.Phase.PLAYING)return;
+        boolean thunder=weatherTransition.update(dt,session.storm(),session.rainIntensity());
+        scene.storm=weatherTransition.storm();
+        scene.rain=scene.heatwave?0f:weatherTransition.rain();
+        if(thunder)audio.play("thunder");
         float cycle=visualTime%19.0f;
         scene.lightning=scene.storm>.7f&&cycle<.13f?1:scene.storm>.7f&&cycle>.25f&&cycle<.3f?.65f:0;
         int thunderCycle=(int)(visualTime/19f);
-        if(scene.lightning>0&&lastThunderCycle!=thunderCycle&&!paused&&!help) {audio.play("thunder");lastThunderCycle=thunderCycle;}
+        if(weatherTransition.flash()>0f)scene.lightning=Math.max(scene.lightning,weatherTransition.flash());
+        else if(scene.lightning>0&&lastThunderCycle!=thunderCycle&&dt>0f)audio.play("thunder");
+        if(scene.lightning>0)lastThunderCycle=thunderCycle;
+    }
+
+    private void requestExit() {
+        confirmExit=true;
+        hud.resetFocus();
     }
 
     private void drawTitle() {
+        if(confirmExit) {drawExitPrompt();return;}
         if(chooseStage) {drawStagePicker();return;}
         hud.vignette(.22f);hud.horizontalGradient(0,0,850,720,INK,.78f,0);
         hud.logo(68,522,500);hud.menuStyle(true);
@@ -1245,10 +1299,22 @@ public final class MarianaGame extends ApplicationAdapter {
             if(hud.button("Credits","",88,256,410,50,true,false))credits=true;
         }
         hud.text("A family waiting ashore.",88,145,18,PAPER);
-        if(!confirmNew&&hud.button("Practice a day","Separate from your voyage",954,64,258,62,true,false))chooseStage=true;
+        if(!confirmNew) {
+            if(hud.button("Exit","",88,68,190,50,true,false))requestExit();
+            if(hud.button("Practice a day","Separate from your voyage",954,64,258,62,true,false))chooseStage=true;
+        }
         hud.text("University of San Carlos  /  CIS 2103",68,28,11,MUTED);
         hud.text(key(GameSettings.Action.FULLSCREEN)+" Fullscreen   "+key(GameSettings.Action.MUTE)+" Sound   "+key(GameSettings.Action.HELP)+" Settings",800,28,11,PAPER);
         hud.menuStyle(false);
+    }
+    private void drawExitPrompt() {
+        hud.sheet(350,200,580,320);
+        hud.text("display","Exit Mariana?",390,461,36,PAPER);
+        hud.text("Return to your desktop.",390,408,18,MUTED);
+        if(hud.button("Keep playing","Esc",390,326,500,52,true,true)) {
+            confirmExit=false;hud.resetFocus();
+        }
+        if(hud.button("Exit game","",390,252,500,52,true,false))Gdx.app.exit();
     }
     private void drawStagePicker() {
         hud.sheet(250,40,780,640);
@@ -1278,7 +1344,7 @@ public final class MarianaGame extends ApplicationAdapter {
         session=new GameSession(agentMode?DebugController.SEED:System.nanoTime());title=false;paused=false;help=false;hasSave=true;confirmNew=false;
         seenCatch=0;lastFishing=FishingState.NONE;previousPhase=null;resetPlayer();saveCheckpoint();
     }
-    private void resetPlayer() {catchLogOpen=false;unreadLog=false;discoveryTime=0;seenDiscoveries=session==null?0:session.catchLog().discoveries();toolHudTime=5;objectiveTime=5;scene.counterbalanceLean=0;spawnMenu=false;swingKick=0;previousSharkStrike=null;seenSharkBites=session==null?0:session.sharkBiteCount();scene.sharkStrikes.clear();equippedTool=Tool.ROD;scrollSteps=0;bailing=false;spearKick=0;workAmount=0;playerX=BoatDeck.SPAWN_X;playerZ=BoatDeck.SPAWN_Z;yaw=0;pitch=-8;walkTime=0;jumpHeight=0;jumpSpeed=0;castKick=0;reelKick=0;workAmount=0;latestFish=null;seenCatch=0;catchFlash=0;lastFishing=FishingState.NONE;targetAction=Action.NONE;}
+    private void resetPlayer() {screenFlood.reset();deathDirector.reset();failureInputReady=false;weatherTransition.reset();confirmExit=false;catchLogOpen=false;unreadLog=false;discoveryTime=0;seenDiscoveries=session==null?0:session.catchLog().discoveries();toolHudTime=5;objectiveTime=5;scene.counterbalanceLean=0;spawnMenu=false;swingKick=0;previousSharkStrike=null;seenSharkBites=session==null?0:session.sharkBiteCount();scene.sharkStrikes.clear();equippedTool=Tool.ROD;scrollSteps=0;bailing=false;spearKick=0;workAmount=0;playerX=BoatDeck.SPAWN_X;playerZ=BoatDeck.SPAWN_Z;yaw=0;pitch=-8;walkTime=0;jumpHeight=0;jumpSpeed=0;castKick=0;reelKick=0;workAmount=0;latestFish=null;seenCatch=0;catchFlash=0;lastFishing=FishingState.NONE;targetAction=Action.NONE;}
     private void drawStory() {
         hud.sheet(48,48,1184,624);
         hud.text("display","Day "+session.dayNumber(),88,630,46,PAPER);
@@ -1307,13 +1373,11 @@ public final class MarianaGame extends ApplicationAdapter {
         hud.text("bold",String.format("%02d:%02d",clockMinutes/60,clockMinutes%60),1180,685,20,PAPER);
         float objectiveAlpha=.32f+.68f*Math.min(1,objectiveTime);
         hud.text("For home  "+Math.min(session.foodUnits(),session.foodTarget())+" / "+session.foodTarget(),34,648,16,fade(PAPER,objectiveAlpha));
-        hud.horizontalGradient(0,31,250,62,INK,.22f,0);
         hud.inkIcon("hull",34,53,35,PAPER,1);
         hud.text("Hull "+Math.round(session.durability())+"%",85,78,18,session.durability()<35?RED:PAPER);
-        hud.bar(85,47,140,2,session.durability()/100,session.durability()<35?RED:TEAL);
-        if(session.flood()>1) {
-            hud.text("Water "+Math.round(session.flood())+"%",85,35,14,session.flood()>65?RED:PAPER);
-        }
+        hud.bar(85,47,140,2,session.durability()/100,session.durability()<35?RED:HULL_GREEN);
+        hud.text("Water "+Math.round(session.flood())+"%",85,35,14,session.flood()>65?RED:PAPER);
+        hud.bar(85,15,140,5,session.flood()/100,SARDINE_BLUE);
         if(session.heat()>20) {
             hud.hudPanel(28,144,214,57,.96f);
             hud.text("Heat",44,184,14,session.heat()>65?RED:GOLD);
@@ -1409,6 +1473,7 @@ public final class MarianaGame extends ApplicationAdapter {
 
     private void drawWeatherEffects() {
         // Effects stay behind the HUD so warnings and interaction prompts remain readable.
+        hud.floodWater(screenFlood.level(),visualTime);
         if(scene.heat>.02f||scene.heatwave) {
             float amount=MathUtils.clamp(Math.max(scene.heat,scene.heatwave?.24f:0),0,1);
             float pulse=amount>.65f?.92f+.08f*MathUtils.sin(visualTime*3.2f):1;
@@ -1434,7 +1499,6 @@ public final class MarianaGame extends ApplicationAdapter {
             hud.horizontalGradient(0,0,125,720,RED,opacity,0);
             hud.horizontalGradient(1155,0,125,720,RED,0,opacity);
         }
-        if(scene.flood>.6f)hud.rect(0,0,1280,18+scene.flood*27,TEAL,scene.flood*.15f);
     }
 
     private String bearing(float x,float z) {
@@ -1574,6 +1638,28 @@ public final class MarianaGame extends ApplicationAdapter {
         hud.text("Esc  Return to the village",88,110,14,MUTED);
         if(hud.button("Tomorrow's forecast","Day "+(session.dayNumber()+1),824,77,368,64,true,true)) {
             nextDay();
+        }
+    }
+    private void drawDeathOverlay() {
+        if(!deathDirector.started())return;
+        float black=deathDirector.blackout();
+        hud.horizontalGradient(0,0,1280,720,Color.BLACK,black,black);
+        float blood=deathDirector.blood();
+        if(blood<=0)return;
+        hud.circle(640,365,72*blood,BLOOD,1);
+        for(int i=0;i<24;i++) {
+            float angle=i*137.5f,spread=(45+(i*53)%135)*blood;
+            float x=640+MathUtils.cosDeg(angle)*spread*1.6f;
+            float y=365+MathUtils.sinDeg(angle)*spread;
+            float radius=(9+(i*17)%34)*blood;
+            hud.line(640,365,x,y,radius*.7f,BLOOD,1);
+            hud.circle(x,y,radius,BLOOD,1);
+        }
+        for(int i=0;i<50;i++) {
+            float angle=i*137.5f,spread=(150+(i*37)%180)*blood;
+            float x=640+MathUtils.cosDeg(angle)*spread*1.5f;
+            float y=365+MathUtils.sinDeg(angle)*spread;
+            hud.circle(x,y,(2+(i*13)%7)*blood,BLOOD,.9f);
         }
     }
     private void drawFailed() {
@@ -1740,6 +1826,8 @@ public final class MarianaGame extends ApplicationAdapter {
                     }
                     FishingChallenge.Mode mode=session.fishing().challenge().mode();
                     int before=session.catchCount();
+                    if(session.balanceSide()!=0)
+                        session.braceWave(session.flood()<=18f||session.waveStrength()>=.1f);
                     boolean repair=session.hazards().stream().anyMatch(h->h.type()==Hazard.Type.LEAK)||session.flood()>8;
                     boolean cooling=session.heat()>25;
                     if(repair||cooling||shark!=null) {
@@ -1762,7 +1850,7 @@ public final class MarianaGame extends ApplicationAdapter {
                         }
                     }
                     float simulatedX=0;
-                    if(session.balanceSide()!=0) {session.cancelFishing();session.braceWave(true);}
+                    if(session.balanceSide()!=0)session.cancelFishing();
                     session.tick(.12f,simulatedX,2.5f,cooling,session.balanceSide());
                     if(mode!=FishingChallenge.Mode.NONE&&session.catchCount()>before&&smokeFinishedChallenges.add(mode)) {
                         smokeEvents.add("Landed "+mode+" on day "+session.dayNumber());
@@ -1791,14 +1879,14 @@ public final class MarianaGame extends ApplicationAdapter {
         FishingView fishing=session.fishing();
         FishingChallenge.View challenge=fishing.challenge();
         switch(challenge.mode()) {
-            case TENSION, FINE_TENSION -> session.setFishingHeld(fishing.tension()<challenge.targetEnd()-.15f);
+            case TENSION, FINE_TENSION -> session.setFishingHeld(fishing.tension()<(challenge.targetStart()+challenge.targetEnd())*.5f);
             case MASH, SINGLE_TAP, RANDOM_KEY, ALTERNATE -> session.pressFishingControl(challenge.nextInput());
             case TIMING -> {
                 if(challenge.marker()>=challenge.targetStart()&&challenge.marker()<=challenge.targetEnd())
                     session.pressFishingControl(challenge.nextInput());
             }
             case RHYTHM -> {
-                if(Math.abs(challenge.elapsed()-challenge.beats().get(challenge.presses()))<=challenge.beatTolerance())
+                if(challenge.beats().stream().anyMatch(beat->Math.abs(challenge.marker()-beat)<=challenge.beatTolerance()))
                     session.pressFishingControl(challenge.nextInput());
             }
             default -> { }

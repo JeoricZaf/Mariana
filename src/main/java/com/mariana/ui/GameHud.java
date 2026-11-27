@@ -32,12 +32,13 @@ public final class GameHud implements Disposable {
     private final ScreenViewport viewport = new ScreenViewport(camera);
     private final BitmapFont body, bold, display, hand;
     private final BitmapFont fishingBody, fishingBold;
-    private final Texture pixel, disk, cursor, fishingVeil;
+    private final Texture pixel, disk, cursor;
     private final CoastalArt art=new CoastalArt();
     private final NinePatch menuSurface=new NinePatch(art.panel,64,64,64,64);
     private boolean paperMode, menuMode;
     private static final Color PEN=Color.valueOf("3A3833"), PENCIL=Color.valueOf("706B5D");
     private static final Color MENU_IVORY=Color.valueOf("FFF1D6"), JOURNAL_INK=Color.valueOf("315F62");
+    private static final Color FLOOD_BLUE=Color.valueOf("4F9DCE");
     private final GlyphLayout layout = new GlyphLayout();
     private final Vector2 mouse = new Vector2();
     private final float[] gradientVertices = new float[20];
@@ -74,31 +75,6 @@ public final class GameHud implements Disposable {
         p.setColor(Color.BLACK);p.fillTriangle(1,1,1,24,18,17);p.fillTriangle(7,16,13,27,18,25);
         p.setColor(Color.WHITE);p.fillTriangle(3,5,3,21,14,16);p.fillTriangle(10,18,14,25,15,24);
         cursor=new Texture(p);p.dispose();
-        fishingVeil = createFishingVeil();
-    }
-
-    // A feathered contrast mask keeps text readable over whitecaps without a card behind it.
-    private static Texture createFishingVeil() {
-        Pixmap mask = new Pixmap(128, 48, Pixmap.Format.RGBA8888);
-        mask.setBlending(Pixmap.Blending.None);
-        for(int y = 0; y < mask.getHeight(); y++) {
-            float vertical = veilOpacity(y, mask.getHeight(), .60f);
-            for(int x = 0; x < mask.getWidth(); x++) {
-                float horizontal = veilOpacity(x, mask.getWidth(), .56f);
-                mask.setColor(.025f, .045f, .064f, .84f * vertical * horizontal);
-                mask.drawPixel(x, y);
-            }
-        }
-        Texture result = new Texture(mask);
-        mask.dispose();
-        result.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
-        return result;
-    }
-
-    private static float veilOpacity(int pixel, int length, float flatCenter) {
-        float distance = Math.abs(2f * pixel / (length - 1) - 1);
-        float edge = MathUtils.clamp((1 - distance) / (1 - flatCenter), 0, 1);
-        return edge * edge * (3 - 2 * edge);
     }
     public void resize(int width,int height) {
         if(width<=0||height<=0)return;
@@ -150,6 +126,21 @@ public final class GameHud implements Disposable {
         v[10]=x+w;v[11]=y+h;v[12]=right;v[13]=1;v[14]=0;
         v[15]=x+w;v[16]=y;v[17]=right;v[18]=1;v[19]=1;
         batch.draw(pixel,v,0,v.length);
+    }
+    /** Water follows the actual viewport bounds, including wide and tall displays. */
+    public void floodWater(float level,float time) {
+        level=MathUtils.clamp(level,0,1);
+        if(level<=0f)return;
+        float x=left(),y=bottom(),width=viewport.getWorldWidth(),halfHeight=viewport.getWorldHeight()*.5f;
+        float height=halfHeight*level,amplitude=16f*level*(1f-level),step=width/96f;
+        for(int i=0;i<96;i++) {
+            float from=x+i*step,to=from+step;
+            float surface=height+amplitude*(.65f*MathUtils.sin(from*.018f-time*1.3f)
+                +.35f*MathUtils.sin(from*.037f+time*.8f));
+            surface=MathUtils.clamp(surface,0,halfHeight);
+            rect(from,y,step+.1f,surface,FLOOD_BLUE,.24f+level*.12f);
+            rect(from,y+surface-1.5f,step+.1f,1.5f,PAPER,.35f*level);
+        }
     }
     public void panel(float x,float y,float w,float h,float alpha) {
         rect(x,y,w,h,INK,alpha);
@@ -207,12 +198,30 @@ public final class GameHud implements Disposable {
         if(inventory!=null)inventory.text(text);
         BitmapFont f=font(type,size); f.setColor(color); layout.setText(f,text); f.draw(batch,layout,x-layout.width/2,top);
     }
-    void fishingShade(float x,float y,float width,float height) {
-        batch.setColor(Color.WHITE);
-        batch.draw(fishingVeil,x,y,width,height);
-    }
     void fishingBand(float x,float y,float width,float height) {
         image(art.fishingBand,x,y,width,height,.7f);
+    }
+    void fishingKeyPrompt(String key,float center,float centerY,Color text,Color border) {
+        if(inventory!=null) {inventory.text("Press");inventory.text(key);}
+        fishingBody.getData().setScale(24f*textScale/28f);
+        fishingBold.getData().setScale(28f*textScale/30f);
+        layout.setText(fishingBody,"Press");
+        float promptWidth=layout.width,promptHeight=layout.height;
+        layout.setText(fishingBold,key);
+        float keyWidth=layout.width,keyHeight=layout.height;
+        float boxWidth=Math.max(44f*textScale,keyWidth+24f*textScale);
+        float boxHeight=Math.max(40f*textScale,keyHeight+16f*textScale);
+        float gap=12f*textScale;
+        float left=center-(promptWidth+gap+boxWidth)/2;
+        float boxX=left+promptWidth+gap,boxY=centerY-boxHeight/2;
+        float stroke=2f*textScale;
+        rect(boxX,boxY,boxWidth,stroke,border,1);
+        rect(boxX,boxY+boxHeight-stroke,boxWidth,stroke,border,1);
+        rect(boxX,boxY,stroke,boxHeight,border,1);
+        rect(boxX+boxWidth-stroke,boxY,stroke,boxHeight,border,1);
+        fishingBody.setColor(text);fishingBold.setColor(text);
+        fishingBody.draw(batch,"Press",left,centerY+promptHeight/2);
+        fishingBold.draw(batch,key,boxX+(boxWidth-keyWidth)/2,centerY+keyHeight/2);
     }
     void fishingLabel(String label,float center,float top,float size,Color color,boolean strong) {
         fishingLabel(label,center,top,size,color,strong,false);
@@ -343,5 +352,5 @@ public final class GameHud implements Disposable {
             rect(x,y+i*5,w,5,INK,alpha*6);rect(x,y+h-5-i*5,w,5,INK,alpha*6);
         }
     }
-    public void dispose() { batch.dispose();body.dispose();bold.dispose();display.dispose();pixel.dispose();disk.dispose();art.dispose();hand.dispose();cursor.dispose();fishingBody.dispose();fishingBold.dispose();fishingVeil.dispose(); }
+    public void dispose() { batch.dispose();body.dispose();bold.dispose();display.dispose();pixel.dispose();disk.dispose();art.dispose();hand.dispose();cursor.dispose();fishingBody.dispose();fishingBold.dispose(); }
 }

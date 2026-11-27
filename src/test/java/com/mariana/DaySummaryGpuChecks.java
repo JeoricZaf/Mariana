@@ -5,6 +5,10 @@ import com.badlogic.gdx.backends.lwjgl3.*;
 import com.badlogic.gdx.graphics.*;
 import com.mariana.model.*;
 import com.mariana.ui.*;
+import com.mariana.render.SceneState;
+import com.mariana.render.WorldRenderer;
+import com.badlogic.gdx.math.Matrix4;
+import com.badlogic.gdx.math.Vector3;
 import java.lang.reflect.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,6 +27,26 @@ public final class DaySummaryGpuChecks extends ApplicationAdapter {
     private void call(String name) throws Exception {var m=MarianaGame.class.getDeclaredMethod(name);m.setAccessible(true);m.invoke(game);}
     private static void check(boolean condition,String message){if(!condition)throw new AssertionError(message);}
     private DaySummary tally() throws Exception {return (DaySummary)get("daySummary");}
+    private void verifyCamera(boolean deck) throws Exception {
+        SceneState scene=(SceneState)get("scene");
+        check(scene.deckCamera==deck,"Only the tally retains the deck camera");
+        var source=(PerspectiveCamera)get("camera");
+        var renderer=(WorldRenderer)get("world");
+        var cameraField=WorldRenderer.class.getDeclaredField("renderCamera");cameraField.setAccessible(true);
+        var poseField=WorldRenderer.class.getDeclaredField("boatTransform");poseField.setAccessible(true);
+        var rendered=(PerspectiveCamera)cameraField.get(renderer);
+        var pose=(Matrix4)poseField.get(renderer);
+        Vector3 expectedEye=new Vector3(source.position),expectedView=new Vector3(source.direction);
+        if(deck) {
+            check(scene.cinematic&&!scene.rodVisible,"Tally keeps tools hidden while its camera follows the hull");
+            if(scene.steadyCamera)expectedEye.set(source.position.x,BoatDeck.FLOOR_Y,source.position.z).mul(pose)
+                .add(0,source.position.y-BoatDeck.FLOOR_Y,0);
+            else expectedEye.mul(pose);
+            if(!scene.steadyCamera)expectedView.rot(pose).nor();
+        }
+        check(rendered.position.epsilonEquals(expectedEye,.0001f),"Tally eye and boat share heave, roll and flood draft");
+        check(rendered.direction.epsilonEquals(expectedView,.0001f),"Tally view follows the same boat pose as its eye");
+    }
     private void capture(String name) {
         var pixels=Pixmap.createFromFrameBuffer(0,0,Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight());
         try{PixmapIO.writePNG(Gdx.files.absolute(root.resolve(name+".png").toString()),pixels,-1,true);}finally{pixels.dispose();}
@@ -59,6 +83,7 @@ public final class DaySummaryGpuChecks extends ApplicationAdapter {
                 var f=GameSession.class.getDeclaredField("catches");f.setAccessible(true);
                 var catches=(List<Fish>)f.get(campaign);
                 catches.addAll(DaySummaryChecks.fixture().reservedFish());catches.addAll(DaySummaryChecks.fixture().soldFish());
+                var water=Boat.class.getDeclaredField("flood");water.setAccessible(true);water.setFloat(campaign.boat(),75f);
                 call("finishDay");balance=campaign.coins();
             }
             if(frame==12){
@@ -68,6 +93,7 @@ public final class DaySummaryGpuChecks extends ApplicationAdapter {
             }
             if(frame==13){
                 var practice=new GameSession(19);practice.startPracticeDay(5);practice.startDay();
+                var water=Boat.class.getDeclaredField("flood");water.setAccessible(true);water.setFloat(practice.boat(),75f);
                 set("session",practice);set("homecoming",NONE);set("previousPhase",null);call("resetPlayer");
             }
             if(frame==14){
@@ -91,6 +117,8 @@ public final class DaySummaryGpuChecks extends ApplicationAdapter {
             boolean press=frame==2||frame==4||frame==5||frame==7||frame==8||frame==10;
             boolean held=press||frame==5;
             renderInput(press,held);
+            if(frame==1||frame==2||frame==4||frame==5||frame==14||frame==17||frame==18)verifyCamera(true);
+            if(frame==8||frame==11||frame==12||frame==16)verifyCamera(false);
             switch(frame){
                 case 1 -> {check(get("homecoming")==SUMMARY,"Early Finish Day opens summary before film");capture("summary-start");}
                 case 2 -> check(!tally().complete()&&get("homecoming")==SUMMARY,"Incoming held key cannot skip summary");
@@ -107,7 +135,7 @@ public final class DaySummaryGpuChecks extends ApplicationAdapter {
                 case 18 -> {check(get("homecoming")==SUMMARY,"Counting capture stays on summary");capture("summary-counting-small-large-text");}
             }
             check(Gdx.gl.glGetError()==GL20.GL_NO_ERROR,"No GPU error");
-            if(frame++==19){System.out.println("PASS summary transitions, input edges, saves, practice, sunset and rendering");Gdx.app.exit();}
+            if(frame++==19){System.out.println("PASS summary transitions, input edges, saves, practice, sunset, attached flooded-deck camera and external shore/cinema views");Gdx.app.exit();}
         }catch(Exception e){throw new IllegalStateException(e);}finally{busy=false;}
     }
     @Override public void dispose(){if(game!=null)game.dispose();}

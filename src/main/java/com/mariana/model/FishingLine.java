@@ -71,11 +71,14 @@ public final class FishingLine {
         }
     }
     private void updateTension(float dt) {
+        challenge.update(dt);
         boolean fine = challenge.mode()==FishingChallenge.Mode.FINE_TENSION;
         float rate = reeling ? (.24f+.24f*pull)*(1-rod.level()*.1f) : -.50f+.12f*pull;
         tension=Math.max(0,Math.min(1,tension+dt*rate*(fine?.60f:1f)));
-        over=tension>(fine?.75f:.95f)?over+dt:0;
-        slack=tension<(fine?.25f:.08f)?slack+dt:0;
+        float upperLimit=challenge.targetEnd();
+        float lowerLimit=challenge.targetStart();
+        over=tension>upperLimit?over+dt:0;
+        slack=tension<lowerLimit?slack+dt:0;
         if(over>=.8f||slack>=1.8f) {
             fail(over>=.8f?"The strained line broke. Release sooner.":"Slack line: the fish shook the hook.");
             return;
