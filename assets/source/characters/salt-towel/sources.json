@@ -1,0 +1,16 @@
+{
+    "file":  "salt-towel.blend",
+    "source_artifact":  "build/phase1-assets/v2/final2/salt-towel.blend",
+    "sha256":  "c7ee4da659777787aca8ba11f503fd73156eddd6b7da99912439ad23fa6bc384",
+    "size_bytes":  7472323,
+    "embedded_actions":  [
+                             "Fisherman Cloth Study rigAction",
+                             "idle-subtle",
+                             "idle-talking"
+                         ],
+    "packed_images":  27,
+    "linked_libraries":  [
+
+                         ],
+    "note":  "Project-authored recipe copied byte-for-byte. Original action clip files were not present in the referenced build directories."
+}

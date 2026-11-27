@@ -1,0 +1,16 @@
+{
+    "file":  "madder-wrap.blend",
+    "source_artifact":  "build/phase1-assets/v2/final2/madder-wrap.blend",
+    "sha256":  "2db41c4c5db4b39c23647fbdbdbc7fac5bf41bc92c0fed30ba915914d68f9f0e",
+    "size_bytes":  6166503,
+    "embedded_actions":  [
+                             "idle-subtle",
+                             "idle-talking",
+                             "QA cloth mobility"
+                         ],
+    "packed_images":  27,
+    "linked_libraries":  [
+
+                         ],
+    "note":  "Project-authored recipe copied byte-for-byte. Original action clip files were not present in the referenced build directories."
+}
