@@ -20,6 +20,7 @@ import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
 import com.mariana.model.AshoreDirector;
+import com.mariana.model.NpcStaging;
 import com.mariana.model.NpcStaging.Cake;
 import com.mariana.model.NpcStaging.Cast;
 import com.mariana.model.NpcStaging.Look;
@@ -217,6 +218,8 @@ final class AshoreScene implements Disposable {
 
     void village(ModelBatch batch, Environment light, SceneState state, float dt) {
         batch.render(exterior(state), light);
+        for (Pose pose : NpcStaging.bystanders(state.day, state.rain == 0f))
+            actors.person(batch, light, "village", pose, VillageLayout.ground(pose.x(), pose.z()), dt, null);
         if (state.ashore == null) return;
         if (!state.ashore.banner().isEmpty()) box(batch, light, tarp, FRONT_X+.035f, HOUSE_Y+2.34f, HOUSE_Z-ENTRY_X, .045f, .30f, 2.77f);
         var carlo = state.villagePosition;

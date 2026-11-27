@@ -25,7 +25,7 @@ import com.mariana.model.NpcStaging.Pose;
 import com.mariana.model.VillageLayout;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.function.Supplier;
+import java.util.function.Function;
 
 import static com.mariana.model.EndingDirector.Beat.*;
 import static com.mariana.render.HomecomingDirector.*;
@@ -38,9 +38,9 @@ final class EndingActors implements Disposable {
         radioCase = part(block,"25383a"), radioDial = part(block,"dad3a1");
     private final Matrix4 root = new Matrix4(), lettering = new Matrix4();
     private final Vector3 gaze = new Vector3();
-    private final Supplier<Model> loadMannequin;
+    private final Function<String, Model> loadModel;
+    private final Map<String, Model> models = new HashMap<>();
     private final Map<String, NpcActor> people = new HashMap<>();
-    private Model mannequin;
     private final BitmapFont font = new BitmapFont(Gdx.files.internal("assets/coastal/heading.fnt"));
     private final SpriteBatch type = new SpriteBatch();
     private final GlyphLayout text = new GlyphLayout();
@@ -50,8 +50,8 @@ final class EndingActors implements Disposable {
     private static final float SIGN_Y=VillageLayout.ground(SIGN_X,SIGN_Z)+1.60f;
     private static final float SIGN_YAW=83;
 
-    EndingActors(Supplier<Model> loadMannequin) {
-        this.loadMannequin = loadMannequin;
+    EndingActors(Function<String, Model> loadModel) {
+        this.loadModel = loadModel;
         font.setUseIntegerPositions(false);
         font.getRegion().getTexture().setFilter(
             com.badlogic.gdx.graphics.Texture.TextureFilter.Linear, com.badlogic.gdx.graphics.Texture.TextureFilter.Linear);
@@ -95,14 +95,10 @@ final class EndingActors implements Disposable {
     }
 
     NpcActor stage(String scene, Pose pose, float floor, float dt) {
-        if (mannequin == null) mannequin = loadMannequin.get();
-        NpcActor actor = people.computeIfAbsent(scene + "/" + pose.id(), key -> new NpcActor(mannequin,
-            Color.valueOf(switch (pose.cast()) {
-                case MARIA -> "a44d55";
-                case VINCENT -> "68ad9d";
-                case AUGUSTIN -> "476c88";
-                case NEIGHBOUR -> "9d734c";
-            })));
+        NpcActor actor = people.computeIfAbsent(scene + "/" + pose.id(), key -> {
+            var profile = NpcActor.Profile.forPose(pose);
+            return new NpcActor(models.computeIfAbsent(profile.path, loadModel), profile);
+        });
         actor.update(pose, floor, dt);
         return actor;
     }

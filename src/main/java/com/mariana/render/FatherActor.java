@@ -15,7 +15,7 @@ import java.util.Random;
 
 /**
  * Day 1's father, sitting on the bow deck facing the child. Body clips come from Blender
- * (MARIANA-CHARACTERS-V_SIFU/source/characters/animate_fisherman.py): loops he settles into and one-shot acting
+ * (MARIANA-CHARACTER-PACKS/source/characters/animate_fisherman.py): loops he settles into and one-shot acting
  * clips that start and end on his resting pose. On top of them this class lays live acting: eyes lead and the head
  * follows the gaze target (the clip's own nods and tilts ride along), he blinks, his jaw mouths the subtitle and
  * his mouth corners lift with the warmth of the line.
