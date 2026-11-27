@@ -1,0 +1,19 @@
+﻿Fish seller and dock worker (models/characters/fish-seller.g3dj, dock-worker.g3dj and their maps)
+
+Base mesh, shape targets, rig definition, weights and low-poly eyes: MakeHuman Community MPFB/system assets, CC0 1.0. MPFB revision 9de0707fdc88438d7c53a1a2ac7937d9221e2431.
+https://github.com/makehumancommunity/mpfb2/tree/9de0707fdc88438d7c53a1a2ac7937d9221e2431
+https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Fish seller: joepal_crude_t-shirt_female by Joel Palmius, CC0, fitted and modified for the blouse.
+http://www.makehumancommunity.org/node/894
+
+Dock worker: elvs_male_tankshirt1 and elvs_male_trouser_short_2 by Elvaerwyn, MakeHuman Community, CC BY 4.0; modified and refitted. The dock-worker report describes these as CC0, but the upstream pack credits and coastal NPC credits identify them as CC BY, so attribution is retained.
+http://www.makehumancommunity.org/node/1804
+http://www.makehumancommunity.org/node/1806
+https://creativecommons.org/licenses/by/4.0/
+
+Dock worker cap: toigo_maga_hat by MargaretToigo, CC0, reshaped and smoothed.
+http://www.makehumancommunity.org/node/652
+
+Hair, brows, sandals and painted maps are project-created; the supplied Mariana reference has separate rights.
