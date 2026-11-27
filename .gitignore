@@ -1,5 +1,6 @@
 # Generated build, test-save, screenshot, and packaging outputs.
 /build/
+/mariana.jar
 /bin/
 /output/
 /out/
