@@ -24,7 +24,7 @@ RESOURCES = "src/main/resources/"
 RAIN_OVERLAY = "assets/rain-splash-overlay.png"
 REPRESENTATIVE_ASSETS = (
     "assets/coastal/mariana-logo.png",
-    "models/boat/boat.g3dj",
+    "models/boat/boat.g3db",
     "shaders/ocean.vert",
 )
 

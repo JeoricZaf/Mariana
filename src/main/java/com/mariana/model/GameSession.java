@@ -272,7 +272,9 @@ public final class GameSession {
 
     /** Morning and evening walks share the village and the family home's walls and furniture. */
     public VillageLayout.Point moveAshore(VillageLayout.Point from, float dx, float dz) {
-        var next = VillageLayout.move(from, dx, dz, (x, z) -> allowsAshore(new VillageLayout.Point(x,z)));
+        var next = VillageLayout.move(from, dx, dz, (fromX, fromZ, x, z) -> AshoreDirector.allowsWalking(x,z)
+            && houseDoors.allowsStep(AshoreDirector.houseX(fromZ), AshoreDirector.houseZ(fromX),
+                AshoreDirector.houseX(z), AshoreDirector.houseZ(x)));
         if (ashore != null) ashore.follow(from, next);
         return next;
     }

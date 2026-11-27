@@ -36,6 +36,68 @@ The import branches in `load_asset` for FBX, glTF JSON and BVH have not been tes
 
 Look at the contact sheet yourself. A PASS only means the numbers are inside loose limits. It doesn't mean the motion looks good.
 
+## Adjust retargeted actions
+
+Pass `--out $W/retargeted.blend` to the retargeter to keep its action as editable data.
+Append the actions to a disposable copy of the original character rig, keeping its
+constraints and drivers. Open the scene with the export armature and run:
+
+```sh
+"$B" --background "$W/assembled.blend" --python-exit-code 1 \
+  --python "$A/adjust.py" -- --spec "$W/adjustments.json" --out "$W/adjusted.blend"
+```
+
+```json
+{
+  "fps": 30,
+  "required_bones": ["neck_01", "head", "jaw"],
+  "wrist_limits": [
+    {"hand": "hand_r", "forearm": "lowerarm_r", "max_degrees": 30}
+  ],
+  "clips": {
+    "seated-greet": {
+      "duration": 2.4,
+      "base": "seated-rest",
+      "base_time": 0,
+      "fade": [0.18, 0.22],
+      "layers": [
+        {"action": "retargeted-greeting", "bones": ["upperarm_r", "lowerarm_r", "hand_r"]}
+      ],
+      "offsets": [
+        {"bone": "upperarm_r", "rotation_deg": [0, 0, -7], "window": [0.2, 0.36, 0.65, 0.8]}
+      ]
+    }
+  }
+}
+```
+
+Duration is in seconds. Action and adjustment times are normalized to 0–1. Omit
+`base_time` to sample the base throughout the clip, or set it to hold a fixed
+pose. Bones outside the layer masks follow the base. Layers apply in order,
+with optional `weight` from 0–1. Set `sample_range` to crop a source action and
+`reference_time` to apply its change from that sample as a local delta.
+Offsets accept local `rotation_deg`
+(XYZ Euler) and `translation_m` in metres in the bone's rest axes. Both offsets
+and layers can have a `window` of [start, full, release, end], with smooth ramps.
+An omitted window applies throughout. The two fade values ease the whole clip
+to the base over fractions of its duration. The wrist limit caps swing between
+the forearm and hand axes and preserves axial roll. Bake the resulting actions
+through the character exporter, then inspect evaluated joints and skin contact.
+
+After changing `adjust.py`, run its smoke check on a generated two-bone rig:
+
+```sh
+ASSET_PIPELINE_BLENDER="$B" python -m unittest tools/asset_pipeline/animation/test_adjust.py
+```
+
+## Natural body & restful pose rules
+
+Think holistically about how real human bodies carry weight and rest — never "fix" clipping by floating limbs stiffly in mid-air:
+
+- **Gravity & real rest:** Resting shoulders, arms, wrists, and fingers must settle naturally under gravity. Standing idles need dropped shoulders, soft elbows (never locked straight or awkwardly splayed), relaxed wrists/fingers, and natural weight through the hips and planted feet.
+- **Supported contact, not hovering:** When a character is seated and resting their hands, palms/forearms should make gentle, natural contact with the thighs or knees — neither sunk inside the mesh nor hovering stiffly above the lap.
+- **Whole-body silhouettes:** Do not tune one joint in isolation. Check front, side, and 3/4 views across the full loop and ask whether a real person would actually stand, sit, or gesture that way comfortably.
+
 ## Examples
 
 Both examples reproduce the prototype GLBs byte for byte when run against the Father source above (checked 2026-11-25).

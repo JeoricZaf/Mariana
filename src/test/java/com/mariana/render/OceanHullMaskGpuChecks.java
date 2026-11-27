@@ -57,7 +57,7 @@ public final class OceanHullMaskGpuChecks extends ApplicationAdapter {
         sample(shader,mesh,identity,new Vector3(0,1,7),0,false);
         // Probe near the actual hull triangles, not only the center of the boat.
         var files=new com.badlogic.gdx.backends.lwjgl3.Lwjgl3Files();
-        var model=new com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader(new com.badlogic.gdx.utils.JsonReader()).loadModelData(files.classpath(BoatAsset.PATH));
+        var model=new com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader(new MeshUBJsonReader()).loadModelData(files.classpath(BoatAsset.PATH));
         var hullMesh=model.meshes.get(80);
         var ray=new com.badlogic.gdx.math.collision.Ray();Vector3 hit=new Vector3();
         for(float y:new float[]{.70f,1.0f})for(float z=-5;z<=5;z+=.5f) {

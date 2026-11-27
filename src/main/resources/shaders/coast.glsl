@@ -8,6 +8,7 @@ uniform sampler2D u_terrainTex;
 uniform vec4 u_shoreFieldBounds; // (x0, z0, 1/sx, 1/sz)
 uniform float u_seaLevel;        // -0.13
 uniform float u_shoreEnabled;    // 1.0 ashore, 0.0 open sea
+uniform float u_surfTime;        // WaterCoast surf clock: pass to waterSurf/shoreSwashRunup instead of u_time
 
 const float SHORE_PI = 3.14159265359;
 const float SHORE_VARIATION = 0.55;
@@ -241,8 +242,10 @@ ShoreSwashEdge shoreSwashEdge(vec2 xz, float worldY, float thickness, float vDep
         float backwash = smoothstep(0.32, 0.46, res.tau);
         if (backwash > 0.0 && res.runup > 0.0 && res.frontD < 3.0 && vDepth < 0.65) {
             float edgeBand = (1.0 - smoothstep(0.05, 0.6, max(res.frontD, 0.0))) * smoothstep(0.0, 1.5, inland);
-            float n = shorePerlin2(xz * 1.1) * 0.35 + shorePerlin2(xz * 3.7 + vec2(5.3, 1.9)) * 0.06;
-            res.frontD += n * 0.3 * backwash * edgeBand;
+            if (edgeBand > 0.0) {
+                float n = shorePerlin2(xz * 1.1) * 0.35 + shorePerlin2(xz * 3.7 + vec2(5.3, 1.9)) * 0.06;
+                res.frontD += n * 0.3 * backwash * edgeBand;
+            }
             res.thickness = min(tRaw, max(res.frontD, 0.0) * mix(0.08, 0.025, backwash));
         }
     }

@@ -14,6 +14,9 @@ Java 17 + LibGDX desktop game. Read the code and tests; ask the owner when inten
 ## Assets
 One path for every model and texture, on any machine or agent.
 
+- Check source coverage with `python tools/asset_pipeline/pipeline.py validate` (omit the bundle argument). Every shipped model and texture must map to an editable recipe or a named `legacy-blocker` in `tools/asset_pipeline/asset-recipes.json`; do not label an asset recipe-backed until its declared source exists.
+- Run the source coverage audit before cleaning build folders or pruning worktrees. Copy in-progress recipes and their dependencies into the canonical source tree first. Before pruning a worktree, check its uncommitted and unpublished recipe changes and preserve them in the checkout being kept.
+
 - Source lives in `assets/source/<kind>/<slug>/`; runtime output lives in `src/main/resources/models/`. Never hand-edit runtime output: change the source, re-export.
 - `<kind>/<slug>` = lowercase `a-z0-9-`. The folder's contract doc (`ASSET_CONTRACT.md`, `ASSETS.md`, `README.md`) is the law for that kind: read it first; a new kind gets one before any export.
 - Export, validate and probe with `tools/asset_pipeline/pipeline.py` (or that kind's script it names). Pass `--blender` explicitly; don't assume one on PATH.
@@ -26,5 +29,3 @@ One path for every model and texture, on any machine or agent.
 
 ## Backlog
 Known gaps. When work runs into one, stop and tell the owner before working around it.
-
-- **Clip adjustment stage.** The animation pipeline has no step to layer fixes (bone offsets) on top of a clip. For now, a clip that needs fixing is fixed by hand in Blender and saved as a new source clip, with the untouched original in `originals/`. Each time a clip needs a fix, tell the owner and give the running count. Once more than 2 clips need fixes, the owner decides whether to build the stage.

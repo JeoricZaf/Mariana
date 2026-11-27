@@ -49,20 +49,29 @@ void main() {
     }
 
     vec4 field = shoreFieldSample(p);
-    ShoreRunup run = shoreSwashRunup(p, field, ter, u_time, u_roughness);
-    WaterSurf surf = waterSurf(p, u_time, u_roughness);
-    float front = run.Rt - run.inland;
+    WaterSurf surf = waterSurf(p, u_surfTime, u_roughness);
     vec2 dir = field.yz / max(length(field.yz), 1e-4);
     float speed = sqrt(9.81 * clamp(depth, 0.25, 25.0));
     float waveFlow = clamp(speed * surf.height / (max(depth, 0.0) + max(surf.height, -0.8 * depth) + 0.15), -2.5, 4.0);
-    float flow = mix(shoreSwashVelocity(run, u_roughness), waveFlow, smoothstep(0.05, 0.3, depth));
+    float flow = waveFlow;
+    float cov = 1.0;
+    float swashFoam = 0.0;
     // texel size (m); the texels are a little taller (z) than wide (x)
     vec2 texel = u_simBounds.zw / res;
     float h = 0.5 * (texel.x + texel.y);
 
     // fraction of this texel covered by water: open water, or the swash sheet up to its leading
     // edge (soft over one texel, so no stored field shows the texel grid)
-    float cov = depth > 0.03 ? 1.0 : _shoreSat(front / h + 0.5);
+    // Beyond the run-up band, swash contributes zero foam or velocity and coverage is full.
+    if (depth < 0.35) {
+        ShoreRunup run = shoreSwashRunup(p, field, ter, u_surfTime, u_roughness);
+        if (depth < 0.3)
+            flow = mix(shoreSwashVelocity(run, u_roughness), waveFlow, smoothstep(0.05, 0.3, depth));
+        if (depth <= 0.03)
+            cov = _shoreSat((run.Rt - run.inland) / h + 0.5);
+        swashFoam = owlSwashFoamDensity(p, max(depth, 0.0), u_time, OWL_WAVE_HS, shoreSurfHeight(u_roughness))
+                  * (1.0 - smoothstep(0.05, 0.35, depth)) * smoothstep(0.0, 1.0, run.Rt);
+    }
     vec2 vel = cov > 0.5 ? dir * flow : vec2(0.0);
 
     // semi-Lagrangian advection (backtrace)
@@ -76,8 +85,6 @@ void main() {
     // dense foam collapses within a second or two, the lace it leaves lingers
     float laceLife = mix(SURF_FOAM_LIFE, FOAM_LIFE, swashy);
     float life = mix(0.7, mix(laceLife, 0.8, smoothstep(0.3, 0.8, prev.x)), cov);
-    float swashFoam = owlSwashFoamDensity(p, max(depth, 0.0), u_time, OWL_WAVE_HS, shoreSurfHeight(u_roughness))
-                    * (1.0 - smoothstep(0.05, 0.35, depth)) * smoothstep(0.0, 1.0, run.Rt);
     float gen = (surf.foam * 2.2 + swashFoam * 1.4) * patchK * cov;
     // diluted where the flow spreads it out: d(foam)/dt = -foam * du/ds along the flow
     vec2 dirH = dir * h / u_simBounds.zw;

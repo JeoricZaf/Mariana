@@ -2,7 +2,6 @@ package com.mariana.render;
 
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Files;
 import com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader;
-import com.badlogic.gdx.utils.JsonReader;
 import com.mariana.model.FatherVoice;
 import java.util.HashSet;
 import java.util.List;
@@ -11,8 +10,8 @@ import java.util.List;
 public final class FatherModelChecks {
     public static void verify() {
         var files = new Lwjgl3Files();
-        var loader = new G3dModelLoader(new JsonReader());
-        var base = loader.loadModelData(files.classpath("models/characters/fisherman.g3dj"));
+        var loader = new G3dModelLoader(new MeshUBJsonReader());
+        var base = loader.loadModelData(files.classpath("models/characters/fisherman.g3db"));
         var data = loader.loadModelData(files.classpath(FatherActor.PATH));
         if (!base.animations.isEmpty()) throw new AssertionError("Expected a base model without clips");
         var clips = new HashSet<String>();

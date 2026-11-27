@@ -1205,6 +1205,7 @@ public final class MarianaGame extends ApplicationAdapter {
         if(wakeTime>0) {
             wakeTime=Math.max(0,wakeTime-dt);
             if(cursorCaptured)mouseMotion();
+            if(wakeTime==0&&firstMorning())fadeTo(this::beginDay);
             return;
         }
         lookAround();
@@ -1243,15 +1244,27 @@ public final class MarianaGame extends ApplicationAdapter {
         scene.boatYaw=VillageLayout.MOORING_YAW;
         camera.up.set(0,1,0);
         float bob=steadyCamera?0:MathUtils.sin(walkTime)*.025f;
-        float eye=walkingHome()?EyeHeight.CHILD_STANDING:EyeHeight.ADULT_STANDING;
+        boolean child=firstMorning();
+        float eye=child?EyeHeight.CHILD_STANDING:EyeHeight.ADULT_STANDING;
         boolean moving=homecoming==HomecomingView.APPROACH||homecoming==HomecomingView.RETURN;
         if(moving||AshoreDirector.indoors(villagePosition)) {
             // Inside, the camera lives in house-local metres: the frame the house films are shot in.
             scene.indoors=true;
-            float lie=ramp(wakeTime,0,WAKE), look=MathUtils.lerp(pitch,64,lie), turn=yaw+90;
+            float turn=yaw+90, look=pitch;
             boolean news= moving&&scene.ashore!=null&&scene.ashore.watchingNews(approachSpot);
             camera.position.set(AshoreDirector.houseX(villagePosition),
-                MathUtils.lerp(HousePlan.SLAB+eye+bob+jumpHeight,.66f,lie),AshoreDirector.houseZ(villagePosition));
+                HousePlan.SLAB+eye+bob+jumpHeight,AshoreDirector.houseZ(villagePosition));
+            if(wakeTime>0) {
+                // Sit up on the mattress, then swing into the aisle and rise to standing height.
+                float elapsed=WAKE-wakeTime;
+                float sit=ramp(elapsed,.25f,.95f), stand=ramp(elapsed,1.15f,1.25f);
+                float seatedY=child?.90f:1.13f;
+                camera.position.set(
+                    MathUtils.lerp(HousePlan.BED_PILLOW_X,camera.position.x,sit),
+                    MathUtils.lerp(MathUtils.lerp(HousePlan.BED_PILLOW_EYE_Y,seatedY,sit),camera.position.y,stand),
+                    MathUtils.lerp(HousePlan.BED_PILLOW_Z,camera.position.z,stand));
+                look=MathUtils.lerp(MathUtils.lerp(28,-15,sit),pitch,stand);
+            }
             camera.direction.set(MathUtils.sinDeg(turn)*MathUtils.cosDeg(look),MathUtils.sinDeg(look),-MathUtils.cosDeg(turn)*MathUtils.cosDeg(look));
             if(moving) {
                 float blend=ramp(settleTime,0,SETTLE);
@@ -1694,7 +1707,7 @@ public final class MarianaGame extends ApplicationAdapter {
         if(t<promptAt)return;
         float pulse=.62f+.38f*MathUtils.sin(visualTime*2.1f);
         hud.centered("body",father.text("card.prompt","Click to begin"),640,124,15,fade(MUTED,ramp(t,promptAt,1.2f)*pulse));
-        if(Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)||enterPressed()||Gdx.input.isKeyJustPressed(Input.Keys.SPACE))beginDay();
+        if(Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)||enterPressed()||Gdx.input.isKeyJustPressed(Input.Keys.SPACE))wakeUp();
     }
     /** Film layer over Day 1: letterbox, fades, the years-later card and Dad's subtitle on top. */
     private void drawCinema() {

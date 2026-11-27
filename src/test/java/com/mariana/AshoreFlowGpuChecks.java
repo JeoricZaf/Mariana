@@ -61,6 +61,16 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
     private VillageLayout.Point position() { return (VillageLayout.Point)get("villagePosition"); }
     private boolean fadeClear() { return get("fadeAction")==null && (float)get("ashoreReveal")==0; }
 
+    private void captureWake(String name) {
+        then(name, this::fadeClear, () -> {
+            var eye = ((PerspectiveCamera)get("camera")).position;
+            var bed = HousePlan.Fixture.BOYS_BED;
+            check(Math.abs(eye.x-bed.x)<bed.width/2 && Math.abs(eye.z-bed.z)<bed.depth/2
+                && eye.y>.56f && eye.y<.8f, "Carlo's eyes start above the pillow on the boys' bed");
+            capture(name);
+        });
+    }
+
     private void walkTo(String name,VillageLayout.Point target) {
         then(name,()->{
             var p=position();
@@ -94,9 +104,14 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
             Path run=Files.createTempDirectory(Files.createDirectories(Path.of("build/ashore-flow/run")),"save-");
             game=new MarianaGame(run.resolve("save.properties"),run,false,true,false,null,
                 new SettingsStore(run.resolve("settings.properties")),new GameSettings().with(GameSettings.Key.MSAA,0));
-            game.create();call("newGame");call("beginDay");
+            game.create();call("newGame");
         }catch(Exception e){throw new IllegalStateException(e);}
         var director=(com.mariana.render.HomecomingDirector)get("director");
+
+        then("confirm the Day 1 card",()->pressEnter=true);
+        then("Day 1 wakes",()->view()==VILLAGE,()->pressEnter=false);
+        captureWake("00-day1-waking-in-bed");
+        then("Day 1 boards with Tatay",()->session().phase()==GameSession.Phase.PLAYING,()->{});
 
         // Day 1: no haul page; the boy rides home beside Tatay, then the home films and the time skip.
         then("day 1 fishing",frames(30),()->{set("previousPhase",GameSession.Phase.PLAYING);call("finishDay");});
@@ -150,14 +165,13 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         // Day 2 morning: black card, wake in bed, walk the house, board the boat.
         then("card text",frames(330),()->capture("04-day2-morning-card"));
         then("wake",()->call("wakeUp"));
-        then("waking",frames(25),()->capture("05-day2-waking-in-bed"));
+        captureWake("05-day2-waking-in-bed");
         then("awake",()->(float)get("wakeTime")==0,()->{});
         then("awake capture",frames(5),()->capture("06-day2-awake-in-bedroom"));
         then("bedroom door",()->stand(4.20f,-1.55f,180,-6));
         then("ask door to open",frames(5),()->call("interactAshore"));
-        then("door waits in swing path",frames(12),()->{
-            check(session().houseDoors().angle(HousePlan.Door.BEDROOM)==0,"Bedroom leaf waits for Carlo");
-            stand(HousePlan.WAKE_X,HousePlan.WAKE_Z,180,-6);
+        then("door swings with Carlo in its path",frames(12),()->{
+            check(session().houseDoors().angle(HousePlan.Door.BEDROOM)>0,"Bedroom leaf swings with Carlo in its path");
         });
         then("bedroom door opens",()->session().houseDoors().angle(HousePlan.Door.BEDROOM)==HousePlan.Door.OPEN_ANGLE,
             ()->capture("07a-day2-bedroom-door-open"));
@@ -332,6 +346,16 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
             capture("31b-day4-reload-still-dark");
         });
 
+        then("sleep until Day 5",()->{
+            stand(HousePlan.WAKE_X,HousePlan.WAKE_Z+.4f,270,-25);
+            call("interactAshore");
+            call("interactAshore");
+        });
+        then("confirm the Day 5 card",()->session().dayNumber()==5&&view()==NONE&&fadeClear(),()->pressEnter=true);
+        then("Day 5 wakes",()->view()==VILLAGE,()->pressEnter=false);
+        captureWake("31c-day5-waking-in-bed");
+        then("Day 5 stands",()->(float)get("wakeTime")==0,()->{});
+
         then("good ending",()->{
             var ending=new GameSession(31);
             ending.startPracticeDay(5);
@@ -367,6 +391,7 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
     /** Morning card to waking, the boat, an empty-handed shift, the haul page, the ride home and the shore. */
     private void dayAtSea(com.mariana.render.HomecomingDirector director,String ashoreCapture) {
         then("card ready",frames(260),()->call("wakeUp"));
+        captureWake(ashoreCapture.replace("ashore-beside-boat","waking-in-bed"));
         then("woken",()->(float)get("wakeTime")==0,()->{set("villagePosition",VillageLayout.LANDING);call("interactAshore");});
         then("at sea",()->session().phase()==GameSession.Phase.PLAYING,()->{set("previousPhase",GameSession.Phase.PLAYING);call("finishDay");});
         then("haul",()->view()==SUMMARY,()->((DaySummary)get("daySummary")).revealAll());

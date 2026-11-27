@@ -32,7 +32,7 @@ public final class DebugClock {
     /** Normal sandbox play keeps the game's wall-clock pacing; paused steps remain exactly 60 Hz. */
     public float liveDelta(float seconds,boolean allowed) {
         if(frozen)return nextDelta(allowed);
-        if(!allowed)return 0;
+        if(!allowed||!Float.isFinite(seconds)||seconds<=0f)return 0;
         float delta=Math.min(seconds,.05f)*speed;
         steps++;simulationSeconds+=delta;
         return delta;

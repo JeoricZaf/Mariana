@@ -15,13 +15,13 @@ import java.util.Random;
 
 /**
  * Day 1's father, sitting on the bow deck facing the child. Body clips come from Blender
- * (MARIANA-CHARACTERS-V_SIFU/source/characters/animate_fisherman.py): loops he settles into and one-shot acting
+ * (MARIANA-CHARACTER-PACKS/source/characters/animate_fisherman.py): loops he settles into and one-shot acting
  * clips that start and end on his resting pose. On top of them this class lays live acting: eyes lead and the head
  * follows the gaze target (the clip's own nods and tilts ride along), he blinks, his jaw mouths the subtitle and
  * his mouth corners lift with the warmth of the line.
  */
 final class FatherActor {
-    static final String PATH = "models/characters/fisherman-day1.g3dj";
+    static final String PATH = "models/characters/fisherman-day1.g3db";
     /** Seated pose in model space, measured in Blender (review/fisherman-day1-checks.json): seat contact height and deck edge. */
     static final float SEAT_Y = .8269f, EDGE_Z = .3129f;
     static final String[] LAYERED = {"neck_01", "head", "eye_l", "eye_r", "jaw", "eyelid_upper_l", "eyelid_upper_r",

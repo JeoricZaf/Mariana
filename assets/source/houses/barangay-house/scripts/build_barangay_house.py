@@ -3000,15 +3000,18 @@ def run_geometry_assertions() -> dict:
 # ---------------------------------------------------------------------------
 # Export to LibGDX G3DJ (Runtime Axes: X right, Y up, -Z forward => (x, z, -y))
 # ---------------------------------------------------------------------------
-def export_libgdx_g3dj(out_dir: Path, asset_id: str = "barangay-house") -> Path:
-    """Export the house to Mariana's PBR LibGDX G3DJ format with textures alongside."""
+def export_textures(out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
-    # Copy PBR texture sets beside the G3DJ
     for _mname, slug, _, _, _, _ in MATERIAL_SPECS:
         for suffix in ("color", "surface", "normal"):
             src = TEXTURE_DIR / f"{slug}-{suffix}.png"
             dst = out_dir / f"{slug}-{suffix}.png"
             shutil.copyfile(src, dst)
+
+
+def export_libgdx_g3dj(out_dir: Path, asset_id: str = "barangay-house") -> Path:
+    """Export the house to Mariana's PBR LibGDX G3DJ format with textures alongside."""
+    export_textures(out_dir)
 
     def to_runtime(v: Vector) -> tuple[float, float, float]:
         return (float(v.x), float(v.z), float(-v.y))

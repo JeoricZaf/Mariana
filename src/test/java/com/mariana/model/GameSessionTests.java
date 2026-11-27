@@ -44,6 +44,7 @@ public final class GameSessionTests {
     }
 
     public static void main(String[] args) throws Exception {
+        run("save economy and malformed input edge probes", com.mariana.SaveEdgeProbeChecks::verify);
         run("FPS and frame time over a bounded rolling window", GameSessionTests::frameStats);
         run("end of day tally reconciliation, timing, skip and bounded sound", com.mariana.ui.DaySummaryChecks::verify);
         run("catch log discoveries, checkpoint rollback, legacy migration and content", GameSessionTests::catchLogRules);
@@ -126,6 +127,8 @@ public final class GameSessionTests {
         run("Bad ending shows the failed start, capsize, climb, prayer and fade in order", GameSessionTests::badFilm);
         run("Homecoming shows each existing credit exactly once", GameSessionTests::homecomingCredits);
         run("day one father model has its clips, acting bones and maps", com.mariana.render.FatherModelChecks::verify);
+        run("painted village cast resolves its models, animation tracks, skin palettes and maps", com.mariana.render.NpcModelChecks::verify);
+        run("dry-weather bystanders face each other away from village routes and dialogue", StoryRunnerChecks::bystanders);
         run("whole-fish allocation preserves maximum surplus value", GameSessionTests::optimalFamilyReservation);
         run("insufficient physical food cannot be replaced by money", GameSessionTests::foodShortage);
         run("wallet and upgrades reject invalid transactions", GameSessionTests::walletRules);

@@ -16,6 +16,8 @@ public final class HousePlan {
     public static final float HEIGHT = 2.5f, SLAB = .10f;
     public static final float ENTRY_X = 2, ENTRY_Z = -.55f, PORCH_Z = .37f;
     public static final float BODY = .17f, WAKE_X = 4.80f, WAKE_Z = -1.60f;
+    // Lying eye position above the aisle-side pillow on the boys' bed.
+    public static final float BED_PILLOW_X = 5.51f, BED_PILLOW_Z = -.79f, BED_PILLOW_EYE_Y = .69f;
     public static final float DINNER_APPROACH_X = 1.90f, DINNER_APPROACH_Z = -2.78f;
     public static final float NEWS_SEAT_X = .52f, NEWS_SEAT_Z = -1.28f;
     public static final float NEWS_APPROACH_X = 1.03f, NEWS_MARIA_Z = -1.93f;
@@ -115,6 +117,7 @@ public final class HousePlan {
         CR("Door_CR", "CR door", -4.635f);
 
         public static final float X = 3.636f, WIDTH = .98f, OPEN_ANGLE = 86;
+        private static final float CLEARANCE = BODY + .057f;
         public final String node, label;
         public final float z;
 
@@ -125,10 +128,14 @@ public final class HousePlan {
         }
 
         public boolean blocks(float x, float z, float angle) {
+            return distanceToLeaf(x, z, angle) < CLEARANCE;
+        }
+
+        private double distanceToLeaf(float x, float z, float angle) {
             double radians = Math.toRadians(angle);
             float dx = (float)Math.sin(radians), dz = (float)Math.cos(radians);
             float along = Math.max(0, Math.min(WIDTH, (x-X)*dx + (z-this.z)*dz));
-            return Math.hypot(x - (X + along*dx), z - (this.z + along*dz)) < BODY + .057f;
+            return Math.hypot(x - (X + along*dx), z - (this.z + along*dz));
         }
 
         boolean sweepsOver(float x, float z, float from, float to) {
@@ -161,14 +168,24 @@ public final class HousePlan {
                 float current = angle(door), target = opening(door) ? Door.OPEN_ANGLE : 0;
                 float step = SPEED*dt;
                 if (current == target) continue;
-                // Keep the whole requested arc clear before moving. Resume after Carlo clears it.
-                if (door.sweepsOver(x, z, current, target)) continue;
+                // A closing door waits until Carlo clears its swing.
+                if (target < current && door.sweepsOver(x, z, current, target)) continue;
                 angles.put(door, current + Math.max(-step, Math.min(step, target-current)));
             }
         }
 
         public boolean allows(float x, float z) {
             for (Door door : Door.values()) if (door.blocks(x, z, angle(door))) return false;
+            return true;
+        }
+
+        boolean allowsStep(float fromX, float fromZ, float x, float z) {
+            for (Door door : Door.values()) {
+                float angle = angle(door);
+                double next = door.distanceToLeaf(x, z, angle);
+                // If the door opened into Carlo, let him step out of the overlap.
+                if (next < Door.CLEARANCE && next <= door.distanceToLeaf(fromX, fromZ, angle)) return false;
+            }
             return true;
         }
     }

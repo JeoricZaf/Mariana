@@ -36,6 +36,7 @@ public final class VillageLayout {
     public static final Point LANDING = point(PLAN.getProperty("landing"));
     public static final Point SHOP = point(PLAN.getProperty("shop"));
     public static final Point MOORING = point(PLAN.getProperty("mooring"));
+    public static final Point NEARBY_BOAT_MOORING = point(PLAN.getProperty("nearbyBoatMooring"));
     public static final float MOORING_YAW = Float.parseFloat(PLAN.getProperty("mooringYaw"));
     public static final float LANDING_YAW = Float.parseFloat(PLAN.getProperty("landingYaw"));
     public static final LightPosition SHED_LIGHT = light(PLAN.getProperty("lamp"));
@@ -215,11 +216,11 @@ public final class VillageLayout {
     }
 
     public static Point move(Point start, float dx, float dz) {
-        return move(start, dx, dz, (x, z) -> true);
+        return move(start, dx, dz, (fromX, fromZ, x, z) -> true);
     }
 
     @FunctionalInterface
-    interface Passage { boolean allows(float x, float z); }
+    interface Passage { boolean allows(float fromX, float fromZ, float x, float z); }
 
     static Point move(Point start, float dx, float dz, Passage passage) {
         if (!walkable(start.x, start.z) || !Float.isFinite(dx) || !Float.isFinite(dz)) return start;
@@ -229,12 +230,12 @@ public final class VillageLayout {
         float x = start.x, z = start.z;
         for (int i = 0; i < steps; i++) {
             float nextX = x+dx/steps, nextZ = z+dz/steps;
-            if (walkable(nextX,nextZ) && passage.allows(nextX,nextZ)) {
+            if (walkable(nextX,nextZ) && passage.allows(x,z,nextX,nextZ)) {
                 x = nextX;
                 z = nextZ;
             } else {
-                if (walkable(nextX,z) && passage.allows(nextX,z)) x = nextX;
-                if (walkable(x,nextZ) && passage.allows(x,nextZ)) z = nextZ;
+                if (walkable(nextX,z) && passage.allows(x,z,nextX,z)) x = nextX;
+                if (walkable(x,nextZ) && passage.allows(x,z,x,nextZ)) z = nextZ;
             }
         }
         return new Point(x, z);

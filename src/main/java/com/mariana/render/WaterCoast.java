@@ -43,6 +43,8 @@ final class WaterCoast implements Disposable {
     private final int deepTerrainTex = glGenTextures();
 
     boolean nearShore = true;
+    private double surfCycles;
+    private float surfTime;
     float dx, dy, dz;
 
     WaterCoast() {
@@ -352,13 +354,34 @@ final class WaterCoast implements Disposable {
         return FLOOR[c] * smooth(0f, .6f, depth) * (1f - a) + a;
     }
 
+    static float surfPeriod(float roughness) {
+        return 6.5f + 3f * smooth(.1f, .85f, roughness);
+    }
+
+    /**
+     * Advances the surf clock. Surf phase is surfTime / period, so the clock counts cycles and
+     * rescales them to the current period: a period change while the shore is on screen bends
+     * the wave speed instead of sweeping every crest through many cycles at once.
+     */
+    void advanceSurf(float dt, float roughness) {
+        float period = surfPeriod(roughness);
+        surfCycles += dt / period;
+        surfTime = (float) (surfCycles * period);
+    }
+
+    /** The time to pass as {@code time} to the surf and run-up functions (u_surfTime). */
+    float surfTime() { return surfTime; }
+
+    /** Temporarily overrides the bound surf clock, e.g. for ShoreSim's back-dated warm start. */
+    void useSurfTime(float time) { surfTime = time; }
+
     /** CPU displacement for boat and interaction rendering. Mirrors waterSurf in owl_surf.glsl. */
     void sample(float x, float z, float time, float roughness) {
         dx = dy = dz = 0f;
         float endWeight = 1f - smooth(50f, 72f, Math.abs(z));
         if (endWeight <= 0f) return;
         float h = breakerDepth(x, z);
-        float period = 6.5f + 3f * smooth(.1f, .85f, roughness);
+        float period = surfPeriod(roughness);
         float h0 = Math.max(3f, Math.min(14f, 1.5613f * period * period * .06f));
         if (h <= 0f || h >= h0 * 1.8f) return;
 
@@ -442,6 +465,7 @@ final class WaterCoast implements Disposable {
         }
         if (shader.hasUniform("u_seaLevel")) shader.setUniformf("u_seaLevel", SEA_LEVEL);
         if (shader.hasUniform("u_shoreEnabled")) shader.setUniformf("u_shoreEnabled", nearShore ? 1f : 0f);
+        if (shader.hasUniform("u_surfTime")) shader.setUniformf("u_surfTime", surfTime);
         glActiveTexture(GL_TEXTURE0);
     }
 
@@ -463,6 +487,8 @@ final class WaterCoast implements Disposable {
         if (loc >= 0) glUniform1f(loc, SEA_LEVEL);
         loc = glGetUniformLocation(program, "u_shoreEnabled");
         if (loc >= 0) glUniform1f(loc, nearShore ? 1f : 0f);
+        loc = glGetUniformLocation(program, "u_surfTime");
+        if (loc >= 0) glUniform1f(loc, surfTime);
         glActiveTexture(GL_TEXTURE0);
     }
 

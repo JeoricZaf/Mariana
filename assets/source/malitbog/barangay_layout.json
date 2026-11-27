@@ -283,7 +283,7 @@
       "id": "boat_moored_a",
       "asset": "bangka_small",
       "x": 22,
-      "y": 6,
+      "y": -7.5,
       "rot_deg": 40,
       "afloat": true
     },

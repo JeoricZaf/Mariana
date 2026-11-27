@@ -16,6 +16,7 @@ public final class HomecomingDirector {
     private record Passage(float start, float end, float fromX, float toX, boolean nearShore, float wake) {}
     private static final float M = VillageLayout.MOORING.x();
     private static final float Z = VillageLayout.MOORING.z();
+    private static final float CROSSING_START = 96f, ARRIVAL_START = 74f, DOCKING_START = M+20f;
     private static final Passage[] PASSAGES = {
         new Passage(0, 2.8f, 97, 78, false, .85f),
         new Passage(2.8f, 5.4f, 78, 58, false, 1),
@@ -148,20 +149,20 @@ public final class HomecomingDirector {
             case ENGINE_START, ENGINE_FAIL -> {
                 if (good) {
                     float travel = ease((t-.50f)/.50f);
-                    boatAt(scene, MathUtils.lerp(102, 96, travel), false, .62f*travel);
+                    boatAt(scene, MathUtils.lerp(102, CROSSING_START, travel), false, .62f*travel);
                     DeckBeat.DRIVE.frame(camera, scene, DeckBeat.STARTER, Math.max(0, t-.49f)*ending.duration());
                 } else stormEye(camera, scene, ending);
             }
             case CROSSING -> {
-                boatAt(scene, MathUtils.lerp(96, 74, t), false, .88f);
+                boatAt(scene, MathUtils.lerp(CROSSING_START, ARRIVAL_START, t), false, .88f);
                 DeckBeat.DRIVE.frame(camera, scene, DeckBeat.DRIVE, 1.37f);
             }
             case ARRIVAL -> {
-                boatAt(scene, MathUtils.lerp(74, 37, t), true, .86f);
+                boatAt(scene, arrivalX(t, ending.duration()), true, MathUtils.lerp(.88f,.55f,ease(t)));
                 DeckBeat.DRIVE.frame(camera, scene, DeckBeat.DRIVE, 1.37f);
             }
             case DOCKING -> {
-                boatAt(scene, MathUtils.lerp(37, M, 1-(1-t)*(1-t)), true, .55f*(1-t));
+                boatAt(scene, MathUtils.lerp(DOCKING_START, M, 1-(1-t)*(1-t)), true, .55f*(1-t));
                 DeckBeat.DRIVE.frame(camera, scene, DeckBeat.DRIVE, 1.37f);
             }
             case REUNION -> {
@@ -190,6 +191,15 @@ public final class HomecomingDirector {
             camera.fieldOfView = gameplayFov;
             camera.update();
         }
+    }
+
+    private static float arrivalX(float t, float duration) {
+        // Match the speed of the crossing at entry and the docking glide at exit.
+        float entry = (ARRIVAL_START-CROSSING_START)/EndingDirector.GOOD_CROSSING_SECONDS * duration;
+        float exit = 2f*(M-DOCKING_START)/EndingDirector.GOOD_DOCKING_SECONDS * duration;
+        float remaining = 1-t;
+        return MathUtils.lerp(ARRIVAL_START,DOCKING_START,ease(t))
+            + entry*t*remaining*remaining - exit*t*t*remaining;
     }
 
     private static void evacuation(PerspectiveCamera camera, float t) {

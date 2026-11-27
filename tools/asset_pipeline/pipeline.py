@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 """Offline Blender -> static LibGDX G3DJ bundles. Python standard library only."""
 import argparse
+import fnmatch
 import hashlib
 import json
 import math
@@ -233,6 +234,63 @@ def validate_bundle(root):
         raise AssetError(f"Malformed bundle metadata: {error}") from error
 
 
+def source_recipe_coverage(repo_root=None):
+    """Audit every shipped model/texture against an editable source recipe or named legacy blocker."""
+    repo_root = Path(repo_root or HERE.parents[1]).resolve()
+    audit_path = repo_root / "tools/asset_pipeline/asset-recipes.json"
+    audit = read_json(audit_path)
+    require(audit.get("schema") == 1, "Unsupported source recipe audit schema")
+    runtime_root = safe_path(repo_root, audit["runtime_root"])
+    source_root = safe_path(repo_root, audit["source_root"])
+    mappings = audit.get("mappings")
+    require(isinstance(mappings, list) and mappings, "Missing source recipe mappings")
+    assets = sorted(p for p in runtime_root.rglob("*") if p.is_file() and p.suffix.lower() in audit["extensions"])
+    tracked = set(subprocess.check_output(
+        ["git", "ls-files", "-z", "--", audit["source_root"]], cwd=repo_root
+    ).decode("utf-8").split("\0"))
+    entries, unmatched, missing = [], [], []
+    for path in assets:
+        rel = path.relative_to(runtime_root).as_posix()
+        matches = []
+        for mapping in mappings:
+            pattern = mapping["runtime"]
+            if fnmatch.fnmatchcase(rel, pattern) and rel in mapping.get("legacy_files", [rel]):
+                matches.append(mapping)
+        if matches:
+            matches.sort(key=lambda item: len(item["runtime"].replace("*", "")), reverse=True)
+            if len(matches) > 1 and len(matches[0]["runtime"].replace("*", "")) == len(matches[1]["runtime"].replace("*", "")):
+                unmatched.append({"runtime": rel, "reason": "ambiguous mapping"})
+                continue
+        if len(matches) == 0:
+            unmatched.append({"runtime": rel, "reason": "unmapped"})
+            continue
+        mapping = matches[0]
+        source = safe_path(source_root, mapping["source"])
+        exists = source.is_file()
+        source_path = source.relative_to(repo_root).as_posix()
+        entry = {"runtime": rel, "status": mapping["status"], "source": source_path,
+                 "source_exists": exists, "note": mapping["note"]}
+        entries.append(entry)
+        if mapping["status"] == "recipe" and (not exists or source_path not in tracked):
+            missing.append(entry)
+    blocker_groups = []
+    for mapping in mappings:
+        affected = [x["runtime"] for x in entries if x["status"] == "legacy-blocker" and
+                    x["note"] == mapping["note"]]
+        if affected:
+            blocker_groups.append({"runtime_pattern": mapping["runtime"], "asset_count": len(affected),
+                                   "note": mapping["note"]})
+    result = {"runtime_assets": len(assets), "covered": len(entries),
+              "recipe_assets": sum(x["status"] == "recipe" for x in entries),
+              "legacy_blockers": sum(x["status"] == "legacy-blocker" for x in entries),
+              "unmapped": unmatched, "missing_recipe_sources": missing,
+              "legacy_blocker_groups": blocker_groups}
+    require(not unmatched, "Source recipe coverage has unmapped runtime assets: " + ", ".join(x["runtime"] for x in unmatched))
+    require(not missing, "Source recipe inputs are missing or untracked: " + ", ".join(
+        sorted({x["source"] for x in missing})))
+    return result
+
+
 def _validate_bundle(root):
     root = Path(root)
     require(root.is_dir() and not root.is_symlink() and not root.is_junction(), "Bundle must be a real directory")
@@ -433,7 +491,7 @@ def main(argv=None):
     export.add_argument("--frame", type=int, default=1)
     export.add_argument("--license-note", default="No redistribution license supplied; review the source provenance before redistribution.")
     validate = subs.add_parser("validate", help="Validate dependency hashes, PNGs, geometry, references and inventory")
-    validate.add_argument("bundle")
+    validate.add_argument("bundle", nargs="?", help="Bundle directory; omit to audit project source recipe coverage")
     package = subs.add_parser("package", help="Deterministic standalone review bundle; not the game package")
     package.add_argument("bundle")
     package.add_argument("--output", required=True)
@@ -450,7 +508,7 @@ def main(argv=None):
         if command == "export":
             result = export_bundle(**args)
         elif command == "validate":
-            result = validate_bundle(args["bundle"])
+            result = source_recipe_coverage() if args["bundle"] is None else validate_bundle(args["bundle"])
         elif command == "package":
             result = package_bundle(args.pop("bundle"), **args)
         else:

@@ -1,4 +1,4 @@
-"""Retarget one source clip onto a target rig and export a GLB.
+"""Retarget one source clip onto a target rig and export a GLB or editable blend.
 
 Run: blender --background --python retarget.py -- --target T.blend --clip C.glb --profile rig_profile.json --out result.glb
 Other scripts in this folder import the helpers below.
@@ -258,6 +258,11 @@ def retarget(args, profile):
     scene.frame_start, scene.frame_end = 0, len(samples) - 1
     scene.frame_set(0)
 
+    if args.out.suffix.lower() == ".blend":
+        action.use_fake_user = True
+        bpy.ops.wm.save_as_mainfile(filepath=str(args.out.resolve()), copy=True)
+        return
+
     for obj in meshes:
         obj.animation_data_clear()
         if obj.data.shape_keys:
@@ -281,6 +286,8 @@ def main():
         parser.add_argument(f"--{name}", type=Path, required=True)
     parser.add_argument("--action", help="Select an exact action name for a multi-action clip")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
+    if args.out.suffix.lower() not in {".blend", ".glb"}:
+        parser.error("Output must be a .blend or .glb")
     paths = {getattr(args, item).resolve() for item in ("target", "clip", "profile")}
     if args.out.resolve() in paths:
         parser.error("Output must not overwrite an input")
