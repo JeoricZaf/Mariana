@@ -1,6 +1,6 @@
-Fisherman character (models/characters/fisherman.g3dj, models/characters/fisherman-day1.g3dj and models/characters/maps/fisherman-*.png)
+Fisherman character (models/characters/fisherman.g3dj, models/characters/fisherman-day1.g3dj, models/characters/fisherman-ashore.g3dj and models/characters/maps/fisherman-*.png)
 
-Built in the project's MARIANA-CHARACTERS-V_SIFU character pack.
+Built in the project's MARIANA-CHARACTER-PACKS character pack.
 
 - Base mesh, shape targets, skeleton and low-poly eyes: MakeHuman / MPFB2 system assets, CC0 1.0.
 - Base garment topologies (shirt, shorts, sandals reference), stylized and re-textured:

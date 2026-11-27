@@ -27,6 +27,13 @@ public final class NpcStaging {
     public record Ending(List<Pose> people, float carloX, float carloZ) {}
 
     public static final float SHORE_X = -10, SHORE_Z = -8.8f, EVAC_X = -20.9f, EVAC_Z = -10.8f;
+    private static final List<Pose> BYSTANDERS = List.of(
+        new Pose("salt-towel", Cast.NEIGHBOUR, -16.5f, -8.5f, 180, 1, 0, Move.TALK, -1, Look.AHEAD),
+        new Pose("pandan-brim", Cast.NEIGHBOUR, -16.5f, -9.9f, 0, 1, 0, Move.IDLE, -1, Look.AHEAD));
+
+    public static List<Pose> bystanders(int day, boolean dry) {
+        return day >= 1 && day <= 4 && dry ? BYSTANDERS : List.of();
+    }
 
     static House house(AshoreDirector director) {
         boolean filming = director.filming();
@@ -114,7 +121,7 @@ public final class NpcStaging {
         for (var neighbour : director.neighbours()) {
             boolean speaking = scene.equals("neighbour-" + neighbour.id()) || scene.equals("neighbour-" + neighbour.id() + "-tuna");
             int index = people.size();
-            people.add(new Pose(neighbour.id(), index % 2 == 0 ? Cast.MARIA : Cast.NEIGHBOUR,
+            people.add(new Pose(neighbour.id(), Cast.NEIGHBOUR,
                 neighbour.position().x(), neighbour.position().z(), index == 0 ? 122 : 63, .97f, 0,
                 speaking ? Move.TALK : Move.IDLE, -1, speaking ? Look.CARLO : Look.AHEAD));
         }
