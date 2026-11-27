@@ -1,0 +1,16 @@
+{
+    "file":  "dock-worker.blend",
+    "source_artifact":  "build/phase1-assets/v2/final2/dock-worker.blend",
+    "sha256":  "4bb045ac319e74ec6f9a1a50b7de7e72339c023aa3e0e7afce5eca1fa5004234",
+    "size_bytes":  7137021,
+    "embedded_actions":  [
+                             "Dock Worker Cloth Study rigAction",
+                             "idle-subtle",
+                             "idle-talking"
+                         ],
+    "packed_images":  24,
+    "linked_libraries":  [
+
+                         ],
+    "note":  "Project-authored recipe copied byte-for-byte. Original action clip files were not present in the referenced build directories."
+}
