@@ -15,6 +15,9 @@ import subprocess
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+JAR = ROOT / "mariana.jar"
+if not JAR.is_file():
+    raise SystemExit("Build the distribution JAR with python3 tools/build.py --root")
 OUT = ROOT / "build/input-smoke"
 OUT.mkdir(parents=True, exist_ok=True)
 results = []
@@ -80,7 +83,7 @@ def aim_at_spot(state, name):
 save = OUT / "save"; save.mkdir(exist_ok=True)
 (save/"save.properties").unlink(missing_ok=True)
 log = open(OUT/"game.log","w")
-game = subprocess.Popen(["java","-Xmx3G","-jar",str(ROOT/"mariana.jar"),"--mute","--size","1280x720",
+game = subprocess.Popen(["java","-Xmx3G","-jar",str(JAR),"--mute","--size","1280x720",
                          "--save-dir",str(save),"--screenshots",str(OUT)],cwd=ROOT,stdout=log,stderr=subprocess.STDOUT)
 try:
     deadline = time.monotonic()+30

@@ -7,7 +7,7 @@ if errorlevel 1 (
   exit /b 1
 )
 if not exist mariana.jar (
-  echo Build the game first with: python tools/build.py
+  echo Build the distribution JAR with python tools/build.py --root
   pause
   exit /b 1
 )
