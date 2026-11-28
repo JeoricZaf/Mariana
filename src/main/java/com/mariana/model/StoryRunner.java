@@ -13,7 +13,7 @@ import static com.mariana.model.FatherVoice.required;
 
 /** One dawn's story state. Matching scenes queue once in file order for each event. */
 public final class StoryRunner {
-    public enum Kind { MONOLOGUE, CUTSCENE, CHECKPOINT }
+    public enum Kind { MONOLOGUE, CUTSCENE }
 
     private record Line(String speaker, String text) {}
     private record Scene(String id, Kind kind, String trigger, List<Line> lines) {}

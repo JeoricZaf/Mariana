@@ -24,6 +24,10 @@ _Avoid_: Beach, dock
 Barangay Trintsera, the place Carlo walks through when ashore.
 _Avoid_: Town, map
 
+**Checkpoint**:
+The saved point the game returns to on retry or reload: the start of the current day while at sea, or the shore, purchases and finished scenes once ashore.
+_Avoid_: Save file, save state, autosave
+
 ## Story
 
 **Scene**:
