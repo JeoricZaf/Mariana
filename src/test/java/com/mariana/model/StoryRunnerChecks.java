@@ -488,7 +488,7 @@ public final class StoryRunnerChecks {
         var reference = java.util.regex.Pattern.compile("\\b(?:tatay|tay|augustin|father|dad)\\b",
             java.util.regex.Pattern.CASE_INSENSITIVE);
         var expected = java.util.Map.of(
-            "day.story", "A year after Tatay's death, eighteen-year-old Carlo takes the bangka out from Barangay Trintsera. He brings along the notebook Vincent gave him.",
+            "day.story", "A year after Tatay's death, twenty-four-year-old Carlo takes the bangka out from Barangay Trintsera. He brings along the notebook Vincent gave him.",
             "scene.dinner-news.line.1", "Maria | Come eat while it's hot. I fried the fish in Tatay's old pan.");
         for (int day = 2; day <= 5; day++) {
             var script = FatherVoice.loadScript(day);

@@ -2,6 +2,24 @@
 
 A five-day first-person fishing story. Carlo fishes Sogod Bay by day and comes home to his family and village.
 
+## People
+
+**Carlo**:
+The player character. He is 8 on Day 1 and 24 from Day 2 on. The game is seen through his eyes; at most his hands show.
+_Avoid_: Player, hero
+
+**Augustin**:
+Carlo's father, called Tatay in lines. He is alive only on Day 1.
+_Avoid_: Father, fisherman (for the person)
+
+**Maria**:
+Carlo's mother, called Nanay in lines.
+_Avoid_: Mother, mom
+
+**Vincent**:
+Carlo's younger brother. A small boy on Day 1. On Day 3 he comes home a young man after passing his engineering board exam; he is seen again from Day 4 on.
+_Avoid_: Brother, little brother
+
 ## The day
 
 **Day**:
@@ -71,3 +89,7 @@ _Avoid_: Prop, hotspot, beat
 **Neighbour**:
 A villager Carlo can talk to when ashore.
 _Avoid_: NPC, villager, beat
+
+**Bystander**:
+A villager Carlo sees but can't talk to. Bystanders have no lines.
+_Avoid_: Extra, background person, NPC
