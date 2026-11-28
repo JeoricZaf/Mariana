@@ -2,6 +2,7 @@
 Java 17 + LibGDX desktop game. Read the code and tests; ask the owner when intent is unclear.
 
 - The whole game is first person. Every camera, cutscenes included, is the player character's own eyes, moving only as their body could; never a detached, orbiting or third-person shot.
+- Before reading story, cutscene, ashore, NPC, or progression code, run `python tools/story_brief.py` (supports `--day N [--lines]`, `--scene <id>`, `--ashore`, `--triggers`, `--json`) to inspect the live 5-day flow from `src/main/resources/story/day*.properties` and `DayConfig.java`.
 - Test with `python tools/build.py --test`. Gradle `test` alone skips the suite.
 - For visual, animation, or control changes, check the affected behavior in a representative rendered scene or playtest. Report any details or interactions you couldn't verify, including checks that timed out.
 - Don't overwrite the JAR of a running game.
