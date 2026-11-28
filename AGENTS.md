@@ -1,5 +1,6 @@
 # Mariana
 Java 17 + LibGDX desktop game. Read the code and tests; ask the owner when intent is unclear.
+Use the words in `CONTEXT.md` when you talk to the owner and when you name things. If a word there is unclear or missing, ask the owner instead of inventing one.
 
 - The whole game is first person. Every camera, cutscenes included, is the player character's own eyes, moving only as their body could; never a detached, orbiting or third-person shot.
 - Before reading story, cutscene, ashore, NPC, or progression code, run `python tools/story_brief.py` (supports `--day N [--lines]`, `--scene <id>`, `--ashore`, `--triggers`, `--json`) to inspect the live 5-day flow from `src/main/resources/story/day*.properties` and `DayConfig.java`.

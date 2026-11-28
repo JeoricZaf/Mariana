@@ -1,0 +1,65 @@
+# Mariana
+
+A five-day first-person fishing story. Carlo fishes Sogod Bay by day and comes home to his family and village.
+
+## The day
+
+**Day**:
+One of the five playable days. Each has its own fish target, weather and story.
+_Avoid_: Level, chapter, stage
+
+**At sea**:
+The part of a day spent fishing from the bangka.
+_Avoid_: Fishing phase, gameplay
+
+**Ashore**:
+The part of a day after the bangka lands, when Carlo is on foot in the village and the house.
+_Avoid_: Shore phase, land phase, homecoming
+
+**Shore**:
+The waterline where the bangka lands.
+_Avoid_: Beach, dock
+
+**Village**:
+Barangay Trintsera, the place Carlo walks through when ashore.
+_Avoid_: Town, map
+
+## Story
+
+**Scene**:
+A scripted run of lines that a trigger starts.
+_Avoid_: Event, sequence
+
+**Monologue**:
+A scene that plays while Carlo keeps control.
+_Avoid_: Thought, bark
+
+**Cutscene**:
+A scene that takes control from the player. It is still seen through Carlo's eyes.
+_Avoid_: Film, cinematic
+
+**Trigger**:
+The moment in play that starts a scene, such as landing at the shore or catching a tuna.
+_Avoid_: Cue, hook
+
+**Line**:
+One thing one character says in a scene.
+_Avoid_: Dialogue, message
+
+**Beat**:
+One step of a scripted moment: a piece of a line shown after the one before it, or one step of the ending film.
+_Avoid_: Using "beat" for spots, neighbours or tap marks
+
+**Tap mark**:
+One timing point in the rhythm fishing challenge that the player must hit.
+_Avoid_: Beat
+
+## Ashore interactions
+
+**Spot**:
+A place inside the house Carlo can interact with. Spots that start a cutscene must be done before bed; the rest are optional.
+_Avoid_: Prop, hotspot, beat
+
+**Neighbour**:
+A villager Carlo can talk to when ashore.
+_Avoid_: NPC, villager, beat

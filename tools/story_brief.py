@@ -262,7 +262,7 @@ def format_scene(days: list[dict], scene_id: str) -> str:
 
 
 def format_ashore(days: list[dict]) -> str:
-    out = ["Ashore interactive beats (from day*.properties):"]
+    out = ["Ashore spots and neighbours (from day*.properties):"]
     for d in days:
         if not (d["spots"] or d["neighbours"] or d["banner"]):
             out.append(f"Day {d['day']} ({d['name']}): (no house.spots / shore.neighbours)")
