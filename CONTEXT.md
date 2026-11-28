@@ -8,6 +8,10 @@ A five-day first-person fishing story. Carlo fishes Sogod Bay by day and comes h
 One of the five playable days. Each has its own fish target, weather and story.
 _Avoid_: Level, chapter, stage
 
+**Morning**:
+The part of a day before at sea, when Carlo is on foot at home and in the village on his way to the bangka.
+_Avoid_: Prologue, intro, ashore (for the morning)
+
 **At sea**:
 The part of a day spent fishing from the bangka.
 _Avoid_: Fishing phase, gameplay
@@ -61,7 +65,7 @@ _Avoid_: Beat
 ## Ashore interactions
 
 **Spot**:
-A place inside the house Carlo can interact with. Spots that start a cutscene must be done before bed; the rest are optional.
+A place inside the house Carlo can interact with. Spots that start a cutscene must be done before bed in the evening, or before leaving the house in the morning; the rest are optional.
 _Avoid_: Prop, hotspot, beat
 
 **Neighbour**:

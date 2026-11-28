@@ -81,6 +81,29 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         },()->{});
     }
 
+    private void walkHouse(String name, float x, float z) {
+        var target = AshoreDirector.toWorld(x, z);
+        var route = new ArrayList<VillageLayout.Point>();
+        then("Find route to " + name, () -> {
+            route.addAll(session().houseRoute(position(), x, z));
+            check(!route.isEmpty(), "Walkable route to " + name);
+        });
+        then(name, () -> {
+            var p = position();
+            while (!route.isEmpty() && p.near(route.get(0), .075f)) route.remove(0);
+            holdForward = !route.isEmpty();
+            if (!holdForward) return p.near(target, .075f);
+            var next = route.get(0);
+            set("yaw", (float)Math.toDegrees(Math.atan2(next.x() - p.x(), p.z() - next.z())));
+            return false;
+        }, () -> {});
+    }
+
+    private void morningFrame(String name, String scene) {
+        then(name, () -> session().story().sceneId().equals(scene) && session().morning().sceneTime() >= 1.35f,
+            () -> capture(name));
+    }
+
     private void houseFrame(String name, String shot, int line, float time) {
         then(name, () -> {
             var home = session().ashore();
@@ -109,9 +132,48 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         var director=(com.mariana.render.HomecomingDirector)get("director");
 
         then("confirm the Day 1 card",()->pressEnter=true);
-        then("Day 1 wakes",()->view()==VILLAGE,()->pressEnter=false);
+        then("Day 1 wakes",()->view()==ASHORE_FILM,()->pressEnter=false);
         captureWake("00-day1-waking-in-bed");
-        then("Day 1 boards with Tatay",()->session().phase()==GameSession.Phase.PLAYING,()->{});
+        morningFrame("00a-day1-tatay-bedroom-door", "morning-wake");
+        then("Tatay leaves",()->view()==VILLAGE,()->{});
+        walkHouse("Reach the front door early", HousePlan.ENTRY_X, HousePlan.ENTRY_Z);
+        then("Tatay is gone and Nanay calls Carlo back", () -> {
+            call("interactAshore");
+            check(get("fadeAction") == null && session().story().sceneId().equals("door-breakfast"),
+                "The first missing Spot blocks the front door");
+        });
+        walkHouse("Walk to Vincent", 1.25f, -1.83f);
+        then("Talk to Vincent", () -> session().story().kind() == null, () -> call("interactAshore"));
+        morningFrame("00b-day1-vincent", "vincent");
+        then("Vincent Cutscene ends",()->view()==VILLAGE,()->{});
+        walkHouse("Walk to the breakfast table", 1.94f, -2.60f);
+        then("Eat breakfast with Nanay", () -> call("interactAshore"));
+        morningFrame("00c-day1-breakfast", "breakfast");
+        then("Breakfast Cutscene ends",()->view()==VILLAGE,()->{});
+        walkHouse("Walk to the kitchen", 2.60f, -4.05f);
+        then("Take Tatay's bucket", () -> {
+            call("interactAshore");
+            check(session().story().sceneId().equals("bucket"), "The kitchen prompt takes Tatay's bucket");
+        });
+        morningFrame("00d-day1-bucket", "bucket");
+        then("Bucket Cutscene ends",()->view()==VILLAGE,()->{});
+        walkHouse("Return to the front door", HousePlan.ENTRY_X, HousePlan.ENTRY_Z);
+        then("Leave the house for the Shore", () -> call("interactAshore"));
+        then("On the porch", () -> fadeClear() && !AshoreDirector.indoors(position()), () -> {});
+        walkTo("Walk out of the yard", new VillageLayout.Point(-16, 20));
+        walkTo("Walk north through the Village", new VillageLayout.Point(-16, -6));
+        then("Approach Tatay at the Shore", () -> {
+            set("yaw", 90f);
+            holdForward = view() == VILLAGE;
+            return !holdForward;
+        }, () -> {});
+        morningFrame("00e-day1-shore-meeting", "morning-shore");
+        then("Day 1 boards with Tatay",()->session().phase()==GameSession.Phase.PLAYING&&fadeClear(),()->{});
+        then("Day 1 boat line resumes",
+            () -> ((FatherVoice)get("father")).line().equals("Look at that. Sogod, before the sun comes up."),
+            () -> System.out.printf(java.util.Locale.ROOT, "Day 1 Morning to first line at sea: %.1f seconds%n",
+                (float)get("visualTime")));
+        if (Boolean.getBoolean("ashore.morningOnly")) return;
 
         // Day 1: no haul page; the boy rides home beside Tatay, then the home films and the time skip.
         then("day 1 fishing",frames(30),()->{set("previousPhase",GameSession.Phase.PLAYING);call("finishDay");});

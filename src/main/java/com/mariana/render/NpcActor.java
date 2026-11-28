@@ -124,7 +124,7 @@ final class NpcActor {
         }
         float scale = painted ? 1 : SCALE * pose.size();
         float contact = painted ? PAINTED_SEATED_CONTACT_Y : MANNEQUIN_SEATED_CONTACT_Y;
-        float seat = (HousePlan.SEAT - contact * scale) * pose.seating();
+        float seat = pose.seating() < 0 ? -contact * scale : (HousePlan.SEAT - contact * scale) * pose.seating();
         body.transform.setToTranslation(pose.x(), floor + seat, pose.z())
             .rotate(Vector3.Y, yaw).scale(scale, scale, scale);
     }

@@ -21,6 +21,7 @@ public final class StoryRunner {
     private final List<Scene> scenes;
     private final List<AshoreDirector.Neighbour> neighbours;
     private final List<AshoreDirector.Spot> spots;
+    private final List<AshoreDirector.Spot> morningSpots;
     private final String banner;
     private final Set<String> fired = new HashSet<>();
     private final ArrayDeque<Scene> queue = new ArrayDeque<>();
@@ -28,10 +29,11 @@ public final class StoryRunner {
     private float lineAge;
 
     private StoryRunner(List<Scene> scenes, List<AshoreDirector.Neighbour> neighbours,
-                        List<AshoreDirector.Spot> spots, String banner) {
+                        List<AshoreDirector.Spot> spots, List<AshoreDirector.Spot> morningSpots, String banner) {
         this.scenes = scenes;
         this.neighbours = neighbours;
         this.spots = spots;
+        this.morningSpots = morningSpots;
         this.banner = banner;
     }
 
@@ -55,7 +57,11 @@ public final class StoryRunner {
                     String text = parts.length == 2 ? FatherVoice.plain(parts[1]) : "";
                     if (speaker.isEmpty() || text.isEmpty())
                         throw new IllegalArgumentException("Expected speaker | text at " + key);
-                    lines.add(new Line(speaker, text));
+                    for (String beat : text.split("\\|", -1)) {
+                        beat = beat.trim();
+                        if (beat.isEmpty()) throw new IllegalArgumentException("Empty beat at " + key);
+                        lines.add(new Line(speaker, beat));
+                    }
                 }
                 if (lines.isEmpty()) throw new IllegalArgumentException("Missing " + prefix + "line.1");
                 scenes.add(new Scene(id, kind, trigger, List.copyOf(lines)));
@@ -63,11 +69,27 @@ public final class StoryRunner {
             var neighbours = Arrays.stream(script.getProperty("shore.neighbours", "").split(","))
                 .map(String::trim).filter(id -> !id.isEmpty()).map(id -> AshoreDirector.neighbour(script, id)).toList();
             // Add an ID to house.spots and a matching spot.<id> line; scenes with trigger spot-<id> play there.
-            var spots = Arrays.stream(script.getProperty("house.spots", "").split(","))
-                .map(String::trim).filter(id -> !id.isEmpty()).map(id -> AshoreDirector.spot(script, id)).toList();
-            return new StoryRunner(List.copyOf(scenes), neighbours, spots, script.getProperty("shore.banner", ""));
+            return new StoryRunner(List.copyOf(scenes), neighbours, spots(script, "house.spots"),
+                spots(script, "morning.spots"), script.getProperty("shore.banner", ""));
         } catch (IOException | IllegalArgumentException e) {
             throw new IllegalStateException("Invalid story/day" + day + ".properties: " + e.getMessage(), e);
+        }
+    }
+
+    private static List<AshoreDirector.Spot> spots(Properties script, String key) {
+        return Arrays.stream(script.getProperty(key, "").split(","))
+            .map(String::trim).filter(id -> !id.isEmpty()).map(id -> AshoreDirector.spot(script, id)).toList();
+    }
+
+    MorningDirector morning() { return new MorningDirector(this, morningSpots); }
+
+    void repeatMonologue(String trigger) {
+        for (Scene scene : scenes) {
+            if (scene.kind() == Kind.MONOLOGUE && scene.trigger().equals(trigger) && !queue.contains(scene)) {
+                fired.remove(scene.id());
+                fire(trigger);
+                return;
+            }
         }
     }
 

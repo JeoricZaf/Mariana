@@ -46,6 +46,7 @@ public final class GameSession {
     private final CatchLog catchLog = new CatchLog();
     private StoryRunner story;
     private AshoreDirector ashore;
+    private MorningDirector morning;
     private HousePlan.Doors houseDoors = new HousePlan.Doors();
     private final Ocean ocean = new Ocean(0);
     private final List<Fish> catches = new ArrayList<>();
@@ -251,7 +252,8 @@ public final class GameSession {
     }
 
     public void startDay() {
-        if (phase != Phase.STORY) return;
+        if (phase != Phase.STORY || morning != null && !morning.readyForSea()) return;
+        morning = null;
         phase = Phase.PLAYING;
         story.fire("day-start");
         announce("Day " + dayNumber + ": bring home " + foodTarget() + " fish. Cheapest fish go home first; rarer surplus earns more.");
@@ -259,6 +261,16 @@ public final class GameSession {
 
     public StoryRunner story() { return story; }
     public AshoreDirector ashore() { return ashore; }
+    public MorningDirector morning() { return morning; }
+
+    public boolean wakeForMorning() {
+        if (dayNumber != 1 || practiceMode || phase != Phase.STORY || morning != null) return false;
+        morning = story.morning();
+        houseDoors.toggle(HousePlan.Door.BEDROOM);
+        // Tatay opened the bedroom door before calling from the doorway.
+        houseDoors.update(1, HousePlan.WAKE_X, HousePlan.WAKE_Z);
+        return true;
+    }
 
     public void reachShore() {
         if (settlement == null) return;
@@ -603,6 +615,7 @@ public final class GameSession {
         if (dayNumber <= 3) tunaCaughtOnDayThree = false;
         story = StoryRunner.load(dayNumber);
         ashore = null;
+        morning = null;
         houseDoors = new HousePlan.Doors();
         elapsed = 0f;
         failedBoatTilt = 0f;

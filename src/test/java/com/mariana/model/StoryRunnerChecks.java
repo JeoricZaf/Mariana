@@ -67,6 +67,101 @@ public final class StoryRunnerChecks {
             && pose(evening, NpcStaging.Cast.VINCENT).look() == NpcStaging.Look.TELEVISION, "Vincent turns to the TV");
     }
 
+    static void firstMorning() throws java.io.IOException {
+        var spotPositions = java.util.Map.of(
+            "breakfast", AshoreDirector.toWorld(1.94f, -2.60f),
+            "vincent", AshoreDirector.toWorld(1.25f, -1.83f),
+            "bucket", AshoreDirector.toWorld(2.60f, -4.05f));
+        var door = AshoreDirector.toWorld(ENTRY_X, ENTRY_Z);
+        var wake = AshoreDirector.toWorld(WAKE_X, WAKE_Z);
+        var shore = VillageLayout.LANDING;
+        for (var order : java.util.List.of(
+                java.util.List.of("breakfast", "vincent", "bucket"),
+                java.util.List.of("breakfast", "bucket", "vincent"),
+                java.util.List.of("vincent", "breakfast", "bucket"),
+                java.util.List.of("vincent", "bucket", "breakfast"),
+                java.util.List.of("bucket", "breakfast", "vincent"),
+                java.util.List.of("bucket", "vincent", "breakfast"))) {
+            var game = new GameSession(17);
+            check(game.wakeForMorning(), "Campaign Day 1 starts its Morning");
+            var morning = game.morning();
+            check(!game.wakeForMorning() && morning.cutsceneActive(), "Wake starts once");
+            check(NpcStaging.house(morning).people().size() == 3, "Tatay is in the doorway while Carlo wakes");
+            check(game.story().speaker().equals("Augustin") &&
+                game.story().line().equals("Bring the bucket from the kitchen, ha?"), "Tatay's first beat");
+            game.startDay();
+            check(game.phase() == GameSession.Phase.STORY, "An active Morning cannot start the Day early");
+            morning.advance(7);
+            check(game.story().line().equals("I'll get the bangka ready."), "Tatay's second beat");
+            morning.advance(60);
+            check(!morning.cutsceneActive() && NpcStaging.house(morning).people().size() == 2,
+                "Carlo gets control after Tatay leaves");
+            var pending = new java.util.ArrayList<>(java.util.List.of("breakfast", "vincent", "bucket"));
+            for (String id : order) {
+                check(!morning.meetAtShore(shore), "The Shore waits for all required Spots");
+                check(morning.useFrontDoor(door) == null && game.story().sceneId().equals("door-" + pending.get(0)),
+                    "The first missing Spot supplies the call-back");
+                morning.advance(15);
+                check(morning.useFrontDoor(door) == null && game.story().sceneId().equals("door-" + pending.get(0)),
+                    "An early door attempt can repeat the call-back");
+                morning.advance(15);
+                var position = spotPositions.get(id);
+                check(!game.houseRoute(wake, AshoreDirector.houseX(position), AshoreDirector.houseZ(position)).isEmpty(),
+                    id + " is reachable on foot");
+                check(game.houseDoors().nearby(AshoreDirector.houseX(position), AshoreDirector.houseZ(position)) == null,
+                    "The " + id + " prompt is clear of the room doors");
+                check(morning.useSpot(position) && game.story().sceneId().equals(id), id + " can start in any order");
+                check(morning.useFrontDoor(door) == null && !morning.meetAtShore(shore), "An active Cutscene blocks travel");
+                morning.advance(60);
+                pending.remove(id);
+            }
+            check(!morning.bucketInKitchen() && morning.nearbySpot(AshoreDirector.toWorld(2.84f, -2.18f)).id()
+                .equals("family-picture"), "The bucket is taken and the picture is still optional");
+            check(morning.useFrontDoor(door).equals(AshoreDirector.toWorld(ENTRY_X, PORCH_Z)), "The front door opens");
+            check(!morning.meetAtShore(door) && morning.meetAtShore(shore), "The Shore Cutscene starts only near Tatay");
+            morning.advance(60);
+            check(morning.readyForSea() && !morning.meetAtShore(shore), "The Shore Cutscene finishes once");
+            game.startDay();
+            check(game.phase() == GameSession.Phase.PLAYING && game.morning() == null, "The Day starts at sea");
+            game.retryDay();
+            game.startDay();
+            check(game.phase() == GameSession.Phase.PLAYING && game.morning() == null, "Retry starts at sea");
+        }
+        var game = new GameSession(17);
+        game.wakeForMorning();
+        game.morning().advance(60);
+        var picture = AshoreDirector.toWorld(2.84f, -2.18f);
+        check(game.morning().useSpot(picture) && game.story().kind() == StoryRunner.Kind.MONOLOGUE
+            && !game.morning().cutsceneActive(), "The picture is an optional Monologue");
+        game.morning().advance(20);
+        check(game.morning().useSpot(spotPositions.get("bucket")), "Carlo reaches the bucket before saving");
+        game.morning().advance(30);
+        var checkpoint = java.nio.file.Files.createTempFile("morning", ".properties");
+        try {
+            game.save(checkpoint);
+            var loaded = GameSession.load(checkpoint);
+            check(loaded.phase() == GameSession.Phase.STORY && loaded.morning() == null && loaded.wakeForMorning(),
+                "Reload restarts the Morning");
+            check(loaded.morning().bucketInKitchen() && loaded.story().sceneId().equals("morning-wake"),
+                "Reload restores the bucket and wake Cutscene");
+        } finally {
+            java.nio.file.Files.deleteIfExists(checkpoint);
+        }
+        for (int day = 1; day <= 5; day++) {
+            var practice = new GameSession(17);
+            practice.startPracticeDay(day);
+            check(!practice.wakeForMorning() && practice.morning() == null, "Practice Day " + day + " keeps its start");
+        }
+        var campaign = new GameSession(17);
+        for (int day = 1; day <= 5; day++) {
+            if (day > 1) check(!campaign.wakeForMorning() && campaign.morning() == null,
+                "Campaign Day " + day + " keeps its existing Morning");
+            campaign.startDay();
+            campaign.finishDay();
+            if (day < 5) check(campaign.beginNextDay(), "The campaign advances to Day " + (day + 1));
+        }
+    }
+
     static void bystanders() {
         for (int day = 0; day <= 6; day++) {
             check(NpcStaging.bystanders(day, false).isEmpty(), "Bystanders stay inside when it rains");

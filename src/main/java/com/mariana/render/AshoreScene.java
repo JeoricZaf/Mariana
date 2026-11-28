@@ -18,8 +18,10 @@ import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Matrix3;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
+import com.badlogic.gdx.math.collision.BoundingBox;
 import com.badlogic.gdx.utils.Disposable;
 import com.mariana.model.AshoreDirector;
+import com.mariana.model.MorningDirector;
 import com.mariana.model.NpcStaging;
 import com.mariana.model.NpcStaging.Cake;
 import com.mariana.model.NpcStaging.Cast;
@@ -48,6 +50,7 @@ final class AshoreScene implements Disposable {
         cake = part(cylinder, "c59462"), cakeTop = part(cylinder, "ead8aa"), candle = part(cube, "a95055"),
         flame = glowing(sphere, "ffc36b"), paper = part(cube, "ead8b2");
     private final FamilyHome home;
+    private final ModelInstance kitchenBucket;
     private final Vector3 gaze = new Vector3(), platter = new Vector3();
     private final EnumMap<Cast, NpcActor> housePeople = new EnumMap<>(Cast.class);
     private final Matrix4 local = new Matrix4();
@@ -64,16 +67,19 @@ final class AshoreScene implements Disposable {
     private final PointLight bulb = new PointLight(), screenLight = new PointLight();
     private final EndingActors actors;
 
-    AshoreScene(EndingActors actors, RealisticAssets assets) {
+    AshoreScene(EndingActors actors, RealisticAssets assets, Model bucket) {
         home = new FamilyHome(assets);
         this.actors = actors;
+        kitchenBucket = new ModelInstance(bucket);
+        float bottom = kitchenBucket.calculateBoundingBox(new BoundingBox()).min.y;
+        kitchenBucket.transform.setToTranslation(MorningDirector.BUCKET_X, SLAB - bottom, MorningDirector.BUCKET_Z);
         yard.set(yardFill);
         yard.add(yardLight);
         room.set(fill);
         room.add(window, bulb, screenLight);
     }
 
-    /** House films, and Carlo walking the house between them (or in the morning, when nobody is home yet). */
+    /** The family home during Cutscenes and while Carlo walks through it. */
     void interior(ModelBatch batch, PerspectiveCamera camera, SceneState state, float dt, VillageScene villageScene) {
         AshoreDirector evening = state.ashore;
         boolean filming = evening != null && evening.filming();
@@ -107,8 +113,8 @@ final class AshoreScene implements Disposable {
         batch.begin(camera);
         home.draw(batch, room, local, state.houseDoors, channel, brightness);
 
-        if (evening != null) {
-            var cast = evening.houseCast();
+        if (evening != null || state.morning != null) {
+            var cast = evening != null ? evening.houseCast() : NpcStaging.house(state.morning);
             housePeople.clear();
             for (Pose pose : cast.people()) {
                 NpcActor actor = actors.stage("house", pose, pose.seating() > 0 ? 0 : SLAB, dt);
@@ -125,6 +131,10 @@ final class AshoreScene implements Disposable {
                 case ON_TABLE -> drawCake(batch, BIRTHDAY_CAKE_X, TABLE_TOP, BIRTHDAY_CAKE_Z);
                 case ABSENT -> { }
             }
+        }
+        if (state.morning != null) {
+            plate(batch, TABLE.x + .20f, TABLE.z + .09f, 1);
+            if (state.morning.bucketInKitchen()) batch.render(kitchenBucket, room);
         }
         switch (staged) {
             case "arrive-home", "birthday-at-home" -> plate(batch, TABLE.x-.29f, TABLE.z-.10f, 1);
@@ -218,6 +228,13 @@ final class AshoreScene implements Disposable {
 
     void village(ModelBatch batch, Environment light, SceneState state, float dt) {
         batch.render(exterior(state), light);
+        if (state.morning != null) {
+            var carlo = state.villagePosition;
+            gaze.set(carlo.x(), outdoorFloor(carlo) + EyeHeight.CHILD_STANDING, carlo.z());
+            Pose pose = NpcStaging.shoreFather(state.morning);
+            actors.person(batch, light, "village", pose, VillageLayout.ground(pose.x(), pose.z()), dt, gaze);
+            return;
+        }
         for (Pose pose : NpcStaging.bystanders(state.day, state.rain == 0f))
             actors.person(batch, light, "village", pose, VillageLayout.ground(pose.x(), pose.z()), dt, null);
         if (state.ashore == null) return;

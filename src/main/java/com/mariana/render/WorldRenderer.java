@@ -421,7 +421,7 @@ public final class WorldRenderer implements Disposable {
     }
 
     private AshoreScene shoreStory() {
-        if (ashoreScene==null) ashoreScene=new AshoreScene(endingActors(),assets);
+        if (ashoreScene==null) ashoreScene=new AshoreScene(endingActors(),assets,bucket.model);
         return ashoreScene;
     }
 

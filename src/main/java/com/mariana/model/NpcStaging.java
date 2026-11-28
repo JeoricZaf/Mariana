@@ -26,6 +26,44 @@ public final class NpcStaging {
     public record House(List<Pose> people, Cake cake) {}
     public record Ending(List<Pose> people, float carloX, float carloZ) {}
 
+    public static final float MORNING_MARIA_X = 1.53f, MORNING_MARIA_Z = -3.83f;
+    public static final float MORNING_VINCENT_X = 1.36f, MORNING_VINCENT_Z = -1.17f;
+    public static final float WAKE_FATHER_X = Door.X - .14f, WAKE_FATHER_Z = WAKE_Z;
+
+    public static House house(MorningDirector morning) {
+        var people = new ArrayList<Pose>();
+        people.add(morningPerson(morning, Cast.MARIA, MORNING_MARIA_X, MORNING_MARIA_Z, 20, .98f, 0));
+        people.add(morningPerson(morning, Cast.VINCENT, MORNING_VINCENT_X, MORNING_VINCENT_Z, 180, .60f, -1));
+        if (morning.scene().equals("morning-wake")) {
+            float t = morning.fatherExitProgress();
+            float x = lerp(WAKE_FATHER_X, ENTRY_X, fraction(t / .48f));
+            float z = lerp(WAKE_FATHER_Z, .08f, fraction((t - .48f) / .52f));
+            boolean leaving = morning.fatherLeaving();
+            float yaw = leaving ? (t < .48f ? angle(90, 270, ease(t / .13f))
+                : angle(270, 0, ease((t - .48f) / .13f))) : 90;
+            Move move = leaving ? Move.WALK : morning.speaking(Cast.AUGUSTIN) ? Move.TALK : Move.IDLE;
+            people.add(new Pose("morning-augustin", Cast.AUGUSTIN, x, z, yaw, 1, 0, move, -1,
+                leaving ? Look.AHEAD : Look.CARLO));
+        }
+        return new House(List.copyOf(people), Cake.ABSENT);
+    }
+
+    private static Pose morningPerson(MorningDirector morning, Cast cast, float x, float z,
+                                      float yaw, float size, float seating) {
+        boolean speaking = morning.speaking(cast);
+        Move move = seating == 0 ? speaking ? Move.TALK : Move.IDLE : speaking ? Move.SIT_TALK : Move.SIT;
+        boolean withCarlo = speaking || (cast == Cast.MARIA ? "breakfast" : "vincent").equals(morning.scene());
+        return new Pose("morning-" + cast.name(), cast, x, z, yaw, size, seating, move, -1,
+            withCarlo ? Look.CARLO : Look.AHEAD);
+    }
+
+    public static Pose shoreFather(MorningDirector morning) {
+        VillageLayout.Point mark = MorningDirector.FATHER_AT_SHORE;
+        Move move = morning.speaking(Cast.AUGUSTIN) ? Move.TALK : Move.IDLE;
+        return new Pose("morning-shore-augustin", Cast.AUGUSTIN, mark.x(), mark.z(), 255, 1, 0,
+            move, -1, Look.CARLO);
+    }
+
     public static final float SHORE_X = -10, SHORE_Z = -8.8f, EVAC_X = -20.9f, EVAC_Z = -10.8f;
     private static final List<Pose> BYSTANDERS = List.of(
         new Pose("salt-towel", Cast.NEIGHBOUR, -16.5f, -8.5f, 180, 1, 0, Move.TALK, -1, Look.AHEAD),

@@ -24,6 +24,7 @@ DAY_CONFIG_JAVA = ROOT / "src" / "main" / "java" / "com" / "mariana" / "model" /
 ENTRY_POINTS = (
     "src/main/java/com/mariana/model/StoryRunner.java",
     "src/main/java/com/mariana/model/DayConfig.java",
+    "src/main/java/com/mariana/model/MorningDirector.java",
     "src/main/java/com/mariana/model/AshoreDirector.java",
     "src/main/java/com/mariana/model/EndingDirector.java",
 )
@@ -113,7 +114,9 @@ def load_days(story_dir: Path = STORY_DIR, day_config_java: Path = DAY_CONFIG_JA
             })
 
         spots: list[dict] = []
-        for spot_id in _split_csv(props.get("house.spots", "")):
+        spot_ids = [(spot_id, key == "morning.spots") for key in ("morning.spots", "house.spots")
+                    for spot_id in _split_csv(props.get(key, ""))]
+        for spot_id, morning in spot_ids:
             parts = [p.strip() for p in props.get(f"spot.{spot_id}", "").split("|")]
             trigger = f"spot-{spot_id}"
             linked = [s for s in scenes if s["trigger"] == trigger]
@@ -125,6 +128,7 @@ def load_days(story_dir: Path = STORY_DIR, day_config_java: Path = DAY_CONFIG_JA
                 "z": float(parts[2]) if len(parts) > 2 and parts[2] else None,
                 "trigger": trigger,
                 "required": required,
+                "morning": morning,
                 "scenes": [s["id"] for s in linked],
             })
 
@@ -188,19 +192,18 @@ def format_overview(days: list[dict], day5_ramp: dict[str, float]) -> str:
             for s in d["scenes"]
         ]
         out.append("  Scenes: " + (", ".join(scene_bits) if scene_bits else "(none)"))
-        ashore_bits: list[str] = []
-        if d["spots"]:
-            spot_strs = [
+        for morning, label in ((True, "Morning"), (False, "Ashore")):
+            spot_labels = [
                 f"{sp['id']} ({'req' if sp['required'] else 'opt'}: \"{sp['label']}\")"
-                for sp in d["spots"]
+                for sp in d["spots"] if sp["morning"] == morning
             ]
-            ashore_bits.append("house.spots=" + ", ".join(spot_strs))
-        if d["neighbours"]:
-            ashore_bits.append("neighbours=" + ", ".join(nb["name"] for nb in d["neighbours"]))
-        if d["banner"]:
-            ashore_bits.append(f"banner=\"{d['banner']}\"")
-        if ashore_bits:
-            out.append("  Ashore: " + " | ".join(ashore_bits))
+            bits = ["Spots=" + ", ".join(spot_labels)] if spot_labels else []
+            if not morning and d["neighbours"]:
+                bits.append("neighbours=" + ", ".join(nb["name"] for nb in d["neighbours"]))
+            if not morning and d["banner"]:
+                bits.append(f"banner=\"{d['banner']}\"")
+            if bits:
+                out.append(f"  {label}: " + " | ".join(bits))
 
     out.append(
         "\nDrill down: --day N [--lines] | --scene <id> | --ashore | --triggers | --json"
@@ -232,7 +235,7 @@ def format_day(d: dict, day5_ramp: dict[str, float], include_lines: bool) -> str
         out.append("  House spots:")
         for sp in d["spots"]:
             pos = f" ({sp['x']}, {sp['z']})" if sp["x"] is not None else ""
-            req = "required before bed" if sp["required"] else "optional lore"
+            req = ("required before leaving" if sp["morning"] else "required before bed") if sp["required"] else "optional"
             out.append(f"    - {sp['id']} [{req}]: \"{sp['label']}\"{pos} -> {', '.join(sp['scenes']) or '(no scene)'}")
     out.append("  Scenes (in file order):")
     for s in d["scenes"]:
@@ -262,7 +265,7 @@ def format_scene(days: list[dict], scene_id: str) -> str:
 
 
 def format_ashore(days: list[dict]) -> str:
-    out = ["Ashore spots and neighbours (from day*.properties):"]
+    out = ["Morning and Ashore spots and neighbours (from day*.properties):"]
     for d in days:
         if not (d["spots"] or d["neighbours"] or d["banner"]):
             out.append(f"Day {d['day']} ({d['name']}): (no house.spots / shore.neighbours)")
@@ -276,7 +279,11 @@ def format_ashore(days: list[dict]) -> str:
         for sp in d["spots"]:
             pos = f" ({sp['x']}, {sp['z']})" if sp["x"] is not None else ""
             req = "required" if sp["required"] else "optional"
-            out.append(f"  spot {sp['id']} [{req}]: \"{sp['label']}\"{pos} -> {', '.join(sp['scenes'])}")
+            label = "Morning spot" if sp["morning"] else "spot"
+            out.append(f"  {label} {sp['id']} [{req}]: \"{sp['label']}\"{pos} -> {', '.join(sp['scenes'])}")
+        if any(sp["morning"] for sp in d["spots"]):
+            scenes = [s["id"] for s in d["scenes"] if s["trigger"].startswith(("morning-", "door-"))]
+            out.append("  Morning scenes outside Spots: " + ", ".join(scenes))
     return "\n".join(out)
 
 
