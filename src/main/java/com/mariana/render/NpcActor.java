@@ -17,45 +17,48 @@ import java.util.Random;
 
 /** Animation and live acting for one ashore cast member. */
 final class NpcActor {
+    enum Rig { DUMMY, PAINTED }
+
     enum Profile {
-        MARIA("mannequin", 0, "a44d55"),
-        VINCENT("mannequin", 0, "68ad9d"),
-        AUGUSTIN("fisherman-ashore", 1, null),
-        LINA("fish-seller", 1, null),
-        ROSA("madder-wrap", 1, null),
-        BETO("dock-worker", -1, null),
-        SALT_TOWEL("salt-towel", 1, null),
-        PANDAN_BRIM("pandan-brim", -1, null);
+        MARIA("mannequin", Rig.DUMMY, 0, .4804f, "a44d55"),
+        VINCENT("mannequin", Rig.DUMMY, 0, .4804f, "68ad9d"),
+        AUGUSTIN("fisherman-ashore", Rig.PAINTED, 1, .4112f, null),
+        LINA("fish-seller", Rig.PAINTED, 1, .4112f, null),
+        ROSA("madder-wrap", Rig.PAINTED, 1, .4112f, null),
+        BETO("dock-worker", Rig.PAINTED, -1, .4112f, null),
+        SALT_TOWEL("salt-towel", Rig.PAINTED, 1, .4112f, null),
+        PANDAN_BRIM("pandan-brim", Rig.PAINTED, -1, .4112f, null);
 
         final String path;
+        final Rig rig;
         final int blinkSign;
+        final float seatY;
         final String tint;
 
-        Profile(String model, int blinkSign, String tint) {
+        Profile(String model, Rig rig, int blinkSign, float seatY, String tint) {
             this.path = "models/characters/" + model + (model.equals("fisherman-ashore") ? ".g3dj" : ".g3db");
+            this.rig = rig;
             this.blinkSign = blinkSign;
+            this.seatY = seatY;
             this.tint = tint;
         }
 
         static Profile forPose(Pose pose) {
-            return switch (pose.cast()) {
-                case MARIA -> MARIA;
-                case VINCENT -> VINCENT;
-                case AUGUSTIN -> AUGUSTIN;
-                case NEIGHBOUR -> switch (pose.id()) {
-                    case "lina" -> LINA;
-                    case "rosa" -> ROSA;
-                    case "beto" -> BETO;
-                    case "salt-towel" -> SALT_TOWEL;
-                    case "pandan-brim" -> PANDAN_BRIM;
-                    default -> throw new IllegalArgumentException("Unknown village cast member " + pose.id());
-                };
+            return switch (pose.model()) {
+                case "maria-day1", "maria" -> MARIA;
+                case "vincent-child", "vincent" -> VINCENT;
+                case "fisherman-ashore" -> AUGUSTIN;
+                case "fish-seller" -> LINA;
+                case "madder-wrap" -> ROSA;
+                case "dock-worker" -> BETO;
+                case "salt-towel" -> SALT_TOWEL;
+                case "pandan-brim" -> PANDAN_BRIM;
+                default -> throw new IllegalArgumentException("Unknown character model " + pose.model());
             };
         }
     }
 
     private static final float SCALE = 1.575f / 1.829f;
-    private static final float MANNEQUIN_SEATED_CONTACT_Y = .4804f, PAINTED_SEATED_CONTACT_Y = .4112f;
     private static final float BLEND_SECONDS = .16f;
     private static final float BLINK = .17f, LID_CLOSED = 34f;
     private final Profile profile;
@@ -76,7 +79,7 @@ final class NpcActor {
 
     NpcActor(Model model, Profile profile) {
         this.profile = profile;
-        boolean painted = profile.blinkSign != 0;
+        boolean painted = profile.rig == Rig.PAINTED;
         forwardSign = painted ? 1 : -1;
         body = new ModelInstance(model);
         if (profile.tint != null) {
@@ -87,10 +90,11 @@ final class NpcActor {
         chest = bone("spine_03");
         head = bone("head");
         hand = bone("hand_r");
-        leftLid = painted ? bone("eyelid_upper_l") : null;
-        rightLid = painted ? bone("eyelid_upper_r") : null;
-        blinkRandom = painted ? new Random() : null;
-        if (painted) nextBlink = blinkInterval();
+        boolean blinks = profile.blinkSign != 0;
+        leftLid = blinks ? bone("eyelid_upper_l") : null;
+        rightLid = blinks ? bone("eyelid_upper_r") : null;
+        blinkRandom = blinks ? new Random() : null;
+        if (blinks) nextBlink = blinkInterval();
         pelvisForward = localForward(pelvis);
         chestForward = localForward(chest);
         handPalm = bone("middle_01_r").globalTransform.getTranslation(new Vector3())
@@ -115,7 +119,7 @@ final class NpcActor {
         boolean turning = move == Move.TURN
             || animation.previous != null && animation.previous.animation.id.equals(Move.TURN.clip);
         animation.update(dt);
-        boolean painted = profile.blinkSign != 0;
+        boolean painted = profile.rig == Rig.PAINTED;
         float yaw = pose.yaw() + (painted ? 0 : 180);
         if (turning) {
             // The clip turns internally. The staging yaw controls the total amount through the blend.
@@ -123,8 +127,8 @@ final class NpcActor {
             yaw -= MathUtils.atan2(forwardSign * ahead.x, forwardSign * ahead.z) * MathUtils.radDeg;
         }
         float scale = painted ? 1 : SCALE * pose.size();
-        float contact = painted ? PAINTED_SEATED_CONTACT_Y : MANNEQUIN_SEATED_CONTACT_Y;
-        float seat = pose.seating() < 0 ? -contact * scale : (HousePlan.SEAT - contact * scale) * pose.seating();
+        float contact = profile.seatY * scale;
+        float seat = pose.seating() < 0 ? -contact : (HousePlan.SEAT - contact) * pose.seating();
         body.transform.setToTranslation(pose.x(), floor + seat, pose.z())
             .rotate(Vector3.Y, yaw).scale(scale, scale, scale);
     }

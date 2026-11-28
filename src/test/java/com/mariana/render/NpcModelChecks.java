@@ -4,6 +4,7 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Files;
 import com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader;
 import com.badlogic.gdx.graphics.g3d.model.data.ModelNode;
 import com.badlogic.gdx.utils.JsonReader;
+import com.mariana.model.NpcStaging;
 import com.mariana.model.NpcStaging.Cast;
 import com.mariana.model.NpcStaging.Look;
 import com.mariana.model.NpcStaging.Move;
@@ -19,6 +20,7 @@ public final class NpcModelChecks {
     private static final Set<String> REQUIRED_NODES = Set.of("pelvis", "spine_03", "head", "hand_r", "middle_01_r");
 
     public static void verify() {
+        verifyModelsByDay();
         var files = new Lwjgl3Files();
         var binaryLoader = new G3dModelLoader(new MeshUBJsonReader());
         var jsonLoader = new G3dModelLoader(new JsonReader());
@@ -34,7 +36,7 @@ public final class NpcModelChecks {
             new Role("MARIA", Cast.MARIA, "mannequin", 0),
             new Role("VINCENT", Cast.VINCENT, "mannequin", 0)
         }) {
-            var pose = new Pose(role.id(), role.cast(), 0, 0, 0, 1, 0, Move.IDLE, -1, Look.AHEAD);
+            var pose = pose(role.id(), role.cast(), 1);
             var profile = NpcActor.Profile.forPose(pose);
             boolean legacy = role.cast() == Cast.AUGUSTIN;
             String path = "models/characters/" + role.model() + (legacy ? ".g3dj" : ".g3db");
@@ -64,6 +66,29 @@ public final class NpcModelChecks {
                     check(files.classpath(texture.fileName).exists(), path + " is missing " + texture.fileName);
             }
         }
+    }
+
+    private static void verifyModelsByDay() {
+        for (int day = 1; day <= 5; day++) {
+            Pose maria = pose("MARIA", Cast.MARIA, day);
+            Pose vincent = pose("VINCENT", Cast.VINCENT, day);
+            check(maria.model().equals(day == 1 ? "maria-day1" : "maria"), "Maria's model on Day " + day);
+            check(vincent.model().equals(day == 1 ? "vincent-child" : "vincent"), "Vincent's model on Day " + day);
+            check(NpcActor.Profile.forPose(maria) == NpcActor.Profile.MARIA, "Maria's mannequin profile");
+            check(NpcActor.Profile.forPose(vincent) == NpcActor.Profile.VINCENT, "Vincent's mannequin profile");
+            if (day > 1) {
+                try {
+                    NpcStaging.model(Cast.AUGUSTIN, "home-father", day);
+                    throw new AssertionError("Augustin should only appear on Day 1");
+                } catch (IllegalArgumentException expected) {
+                    // The staging model rejects Augustin after Day 1.
+                }
+            }
+        }
+    }
+
+    private static Pose pose(String id, Cast cast, int day) {
+        return new Pose(id, cast, NpcStaging.model(cast, id, day), 0, 0, 0, 1, 0, Move.IDLE, -1, Look.AHEAD);
     }
 
     private static int checkPalettes(String path, ModelNode node, Set<String> nodeIds) {

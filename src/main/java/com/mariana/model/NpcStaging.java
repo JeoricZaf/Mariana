@@ -21,10 +21,27 @@ public final class NpcStaging {
     }
 
     /** A negative clip phase loops at normal speed. A phase from zero to one samples a timed action. */
-    public record Pose(String id, Cast cast, float x, float z, float yaw, float size,
+    public record Pose(String id, Cast cast, String model, float x, float z, float yaw, float size,
                        float seating, Move move, float phase, Look look) {}
     public record House(List<Pose> people, Cake cake) {}
     public record Ending(List<Pose> people, float carloX, float carloZ) {}
+
+    public static String model(Cast cast, String id, int day) {
+        return switch (cast) {
+            case MARIA -> day == 1 ? "maria-day1" : "maria";
+            case VINCENT -> day == 1 ? "vincent-child" : "vincent";
+            case AUGUSTIN -> {
+                if (day != 1) throw new IllegalArgumentException("Augustin appears only on Day 1");
+                yield "fisherman-ashore";
+            }
+            case NEIGHBOUR -> switch (id) {
+                case "lina" -> "fish-seller";
+                case "rosa" -> "madder-wrap";
+                case "beto" -> "dock-worker";
+                default -> id;
+            };
+        };
+    }
 
     public static final float MORNING_MARIA_X = 1.53f, MORNING_MARIA_Z = -3.83f;
     public static final float MORNING_VINCENT_X = 1.36f, MORNING_VINCENT_Z = -1.17f;
@@ -42,7 +59,9 @@ public final class NpcStaging {
             float yaw = leaving ? (t < .48f ? angle(90, 270, ease(t / .13f))
                 : angle(270, 0, ease((t - .48f) / .13f))) : 90;
             Move move = leaving ? Move.WALK : morning.speaking(Cast.AUGUSTIN) ? Move.TALK : Move.IDLE;
-            people.add(new Pose("morning-augustin", Cast.AUGUSTIN, x, z, yaw, 1, 0, move, -1,
+            String id = "morning-augustin";
+            people.add(new Pose(id, Cast.AUGUSTIN, model(Cast.AUGUSTIN, id, 1),
+                x, z, yaw, 1, 0, move, -1,
                 leaving ? Look.AHEAD : Look.CARLO));
         }
         return new House(List.copyOf(people), Cake.ABSENT);
@@ -53,21 +72,23 @@ public final class NpcStaging {
         boolean speaking = morning.speaking(cast);
         Move move = seating == 0 ? speaking ? Move.TALK : Move.IDLE : speaking ? Move.SIT_TALK : Move.SIT;
         boolean withCarlo = speaking || (cast == Cast.MARIA ? "breakfast" : "vincent").equals(morning.scene());
-        return new Pose("morning-" + cast.name(), cast, x, z, yaw, size, seating, move, -1,
+        String id = "morning-" + cast.name();
+        return new Pose(id, cast, model(cast, id, 1), x, z, yaw, size, seating, move, -1,
             withCarlo ? Look.CARLO : Look.AHEAD);
     }
 
     public static Pose shoreFather(MorningDirector morning) {
         VillageLayout.Point mark = MorningDirector.FATHER_AT_SHORE;
         Move move = morning.speaking(Cast.AUGUSTIN) ? Move.TALK : Move.IDLE;
-        return new Pose("morning-shore-augustin", Cast.AUGUSTIN, mark.x(), mark.z(), 255, 1, 0,
-            move, -1, Look.CARLO);
+        String id = "morning-shore-augustin";
+        return new Pose(id, Cast.AUGUSTIN, model(Cast.AUGUSTIN, id, 1),
+            mark.x(), mark.z(), 255, 1, 0, move, -1, Look.CARLO);
     }
 
     public static final float SHORE_X = -10, SHORE_Z = -8.8f, EVAC_X = -20.9f, EVAC_Z = -10.8f;
     private static final List<Pose> BYSTANDERS = List.of(
-        new Pose("salt-towel", Cast.NEIGHBOUR, -16.5f, -8.5f, 180, 1, 0, Move.TALK, -1, Look.AHEAD),
-        new Pose("pandan-brim", Cast.NEIGHBOUR, -16.5f, -9.9f, 0, 1, 0, Move.IDLE, -1, Look.AHEAD));
+        new Pose("salt-towel", Cast.NEIGHBOUR, "salt-towel", -16.5f, -8.5f, 180, 1, 0, Move.TALK, -1, Look.AHEAD),
+        new Pose("pandan-brim", Cast.NEIGHBOUR, "pandan-brim", -16.5f, -9.9f, 0, 1, 0, Move.IDLE, -1, Look.AHEAD));
 
     public static List<Pose> bystanders(int day, boolean dry) {
         return day >= 1 && day <= 4 && dry ? BYSTANDERS : List.of();
@@ -147,7 +168,8 @@ public final class NpcStaging {
                 }
                 default -> { }
             }
-            people.add(new Pose(cast.name(), cast, x, z, yaw, mark.size(), seating, move, phase, look));
+            people.add(new Pose(cast.name(), cast, model(cast, cast.name(), director.day()),
+                x, z, yaw, mark.size(), seating, move, phase, look));
         }
         return new House(List.copyOf(people), cake);
     }
@@ -159,7 +181,8 @@ public final class NpcStaging {
         for (var neighbour : director.neighbours()) {
             boolean speaking = scene.equals("neighbour-" + neighbour.id()) || scene.equals("neighbour-" + neighbour.id() + "-tuna");
             int index = people.size();
-            people.add(new Pose(neighbour.id(), Cast.NEIGHBOUR,
+            String id = neighbour.id();
+            people.add(new Pose(id, Cast.NEIGHBOUR, model(Cast.NEIGHBOUR, id, director.day()),
                 neighbour.position().x(), neighbour.position().z(), index == 0 ? 122 : 63, .97f, 0,
                 speaking ? Move.TALK : Move.IDLE, -1, speaking ? Look.CARLO : Look.AHEAD));
         }
@@ -177,16 +200,16 @@ public final class NpcStaging {
         float turn = ease(t / .19f);
         Move move = beat == EndingDirector.Beat.FADE ? Move.IDLE : Move.JOG;
         return new Ending(List.of(
-            new Pose("VINCENT", Cast.VINCENT, x - 2.40f - .25f * t, z + .64f + .25f * t,
-                lerp(105, 245, turn), 1.08f, 0, move, -1, Look.AHEAD),
-            new Pose("MARIA", Cast.MARIA, x - 1.55f - .30f * t, z - .78f,
-                lerp(63, -115, turn), .98f, 0, move, -1, Look.AHEAD)), x, z);
+            new Pose("VINCENT", Cast.VINCENT, model(Cast.VINCENT, "VINCENT", 5),
+                x - 2.40f - .25f * t, z + .64f + .25f * t, lerp(105, 245, turn), 1.08f, 0, move, -1, Look.AHEAD),
+            new Pose("MARIA", Cast.MARIA, model(Cast.MARIA, "MARIA", 5),
+                x - 1.55f - .30f * t, z - .78f, lerp(63, -115, turn), .98f, 0, move, -1, Look.AHEAD)), x, z);
     }
 
     private static Pose waiting(Cast cast, float carloX, float dx, float dz, float size) {
         float x = SHORE_X + dx;
         float yaw = (float)Math.toDegrees(Math.atan2(carloX - x, -dz));
-        return new Pose(cast.name(), cast, x, SHORE_Z + dz, yaw, size, 0,
+        return new Pose(cast.name(), cast, model(cast, cast.name(), 5), x, SHORE_Z + dz, yaw, size, 0,
             Move.IDLE, -1, Look.CARLO);
     }
 
