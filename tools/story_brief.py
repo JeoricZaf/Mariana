@@ -145,6 +145,30 @@ def load_days(story_dir: Path = STORY_DIR, day_config_java: Path = DAY_CONFIG_JA
                 "scenes": [s["id"] for s in linked],
             })
 
+        morning = None
+        if props.get("morning.spots", "").strip():
+            greeter_id = props.get("morning.neighbour", "").strip()
+            greeter = None
+            if greeter_id:
+                parts = [p.strip() for p in props.get(f"neighbour.{greeter_id}", "").split("|")]
+                at = [p.strip() for p in props.get("morning.neighbour.at", "").split("|")]
+                if len(at) == 2 and at[0] and at[1]:
+                    parts = parts[:1] + at  # the Morning mark on the lane
+                greeter = {
+                    "id": greeter_id,
+                    "name": parts[0] if parts else greeter_id,
+                    "x": float(parts[1]) if len(parts) > 1 and parts[1] else None,
+                    "z": float(parts[2]) if len(parts) > 2 and parts[2] else None,
+                    "scenes": [s["id"] for s in scenes if s["trigger"] == "morning-neighbour"],
+                }
+            shore = any(s["trigger"] == "morning-shore" for s in scenes)
+            morning = {
+                "home": _split_csv(props.get("morning.home", "maria")),
+                "neighbour": greeter,
+                "departure": "meet Papa at the shore (morning-shore)" if shore
+                    else "click the bangka (morning-launch)",
+            }
+
         card = {k[5:]: v for k, v in props.items() if k.startswith("card.")}
         days.append({
             "day": day_num,
@@ -157,6 +181,7 @@ def load_days(story_dir: Path = STORY_DIR, day_config_java: Path = DAY_CONFIG_JA
             "scenes": scenes,
             "spots": spots,
             "neighbours": neighbours,
+            "morning": morning,
             "banner": props.get("shore.banner", ""),
         })
     return days, day5_ramp
@@ -198,6 +223,8 @@ def format_overview(days: list[dict], day5_ramp: dict[str, float]) -> str:
                 for sp in d["spots"] if sp["morning"] == morning
             ]
             bits = ["Spots=" + ", ".join(spot_labels)] if spot_labels else []
+            if morning and d["morning"] and d["morning"]["neighbour"]:
+                bits.append("neighbour=" + d["morning"]["neighbour"]["name"])
             if not morning and d["neighbours"]:
                 bits.append("neighbours=" + ", ".join(nb["name"] for nb in d["neighbours"]))
             if not morning and d["banner"]:
@@ -231,6 +258,13 @@ def format_day(d: dict, day5_ramp: dict[str, float], include_lines: bool) -> str
         for nb in d["neighbours"]:
             pos = f" ({nb['x']}, {nb['z']})" if nb["x"] is not None else ""
             out.append(f"    - {nb['id']}: {nb['name']}{pos} -> {', '.join(nb['scenes']) or '(no scene)'}")
+    if d["morning"]:
+        m = d["morning"]
+        out.append(f"  Morning: home={', '.join(m['home'])}; leaves by: {m['departure']}")
+        if m["neighbour"]:
+            nb = m["neighbour"]
+            pos = f" ({nb['x']}, {nb['z']})" if nb["x"] is not None else ""
+            out.append(f"    - greeting Neighbour {nb['id']}: {nb['name']}{pos} -> {', '.join(nb['scenes']) or '(no scene)'}")
     if d["spots"]:
         out.append("  House spots:")
         for sp in d["spots"]:
@@ -281,6 +315,13 @@ def format_ashore(days: list[dict]) -> str:
             req = "required" if sp["required"] else "optional"
             label = "Morning spot" if sp["morning"] else "spot"
             out.append(f"  {label} {sp['id']} [{req}]: \"{sp['label']}\"{pos} -> {', '.join(sp['scenes'])}")
+        if d["morning"]:
+            m = d["morning"]
+            out.append(f"  Morning home: {', '.join(m['home'])}; leaves by: {m['departure']}")
+            if m["neighbour"]:
+                nb = m["neighbour"]
+                pos = f" ({nb['x']}, {nb['z']})" if nb["x"] is not None else ""
+                out.append(f"  Morning neighbour {nb['id']}: {nb['name']}{pos} -> {', '.join(nb['scenes'])}")
         if any(sp["morning"] for sp in d["spots"]):
             scenes = [s["id"] for s in d["scenes"] if s["trigger"].startswith(("morning-", "door-"))]
             out.append("  Morning scenes outside Spots: " + ", ".join(scenes))

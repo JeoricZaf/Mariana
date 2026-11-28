@@ -22,18 +22,25 @@ public final class StoryRunner {
     private final List<AshoreDirector.Neighbour> neighbours;
     private final List<AshoreDirector.Spot> spots;
     private final List<AshoreDirector.Spot> morningSpots;
+    private final AshoreDirector.Neighbour morningNeighbour;
+    private final Set<NpcStaging.Cast> morningHome;
+    private final int day;
     private final String banner;
     private final Set<String> fired = new HashSet<>();
     private final ArrayDeque<Scene> queue = new ArrayDeque<>();
     private int lineIndex;
     private float lineAge;
 
-    private StoryRunner(List<Scene> scenes, List<AshoreDirector.Neighbour> neighbours,
-                        List<AshoreDirector.Spot> spots, List<AshoreDirector.Spot> morningSpots, String banner) {
+    private StoryRunner(int day, List<Scene> scenes, List<AshoreDirector.Neighbour> neighbours,
+                        List<AshoreDirector.Spot> spots, List<AshoreDirector.Spot> morningSpots,
+                        AshoreDirector.Neighbour morningNeighbour, Set<NpcStaging.Cast> morningHome, String banner) {
+        this.day = day;
         this.scenes = scenes;
         this.neighbours = neighbours;
         this.spots = spots;
         this.morningSpots = morningSpots;
+        this.morningNeighbour = morningNeighbour;
+        this.morningHome = morningHome;
         this.banner = banner;
     }
 
@@ -69,11 +76,30 @@ public final class StoryRunner {
             var neighbours = Arrays.stream(script.getProperty("shore.neighbours", "").split(","))
                 .map(String::trim).filter(id -> !id.isEmpty()).map(id -> AshoreDirector.neighbour(script, id)).toList();
             // Add an ID to house.spots and a matching spot.<id> line; scenes with trigger spot-<id> play there.
-            return new StoryRunner(List.copyOf(scenes), neighbours, spots(script, "house.spots"),
-                spots(script, "morning.spots"), script.getProperty("shore.banner", ""));
+            // The Morning: morning.spots like house.spots, one optional greeting Neighbour, and who is home.
+            String greeter = script.getProperty("morning.neighbour", "").trim();
+            var home = java.util.EnumSet.of(NpcStaging.Cast.MARIA);
+            for (String name : script.getProperty("morning.home", "maria").split(","))
+                if (!name.isBlank()) home.add(NpcStaging.Cast.valueOf(name.trim().toUpperCase(java.util.Locale.ROOT)));
+            return new StoryRunner(day, List.copyOf(scenes), neighbours, spots(script, "house.spots"),
+                spots(script, "morning.spots"), greeter.isEmpty() ? null : morningNeighbour(script, greeter),
+                java.util.Collections.unmodifiableSet(home), script.getProperty("shore.banner", ""));
         } catch (IOException | IllegalArgumentException e) {
             throw new IllegalStateException("Invalid story/day" + day + ".properties: " + e.getMessage(), e);
         }
+    }
+
+    /** The Morning greeter: their neighbour.<id> line, standing on the lane at morning.neighbour.at = x | z if given. */
+    private static AshoreDirector.Neighbour morningNeighbour(Properties script, String id) {
+        var neighbour = AshoreDirector.neighbour(script, id);
+        String at = script.getProperty("morning.neighbour.at", "").trim();
+        if (at.isEmpty()) return neighbour;
+        String[] fields = at.split("\\|", -1);
+        if (fields.length != 2) throw new IllegalArgumentException("Expected x | z for morning.neighbour.at");
+        float x = Float.parseFloat(fields[0].trim()), z = Float.parseFloat(fields[1].trim());
+        if (!VillageLayout.walkable(x, z) || !AshoreDirector.allowsWalking(x, z))
+            throw new IllegalArgumentException("morning.neighbour.at must stand on a walkable path");
+        return new AshoreDirector.Neighbour(id, neighbour.name(), new VillageLayout.Point(x, z));
     }
 
     private static List<AshoreDirector.Spot> spots(Properties script, String key) {
@@ -81,7 +107,7 @@ public final class StoryRunner {
             .map(String::trim).filter(id -> !id.isEmpty()).map(id -> AshoreDirector.spot(script, id)).toList();
     }
 
-    MorningDirector morning() { return new MorningDirector(this, morningSpots); }
+    MorningDirector morning() { return new MorningDirector(day, this, morningSpots, morningNeighbour, morningHome); }
 
     void repeatMonologue(String trigger) {
         for (Scene scene : scenes) {
@@ -115,6 +141,10 @@ public final class StoryRunner {
 
     boolean anyCompletedFor(String trigger) {
         return scenes.stream().anyMatch(s -> s.trigger().equals(trigger) && completed(s.id()));
+    }
+
+    String sceneFor(String trigger) {
+        return scenes.stream().filter(s -> s.trigger().equals(trigger)).map(Scene::id).findFirst().orElse("");
     }
 
     String nextCutscene(String trigger) {

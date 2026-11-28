@@ -321,6 +321,7 @@ public final class MarianaGame extends ApplicationAdapter {
         scene.villagePosition=villagePosition;
         scene.father=!title&&firstMorning();
         scene.morning=title||session==null?null:session.morning();
+        scene.predawn=scene.morning==null?0:scene.morning.predawn();
         scene.ashore=title||session==null?null:session.ashore();
         scene.houseDoors=title||session==null?null:session.houseDoors();
         camera.fieldOfView=preferences.get(FOV);
@@ -1066,10 +1067,14 @@ public final class MarianaGame extends ApplicationAdapter {
 
     /** The morning card fades into Carlo waking on his mattress, facing the bedroom door. */
     private void wakeUp() {
+        // The Morning plays once per day: a retry or reload of a day already under way starts on the boat.
+        if(session.morningPlayed()){beginDay();return;}
         villagePosition=AshoreDirector.toWorld(HousePlan.WAKE_X,HousePlan.WAKE_Z);
         yaw=180;pitch=-5;walkTime=0;jumpHeight=jumpSpeed=0;sleepAsked=false;
         wakeTime=WAKE;ashoreReveal=ASHORE_FADE;
-        homecoming=session.wakeForMorning()?HomecomingView.ASHORE_FILM:HomecomingView.VILLAGE;
+        boolean woke=session.wakeForMorning();
+        if(woke)saveCheckpoint();
+        homecoming=woke?HomecomingView.ASHORE_FILM:HomecomingView.VILLAGE;
         hud.resetFocus();captureCursor(true);
     }
 
@@ -1124,7 +1129,8 @@ public final class MarianaGame extends ApplicationAdapter {
             return;
         }
         if(session.morning()!=null) {
-            if(session.morning().useSpot(villagePosition)&&session.morning().cutsceneActive())
+            var morning=session.morning();
+            if(morning.useSpot(villagePosition)&&morning.cutsceneActive()||morning.board(villagePosition))
                 homecoming=HomecomingView.ASHORE_FILM;
             return;
         }
@@ -1276,7 +1282,7 @@ public final class MarianaGame extends ApplicationAdapter {
                 look=MathUtils.lerp(MathUtils.lerp(28,-15,sit),pitch,stand);
             }
             camera.direction.set(MathUtils.sinDeg(turn)*MathUtils.cosDeg(look),MathUtils.sinDeg(look),-MathUtils.cosDeg(turn)*MathUtils.cosDeg(look));
-            if(wakeTime>0&&scene.morning!=null)
+            if(wakeTime>0&&scene.morning!=null&&scene.morning.withPapa())
                 camera.lookAt(NpcStaging.WAKE_FATHER_X,1.45f,NpcStaging.WAKE_FATHER_Z);
             if(moving) {
                 float blend=ramp(settleTime,0,SETTLE);
@@ -1628,7 +1634,10 @@ public final class MarianaGame extends ApplicationAdapter {
             if(session.practiceMode())beginDay();else wakeUp();
         }
     }
-    private void beginDay() {session.startDay();resetPlayer();paused=false;homecoming=HomecomingView.NONE;captureCursor(true);if(firstMorning())intro=1;}
+    private void beginDay() {
+        session.startDay();resetPlayer();paused=false;homecoming=HomecomingView.NONE;captureCursor(true);if(firstMorning())intro=1;
+        saveCheckpoint(); // the Morning is played: a reload from here starts back on the boat at dawn
+    }
     /** The campaign's Day 1, played as the child. Practice stages and debug scenarios stay as before. */
     private boolean firstMorning() {return session!=null&&session.dayNumber()==1&&!session.practiceMode();}
     private float eyeY() {return firstMorning()?BoatDeck.CHILD_EYE_Y:BoatDeck.EYE_Y;}
@@ -1664,16 +1673,31 @@ public final class MarianaGame extends ApplicationAdapter {
             return;
         }
         advanceJump(dt,false);
-        float eye=HousePlan.SLAB+EyeHeight.CHILD_STANDING+jumpHeight;
+        float stand=firstMorning()?EyeHeight.CHILD_STANDING:EyeHeight.ADULT_STANDING;
+        float eye=HousePlan.SLAB+stand+jumpHeight;
+        float outdoorEye=AshoreDirector.outdoorFloor(villagePosition)+stand+jumpHeight;
         switch(morning.scene()) {
             case "morning-wake" -> turnDuringMorning(dt,NpcStaging.WAKE_FATHER_X,1.60f,NpcStaging.WAKE_FATHER_Z,eye,true);
             case "breakfast" -> turnDuringMorning(dt,NpcStaging.MORNING_MARIA_X,1.28f,NpcStaging.MORNING_MARIA_Z,eye,true);
-            case "vincent" -> turnDuringMorning(dt,NpcStaging.MORNING_VINCENT_X,.64f,NpcStaging.MORNING_VINCENT_Z,eye,true);
+            case "vincent" -> {
+                if(morning.day()==1)
+                    turnDuringMorning(dt,NpcStaging.MORNING_VINCENT_X,.64f,NpcStaging.MORNING_VINCENT_Z,eye,true);
+                else
+                    turnDuringMorning(dt,NpcStaging.EARLY_VINCENT_X,1.58f,NpcStaging.EARLY_VINCENT_Z,eye,true);
+            }
             case "bucket" -> turnDuringMorning(dt,MorningDirector.BUCKET_X,.29f,MorningDirector.BUCKET_Z,eye,true);
             case "morning-shore" -> {
                 var mark=MorningDirector.FATHER_AT_SHORE;
-                turnDuringMorning(dt,mark.x(),VillageLayout.ground(mark.x(),mark.z())+1.54f,mark.z(),
-                    AshoreDirector.outdoorFloor(villagePosition)+EyeHeight.CHILD_STANDING+jumpHeight,false);
+                turnDuringMorning(dt,mark.x(),VillageLayout.ground(mark.x(),mark.z())+1.54f,mark.z(),outdoorEye,false);
+            }
+            case "morning-launch" -> turnDuringMorning(dt,VillageLayout.MOORING.x(),
+                VillageLayout.ground(VillageLayout.LANDING.x(),VillageLayout.LANDING.z())+.2f,VillageLayout.MOORING.z(),outdoorEye,false);
+            default -> {
+                // Other Spot Cutscenes look at their prop: the banner, the notebook.
+                var focus=morning.focus();
+                if(focus!=null&&!focus.near(new VillageLayout.Point(AshoreDirector.houseX(villagePosition),
+                    AshoreDirector.houseZ(villagePosition)),.35f))
+                    turnDuringMorning(dt,focus.x(),HousePlan.TABLE_TOP,focus.z(),eye,true);
             }
         }
         morning.advance(dt);
@@ -1738,7 +1762,7 @@ public final class MarianaGame extends ApplicationAdapter {
         if(isPlaying()&&firstMorning())watchFather(dt);
         father.update(dt,session);
     }
-    /** Looking straight at Tatay's face for a while makes him wink. */
+    /** Looking straight at Papa's face for a while makes him wink. */
     private void watchFather(float dt) {
         float dx=BoatDeck.FATHER_X-playerX,dy=BoatDeck.FATHER_EYE_Y-eyeY(),dz=BoatDeck.FATHER_EYE_Z-playerZ;
         float d=(float)Math.sqrt(dx*dx+dy*dy+dz*dz);
@@ -1783,7 +1807,7 @@ public final class MarianaGame extends ApplicationAdapter {
         String line=monologue?story.line():father.line();
         if(!heard||a<=0||line.isEmpty())return;
         // Below the crosshair so the float stays visible; above the fishing and tool prompts.
-        // In film-bar scenes the HUD is gone, so drop to just above the bar and keep Tatay himself clear.
+        // In film-bar scenes the HUD is gone, so drop to just above the bar and keep Papa himself clear.
         drawDialogue(speaker,line,a,-118*bars);
     }
     private void drawDialogue(String speaker,String line,float a,float y) {
@@ -2006,12 +2030,15 @@ public final class MarianaGame extends ApplicationAdapter {
         var door=nearbyRoomDoor();
         String prompt=destination!=null?interact+(AshoreDirector.indoors(destination)?"Enter the house":"Leave the house")
             :door!=null?interact+(session.houseDoors().opening(door)?"Close the ":"Open the ")+door.label
-            :walkingHome()?"Walk home with Tatay"
+            :walkingHome()?"Walk home with Papa"
             :sleepAsked?"Sleep until tomorrow?   "+key(GameSettings.Action.INTERACT)+" Yes   Esc No"
             :neighbour!=null?interact+"Talk to "+neighbour.name()
             :spot!=null?interact+spot.prompt()
             :bedOffered()?interact+"Go to sleep"
-            :morning!=null?AshoreDirector.indoors(villagePosition)?"":"Meet Tatay at the shore"
+            :morning!=null&&AshoreDirector.indoors(villagePosition)?""
+            :morning!=null&&morning.withPapa()?"Meet Papa at the shore"
+            :morning!=null&&morning.atBangka(villagePosition)?interact+"Head out to sea"
+            :morning!=null?"Walk down to the bangka"
             :evening&&villagePosition.near(VillageLayout.SHOP,VillageLayout.REACH)?interact+"Open the boathouse shop"
             :!evening&&villagePosition.near(VillageLayout.LANDING,VillageLayout.REACH)?interact+"Head out to sea"
             :!evening?"Walk down to the bangka"

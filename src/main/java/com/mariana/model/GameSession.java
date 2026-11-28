@@ -47,6 +47,8 @@ public final class GameSession {
     private StoryRunner story;
     private AshoreDirector ashore;
     private MorningDirector morning;
+    /** The current day's Morning has been played: retry and reload start back on the boat at dawn. */
+    private boolean morningPlayed;
     private HousePlan.Doors houseDoors = new HousePlan.Doors();
     private final Ocean ocean = new Ocean(0);
     private final List<Fish> catches = new ArrayList<>();
@@ -254,6 +256,8 @@ public final class GameSession {
     public void startDay() {
         if (phase != Phase.STORY || morning != null && !morning.readyForSea()) return;
         morning = null;
+        while (story.kind() != null) story.advanceLine(); // nothing from the Morning carries out to sea
+        if (!practiceMode) morningPlayed = true;
         phase = Phase.PLAYING;
         story.fire("day-start");
         announce("Day " + dayNumber + ": bring home " + foodTarget() + " fish. Cheapest fish go home first; rarer surplus earns more.");
@@ -263,12 +267,18 @@ public final class GameSession {
     public AshoreDirector ashore() { return ashore; }
     public MorningDirector morning() { return morning; }
 
+    public boolean morningPlayed() { return morningPlayed; }
+
+    /** Every campaign day opens on its Morning, once. Practice stages and replays start on the boat. */
     public boolean wakeForMorning() {
-        if (dayNumber != 1 || practiceMode || phase != Phase.STORY || morning != null) return false;
+        if (practiceMode || morningPlayed || phase != Phase.STORY || morning != null) return false;
         morning = story.morning();
-        houseDoors.toggle(HousePlan.Door.BEDROOM);
-        // Tatay opened the bedroom door before calling from the doorway.
-        houseDoors.update(1, HousePlan.WAKE_X, HousePlan.WAKE_Z);
+        morningPlayed = true;
+        if (morning.withPapa()) {
+            houseDoors.toggle(HousePlan.Door.BEDROOM);
+            // Papa opened the bedroom door before calling from the doorway.
+            houseDoors.update(1, HousePlan.WAKE_X, HousePlan.WAKE_Z);
+        }
         return true;
     }
 
@@ -288,6 +298,7 @@ public final class GameSession {
             && houseDoors.allowsStep(AshoreDirector.houseX(fromZ), AshoreDirector.houseZ(fromX),
                 AshoreDirector.houseX(z), AshoreDirector.houseZ(x)));
         if (ashore != null) ashore.follow(from, next);
+        if (morning != null) morning.follow(next);
         return next;
     }
 
@@ -586,6 +597,7 @@ public final class GameSession {
     public boolean beginNextDay() {
         if (practiceMode || phase != Phase.SHOP || dayNumber >= 5) return false;
         dayNumber++;
+        morningPlayed = false;
         dawn = snapshotDawn();
         resetDay();
         return true;
@@ -817,6 +829,7 @@ public final class GameSession {
         if (state.day > 3 || (state.day == 3 && completed))
             data.setProperty("tunaCaughtOnDayThree", Boolean.toString(tunaCaughtOnDayThree));
         if (completed) data.setProperty("completedScenes", String.join(",", story.completedScenes()));
+        else if (morningPlayed) data.setProperty("morningPlayed", "true");
         if (ending != Ending.NONE) data.setProperty("ending", ending.name());
         data.setProperty("economy", Integer.toString(settlementEconomy));
         data.setProperty("seed", Long.toString(seed));
@@ -882,6 +895,7 @@ public final class GameSession {
             session.dawn = session.snapshotDawn();
             session.resetDay();
             session.tunaCaughtOnDayThree = Boolean.parseBoolean(data.getProperty("tunaCaughtOnDayThree", "false"));
+            session.morningPlayed = savedPhase == Phase.STORY && Boolean.parseBoolean(data.getProperty("morningPlayed", "false"));
             if (savedPhase == Phase.SHOP || savedPhase == Phase.WON) {
                 session.story.restoreCompletedScenes(List.of(data.getProperty("completedScenes", "").split(",")));
                 List<Fish> reserved = decodeFish(required(data, "reserved"));

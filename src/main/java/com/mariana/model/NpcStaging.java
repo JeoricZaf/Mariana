@@ -45,24 +45,35 @@ public final class NpcStaging {
 
     public static final float MORNING_MARIA_X = 1.53f, MORNING_MARIA_Z = -3.83f;
     public static final float MORNING_VINCENT_X = 1.36f, MORNING_VINCENT_Z = -1.17f;
+    public static final float EARLY_VINCENT_X = 2.85f, EARLY_VINCENT_Z = -3.82f;
     public static final float WAKE_FATHER_X = Door.X - .14f, WAKE_FATHER_Z = WAKE_Z;
 
     public static House house(MorningDirector morning) {
         var people = new ArrayList<Pose>();
-        people.add(morningPerson(morning, Cast.MARIA, MORNING_MARIA_X, MORNING_MARIA_Z, 20, .98f, 0));
-        people.add(morningPerson(morning, Cast.VINCENT, MORNING_VINCENT_X, MORNING_VINCENT_Z, 180, .60f, -1));
-        if (morning.scene().equals("morning-wake")) {
-            float t = morning.fatherExitProgress();
-            float x = lerp(WAKE_FATHER_X, ENTRY_X, fraction(t / .48f));
-            float z = lerp(WAKE_FATHER_Z, .08f, fraction((t - .48f) / .52f));
-            boolean leaving = morning.fatherLeaving();
-            float yaw = leaving ? (t < .48f ? angle(90, 270, ease(t / .13f))
-                : angle(270, 0, ease((t - .48f) / .13f))) : 90;
-            Move move = leaving ? Move.WALK : morning.speaking(Cast.AUGUSTIN) ? Move.TALK : Move.IDLE;
-            String id = "morning-augustin";
-            people.add(new Pose(id, Cast.AUGUSTIN, model(Cast.AUGUSTIN, id, 1),
-                x, z, yaw, 1, 0, move, -1,
-                leaving ? Look.AHEAD : Look.CARLO));
+        if (morning.day() == 1) {
+            if (morning.home(Cast.MARIA))
+                people.add(morningPerson(morning, Cast.MARIA, MORNING_MARIA_X, MORNING_MARIA_Z, 20, .98f, 0));
+            if (morning.home(Cast.VINCENT))
+                people.add(morningPerson(morning, Cast.VINCENT, MORNING_VINCENT_X, MORNING_VINCENT_Z, 180, .60f, -1));
+            if (morning.withPapa() && morning.scene().equals("morning-wake")) {
+                float t = morning.fatherExitProgress();
+                float x = lerp(WAKE_FATHER_X, ENTRY_X, fraction(t / .48f));
+                float z = lerp(WAKE_FATHER_Z, .08f, fraction((t - .48f) / .52f));
+                boolean leaving = morning.fatherLeaving();
+                float yaw = leaving ? (t < .48f ? angle(90, 270, ease(t / .13f))
+                    : angle(270, 0, ease((t - .48f) / .13f))) : 90;
+                Move move = leaving ? Move.WALK : morning.speaking(Cast.AUGUSTIN) ? Move.TALK : Move.IDLE;
+                String id = "morning-augustin";
+                people.add(new Pose(id, Cast.AUGUSTIN, model(Cast.AUGUSTIN, id, morning.day()),
+                    x, z, yaw, 1, 0, move, -1,
+                    leaving ? Look.AHEAD : Look.CARLO));
+            }
+        } else {
+            if (morning.home(Cast.MARIA))
+                people.add(morningPerson(morning, Cast.MARIA, Fixture.CHAIR_BACK.x, Fixture.CHAIR_BACK.z, 0, 1, 1));
+            if (morning.home(Cast.VINCENT))
+                people.add(morningPerson(morning, Cast.VINCENT, EARLY_VINCENT_X, EARLY_VINCENT_Z, -20, 1.09f, 0));
+            // Day 5: Vincent is asleep behind the closed bedroom door; a future stock lying clip can stage him here.
         }
         return new House(List.copyOf(people), Cake.ABSENT);
     }
@@ -71,9 +82,12 @@ public final class NpcStaging {
                                       float yaw, float size, float seating) {
         boolean speaking = morning.speaking(cast);
         Move move = seating == 0 ? speaking ? Move.TALK : Move.IDLE : speaking ? Move.SIT_TALK : Move.SIT;
-        boolean withCarlo = speaking || (cast == Cast.MARIA ? "breakfast" : "vincent").equals(morning.scene());
+        String scene = morning.scene();
+        boolean withCarlo = speaking || (cast == Cast.MARIA
+            ? "breakfast".equals(scene) || "banner".equals(scene)
+            : "vincent".equals(scene));
         String id = "morning-" + cast.name();
-        return new Pose(id, cast, model(cast, id, 1), x, z, yaw, size, seating, move, -1,
+        return new Pose(id, cast, model(cast, id, morning.day()), x, z, yaw, size, seating, move, -1,
             withCarlo ? Look.CARLO : Look.AHEAD);
     }
 
@@ -81,7 +95,7 @@ public final class NpcStaging {
         VillageLayout.Point mark = MorningDirector.FATHER_AT_SHORE;
         Move move = morning.speaking(Cast.AUGUSTIN) ? Move.TALK : Move.IDLE;
         String id = "morning-shore-augustin";
-        return new Pose(id, Cast.AUGUSTIN, model(Cast.AUGUSTIN, id, 1),
+        return new Pose(id, Cast.AUGUSTIN, model(Cast.AUGUSTIN, id, morning.day()),
             mark.x(), mark.z(), 255, 1, 0, move, -1, Look.CARLO);
     }
 

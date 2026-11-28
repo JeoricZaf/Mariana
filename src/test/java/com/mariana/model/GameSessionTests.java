@@ -102,6 +102,8 @@ public final class GameSessionTests {
         run("day one father script, shipped lines and time skip", FatherVoiceChecks::verify);
         run("story triggers queue once and expose each line in order", StoryRunnerChecks::verify);
         run("Day 1 Morning lets Carlo choose Spots and gates the front door and Shore", StoryRunnerChecks::firstMorning);
+        run("Days 2-5 Mornings: wake alone, Spots, one Neighbour, the bangka, retry and reload at sea", StoryRunnerChecks::laterMornings);
+        run("Morning Spots and triggers never collide with the evening", StoryRunnerChecks::morningTriggersStayInTheMorning);
         run("House door travel, waiting and Day 1 arrival checkpoints", StoryRunnerChecks::houseDoorsAndArrivalSave);
         run("Day 1 comes home before celebrating", () -> StoryRunnerChecks.ashoreOrder(1, "arrive-home", "birthday-at-home"));
         run("NPC cues follow house films and village conversations", StoryRunnerChecks::npcCues);
@@ -116,7 +118,7 @@ public final class GameSessionTests {
         run("Day 3 neighbours talk only when prompted", StoryRunnerChecks::neighbours);
         run("Day 3 dialogue reacts to a landed tuna", StoryRunnerChecks::tunaReaction);
         run("Day 4 cuts off the TV before any warning", StoryRunnerChecks::weatherHandoff);
-        run("present-day scripts reflect Tatay's death", StoryRunnerChecks::presentDayTatayReferences);
+        run("present-day scripts reflect Papa's death", StoryRunnerChecks::papaAndMamaNames);
         run("Day 5 HUD and forecast keep the storm unnamed before the radio", StoryRunnerChecks::weatherBeforeRadio);
         run("Carlo walks bed to door to boat; house spots, bed gate and resume points", StoryRunnerChecks::houseWalk);
         run("session routes day start, catch, and shore to story scenes", GameSessionTests::storyEvents);

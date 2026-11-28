@@ -19,6 +19,8 @@ public final class SceneState {
     public int rodLevel;
     public com.mariana.model.Fish.Species catchSpecies=com.mariana.model.Fish.Species.SARDINE;
     public float time, storm, dayProgress, flood, waveImpact, lightning;
+    /** Morning light before dawn: 1 dark blue with lamps lit, 0 the 05:00 light at sea. */
+    public float predawn;
     public boolean stormBolt;
     public int day = 1;
     public boolean fishing;

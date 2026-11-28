@@ -39,6 +39,7 @@ import static com.mariana.render.FamilyHome.*;
 /** Family home, scene props and Day 3 village cast. */
 final class AshoreScene implements Disposable {
     private static final float HOUSE_Y = AshoreDirector.houseBase();
+    private static final String BANNER_MODEL = "models/prop/vincent-banner/vincent-banner-half-painted.g3db";
 
     private final Model cube = new ModelBuilder().createBox(1, 1, 1, new Material(), Usage.Position | Usage.Normal);
     private final Model sphere = new ModelBuilder().createSphere(1, 1, 1, 16, 8, new Material(), Usage.Position | Usage.Normal);
@@ -50,7 +51,10 @@ final class AshoreScene implements Disposable {
         cake = part(cylinder, "c59462"), cakeTop = part(cylinder, "ead8aa"), candle = part(cube, "a95055"),
         flame = glowing(sphere, "ffc36b"), paper = part(cube, "ead8b2");
     private final FamilyHome home;
+    private final Model bannerModel;
+    private final ModelInstance halfPaintedBanner;
     private final ModelInstance kitchenBucket;
+    private final float kitchenBucketY;
     private final Vector3 gaze = new Vector3(), platter = new Vector3();
     private final EnumMap<Cast, NpcActor> housePeople = new EnumMap<>(Cast.class);
     private final Matrix4 local = new Matrix4();
@@ -70,9 +74,10 @@ final class AshoreScene implements Disposable {
     AshoreScene(EndingActors actors, RealisticAssets assets, Model bucket) {
         home = new FamilyHome(assets);
         this.actors = actors;
+        bannerModel = Gdx.files.internal(BANNER_MODEL).exists() ? assets.loadPath(BANNER_MODEL) : null;
+        halfPaintedBanner = bannerModel == null ? null : new ModelInstance(bannerModel);
         kitchenBucket = new ModelInstance(bucket);
-        float bottom = kitchenBucket.calculateBoundingBox(new BoundingBox()).min.y;
-        kitchenBucket.transform.setToTranslation(MorningDirector.BUCKET_X, SLAB - bottom, MorningDirector.BUCKET_Z);
+        kitchenBucketY = SLAB - kitchenBucket.calculateBoundingBox(new BoundingBox()).min.y;
         yard.set(yardFill);
         yard.add(yardLight);
         room.set(fill);
@@ -106,10 +111,13 @@ final class AshoreScene implements Disposable {
             dark ? .61f : night ? .34f : .41f, -.62f, -.65f, -.24f);
         bulb.set(1, .77f, .55f, BULB_X, 2.14f, BULB_Z, dark ? 0 : 1.45f);
         screenLight.set(.29f,.48f,1, TV_X-.18f, TV_Y, TV_Z, brightness*.30f);
-        Gdx.gl.glClearColor(night ? .064f : .34f, night ? .09f : .46f, night ? .125f : .50f, 1);
+        float outside = night ? 1 : 0;
+        if (state.morning != null) outside = morningLight(state);
+        Gdx.gl.glClearColor(MathUtils.lerp(.34f, .064f, outside), MathUtils.lerp(.46f, .09f, outside),
+            MathUtils.lerp(.50f, .125f, outside), 1);
         Gdx.gl.glDepthMask(true);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT | GL20.GL_DEPTH_BUFFER_BIT);
-        drawThroughWindows(batch, camera, villageScene, night);
+        drawThroughWindows(batch, camera, villageScene, outside);
         batch.begin(camera);
         home.draw(batch, room, local, state.houseDoors, channel, brightness);
 
@@ -132,10 +140,7 @@ final class AshoreScene implements Disposable {
                 case ABSENT -> { }
             }
         }
-        if (state.morning != null) {
-            plate(batch, TABLE.x + .20f, TABLE.z + .09f, 1);
-            if (state.morning.bucketInKitchen()) batch.render(kitchenBucket, room);
-        }
+        if (state.morning != null) morningProps(batch, state.morning, state.day);
         switch (staged) {
             case "arrive-home", "birthday-at-home" -> plate(batch, TABLE.x-.29f, TABLE.z-.10f, 1);
             case "dinner-news", "dinner-together" -> {
@@ -163,7 +168,68 @@ final class AshoreScene implements Disposable {
         if (night && opening > .97f) actors.pageLabel(camera, TABLE.x+.124f, TABLE_TOP+.038f, TABLE.z+.065f);
     }
 
-    private void drawThroughWindows(ModelBatch batch, PerspectiveCamera camera, VillageScene villageScene, boolean night) {
+    /**
+     * Before dawn the house is lit by its own lamp (Day 5: a candle, the power is still out), the windows
+     * are dark blue, and both ease toward the daylight interior as the Morning's sky brightens.
+     */
+    private float morningLight(SceneState state) {
+        float pre = state.predawn;
+        boolean candle = state.day == 5;
+        fill.color.set(MathUtils.lerp(.64f, candle ? .07f : .40f, pre), MathUtils.lerp(.58f, candle ? .08f : .38f, pre),
+            MathUtils.lerp(.50f, candle ? .12f : .40f, pre), 1);
+        window.set(MathUtils.lerp(.48f, candle ? .05f : .12f, pre), MathUtils.lerp(.46f, candle ? .08f : .17f, pre),
+            MathUtils.lerp(.41f, candle ? .16f : .30f, pre), -.62f, -.65f, -.24f);
+        if (candle) {
+            float flicker = 1 + .06f * MathUtils.sin(state.time * 13.1f) + .04f * MathUtils.sin(state.time * 7.3f);
+            bulb.set(1, .55f, .22f, TABLE.x + CANDLE_DX, TABLE_TOP + .24f, TABLE.z + CANDLE_DZ, 1.05f * flicker);
+        } else bulb.set(1, .74f, .50f, BULB_X, 2.14f, BULB_Z, MathUtils.lerp(1.45f, 2.1f, pre));
+        return pre;
+    }
+
+    private static final float CANDLE_DX = -.30f, CANDLE_DZ = -.05f;
+
+    private void morningProps(ModelBatch batch, MorningDirector morning, int day) {
+        if (day == 3) plate(batch, TABLE.x + .30f, TABLE.z + .19f, 1);
+        else plate(batch, TABLE.x + .20f, TABLE.z + .09f, 1);
+        if (morning.bucketInKitchen()) {
+            kitchenBucket.transform.setToTranslation(MorningDirector.BUCKET_X, kitchenBucketY, MorningDirector.BUCKET_Z);
+            batch.render(kitchenBucket, room);
+        }
+        if (morning.bucketByDoor()) {
+            kitchenBucket.transform.setToTranslation(MorningDirector.DOOR_BUCKET_X, kitchenBucketY, MorningDirector.DOOR_BUCKET_Z);
+            batch.render(kitchenBucket, room);
+        }
+        switch (day) {
+            // Papa's old pan, still on the stove.
+            case 2 -> {
+                box(batch, room, pan, COUNTER.x - .35f, COUNTER.top + .027f, COUNTER.z, .33f, .054f, .29f);
+                box(batch, room, wood, COUNTER.x - .07f, COUNTER.top + .048f, COUNTER.z, .24f, .030f, .033f);
+                if (!morning.played("notebook")) notebook(batch, NIGHTSTAND.x, NIGHTSTAND.top, NIGHTSTAND.z);
+            }
+            case 3 -> {
+                if (halfPaintedBanner != null) {
+                    halfPaintedBanner.transform.setToTranslation(MorningDirector.BANNER_X, TABLE_TOP, MorningDirector.BANNER_Z);
+                    batch.render(halfPaintedBanner, room);
+                } else {
+                    box(batch, room, paper, MorningDirector.BANNER_X, TABLE_TOP + .004f, MorningDirector.BANNER_Z, .96f, .008f, .34f);
+                    box(batch, room, tarp, MorningDirector.BANNER_X - .18f, TABLE_TOP + .010f, MorningDirector.BANNER_Z, .40f, .004f, .07f);
+                }
+            }
+            case 5 -> {
+                box(batch, room, candle, TABLE.x + CANDLE_DX, TABLE_TOP + .06f, TABLE.z + CANDLE_DZ, .028f, .12f, .028f);
+                box(batch, room, flame, TABLE.x + CANDLE_DX, TABLE_TOP + .14f, TABLE.z + CANDLE_DZ, .022f, .045f, .022f);
+                if (!morning.played("notebook")) notebook(batch, TABLE.x - .05f, TABLE_TOP, TABLE.z + .12f);
+            }
+            default -> { }
+        }
+    }
+
+    private void notebook(ModelBatch batch, float x, float top, float z) {
+        box(batch, room, tarp, x, top + .008f, z, .225f, .016f, .32f);
+        box(batch, room, paper, x, top + .018f, z, .21f, .006f, .30f);
+    }
+
+    private void drawThroughWindows(ModelBatch batch, PerspectiveCamera camera, VillageScene villageScene, float night) {
         windowCamera.position.set(camera.position).mul(village);
         windowCamera.direction.set(camera.direction).mul(windowRotation);
         windowCamera.up.set(camera.up).mul(windowRotation);
@@ -173,8 +239,8 @@ final class AshoreScene implements Disposable {
         windowCamera.far = camera.far;
         windowCamera.fieldOfView = camera.fieldOfView;
         windowCamera.update();
-        yardFill.color.set(night ? .14f : .63f, night ? .19f : .67f, night ? .30f : .72f, 1);
-        yardLight.set(night ? .15f : .64f, night ? .23f : .58f, night ? .37f : .49f, -.6f,-.7f,-.4f);
+        yardFill.color.set(MathUtils.lerp(.63f, .14f, night), MathUtils.lerp(.67f, .19f, night), MathUtils.lerp(.72f, .30f, night), 1);
+        yardLight.set(MathUtils.lerp(.64f, .15f, night), MathUtils.lerp(.58f, .23f, night), MathUtils.lerp(.49f, .37f, night), -.6f,-.7f,-.4f);
         batch.begin(windowCamera);
         villageScene.render(batch,yard,windowCamera);
         batch.end();
@@ -230,9 +296,11 @@ final class AshoreScene implements Disposable {
         batch.render(exterior(state), light);
         if (state.morning != null) {
             var carlo = state.villagePosition;
-            gaze.set(carlo.x(), outdoorFloor(carlo) + EyeHeight.CHILD_STANDING, carlo.z());
-            Pose pose = NpcStaging.shoreFather(state.morning);
-            actors.person(batch, light, "village", pose, VillageLayout.ground(pose.x(), pose.z()), dt, gaze);
+            boolean child = state.morning.withPapa();
+            gaze.set(carlo.x(), outdoorFloor(carlo) + (child ? EyeHeight.CHILD_STANDING : EyeHeight.ADULT_STANDING), carlo.z());
+            Pose pose = child ? NpcStaging.shoreFather(state.morning) : state.morning.neighbourPose();
+            if (pose != null) actors.person(batch, light, "village", pose, VillageLayout.ground(pose.x(), pose.z()), dt,
+                pose.look() == Look.CARLO ? gaze : null);
             return;
         }
         for (Pose pose : NpcStaging.bystanders(state.day, state.rain == 0f))
@@ -270,6 +338,7 @@ final class AshoreScene implements Disposable {
 
     @Override public void dispose() {
         home.dispose();
+        if (bannerModel != null) bannerModel.dispose();
         cube.dispose();
         sphere.dispose();
         cylinder.dispose();
