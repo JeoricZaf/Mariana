@@ -9,12 +9,12 @@ The player character. He is 8 on Day 1 and 24 from Day 2 on. The game is seen th
 _Avoid_: Player, hero
 
 **Augustin**:
-Carlo's father, called Tatay in lines. He is alive only on Day 1.
-_Avoid_: Father, fisherman (for the person)
+Carlo's father, called Papa (or Pa) in lines. He is alive only on Day 1 and dies a year before Day 2.
+_Avoid_: Father, fisherman (for the person), Tatay, Tay
 
 **Maria**:
-Carlo's mother, called Nanay in lines.
-_Avoid_: Mother, mom
+Carlo's mother, called Mama (or Ma) in lines.
+_Avoid_: Mother, mom, Nanay, Nay
 
 **Vincent**:
 Carlo's younger brother. A small boy on Day 1. On Day 3 he comes home a young man after passing his engineering board exam; he is seen again from Day 4 on.
@@ -27,7 +27,7 @@ One of the five playable days. Each has its own fish target, weather and story.
 _Avoid_: Level, chapter, stage
 
 **Morning**:
-The part of a day before at sea, when Carlo is on foot at home and in the village on his way to the bangka.
+The part of a day before at sea, before dawn, when Carlo is on foot at home and in the village on his way to the bangka.
 _Avoid_: Prologue, intro, ashore (for the morning)
 
 **At sea**:

@@ -338,8 +338,8 @@ public final class MarianaGame extends ApplicationAdapter {
                 scene.toolTarget=true;scene.toolTargetX=hazard.x();scene.toolTargetY=BoatDeck.FLOOR_Y+.12f;scene.toolTargetZ=hazard.z();break;
             }
         }
-        scene.fatherGaze=father.gaze();scene.fatherMouth=father.mouth();
-        scene.fatherSmile=father.smile();scene.fatherAct=father.act();scene.fatherActs=father.acts();scene.fatherActTime=father.actTime();
+        scene.fatherGaze=father.gaze();
+        scene.fatherAct=father.act();scene.fatherActs=father.acts();scene.fatherActTime=father.actTime();
         scene.fatherBase=father.base();
         scene.time=visualTime;scene.cinematic=!inWorld;scene.rodVisible=inWorld;
         scene.equippedTool=equippedTool.name();

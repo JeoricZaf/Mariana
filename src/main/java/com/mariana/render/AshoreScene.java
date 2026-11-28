@@ -50,7 +50,8 @@ final class AshoreScene implements Disposable {
         cake = part(cylinder, "c59462"), cakeTop = part(cylinder, "ead8aa"), candle = part(cube, "a95055"),
         flame = glowing(sphere, "ffc36b"), paper = part(cube, "ead8b2");
     private final FamilyHome home;
-    private final ModelInstance kitchenBucket;
+    private final Model bannerModel;
+    private final ModelInstance banner, kitchenBucket;
     private final Vector3 gaze = new Vector3(), platter = new Vector3();
     private final EnumMap<Cast, NpcActor> housePeople = new EnumMap<>(Cast.class);
     private final Matrix4 local = new Matrix4();
@@ -70,6 +71,10 @@ final class AshoreScene implements Disposable {
     AshoreScene(EndingActors actors, RealisticAssets assets, Model bucket) {
         home = new FamilyHome(assets);
         this.actors = actors;
+        bannerModel = assets.loadPath("models/prop/vincent-banner/vincent-banner-finished.g3db");
+        banner = new ModelInstance(bannerModel);
+        banner.transform.setToTranslation(FRONT_X + .035f, HOUSE_Y + 2.34f, HOUSE_Z - ENTRY_X)
+            .rotate(Vector3.Y, 90);
         kitchenBucket = new ModelInstance(bucket);
         float bottom = kitchenBucket.calculateBoundingBox(new BoundingBox()).min.y;
         kitchenBucket.transform.setToTranslation(MorningDirector.BUCKET_X, SLAB - bottom, MorningDirector.BUCKET_Z);
@@ -238,7 +243,7 @@ final class AshoreScene implements Disposable {
         for (Pose pose : NpcStaging.bystanders(state.day, state.rain == 0f))
             actors.person(batch, light, "village", pose, VillageLayout.ground(pose.x(), pose.z()), dt, null);
         if (state.ashore == null) return;
-        if (!state.ashore.banner().isEmpty()) box(batch, light, tarp, FRONT_X+.035f, HOUSE_Y+2.34f, HOUSE_Z-ENTRY_X, .045f, .30f, 2.77f);
+        if (!state.ashore.banner().isEmpty()) batch.render(banner, light);
         var carlo = state.villagePosition;
         gaze.set(carlo.x(), outdoorFloor(carlo) + EyeHeight.ADULT_STANDING, carlo.z());
         for (Pose pose : state.ashore.villageCast())
@@ -269,6 +274,7 @@ final class AshoreScene implements Disposable {
     }
 
     @Override public void dispose() {
+        bannerModel.dispose();
         home.dispose();
         cube.dispose();
         sphere.dispose();

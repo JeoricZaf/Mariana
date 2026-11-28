@@ -39,10 +39,10 @@ public final class SceneState {
     public boolean cinematic, aboardFilm;
 
     public boolean dayOneRideHome() { return aboardFilm && father; }
-    /** Day 1's father on the bow deck: where he looks, his mouth and smile, the clip he acts and the loop he rests in. */
+    /** Day 1's father on the bow deck: where he looks, the clip he acts and the loop he rests in. */
     public boolean father;
     public com.mariana.model.FatherVoice.Gaze fatherGaze = com.mariana.model.FatherVoice.Gaze.CHILD;
-    public float fatherMouth, fatherSmile, fatherActTime;
+    public float fatherActTime;
     public int fatherActs;
     public String fatherAct = "", fatherBase = "sit-idle";
     public boolean shore;

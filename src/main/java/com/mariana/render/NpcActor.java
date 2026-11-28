@@ -22,7 +22,7 @@ final class NpcActor {
     enum Profile {
         MARIA("mannequin", Rig.DUMMY, 0, .4804f, "a44d55"),
         VINCENT("mannequin", Rig.DUMMY, 0, .4804f, "68ad9d"),
-        AUGUSTIN("fisherman-ashore", Rig.PAINTED, 1, .4112f, null),
+        AUGUSTIN("fisherman-ashore", Rig.PAINTED, 1, .409448f, null),
         LINA("fish-seller", Rig.PAINTED, 1, .4112f, null),
         ROSA("madder-wrap", Rig.PAINTED, 1, .4112f, null),
         BETO("dock-worker", Rig.PAINTED, -1, .4112f, null),
@@ -36,7 +36,7 @@ final class NpcActor {
         final String tint;
 
         Profile(String model, Rig rig, int blinkSign, float seatY, String tint) {
-            this.path = "models/characters/" + model + (model.equals("fisherman-ashore") ? ".g3dj" : ".g3db");
+            this.path = "models/characters/" + model + ".g3db";
             this.rig = rig;
             this.blinkSign = blinkSign;
             this.seatY = seatY;

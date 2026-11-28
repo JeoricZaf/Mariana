@@ -1151,7 +1151,7 @@ public final class WorldRenderer implements Disposable {
         if(s.dayOneRideHome()) {
             father.placeAtEngine(boatTransform);
             Vector3 ahead=temporary.set(.15f,1.7f,1f).mul(boatTransform);
-            father.update(dt,ahead,ahead,0,0,"sit-idle",-1,"",0);
+            father.update(dt,ahead,ahead,"sit-idle",-1,"",0);
             batch.render(father.instance(),environment);
             return;
         }
@@ -1166,7 +1166,7 @@ public final class WorldRenderer implements Disposable {
         if(s.fatherGaze==FatherVoice.Gaze.LEAK&&!s.leaks.isEmpty())fatherPoint.set(s.leaks.get(0).x,BoatDeck.FLOOR_Y,s.leaks.get(0).z).mul(boatTransform);
         else if(s.fishing)fatherPoint.set(s.baitX,0,s.baitZ);
         else fatherPoint.set(s.playerX,BoatDeck.CHILD_EYE_Y,s.playerZ).mul(boatTransform).mulAdd(renderCamera.direction,8);
-        father.update(dt,look,fatherPoint,s.fatherMouth,s.fatherSmile,s.fatherBase,s.fatherActs,s.fatherAct,s.fatherActTime);
+        father.update(dt,look,fatherPoint,s.fatherBase,s.fatherActs,s.fatherAct,s.fatherActTime);
         batch.render(father.instance(),environment); // ponytail: no rain/cast collision; add a proxy if it shows.
     }
 
