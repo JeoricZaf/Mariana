@@ -9,6 +9,12 @@
   ],
   "mappings": [
     {
+      "runtime": "prop/vincent-banner/**",
+      "status": "recipe",
+      "source": "prop/vincent-banner/vincent-banner.blend",
+      "note": "Vincent's cloth banner with Finished and Half-painted collections."
+    },
+    {
       "runtime": "boat/**",
       "status": "recipe",
       "source": "boat/boat.blend",
@@ -17,8 +23,8 @@
     {
       "runtime": "characters/fisherman-day1.g3db",
       "status": "recipe",
-      "source": "characters/fisherman-day1/sources.json",
-      "note": "Editable rig, pinned source clips and adjustments."
+      "source": "characters/fisherman/fisherman.blend",
+      "note": "Shared editable Augustin body with procedural bangka clips from the character pack."
     },
     {
       "runtime": "characters/mannequin.g3db",
@@ -69,10 +75,10 @@
       "note": "Canvas-brim has a shipped runtime model but no recoverable editable source recipe."
     },
     {
-      "runtime": "characters/fisherman-ashore.g3dj",
-      "status": "legacy-blocker",
-      "source": "characters",
-      "note": "Fisherman ashore runtime export has no corresponding editable per-asset recipe yet."
+      "runtime": "characters/fisherman-ashore.g3db",
+      "status": "recipe",
+      "source": "characters/fisherman-ashore/fisherman-ashore.blend",
+      "note": "Editable Augustin ashore body and 11 retargeted Actions."
     },
     {
       "runtime": "characters/maps/canvas-brim-*.png",

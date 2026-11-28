@@ -20,19 +20,16 @@ public final class FatherVoiceChecks {
         GameSession game = new GameSession(7);
         game.startDay();
         dad.update(.01f, game);
-        check(dad.mouth() == 0 && dad.gaze() == FatherVoice.Gaze.SEA, "Quiet and idle, he watches the sea with his mouth shut");
+        check(dad.gaze() == FatherVoice.Gaze.SEA, "Quiet and idle, he watches the sea");
         int before = dad.speeches(), acts = dad.acts();
         dad.say("bad_aim");
         dad.update(.01f, game);
         check(dad.speeches() == before + 1 && dad.moment().equals("bad_aim") && dad.acts() == acts + 1 && dad.act().equals("point"),
             "A pointing tip starts a new speech and points");
-        check(dad.mouth() == 1, "The first letter of \"Out\" is a vowel: mouth open");
         dad.update(2.5f / 14, game);
-        check(dad.mouth() == .35f, "A consonant (the t of \"Out\") half-closes the mouth");
         dad.update(1 / 14f, game);
-        check(dad.mouth() == 0, "Between words the mouth closes");
         dad.update(1.2f, game);
-        check(dad.mouth() == 0 && dad.speaking(), "He finishes mouthing before the subtitle leaves");
+        check(dad.speaking(), "The subtitle stays on screen for its full beat");
         play(dad, game, 6);
         check(!dad.speaking() && dad.moment().isEmpty(), "Silence clears the moment");
         dad.say("quiet");
@@ -51,9 +48,8 @@ public final class FatherVoiceChecks {
         play(dad, game, 4);
         dad.say("first_catch");
         dad.update(.01f, game);
-        check(dad.act().equals("cheer") && dad.smile() == 0, "The first fish: a cheer, which brings its own smile (no stacking)");
+        check(dad.act().equals("cheer"), "The first fish triggers a cheer");
         play(dad, game, 3.4f);
-        check(dad.smile() > .5f, "...and the warmth stays in his face while he keeps talking");
         play(dad, game, 3.6f);
         check(dad.line().startsWith("Lolo laughed") && dad.act().equals("laugh"), "The third beat of the first catch is a laugh");
 

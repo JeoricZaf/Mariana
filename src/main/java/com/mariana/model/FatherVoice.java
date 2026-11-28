@@ -16,12 +16,12 @@ import java.util.Properties;
  * Day 1's father. Watches the session and speaks the line written for each moment.
  * Text lives in resources/story/day1.properties. Each moment's numbered lines are used once, in order,
  * so he teaches less as the child learns. A blank line is a silent turn; " | " splits one speech into beats.
- * Also directs his body: where he looks, which acting clip a moment or beat plays, his mouth and his smile.
+ * Also directs his gaze and the acting clip for each moment.
  */
 public final class FatherVoice {
-    private static final float GAP = .35f, QUIET_AFTER = 16f, SPEECH_RATE = 14f;
+    private static final float GAP = .35f, QUIET_AFTER = 16f;
     /** A gesture may not be cut off before this; a newer one waits at most ACT_WAIT, then is dropped. */
-    private static final float ACT_HOLD = 1f, ACT_WAIT = 1.5f, ACT_LONGEST = 3.3f, PLAYFUL_EVERY = 30f, WINK_EVERY = 45f;
+    private static final float ACT_HOLD = 1f, ACT_WAIT = 1.5f, PLAYFUL_EVERY = 30f, WINK_EVERY = 45f;
     /** What his eyes and head follow. */
     public enum Gaze { CHILD, FLOAT, LEAK, SEA }
     private final Properties script;
@@ -83,23 +83,6 @@ public final class FatherVoice {
     /** The loop he settles back into between clips. */
     public String base() {
         return lean ? "lean" : "sit-idle";
-    }
-    /** 0..1 warmth in his face while he speaks happy lines (clips add their own on top). */
-    public float smile() {
-        if (!speaking() || actAge < ACT_LONGEST && TO_CHILD.contains(act)) return 0; // a laughing clip brings its own
-        return switch (moment) {
-            case "first_catch", "catch", "all_caught", "leak_fixed", "start" -> .7f;
-            case "waiting" -> .3f;
-            default -> 0;
-        };
-    }
-    /** 0 closed .. 1 open, mouthing the beat at speaking pace: vowels open, consonants half, gaps closed. */
-    public float mouth() {
-        if (shown < 0 || line.isEmpty()) return 0;
-        int i = (int) (shown * SPEECH_RATE);
-        if (i >= line.length()) return 0;
-        char c = Character.toLowerCase(line.charAt(i));
-        return "aeiou".indexOf(c) >= 0 ? 1f : Character.isLetter(c) ? .35f : 0f;
     }
     public float alpha() {
         if (shown < 0 || line.isEmpty()) return 0;

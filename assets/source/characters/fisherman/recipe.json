@@ -1,0 +1,29 @@
+{
+  "id": "fisherman",
+  "height_m": 1.71,
+  "body_mix": {
+    "male-young": 1
+  },
+  "body_shape": "averagemuscle-averageweight",
+  "skin": "fisher-skin",
+  "garments": {
+    "elvs_male_boho_top1": "indigo",
+    "elvs_male_trouser_short_2": "silt"
+  },
+  "hair": "short02",
+  "brows": "eyebrow001",
+  "shoes": "elvs_male_flip_flop_sandals1",
+  "eyes": "low-poly",
+  "legacy_details": {
+    "Swept hairline locks": "head",
+    "Rolled right cuff": "elvs_male_boho_top1",
+    "Rolled left cuff": "elvs_male_boho_top1",
+    "Henley underplacket": "elvs_male_boho_top1",
+    "Horn button": "elvs_male_boho_top1",
+    "Horn button.001": "elvs_male_boho_top1",
+    "Horn button.002": "elvs_male_boho_top1",
+    "Cargo patch pocket": "elvs_male_trouser_short_2",
+    "Cargo pocket flap": "elvs_male_trouser_short_2"
+  },
+  "fit_hair": true
+}
