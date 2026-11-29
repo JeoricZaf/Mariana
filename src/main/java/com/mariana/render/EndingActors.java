@@ -20,7 +20,6 @@ import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Disposable;
-import com.mariana.model.BoatDeck;
 import com.mariana.model.NpcStaging.Pose;
 import java.util.HashMap;
 import java.util.Map;
@@ -29,17 +28,11 @@ import java.util.function.Function;
 import static com.mariana.model.EndingDirector.Beat.*;
 import static com.mariana.render.HomecomingDirector.*;
 
-/** Day 5 props, shared cast instances and world lettering. */
+/** Day 5 radio, shared cast instances and world lettering. The engine is BangkaGear, on the boat every day. */
 final class EndingActors implements Disposable {
     private static final long VERTICES = Usage.Position | Usage.Normal;
-    private static final String ENGINE_MODEL = "models/prop/bangka-engine/bangka-engine.g3db";
-    private static final float ENGINE_Z = 3.65f;
-    // Measured runtime recoil starter cord exit relative to engine origin (flush on BoatDeck.FLOOR_Y).
-    private static final float RECOIL_X = .034f, RECOIL_Y = BoatDeck.FLOOR_Y + .446f, RECOIL_Z = ENGINE_Z - .260f;
     private final Model block = new ModelBuilder().createBox(1,1,1,new Material(),VERTICES);
-    private final ModelInstance handle = part(block,"262726"), cord = part(block,"b6a17e"),
-        radioCase = part(block,"25383a"), radioDial = part(block,"dad3a1");
-    private ModelInstance engine;
+    private final ModelInstance radioCase = part(block,"25383a"), radioDial = part(block,"dad3a1");
     private final Matrix4 root = new Matrix4(), lettering = new Matrix4();
     private final Function<String, Model> loadModel;
     private final Map<String, Model> models = new HashMap<>();
@@ -57,25 +50,10 @@ final class EndingActors implements Disposable {
             com.badlogic.gdx.graphics.Texture.TextureFilter.Linear, com.badlogic.gdx.graphics.Texture.TextureFilter.Linear);
     }
 
-    void drawEngine(ModelBatch batch, Environment light, Matrix4 boat, float pull, float jitter) {
-        root.set(boat);
-        if (engine == null) engine = new ModelInstance(models.computeIfAbsent(ENGINE_MODEL, loadModel));
-        engine.transform.set(root).translate(jitter, BoatDeck.FLOOR_Y, ENGINE_Z);
-        batch.render(engine, light);
-        float cordLen = .024f + .37f * pull;
-        float gripX = RECOIL_X + jitter * (1f - pull);
-        render(batch, light, handle, gripX, RECOIL_Y, RECOIL_Z - cordLen, .12f, .028f, .030f);
-        render(batch, light, cord, RECOIL_X + jitter * .5f, RECOIL_Y, RECOIL_Z - cordLen * .5f, .011f, .011f, cordLen);
-    }
-
     void draw(ModelBatch batch, Environment light, SceneState s, Matrix4 boat, float dt) {
-        float t = s.endingProgress;
+        root.set(boat);
         switch (s.endingBeat) {
             case REPORT, TITLE, ENGINE_START, ENGINE_FAIL, QUIET_PAUSE, CAPSIZE, CROSSING, ARRIVAL, DOCKING -> {
-                boolean starter = s.endingBeat == ENGINE_START || s.endingBeat == ENGINE_FAIL;
-                float pull = starter ? s.starterPull : 0;
-                float jitter = starter ? .022f*MathUtils.sin(t*148)*pull : 0;
-                drawEngine(batch,light,boat,pull,jitter);
                 if (s.radioHatch) {
                     render(batch,light,radioCase,0,.83f,2.46f,.30f,.22f,.14f);
                     render(batch,light,radioDial,-.04f,.88f,2.38f,.15f,.045f,.025f);

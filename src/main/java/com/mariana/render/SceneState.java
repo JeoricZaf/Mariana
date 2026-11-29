@@ -51,6 +51,7 @@ public final class SceneState {
     /** Carlo is inside the family home; the camera is in house-local metres. */
     public boolean indoors;
     public com.mariana.model.HousePlan.Doors houseDoors;
+    public boolean cutsceneOpening;
     public com.mariana.model.AshoreDirector ashore;
     public com.mariana.model.VillageLayout.Point villagePosition = com.mariana.model.VillageLayout.LANDING;
     public com.mariana.model.MorningDirector morning;
@@ -58,7 +59,9 @@ public final class SceneState {
     public boolean endingAboard;
     public com.mariana.model.EndingDirector.Beat endingBeat;
     public String endingCredit = "";
-    public float endingProgress, endingRoll, starterPull;
+    public float endingProgress, endingRoll;
+    /** 0 = engine off and still; drives its shake, the propeller and the engine sound together. */
+    public float engineThrottle;
     public CapsizeMotion capsizeMotion;
 
     public float submersion() {

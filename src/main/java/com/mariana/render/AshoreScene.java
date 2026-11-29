@@ -149,11 +149,12 @@ final class AshoreScene implements Disposable {
 
         if (evening != null || state.morning != null) {
             var cast = evening != null ? evening.houseCast() : NpcStaging.house(state.morning);
+            float actTime=state.cutsceneOpening?0:dt;
             housePeople.clear();
             for (Pose pose : cast.people()) {
                 float floor = pose.move() == NpcStaging.Move.SLEEP ? NpcStaging.SLEEPING_VINCENT_Y
                     : pose.seating() > 0 ? 0 : SLAB;
-                NpcActor actor = actors.stage("house", pose, floor, dt);
+                NpcActor actor = actors.stage("house", pose, floor, actTime);
                 housePeople.put(pose.cast(), actor);
                 if (pose.cast() == Cast.MARIA && cast.cake() == Cake.HELD) actor.cakePosition(platter);
             }
@@ -215,8 +216,10 @@ final class AshoreScene implements Disposable {
     private static final float CANDLE_DX = -.30f, CANDLE_DZ = -.05f;
 
     private void morningProps(ModelBatch batch, MorningDirector morning, int day) {
-        if (day == 3) meal(batch, TABLE.x + .33f, TABLE.z + .19f, TABLE.x + .11f, TABLE.z + .21f, 1);
-        else meal(batch, TABLE.x + .26f, TABLE.z + .08f, TABLE.x + .26f, TABLE.z - .14f, 1);
+        if (day == 3) breakfastMeal(batch, TABLE.x + .33f, TABLE.z + .19f, TABLE.x + .11f, TABLE.z + .21f,
+            !morning.played("breakfast"));
+        else breakfastMeal(batch, TABLE.x + .26f, TABLE.z + .08f, TABLE.x + .26f, TABLE.z - .14f,
+            !morning.played("breakfast"));
         if (morning.bucketInKitchen()) {
             kitchenBucket.transform.setToTranslation(MorningDirector.BUCKET_X, kitchenBucketY, MorningDirector.BUCKET_Z);
             batch.render(kitchenBucket, room);
@@ -316,6 +319,17 @@ final class AshoreScene implements Disposable {
         }
     }
 
+    /** Carlo's serving is cleared after breakfast, while the plate and rice bowl stay on the table. */
+    private void breakfastMeal(ModelBatch batch, float plateX, float plateZ, float bowlX, float bowlZ, boolean served) {
+        place(batch, dinnerPlate, plateX, TABLE_TOP, plateZ, 0);
+        place(batch, riceBowl, bowlX, TABLE_TOP, bowlZ, 0);
+        if (served) {
+            cookedFish.transform.setToTranslation(plateX, TABLE_TOP + PLATE_WELL_Y, plateZ)
+                .rotate(Vector3.Y, 14f);
+            batch.render(cookedFish, room);
+        }
+    }
+
     private void drawCake(ModelBatch batch, float x, float base, float z) {
         box(batch, room, ceramic, x, base+.016f, z, .58f, .032f, .40f);
         box(batch, room, cake, x, base+.101f, z, .35f, .17f, .33f);
@@ -337,8 +351,8 @@ final class AshoreScene implements Disposable {
             boolean child = state.morning.withPapa();
             gaze.set(carlo.x(), outdoorFloor(carlo) + (child ? EyeHeight.CHILD_STANDING : EyeHeight.ADULT_STANDING), carlo.z());
             Pose pose = child ? NpcStaging.shoreFather(state.morning) : state.morning.neighbourPose();
-            if (pose != null) actors.person(batch, light, "village", pose, VillageLayout.ground(pose.x(), pose.z()), dt,
-                pose.look() == Look.CARLO ? gaze : null);
+            if (pose != null) actors.person(batch, light, "village", pose, VillageLayout.ground(pose.x(), pose.z()),
+                state.cutsceneOpening ? 0 : dt, pose.look() == Look.CARLO ? gaze : null);
             return;
         }
         var carlo = state.villagePosition;

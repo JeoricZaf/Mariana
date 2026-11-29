@@ -67,12 +67,15 @@ final class FatherActor {
     boolean has(String clip) { return model.getAnimation(clip) != null; }
 
     /** Sits him on the raised bow deck of this boat, facing aft toward the child. */
+    static final float ENGINE_SEAT_X = -.43f, ENGINE_SEAT_Z = BoatDeck.ENGINE_Z - .35f;
+
     void place(Matrix4 boat) {
         body.transform.set(boat).translate(BoatDeck.FATHER_X, BoatDeck.FATHER_SEAT_Y - SEAT_Y, BoatDeck.FATHER_EDGE_Z - EDGE_Z);
     }
 
+    /** Day 1 ride home: on the starboard bench just ahead of the engine, within reach of its throttle. */
     void placeAtEngine(Matrix4 boat) {
-        body.transform.set(boat).translate(-.43f, 1.03f - SEAT_Y, 3.94f).rotate(Vector3.Y, 147);
+        body.transform.set(boat).translate(ENGINE_SEAT_X, 1.03f - SEAT_Y, ENGINE_SEAT_Z).rotate(Vector3.Y, 147);
     }
 
     /**

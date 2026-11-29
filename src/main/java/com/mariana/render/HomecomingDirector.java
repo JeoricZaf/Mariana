@@ -92,7 +92,7 @@ public final class HomecomingDirector {
 
     private void dayOneHomeFrame(PerspectiveCamera camera, SceneState scene) {
         Vector3 seat = new Vector3(.60f, CHILD_SEATED_DECK, 1.90f);
-        Vector3 atStern = new Vector3(-.18f, 1.65f, 3.75f).sub(seat).nor();
+        Vector3 atStern = new Vector3(FatherActor.ENGINE_SEAT_X + .25f, 1.65f, FatherActor.ENGINE_SEAT_Z - .19f).sub(seat).nor();
         Vector3 eye = seat.cpy().rotate(Vector3.Y, scene.boatYaw).add(scene.boatX, BoatDeck.DRAFT, scene.boatZ);
         Vector3 atVillage = new Vector3(-8f, 2.3f, -25f).sub(eye).rotate(Vector3.Y, -scene.boatYaw).nor();
         float t = ease(elapsed / HOME_HEAD_TURN);
@@ -125,7 +125,6 @@ public final class HomecomingDirector {
         scene.endingProgress = t;
         scene.endingCredit = ending.credit();
         scene.capsizeMotion = null;
-        scene.starterPull = ending.starterPull();
         scene.dayProgress = good ? .57f : .75f;
         float wind = good ? switch (beat) {
             case REPORT, TITLE, ENGINE_START -> .22f;

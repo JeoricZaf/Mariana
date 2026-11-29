@@ -79,6 +79,12 @@ public final class StoryRunnerChecks {
         var door = AshoreDirector.toWorld(ENTRY_X, ENTRY_Z);
         var wake = AshoreDirector.toWorld(WAKE_X, WAKE_Z);
         var shore = VillageLayout.LANDING;
+        var pictureSpot = new AshoreDirector.Spot("family-picture", "Look at the family picture", 2.84f, -2.18f, false);
+        var gazeOrigin = AshoreDirector.toWorld(2.24f, -2.18f);
+        float gazePitch = (float)Math.toDegrees(Math.atan2(.83, .60));
+        check(AshoreDirector.lookingAt(gazeOrigin, pictureSpot, 0, gazePitch, .72f, 1)
+            && !AshoreDirector.lookingAt(gazeOrigin, pictureSpot, 0, 90, .72f, 1),
+            "Full 3D gaze selects the picture, while a straight-up look does not");
         for (var order : java.util.List.of(
                 java.util.List.of("breakfast", "vincent", "bucket"),
                 java.util.List.of("breakfast", "bucket", "vincent"),
@@ -124,7 +130,9 @@ public final class StoryRunnerChecks {
                 check(game.houseDoors().nearby(AshoreDirector.houseX(position), AshoreDirector.houseZ(position)) == null,
                     "The " + id + " prompt is clear of the room doors");
                 check(morning.useSpot(position) && game.story().sceneId().equals(id), id + " can start in any order");
-                check(morning.useFrontDoor(door) == null && !morning.meetAtShore(shore), "An active Cutscene blocks travel");
+                check(game.story().kind() == (id.equals("bucket") ? StoryRunner.Kind.MONOLOGUE : StoryRunner.Kind.CUTSCENE)
+                    && morning.useFrontDoor(door) == null
+                    && !morning.meetAtShore(shore), "An active required Spot scene blocks travel");
                 morning.advance(60);
                 pending.remove(id);
             }
@@ -255,7 +263,7 @@ public final class StoryRunnerChecks {
             for (var spot : morning.spots())
                 check(AshoreDirector.frontDoorDestination(spot.world()) == null
                     && game.houseDoors().nearby(spot.x(), spot.z()) == null, "Day " + day + ": the " + spot.id() + " prompt is clear of the doors");
-            var required = morning.spots().stream().filter(s -> game.story().cutsceneFor(s.trigger())).toList();
+            var required = morning.spots().stream().filter(AshoreDirector.Spot::required).toList();
             check(required.size() == 2 && morning.spots().size() == (day == 5 ? 2 : 3),
                 "Day " + day + ": two required Spots, with one optional through Day 4");
             for (var spot : required) {
@@ -264,8 +272,12 @@ public final class StoryRunnerChecks {
                 morning.advance(20);
                 check(!game.houseRoute(wake, spot.x(), spot.z()).isEmpty(), spot.id() + " is reachable on foot");
                 check(morning.nearbySpot(spot.world()) == spot, "Day " + day + ": " + spot.id() + " prompts at its place");
-                check(morning.useSpot(spot.world()) && morning.cutsceneActive(), spot.id() + " is a Cutscene");
-                check(morning.useFrontDoor(door) == null && !morning.board(VillageLayout.LANDING), "A Cutscene blocks travel");
+                check(morning.useSpot(spot.world()) && game.story().kind() != null, spot.id() + " starts its Spot scene");
+                if (day == 2 && spot.id().equals("notebook"))
+                    check(game.story().kind() == StoryRunner.Kind.MONOLOGUE, "Day 2 notebook is a required monologue");
+                if (day == 5 && spot.id().equals("notebook"))
+                    check(game.story().kind() == StoryRunner.Kind.MONOLOGUE, "Day 5 notebook is a required monologue");
+                check(morning.useFrontDoor(door) == null && !morning.board(VillageLayout.LANDING), "A required Spot scene blocks travel");
                 morning.advance(60);
                 check(!morning.cutsceneActive(), spot.id() + " ends");
             }
@@ -275,9 +287,14 @@ public final class StoryRunnerChecks {
                 if (day == 4) check(optional.id().equals("exam-result") && optional.z() == EXAM_RESULT_Z
                     && EXAM_RESULT_X - optional.x() < AshoreDirector.SPOT_REACH && optional.x() != 2.84f,
                     "The board exam result Spot is aligned with the wall sheet and reachable from the living room");
-                check(morning.useSpot(optional.world()) && game.story().kind() == StoryRunner.Kind.MONOLOGUE
-                    && !morning.cutsceneActive(), "Day " + day + ": " + optional.id() + " is an optional Monologue");
-                morning.advance(20);
+                if (day != 2) {
+                    check(morning.useSpot(optional.world()) && game.story().kind() == StoryRunner.Kind.MONOLOGUE
+                        && !morning.cutsceneActive(), "Day " + day + ": " + optional.id() + " is an optional Monologue");
+                    morning.advance(20);
+                } else {
+                    check(optional.id().equals("bucket") && morning.useFrontDoor(door) != null,
+                        "Day 2 bucket is optional and does not block leaving");
+                }
             }
             check(morning.useFrontDoor(door) != null, "Day " + day + ": the front door opens");
             check(!morning.board(porch), "The bangka is at the landing");

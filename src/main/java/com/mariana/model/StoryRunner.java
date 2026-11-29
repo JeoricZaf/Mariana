@@ -75,14 +75,13 @@ public final class StoryRunner {
             }
             var neighbours = Arrays.stream(script.getProperty("shore.neighbours", "").split(","))
                 .map(String::trim).filter(id -> !id.isEmpty()).map(id -> AshoreDirector.neighbour(script, id)).toList();
-            // Add an ID to house.spots and a matching spot.<id> line; scenes with trigger spot-<id> play there.
-            // The Morning: morning.spots like house.spots, one optional greeting Neighbour, and who is home.
+            // Add IDs to house.spots / morning.spots and matching spot.<id> lines. Required lists define exit gates.
             String greeter = script.getProperty("morning.neighbour", "").trim();
             var home = java.util.EnumSet.of(NpcStaging.Cast.MARIA);
             for (String name : script.getProperty("morning.home", "maria").split(","))
                 if (!name.isBlank()) home.add(NpcStaging.Cast.valueOf(name.trim().toUpperCase(java.util.Locale.ROOT)));
-            return new StoryRunner(day, List.copyOf(scenes), neighbours, spots(script, "house.spots"),
-                spots(script, "morning.spots"), greeter.isEmpty() ? null : morningNeighbour(script, greeter),
+            return new StoryRunner(day, List.copyOf(scenes), neighbours, spots(script, "house.spots", "house.required"),
+                spots(script, "morning.spots", "morning.required"), greeter.isEmpty() ? null : morningNeighbour(script, greeter),
                 java.util.Collections.unmodifiableSet(home), script.getProperty("shore.banner", ""));
         } catch (IOException | IllegalArgumentException e) {
             throw new IllegalStateException("Invalid story/day" + day + ".properties: " + e.getMessage(), e);
@@ -102,9 +101,13 @@ public final class StoryRunner {
         return new AshoreDirector.Neighbour(id, neighbour.name(), new VillageLayout.Point(x, z));
     }
 
-    private static List<AshoreDirector.Spot> spots(Properties script, String key) {
+    private static List<AshoreDirector.Spot> spots(Properties script, String key, String requiredKey) {
+        boolean configured = script.containsKey(requiredKey);
+        Set<String> required = Arrays.stream(script.getProperty(requiredKey, "").split(","))
+            .map(String::trim).filter(id -> !id.isEmpty()).collect(java.util.stream.Collectors.toUnmodifiableSet());
         return Arrays.stream(script.getProperty(key, "").split(","))
-            .map(String::trim).filter(id -> !id.isEmpty()).map(id -> AshoreDirector.spot(script, id)).toList();
+            .map(String::trim).filter(id -> !id.isEmpty())
+            .map(id -> AshoreDirector.spot(script, id, required, configured)).toList();
     }
 
     MorningDirector morning() { return new MorningDirector(day, this, morningSpots, morningNeighbour, morningHome); }

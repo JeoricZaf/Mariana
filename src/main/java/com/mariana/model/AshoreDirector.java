@@ -3,6 +3,7 @@ package com.mariana.model;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Properties;
+import java.util.Set;
 
 import static com.mariana.model.FatherVoice.required;
 
@@ -12,11 +13,12 @@ public final class AshoreDirector {
 
     public record Neighbour(String id, String name, VillageLayout.Point position) {}
     /** A house-local place Carlo can interact with; it fires the trigger {@code spot-<id>}. */
-    public record Spot(String id, String prompt, float x, float z) {
+    public record Spot(String id, String prompt, float x, float z, boolean required) {
         public String trigger() { return "spot-" + id; }
         public VillageLayout.Point world() { return toWorld(x, z); }
     }
     public static final float SPOT_REACH = 1.1f, BED_REACH = 1.2f;
+    private static final float LOOK_COS = .82f;
 
     private final StoryRunner story;
     private final int day;
@@ -53,13 +55,23 @@ public final class AshoreDirector {
         return new Neighbour(id, FatherVoice.plain(fields[0]), new VillageLayout.Point(x, z));
     }
 
-    static Spot spot(Properties script, String id) {
+    static Spot spot(Properties script, String id, Set<String> requiredIds, boolean configured) {
         String[] fields = required(script, "spot." + id).split("\\|", -1);
         if (fields.length != 3) throw new IllegalArgumentException("Expected prompt | x | z for spot " + id);
         float x = Float.parseFloat(fields[1].trim()), z = Float.parseFloat(fields[2].trim());
         if (!Float.isFinite(x) || !Float.isFinite(z) || !HousePlan.inside(x, z) || !HousePlan.open(x, z))
             throw new IllegalArgumentException("Spot must stand on open house floor: " + id);
-        return new Spot(id, FatherVoice.plain(fields[0]), x, z);
+        boolean required = configured ? requiredIds.contains(id) : hasCutsceneFor(script, id);
+        return new Spot(id, FatherVoice.plain(fields[0]), x, z, required);
+    }
+
+    private static boolean hasCutsceneFor(Properties script, String id) {
+        for (String scene : script.getProperty("scenes", "").split(",")) {
+            String prefix = "scene." + scene.trim() + ".";
+            if (script.getProperty(prefix + "trigger", "").equals("spot-" + id)
+                    && script.getProperty(prefix + "kind", "").equals("CUTSCENE")) return true;
+        }
+        return false;
     }
 
     public static VillageLayout.Point toWorld(float houseX, float houseZ) {
@@ -137,18 +149,67 @@ public final class AshoreDirector {
 
     /** The closest usable spot. House scenes unlock one at a time, in file order; lore props any time. */
     public Spot nearbySpot(VillageLayout.Point position) {
+        return nearbySpot(position, 0, 0, 0, false);
+    }
+
+    /** Closest usable Spot within reach and the camera's 3D gaze cone. yaw/pitch use camera degrees; eyeY is house-local. */
+    public Spot nearbySpot(VillageLayout.Point position, float yaw, float pitch, float eyeY) {
+        return nearbySpot(position, yaw, pitch, eyeY, true);
+    }
+
+    private Spot nearbySpot(VillageLayout.Point position, float yaw, float pitch, float eyeY, boolean gaze) {
         if (story.kind() != null || !indoors(position) || houseX(position) > 3.60f) return null;
         Spot best = null;
+        double bestDistance = Double.POSITIVE_INFINITY;
         boolean sceneOffered = false;
         for (Spot spot : spots) {
             boolean scene = story.cutsceneFor(spot.trigger());
             boolean pending = story.hasUnfiredSceneFor(spot.trigger());
-            if (!pending || scene && sceneOffered) { continue; }
+            if (!pending || scene && sceneOffered) continue;
             if (scene) sceneOffered = true;
-            if (position.near(spot.world(), SPOT_REACH)
-                && (best == null || dist(position, spot) < dist(position, best))) best = spot;
+            double distance = dist(position, spot);
+            if (distance <= SPOT_REACH && distance < bestDistance
+                    && (!gaze || !requiresLook(spot) || lookingAt(position, spot, yaw, pitch, eyeY, day))) {
+                best = spot;
+                bestDistance = distance;
+            }
         }
         return best;
+    }
+
+    static boolean lookingAt(VillageLayout.Point position, Spot spot, float yaw, float pitch, float eyeY, int day) {
+        float[] anchor = lookAnchor(spot, day);
+        float dx = anchor[0] - houseX(position), dz = anchor[2] - houseZ(position), dy = anchor[1] - eyeY;
+        double distance = Math.sqrt(dx*dx + dy*dy + dz*dz);
+        if (distance < .001) return true;
+        double y = Math.toRadians(yaw + 90), p = Math.toRadians(pitch);
+        double fx = Math.sin(y)*Math.cos(p), fy = Math.sin(p), fz = -Math.cos(y)*Math.cos(p);
+        double dot = (fx * dx + fy * dy + fz * dz) / distance;
+        return dot >= LOOK_COS;
+    }
+
+    private static float[] lookAnchor(Spot spot, int day) {
+        return switch (spot.id()) {
+            case "tv" -> new float[] {HousePlan.TV_X, HousePlan.TV_Y, HousePlan.TV_Z};
+            case "exam-result" -> new float[] {HousePlan.EXAM_RESULT_X, HousePlan.EXAM_RESULT_Y + .10f, HousePlan.EXAM_RESULT_Z};
+            case "banner" -> new float[] {MorningDirector.BANNER_X, HousePlan.TABLE_TOP, MorningDirector.BANNER_Z};
+            case "notebook" -> day == 2 ? new float[] {5.442f, .66f, -1.665f}
+                : day == 5 ? new float[] {HousePlan.Fixture.TABLE.x - .10f, HousePlan.TABLE_TOP, HousePlan.Fixture.TABLE.z + .16f}
+                : new float[] {spot.x(), HousePlan.TABLE_TOP, spot.z()};
+            case "bucket" -> day == 1 ? new float[] {MorningDirector.BUCKET_X, .36f, MorningDirector.BUCKET_Z}
+                : new float[] {MorningDirector.DOOR_BUCKET_X, .36f, MorningDirector.DOOR_BUCKET_Z};
+            case "vincent-bed" -> new float[] {HousePlan.Fixture.BOYS_BED.x, HousePlan.BOYS_BED_MATTRESS_Y, HousePlan.Fixture.BOYS_BED.z};
+            case "family-picture" -> new float[] {spot.x(), 1.55f, spot.z()};
+            default -> new float[] {spot.x(), spot.id().equals("breakfast") || spot.id().equals("dinner")
+                ? HousePlan.TABLE_TOP : .72f, spot.z()};
+        };
+    }
+
+    static boolean requiresLook(Spot spot) {
+        return switch (spot.id()) {
+            case "bucket", "notebook", "family-picture", "banner", "vincent-bed", "exam-result", "tv" -> true;
+            default -> false;
+        };
     }
 
     private static double dist(VillageLayout.Point p, Spot s) {
@@ -167,8 +228,8 @@ public final class AshoreDirector {
 
     /** Sleep waits for every house scene of the evening. */
     public boolean bedReady() {
-        return (day != 1 || dayOneFinished()) && story.kind() == null && spots.stream().noneMatch(s -> story.cutsceneFor(s.trigger())
-            && story.hasUnfiredSceneFor(s.trigger()));
+        return (day != 1 || dayOneFinished()) && story.kind() == null
+            && spots.stream().noneMatch(s -> s.required() && story.hasUnfiredSceneFor(s.trigger()));
     }
 
     public static boolean nearBed(VillageLayout.Point position) {

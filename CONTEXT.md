@@ -83,7 +83,7 @@ _Avoid_: Beat
 ## Ashore interactions
 
 **Spot**:
-A place inside the house Carlo can interact with. Spots that start a cutscene must be done before bed in the evening, or before leaving the house in the morning; the rest are optional.
+A place inside the house Carlo can interact with. A required Spot must be used before Carlo can leave the house in the morning or go to bed in the evening. A Spot can start a cutscene or a monologue, whether it is required or optional.
 _Avoid_: Prop, hotspot, beat
 
 **Neighbour**:
@@ -93,3 +93,21 @@ _Avoid_: NPC, villager, beat
 **Bystander**:
 A villager Carlo sees but can't talk to. Bystanders have no lines.
 _Avoid_: Extra, background person, NPC
+
+## The bangka
+
+**Bangka**:
+The family's outrigger fishing boat. Carlo stands on its deck whenever he is at sea.
+_Avoid_: Boat (in story text), canoe, banca
+
+**Engine**:
+The bangka's small petrol engine, bolted inside the hull near the stern. It is off while fishing and runs only when the bangka travels; it idles when it runs slowly and shakes harder as it revs.
+_Avoid_: Motor, outboard
+
+**Drive line**:
+The steel shaft that runs from the engine out through the stern to the propeller.
+_Avoid_: Long-tail, prop shaft
+
+**Crate**:
+The fish crate on the bangka's deck where Carlo puts his catch.
+_Avoid_: Box, cooler

@@ -58,6 +58,25 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
     private void stand(float houseX,float houseZ,float yaw,float pitch) {
         set("villagePosition",AshoreDirector.toWorld(houseX,houseZ));set("yaw",yaw);set("pitch",pitch);
     }
+    private void lookAt(AshoreDirector.Spot spot) {
+        int day=session().dayNumber();
+        float x=spot.x()-(spot.id().equals("family-picture")?.45f:0),z=spot.z();
+        float tx=spot.x(),tz=spot.z(),ty=.72f;
+        switch(spot.id()) {
+            case "bucket" -> {tx=day==1?MorningDirector.BUCKET_X:MorningDirector.DOOR_BUCKET_X;tz=day==1?MorningDirector.BUCKET_Z:MorningDirector.DOOR_BUCKET_Z;ty=.36f;}
+            case "notebook" -> {if(day==2){tx=5.442f;tz=-1.665f;ty=.66f;}else if(day==5){tx=HousePlan.Fixture.TABLE.x-.10f;tz=HousePlan.Fixture.TABLE.z+.16f;ty=HousePlan.TABLE_TOP;}}
+            case "banner" -> {tx=MorningDirector.BANNER_X;tz=MorningDirector.BANNER_Z;ty=HousePlan.TABLE_TOP;}
+            case "vincent-bed" -> {tx=HousePlan.Fixture.BOYS_BED.x;tz=HousePlan.Fixture.BOYS_BED.z;ty=HousePlan.BOYS_BED_MATTRESS_Y;}
+            case "exam-result" -> {tx=HousePlan.EXAM_RESULT_X;tz=HousePlan.EXAM_RESULT_Z;ty=HousePlan.EXAM_RESULT_Y+.10f;}
+            case "family-picture" -> ty=1.55f;
+            case "tv" -> {tx=HousePlan.TV_X;tz=HousePlan.TV_Z;ty=HousePlan.TV_Y;}
+            case "breakfast","dinner" -> ty=HousePlan.TABLE_TOP;
+            default -> { }
+        }
+        float eye=HousePlan.SLAB+com.mariana.render.EyeHeight.ADULT_STANDING;
+        float dx=tx-x,dz=tz-z;
+        stand(x,z,(float)Math.toDegrees(Math.atan2(dz,dx)),(float)Math.toDegrees(Math.atan2(ty-eye,(float)Math.hypot(dx,dz))));
+    }
     private VillageLayout.Point position() { return (VillageLayout.Point)get("villagePosition"); }
     private boolean fadeClear() { return get("fadeAction")==null && (float)get("ashoreReveal")==0; }
 
@@ -101,14 +120,22 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
 
     private void morningFrame(String name, String scene) {
         then(name, () -> session().story().sceneId().equals(scene) && session().morning().sceneTime() >= 1.35f,
-            () -> capture(name));
+            () -> {
+                check((float)get("filmTime")>=.9f,"The camera settles for 0.9 seconds before Morning dialogue");
+                check((float)get("letterboxHeight")>=50,"The Morning camera transition reaches its letterbox framing");
+                capture(name);
+            });
     }
 
     private void houseFrame(String name, String shot, int line, float time) {
         then(name, () -> {
             var home = session().ashore();
             return home.shot().equals(shot) && home.lineIndex() == line && home.lineTime() >= time;
-        }, () -> capture(name));
+        }, () -> {
+            check((float)get("filmTime")>=.9f,"The house camera settles for 0.9 seconds before dialogue");
+            check((float)get("letterboxHeight")>=50,"The house transition reaches its letterbox framing");
+            capture(name);
+        });
     }
     private void endingFrames(EndingDirector.Beat beat, float... times) {
         for (int i = 0; i < times.length; i++) {
@@ -143,20 +170,42 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
                 "The first missing Spot blocks the front door");
         });
         walkHouse("Walk to Vincent", 1.25f, -1.83f);
-        then("Talk to Vincent", () -> session().story().kind() == null, () -> call("interactAshore"));
+        then("Talk to Vincent while looking away",()->session().story().kind()==null,()->{
+            var spot=session().morning().spots().stream().filter(s->s.id().equals("vincent")).findFirst().orElseThrow();
+            stand(spot.x(),spot.z(),180,0);
+            check(session().morning().nearbySpot(position(),(float)get("yaw"),(float)get("pitch"),
+                HousePlan.SLAB+com.mariana.render.EyeHeight.CHILD_STANDING)!=null,
+                "Vincent remains available by proximity while Carlo looks away");
+            call("interactAshore");
+            check(session().story().sceneId().equals("vincent"),"Proximity starts Vincent's scene while Carlo looks away");
+        });
         morningFrame("00b-day1-vincent", "vincent");
         then("Vincent Cutscene ends",()->view()==VILLAGE,()->{});
         walkHouse("Walk to the breakfast table", 1.94f, -2.60f);
-        then("Eat breakfast with Mama", () -> call("interactAshore"));
+        then("Eat breakfast with Mama", () -> {
+            var spot=session().morning().spots().stream().filter(s->s.id().equals("breakfast")).findFirst().orElseThrow();
+            lookAt(spot);call("interactAshore");
+        });
         morningFrame("00c-day1-breakfast", "breakfast");
         then("Breakfast Cutscene ends",()->view()==VILLAGE,()->{});
         walkHouse("Walk to the kitchen", 2.60f, -4.05f);
-        then("Take Papa's bucket", () -> {
+        then("Reject bucket while looking away",()->{
+            var spot=session().morning().spots().stream().filter(s->s.id().equals("bucket")).findFirst().orElseThrow();
+            float x=spot.x()-.38f,z=spot.z()-.18f;
+            stand(x,z,(float)Math.toDegrees(Math.atan2(spot.z()-z,spot.x()-x))+180,0);
+            check(session().morning().nearbySpot(position(),(float)get("yaw"),(float)get("pitch"),
+                HousePlan.SLAB+com.mariana.render.EyeHeight.CHILD_STANDING)==null,"Looking away rejects Papa's bucket");
             call("interactAshore");
-            check(session().story().sceneId().equals("bucket"), "The kitchen prompt takes Papa's bucket");
+            check(session().story().kind()==null,"Looking away leaves the bucket untouched");
         });
-        morningFrame("00d-day1-bucket", "bucket");
-        then("Bucket Cutscene ends",()->view()==VILLAGE,()->{});
+        then("Take Papa's bucket", () -> {
+            var spot=session().morning().spots().stream().filter(s->s.id().equals("bucket")).findFirst().orElseThrow();
+            lookAt(spot);
+            call("interactAshore");
+            check(session().story().sceneId().equals("bucket")&&session().story().kind()==StoryRunner.Kind.MONOLOGUE,
+                "The kitchen prompt starts Carlo's bucket monologue");
+        });
+        then("Bucket monologue ends",()->session().story().kind()==null,()->capture("00d-day1-bucket-monologue"));
         walkHouse("Return to the front door", HousePlan.ENTRY_X, HousePlan.ENTRY_Z);
         then("Leave the house for the Shore", () -> call("interactAshore"));
         then("On the porch", () -> fadeClear() && !AshoreDirector.indoors(position()), () -> {});
@@ -173,7 +222,6 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
             () -> ((FatherVoice)get("father")).line().equals("Look at that. Sogod, before the sun comes up."),
             () -> System.out.printf(java.util.Locale.ROOT, "Day 1 Morning to first line at sea: %.1f seconds%n",
                 (float)get("visualTime")));
-        if (Boolean.getBoolean("ashore.morningOnly")) return;
 
         // Day 1: no haul page; the boy rides home beside Papa, then the home films and the time skip.
         then("day 1 fishing",frames(30),()->{set("previousPhase",GameSession.Phase.PLAYING);call("finishDay");});
@@ -299,14 +347,23 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         then("scene start capture",frames(3),()->capture("18-day2-scene-starts"));
         houseFrame("18a-dinner-news-1", "dinner-news", 0, .55f);
         houseFrame("18a-dinner-news-2", "dinner-news", 0, 1.45f);
-        then("18b-serving-0",()->session().ashore().shot().equals("dinner-together")&&session().ashore().shotTime()>=0.05f,()->capture("18b-serving-0"));
+        then("18b-serving-0",()->session().ashore().shot().equals("dinner-together")&&session().ashore().shotTime()>=0.05f,()->{
+            check((float)get("letterboxHeight")>=55,"Letterbox stays up between dinner cutscenes");
+            capture("18b-serving-0");
+        });
         then("18b-serving-1",()->session().ashore().shot().equals("dinner-together")&&session().ashore().shotTime()>=0.3f,()->capture("18b-serving-1"));
         then("18b-serving-2",()->session().ashore().shot().equals("dinner-together")&&session().ashore().shotTime()>=0.75f,()->capture("18b-serving-2"));
         houseFrame("18b-serving-3", "dinner-together", 1, .65f);
         houseFrame("18b-serving-4", "dinner-together", 2, .8f);
-        then("return",()->view()==RETURN,()->{});
+        then("return",()->view()==RETURN,()->check((boolean)get("cursorCaptured"),
+            "Carlo regains the captured first-person controls when RETURN starts"));
+        then("RETURN camera easing",()->view()==RETURN&&(float)get("settleTime")>=.25f,
+            ()->{float bars=(float)get("letterboxHeight");check(bars>0&&bars<56,"Letterbox bars fade during RETURN");capture("19a-day2-return-camera-easing");});
         then("return capture",frames(20),()->capture("19-day2-easing-back-to-carlo"));
-        then("free",()->view()==VILLAGE,()->check(session().ashore().bedReady(),"Bed opens after dinner"));
+        then("free",()->view()==VILLAGE,()->{
+            check((float)get("settleTime")>=.9f,"Carlo finishes standing after the 0.9 second camera settle");
+            check(session().ashore().bedReady(),"Bed opens after dinner");
+        });
         then("free capture",frames(5),()->capture("20-day2-control-returned"));
         then("table after dinner",()->stand(2.28f,-3.42f,180,-40));
         then("served plate after film",frames(3),()->capture("20b-day2-plate-after-film"));
@@ -318,7 +375,7 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
             check(!session().ashore().filming()&&session().ashore().bedReady(),"Dinner does not replay after reload");});
 
         // The lore prop and the bed.
-        then("picture",()->stand(spots.picture.x(),spots.picture.z(),-23,7));
+        then("picture",()->lookAt(spots.picture));
         then("picture interact",frames(5),()->call("interactAshore"));
         then("picture line",frames(15),()->{
             check(session().story().line().equals("Rest in peace, Pa."),"Picture line");capture("21-day2-family-picture-line");});
@@ -392,8 +449,18 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         houseFrame("28c-vincent-turn-0", "brothers-catch-up", 3, .9f);
         houseFrame("28c-vincent-turn-1", "brothers-catch-up", 3, 1.36f);
         houseFrame("28c-vincent-turn-2", "brothers-catch-up", 3, 1.90f);
-        then("after vincent",()->view()==VILLAGE,()->stand(four.tv.x(),four.tv.z(),180,-8));
-        then("tv prompt",frames(5),()->{capture("29-day4-watch-the-news-prompt");call("interactAshore");});
+        then("after vincent",()->view()==VILLAGE,()->{});
+        then("TV rejects looking away",()->{
+            float x=four.tv.x()-.38f,z=four.tv.z()-.18f;
+            stand(x,z,(float)Math.toDegrees(Math.atan2(four.tv.z()-z,four.tv.x()-x))+180,0);
+            check(session().ashore().nearbySpot(position(),(float)get("yaw"),(float)get("pitch"),
+                HousePlan.SLAB+com.mariana.render.EyeHeight.ADULT_STANDING)==null,"Looking away rejects the TV Spot");
+            call("interactAshore");
+            check(view()==VILLAGE,"Looking away does not start the TV approach");
+        });
+        then("Face the TV",()->lookAt(four.tv));
+        then("tv prompt",frames(5),()->{capture("29-day4-watch-the-news-prompt");call("interactAshore");
+            check(view()==APPROACH,"Looking at the TV starts Carlo's approach");});
         then("tv walking",frames(18),()->capture("29b-tv-walking"));
         then("tv sitting",()->(float)get("settleTime")>.35f,()->capture("29c-tv-sitting"));
         then("tv film",()->view()==ASHORE_FILM,()->{});
@@ -467,7 +534,7 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         then(tag+" control",()->view()==VILLAGE&&session().story().kind()==null,()->{});
         for(int i=0;i<3;i++) {
             int index=i;
-            then(tag+" spot "+i,()->{var s=session().morning().spots().get(index);stand(s.x(),s.z(),180,-8);});
+            then(tag+" spot "+i,()->lookAt(session().morning().spots().get(index)));
             then(tag+" use spot "+i,frames(3),()->call("interactAshore"));
             then(tag+" spot "+i+" done",()->view()==VILLAGE&&session().story().kind()==null,()->{});
         }

@@ -120,7 +120,9 @@ def load_days(story_dir: Path = STORY_DIR, day_config_java: Path = DAY_CONFIG_JA
             parts = [p.strip() for p in props.get(f"spot.{spot_id}", "").split("|")]
             trigger = f"spot-{spot_id}"
             linked = [s for s in scenes if s["trigger"] == trigger]
-            required = any(s["kind"] == "CUTSCENE" for s in linked)
+            required_key = "morning.required" if morning else "house.required"
+            configured = _split_csv(props.get(required_key, ""))
+            required = spot_id in configured if required_key in props else any(s["kind"] == "CUTSCENE" for s in linked)
             spots.append({
                 "id": spot_id,
                 "label": parts[0] if parts else spot_id,

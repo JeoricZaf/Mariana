@@ -56,6 +56,24 @@ public final class MorningsGpuChecks extends ApplicationAdapter {
     private void stand(float houseX,float houseZ,float yaw,float pitch) {
         set("villagePosition",AshoreDirector.toWorld(houseX,houseZ));set("yaw",yaw);set("pitch",pitch);
     }
+    private void lookAt(AshoreDirector.Spot spot) {
+        int day=session().dayNumber();
+        float x=AshoreDirector.houseX(position()),z=AshoreDirector.houseZ(position());
+        float tx=spot.x(),tz=spot.z(),ty=.72f;
+        switch(spot.id()) {
+            case "bucket" -> {tx=day==1?MorningDirector.BUCKET_X:MorningDirector.DOOR_BUCKET_X;tz=day==1?MorningDirector.BUCKET_Z:MorningDirector.DOOR_BUCKET_Z;ty=.36f;}
+            case "notebook" -> {if(day==2){tx=5.442f;tz=-1.665f;ty=.66f;}else if(day==5){tx=HousePlan.Fixture.TABLE.x-.10f;tz=HousePlan.Fixture.TABLE.z+.16f;ty=HousePlan.TABLE_TOP;}}
+            case "banner" -> {tx=MorningDirector.BANNER_X;tz=MorningDirector.BANNER_Z;ty=HousePlan.TABLE_TOP;}
+            case "vincent-bed" -> {tx=HousePlan.Fixture.BOYS_BED.x;tz=HousePlan.Fixture.BOYS_BED.z;ty=HousePlan.BOYS_BED_MATTRESS_Y;}
+            case "exam-result" -> {tx=HousePlan.EXAM_RESULT_X;tz=HousePlan.EXAM_RESULT_Z;ty=HousePlan.EXAM_RESULT_Y+.10f;}
+            case "family-picture" -> ty=1.55f;
+            default -> { }
+        }
+        float eye=HousePlan.SLAB+(day==1?com.mariana.render.EyeHeight.CHILD_STANDING:com.mariana.render.EyeHeight.ADULT_STANDING);
+        float dx=tx-x,dz=tz-z;
+        set("yaw",(float)Math.toDegrees(Math.atan2(dz,dx)));
+        set("pitch",(float)Math.toDegrees(Math.atan2(ty-eye,Math.hypot(dx,dz))));
+    }
     private void face(VillageLayout.Point target) {
         var p=position();
         set("yaw",(float)Math.toDegrees(Math.atan2(target.x()-p.x(),p.z()-target.z())));
@@ -106,7 +124,10 @@ public final class MorningsGpuChecks extends ApplicationAdapter {
     /** Uses a Spot from where Carlo stands; Cutscenes are captured partway through. */
     private void useSpot(int day,String id,boolean film) {
         then("Day "+day+" use "+id,frames(3),()->{
-            var spot=session().morning().nearbySpot(position());
+            var target=session().morning().spots().stream().filter(s->s.id().equals(id)).findFirst().orElseThrow();
+            if(!id.equals("breakfast")&&!id.equals("vincent"))lookAt(target);
+            float eye=HousePlan.SLAB+(day==1?com.mariana.render.EyeHeight.CHILD_STANDING:com.mariana.render.EyeHeight.ADULT_STANDING);
+            var spot=session().morning().nearbySpot(position(),(float)get("yaw"),(float)get("pitch"),eye);
             check(spot!=null&&spot.id().equals(id),"Day "+day+" prompts "+id+" here, got "+(spot==null?"none":spot.id()));
             call("interactAshore");
         });
@@ -177,8 +198,7 @@ public final class MorningsGpuChecks extends ApplicationAdapter {
 
         // Day 2, on foot: notebook in the bedroom, the door, breakfast, the call-back-free door, the lane, the bangka.
         startDay(2);
-        then("Day 2 notebook prompt",()->{set("yaw",0f);set("pitch",-20f);});
-        useSpot(2,"notebook",true);
+        useSpot(2,"notebook",false);
         openBedroomDoor(2);
         walkHouse("Day 2 front door early",HousePlan.ENTRY_X,HousePlan.ENTRY_Z);
         then("Day 2 call-back",frames(3),()->{
@@ -190,7 +210,12 @@ public final class MorningsGpuChecks extends ApplicationAdapter {
         walkHouse("Day 2 to the bucket",1.10f,-1.15f);
         useSpot(2,"bucket",false);
         walkHouse("Day 2 to breakfast",1.94f,-2.60f);
+        then("Frame the breakfast plate",()->stand(2.30f,-3.38f,164,-39));
+        then("Day 2 breakfast serving before",frames(5),()->capture("day2-breakfast-serving-before"));
         useSpot(2,"breakfast",true);
+        then("Frame the empty plate",()->stand(2.30f,-3.38f,164,-39));
+        then("Day 2 breakfast serving after",()->(float)get("letterboxHeight")==0,
+            ()->capture("day2-breakfast-serving-after"));
         walkHouse("Day 2 to the front door",HousePlan.ENTRY_X,HousePlan.ENTRY_Z);
         then("Day 2 leave",frames(3),()->call("interactAshore"));
         then("Day 2 porch",()->fadeClear()&&!AshoreDirector.indoors(position()),()->capture("day2-03-porch-before-dawn"));
@@ -240,7 +265,9 @@ public final class MorningsGpuChecks extends ApplicationAdapter {
                 });
                 then("Day "+d+" use spot "+i,frames(3),()->{
                     var s=spots.get(index);
-                    check(session().morning().nearbySpot(position())==s,"Day "+d+" prompts "+s.id());
+            lookAt(s);
+            float eye=HousePlan.SLAB+(d==1?com.mariana.render.EyeHeight.CHILD_STANDING:com.mariana.render.EyeHeight.ADULT_STANDING);
+            check(session().morning().nearbySpot(position(),(float)get("yaw"),(float)get("pitch"),eye)==s,"Day "+d+" prompts "+s.id());
                     if(s.id().equals("vincent-bed")||s.id().equals("exam-result"))capture("day"+d+"-02-spot-"+s.id());
                     call("interactAshore");
                 });

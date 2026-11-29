@@ -61,7 +61,8 @@ public final class GameSessionTests {
         run("debug evidence", com.mariana.debug.DebugEvidenceChecks::verify);
         run("developer shared console, camera, recipes, clock, hazard factory and crops", com.mariana.debug.DeveloperToolkitChecks::verify);
         run("measured floor excludes benches outriggers and raised pointed ends", GameSessionTests::measuredFloor);
-        run("swept walking slides and cannot tunnel through crate or deck edge", GameSessionTests::sweptWalking);
+        run("swept walking slides and cannot tunnel through engine or deck edge", GameSessionTests::sweptWalking);
+        run("boat deck matches the engine bed and drive line built into boat.blend", GameSessionTests::driveAnchors);
         run("living fish spawn in bounded deterministic groups beyond the hull", GameSessionTests::livingFish);
         run("held charge and water direction independently control cast endpoint", GameSessionTests::chargedCast);
         run("a living fish visibly approaches and contacts bait before a bite", GameSessionTests::fishContact);
@@ -186,13 +187,40 @@ public final class GameSessionTests {
         check(!BoatDeck.contains(Float.NaN,0), "Nonfinite position rejected");
     }
 
+    private static void driveAnchors() {
+        com.badlogic.gdx.utils.JsonValue a;
+        try {
+            a=new com.badlogic.gdx.utils.JsonReader().parse(java.nio.file.Files.readString(
+                java.nio.file.Path.of("assets/source/boat/drive-anchors.json")));
+        } catch(java.io.IOException e) { throw new AssertionError("drive anchors unreadable",e); }
+        float[] engine=a.get("engine").asFloatArray(), jerrycan=a.get("jerrycan").asFloatArray(),
+            crate=a.get("crate").asFloatArray(), hub=a.get("propeller_hub").asFloatArray();
+        equal(a.getFloat("floor_y"),BoatDeck.FLOOR_Y,1e-4f,"Drive line on the measured floor");
+        equal(engine[0],BoatDeck.ENGINE_X,1e-4f,"Engine x on its bed");
+        equal(engine[1],BoatDeck.ENGINE_Y,1e-4f,"Engine y on its bed");
+        equal(engine[2],BoatDeck.ENGINE_Z,1e-4f,"Engine z on its bed");
+        equal(jerrycan[0],BoatDeck.JERRYCAN_X,1e-4f,"Jerrycan x at the hose");
+        equal(jerrycan[1],BoatDeck.JERRYCAN_Y,1e-4f,"Jerrycan y at the hose");
+        equal(jerrycan[2],BoatDeck.JERRYCAN_Z,1e-4f,"Jerrycan z at the hose");
+        equal(crate[0],BoatDeck.CRATE_X,1e-4f,"Crate x beside the hose");
+        equal(crate[1],BoatDeck.CRATE_Y,1e-4f,"Crate y on the stern deck");
+        equal(crate[2],BoatDeck.CRATE_Z,1e-4f,"Crate z beside the hose");
+        equal(a.getFloat("crate_pitch_deg"),BoatDeck.CRATE_PITCH,1e-4f,"Crate follows the deck");
+        equal(hub[0],BoatDeck.PROPELLER_X,1e-4f,"Propeller x on the shaft");
+        equal(hub[1],BoatDeck.PROPELLER_Y,1e-4f,"Propeller y on the shaft");
+        equal(hub[2],BoatDeck.PROPELLER_Z,1e-4f,"Propeller z on the shaft");
+        equal(a.getFloat("shaft_tilt_deg"),BoatDeck.SHAFT_TILT,.01f,"Propeller spins about the shaft");
+        check(BoatDeck.PROPELLER_Y+.15f< -BoatDeck.DRAFT,"Propeller fully under the waterline");
+    }
+
     private static void sweptWalking() {
         var edge=BoatDeck.move(0,0,10,2);
         check(BoatDeck.contains(edge.x(),edge.z())&&edge.z()>1.9f,"Slide along rail");
-        var crate=BoatDeck.move(0,2.8f,0,8);
-        check(BoatDeck.contains(crate.x(),crate.z())&&crate.z()<3.3f,"Cannot tunnel through crate");
+        var engine=BoatDeck.move(0,2.8f,0,8);
+        check(BoatDeck.contains(engine.x(),engine.z())&&engine.z()<3.15f,"Cannot tunnel through engine");
+        for(float x=BoatDeck.MIN_X;x<=BoatDeck.MAX_X;x+=.05f)check(!BoatDeck.contains(x,3.30f),"Engine is the walk's end wall");
         check(BoatDeck.contains(WaveHazard.BRACE_X,WaveHazard.BRACE_Z),"Brace on measured floor");
-        for(float z=-2.8f;z<=3.2f;z+=.1f) check(BoatDeck.contains(0,z),"Continuous station route");
+        for(float z=-2.8f;z<=3.1f;z+=.1f) check(BoatDeck.contains(0,z),"Continuous station route");
     }
 
     private static void livingFish() {
@@ -411,7 +439,9 @@ public final class GameSessionTests {
     }
     private static void stationReach() {
         CrateHazard crate=new CrateHazard(1,new CatchCrate());
-        check(BoatDeck.contains(0,3)&&Math.hypot(crate.x(),crate.z()-3)<1.3,"Crate reachable from clear floor");
+        check(BoatDeck.contains(0,3.1f)&&Math.hypot(crate.x(),crate.z()-3.1f)<BoatDeck.CRATE_REACH-.2f,"Crate on the stern deck reachable from the walk's end");
+        for(float x=BoatDeck.MIN_X;x<=BoatDeck.MAX_X;x+=.05f)
+            check(Math.hypot(crate.x()-x,crate.z()-3.1f)<BoatDeck.CRATE_REACH,"Crate reachable across the end wall");
         check(BoatDeck.bailingPoint(.35f,0)&&BoatDeck.shade(0,1.4f),"Bailing and shade within corridor");
         check(!BoatDeck.shade(0,-1)&&!BoatDeck.shade(0,.12f)&&BoatDeck.shade(0,.4f)
             &&BoatDeck.shade(0,3.8f)&&!BoatDeck.shade(0,4.09f),"Shade follows shortened canopy after boat yaw");

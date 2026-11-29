@@ -51,20 +51,7 @@ public final class MorningDirector {
     public boolean home(NpcStaging.Cast cast) { return home.contains(cast); }
 
     public Spot nearbySpot(Point position) {
-        if (cutsceneActive() || story.kind() != null || !AshoreDirector.indoors(position)) return null;
-        Zone zone = Zone.of(AshoreDirector.houseX(position), AshoreDirector.houseZ(position));
-        Spot closest = null;
-        double reach = AshoreDirector.SPOT_REACH;
-        for (Spot spot : spots) {
-            if (Zone.of(spot.x(), spot.z()) != zone) continue;
-            Point at = spot.world();
-            double distance = Math.hypot(at.x() - position.x(), at.z() - position.z());
-            if (distance <= reach && story.hasUnfiredSceneFor(spot.trigger())) {
-                closest = spot;
-                reach = distance;
-            }
-        }
-        return closest;
+        return nearbySpot(position, 0, 0, 0, false);
     }
 
     public boolean useSpot(Point position) {
@@ -73,6 +60,38 @@ public final class MorningDirector {
         start(spot.trigger());
         activeSpot = story.cutsceneActive() ? spot : null;
         return true;
+    }
+
+    /** Use the nearest Spot Carlo can reach and see with his full 3D gaze. */
+    public boolean useSpot(Point position, float yaw, float pitch, float eyeY) {
+        Spot spot = nearbySpot(position, yaw, pitch, eyeY);
+        if (spot == null) return false;
+        start(spot.trigger());
+        activeSpot = story.cutsceneActive() ? spot : null;
+        return true;
+    }
+
+    /** Closest Morning Spot within reach and the camera's 3D gaze cone. eyeY is house-local. */
+    public Spot nearbySpot(Point position, float yaw, float pitch, float eyeY) {
+        return nearbySpot(position, yaw, pitch, eyeY, true);
+    }
+
+    private Spot nearbySpot(Point position, float yaw, float pitch, float eyeY, boolean gaze) {
+        if (cutsceneActive() || story.kind() != null || !AshoreDirector.indoors(position)) return null;
+        Zone zone = Zone.of(AshoreDirector.houseX(position), AshoreDirector.houseZ(position));
+        Spot best = null;
+        double bestDistance = AshoreDirector.SPOT_REACH;
+        for (Spot spot : spots) {
+            if (Zone.of(spot.x(), spot.z()) != zone || !story.hasUnfiredSceneFor(spot.trigger())) continue;
+            Point at = spot.world();
+            double distance = Math.hypot(at.x() - position.x(), at.z() - position.z());
+            if (distance <= bestDistance && (!gaze || !AshoreDirector.requiresLook(spot)
+                    || AshoreDirector.lookingAt(position, spot, yaw, pitch, eyeY, day))) {
+                best = spot;
+                bestDistance = distance;
+            }
+        }
+        return best;
     }
 
     public Point useFrontDoor(Point position) {
@@ -88,7 +107,7 @@ public final class MorningDirector {
 
     private Spot firstMissingSpot() {
         for (Spot spot : spots) {
-            if (story.cutsceneFor(spot.trigger()) && !story.anyCompletedFor(spot.trigger()))
+            if (spot.required() && !story.anyCompletedFor(spot.trigger()))
                 return spot;
         }
         return null;

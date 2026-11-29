@@ -30,7 +30,13 @@
       "runtime": "prop/bangka-engine/**",
       "status": "recipe",
       "source": "prop/bangka-engine/bangka-engine.blend",
-      "note": "6.5 hp horizontal-shaft bangka petrol engine with marine grime and timber mount rails (CC0 Innerscene base)."
+      "note": "Horizontal-shaft bangka petrol engine, 13-16 hp look, with own-work shaft coupling and fuel tank (CC0 Poly Haven portable_generator base)."
+    },
+    {
+      "runtime": "prop/jerrycan/**",
+      "status": "recipe",
+      "source": "prop/jerrycan/jerrycan.blend",
+      "note": "Plastic fuel jerrycan beside the bangka engine (CC0 Poly Haven plastic_jerrycan)."
     },
     {
       "runtime": "prop/frying-pan/**",

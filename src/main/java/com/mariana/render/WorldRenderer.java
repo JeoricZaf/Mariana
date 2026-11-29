@@ -202,6 +202,7 @@ public final class WorldRenderer implements Disposable {
     private float rodTension, rodBend, rodSway;
     private final ModelInstance hammer, spear, shark, sharkTail, retreatingShark, retreatingSharkTail;
     private final ModelInstance crate, radioHatch, sharkBlood;
+    private BangkaGear gear;
     private final ModelInstance warningRing, floodPlane, line, bobber, bait;
     private final ModelInstance alertSignal, bucket;
     private FatherActor father; // ponytail: loaded on Day 1's first frame (behind the black title card), kept after.
@@ -608,11 +609,9 @@ public final class WorldRenderer implements Disposable {
             // The family home stands every day; the endings keep their own staging.
             if(state.endingBeat==null)shoreStory().village(batch,environment,state,dt);
         }
-        if(state.endingBeat!=null||state.dayOneRideHome()) {
-            var actors = endingActors();
-            if(state.dayOneRideHome())actors.drawEngine(batch,environment,boatTransform,0,0);
-            else actors.draw(batch,environment,state,boatTransform,dt);
-        } else drawCrate(state);
+        drawGear(state,seaDt);
+        if(state.endingBeat!=null)endingActors().draw(batch,environment,state,boatTransform,dt);
+        drawCrate(state);
         if(state.radioHatch&&!state.shore)renderOnBoat(radioHatch);
         drawFather(state,seaDt);
         castObstacles.clear();castObstacles.addAll(weatherObstacles);
@@ -1181,9 +1180,20 @@ public final class WorldRenderer implements Disposable {
 
     private Vector3 childEye(SceneState s) {return temporary.set(s.playerX,BoatDeck.CHILD_EYE_Y,s.playerZ).mul(boatTransform);}
 
+    /** The engine, its drive line, propeller and jerrycan: on the bangka every day, still while the engine is off. */
+    private void drawGear(SceneState s,float dt) {
+        if(gear==null)gear=new BangkaGear(path->keep(assets.loadPath(path)));
+        gear.update(s.engineThrottle,dt);
+        renderOnBoat(gear.driveLine());
+        renderOnBoat(gear.propeller());
+        renderOnBoat(gear.engine(s.engineThrottle,s.time));
+        renderOnBoat(gear.jerrycan());
+    }
+
     private void drawCrate(SceneState s) {
         float shake = s.crateLoose ? MathUtils.sin(s.time*4.7f)*.025f : 0;
-        crate.transform.setToTranslation(BoatDeck.CRATE_X+shake,BoatDeck.FLOOR_Y,BoatDeck.CRATE_Z).scale(.55f,.55f,.55f);
+        crate.transform.setToTranslation(BoatDeck.CRATE_X+shake,BoatDeck.CRATE_Y,BoatDeck.CRATE_Z)
+            .rotate(Vector3.X,BoatDeck.CRATE_PITCH).scale(.55f,.55f,.55f);
         renderOnBoat(crate);
         for(int i=0;i<Math.min(crateContents.length,s.catchFish.size());i++) {
             Fish.Species species=s.catchFish.get(i);
@@ -1193,13 +1203,13 @@ public final class WorldRenderer implements Disposable {
             }
             ModelInstance fish=crateContents[i];
             float size=species==Fish.Species.TUNA?.42f:.5f;
-            fish.transform.setToTranslation(BoatDeck.CRATE_X+shake+((i%3)-1)*.14f,
-                BoatDeck.FLOOR_Y+.10f+(i/3)*.035f,BoatDeck.CRATE_Z+(i/3==0?-.12f:.12f))
+            fish.transform.setToTranslation(BoatDeck.CRATE_X+shake,BoatDeck.CRATE_Y,BoatDeck.CRATE_Z)
+                .rotate(Vector3.X,BoatDeck.CRATE_PITCH).translate(((i%3)-1)*.14f,.10f+(i/3)*.035f,i/3==0?-.12f:.12f)
                 .rotate(Vector3.Y,i%2==0?8f:-8f).scale(size,size,size);
             renderOnBoat(fish);
         }
         if (s.crateLoose) {
-            warningRing.transform.setToTranslation(BoatDeck.CRATE_X,BoatDeck.FLOOR_Y+.01f,BoatDeck.CRATE_Z).scale(.4f,1,.4f);
+            warningRing.transform.setToTranslation(BoatDeck.CRATE_X,BoatDeck.CRATE_Y+.01f,BoatDeck.CRATE_Z).rotate(Vector3.X,BoatDeck.CRATE_PITCH).scale(.4f,1,.4f);
             renderOnBoat(warningRing,false);
         }
     }

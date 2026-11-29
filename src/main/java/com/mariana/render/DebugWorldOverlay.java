@@ -42,8 +42,8 @@ public final class DebugWorldOverlay implements Disposable {
         List<Segment> out=new ArrayList<>();
         if(spatial) {
             rectangle(out,"deck",transform,BoatDeck.MIN_X,BoatDeck.MIN_Z,BoatDeck.MAX_X,BoatDeck.MAX_Z);
-            rectangle(out,"crate exclusion",transform,BoatDeck.CRATE_X-BoatDeck.CRATE_HALF_X,BoatDeck.CRATE_Z-BoatDeck.CRATE_HALF_Z,
-                    BoatDeck.CRATE_X+BoatDeck.CRATE_HALF_X,BoatDeck.CRATE_Z+BoatDeck.CRATE_HALF_Z);
+            rectangle(out,"engine exclusion",transform,BoatDeck.ENGINE_X-BoatDeck.ENGINE_HALF_X,BoatDeck.ENGINE_Z-BoatDeck.ENGINE_HALF_Z,
+                    BoatDeck.ENGINE_X+BoatDeck.ENGINE_HALF_X,BoatDeck.ENGINE_Z+BoatDeck.ENGINE_HALF_Z);
             Vector3 player=point(transform,state.playerX,BoatDeck.FLOOR_Y,state.playerZ);
             line(out,"player",player,new Vector3(player).add(0,.5f,0));
             for(var leak:state.leaks)reach(out,transform,leak.x,leak.z,BoatDeck.REPAIR_REACH);
@@ -83,7 +83,7 @@ public final class DebugWorldOverlay implements Disposable {
         for(Segment s:lines) {
             switch(s.family()) {
                 case "deck" -> shapes.setColor(0,1,0,1);
-                case "crate exclusion" -> shapes.setColor(1,.2f,.2f,1);
+                case "engine exclusion" -> shapes.setColor(1,.2f,.2f,1);
                 case "CPU water", "axes" -> shapes.setColor(0,1,1,1);
                 case "cast rejected" -> shapes.setColor(1,0,0,1);
                 default -> shapes.setColor(1,1,0,1);
