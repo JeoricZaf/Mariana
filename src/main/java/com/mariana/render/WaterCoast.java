@@ -7,7 +7,7 @@ import java.util.Arrays;
 import static org.lwjgl.opengl.GL43.*;
 
 /**
- * Tidewater ShoreField (Eikonal FMM wave refraction) and Malitbog terrain/bathymetry heightfield.
+ * Tidewater ShoreField (Eikonal FMM wave refraction) and Trintsera terrain/bathymetry heightfield.
  *
  * <p>Locks the visible foreshore ({@code d = x - shoreX(z) <= 5.5 m}) and village interior to
  * {@link VillageLayout} so swash matches {@code village.g3db} and buildings/walkArea remain dry,
@@ -29,7 +29,7 @@ final class WaterCoast implements Disposable {
     private static final float END_FADE_SPAN = 28f;
     private static final float[] FLOOR = {0f, .05f, .25f, .5f};
 
-    // Incoming Sogod Bay swell direction from +X slightly angled toward Malitbog shore: normalize(-0.92, -0.39).
+    // Incoming Sogod Bay swell direction from +X slightly angled toward Trintsera shore: normalize(-0.92, -0.39).
     private static final float SWELL_LEN = (float) Math.hypot(-0.92, -0.39);
     private static final float SWELL_DX = -0.92f / SWELL_LEN;
     private static final float SWELL_DZ = -0.39f / SWELL_LEN;

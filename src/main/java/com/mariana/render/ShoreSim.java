@@ -9,7 +9,7 @@ import static org.lwjgl.opengl.GL43.*;
 
 /**
  * Tidewater ShoreSim: foam carried by the surf, sand wetness, stranded foam and flow speed,
- * ping-ponged on the GPU over Malitbog's 64 m x 160 m surf and swash box (x -8..56, z -80..80).
+ * ping-ponged on the GPU over Trintsera's 64 m x 160 m surf and swash box (x -8..56, z -80..80).
  */
 final class ShoreSim implements Disposable {
     static final float SIM_X0 = -8f, SIM_Z0 = -80f, SIM_SX = 64f, SIM_SZ = 160f;

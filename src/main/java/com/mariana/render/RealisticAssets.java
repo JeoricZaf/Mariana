@@ -98,7 +98,7 @@ final class RealisticAssets implements Disposable {
         var owned=model.getManagedDisposables().iterator();
         while(owned.hasNext())if(owned.next() instanceof Texture)owned.remove();
         // Village sheets already have reverse faces; drawing both layers causes depth fighting.
-        int cullFace=file.path().equals("models/malitbog/village.g3dj")
+        int cullFace=file.path().equals("models/trintsera/village.g3dj")
             || file.path().startsWith("models/houses/") ? GL20.GL_BACK : GL20.GL_NONE;
         for(var material:model.materials)material.set(IntAttribute.createCullFace(cullFace));
         for(Pixmap p : preloadedPixmaps.values()) p.dispose();
