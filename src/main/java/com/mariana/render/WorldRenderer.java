@@ -328,10 +328,9 @@ public final class WorldRenderer implements Disposable {
         caughtFish.put(Fish.Species.UNIDENTIFIED,instance(caughtFish.get(Fish.Species.TREVALLY).model));
         lowFish.put(Fish.Species.UNIDENTIFIED,instance(lowFish.get(Fish.Species.TREVALLY).model));
         fishSizes.put(Fish.Species.UNIDENTIFIED,fishSizes.get(Fish.Species.TREVALLY));
-        Shapes hatch=new Shapes();
-        hatch.box(woodDark,.46f,.045f,.42f,0,BoatDeck.FLOOR_Y+.025f,BoatDeck.RADIO_HATCH_Z);
-        hatch.box(darkMetal,.15f,.025f,.035f,0,BoatDeck.FLOOR_Y+.06f,BoatDeck.RADIO_HATCH_Z-.12f);
-        radioHatch=instance(keep(hatch.end()));
+        // Cut from the deck planks themselves: same texture and colour, flush, no handle or hint.
+        radioHatch=instance(keep(RadioHatchLid.build(boat)));
+        for(Material material:radioHatch.materials)boatMaterials.add(material);
         viewmodel=new Viewmodel(instance(keep(assets.load("tool-motion"))));
         hammer=instance(keep(assets.load("hammer")));
         spear=instance(keep(assets.load("spear")));
@@ -913,7 +912,7 @@ public final class WorldRenderer implements Disposable {
         lodPosition.set(renderCamera.position);
         if(freeCamera!=null&&freeCamera.enabled()){renderCamera.position.set(freeCamera.position);renderCamera.direction.set(freeCamera.direction);renderCamera.up.set(Vector3.Y);}
         else {
-            if (state.capsizeMotion == null && (state.aboardFilm || beat != null && HomecomingDirector.onDeck(beat))) {
+            if (state.capsizeMotion == null && (state.aboardFilm || beat != null && state.endingAboard)) {
                 renderCamera.position.sub(state.boatX,BoatDeck.DRAFT,state.boatZ)
                     .rotate(Vector3.Y,-state.boatYaw).mul(boatTransform);
                 if (!steadyView) {

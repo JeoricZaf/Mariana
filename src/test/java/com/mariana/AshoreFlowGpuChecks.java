@@ -365,6 +365,14 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         then("Rosa tuna done", () -> session().story().kind() == null, () -> {});
         then("view the Day 3 banner",()->stand(HousePlan.ENTRY_X,2.2f,270,1));
         then("Day 3 banner",frames(8),()->capture("25d-day3-vincent-banner"));
+        then("Day 3 see Mama at the table",()->stand(1.94f,-3.81f,180,-11));
+        then("Day 3 Talk to Mama",frames(5),()->{
+            check(session().ashore().bedReady(),"Day 3 bed is open before Carlo talks to Mama");
+            capture("25e-day3-talk-to-mama");
+            call("interactAshore");
+            check(session().story().sceneId().equals("talk-to-mama"),"Carlo can talk to Mama at the table");
+        });
+        then("Day 3 Mama finishes",()->session().story().kind()==null,()->{});
         then("day 3 bed",()->stand(HousePlan.WAKE_X,HousePlan.WAKE_Z+.4f,270,-25));
         then("day 3 sleep",frames(5),()->{check(session().ashore().bedReady(),"Day 3 bed is open");call("interactAshore");call("interactAshore");});
         then("day 4",()->session().dayNumber()==4&&view()==NONE,()->{});
@@ -423,7 +431,7 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
             var ending=new GameSession(31);
             ending.startPracticeDay(5);
             ending.startDay();
-            check(ending.turnOnRadio(0,BoatDeck.RADIO_HATCH_Z),"Radio starts the good ending");
+            check(ending.openRadioHatchForPractice(),"Radio starts the good ending");
             set("session",ending);
             set("homecoming",NONE);
         });
@@ -446,9 +454,12 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
             // The title card masks the deck. Capture that beat's world at the report eye for comparison.
             captureWorld("34-day5-deck-under-title",radioView);
         });
-        endingFrames(EndingDirector.Beat.REUNION, .04f, .32f, .65f, .90f);
-        endingFrames(EndingDirector.Beat.EVACUATION, .04f, .18f, .41f, .64f, .90f);
-        endingFrames(EndingDirector.Beat.FADE, .04f, .35f, .60f);
+        // The ride home from Carlo's seat, then black with the epilogue and the credits.
+        endingFrames(EndingDirector.Beat.CROSSING, .50f);
+        endingFrames(EndingDirector.Beat.ARRIVAL, .30f, .80f);
+        endingFrames(EndingDirector.Beat.DOCKING, .50f);
+        endingFrames(EndingDirector.Beat.FADE, .50f);
+        endingFrames(EndingDirector.Beat.CREDITS, .50f);
     }
 
     /** Every Spot of the day's Morning, so the front door and the bangka open. */

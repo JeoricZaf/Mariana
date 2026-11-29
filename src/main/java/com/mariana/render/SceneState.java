@@ -54,7 +54,8 @@ public final class SceneState {
     public com.mariana.model.AshoreDirector ashore;
     public com.mariana.model.VillageLayout.Point villagePosition = com.mariana.model.VillageLayout.LANDING;
     public com.mariana.model.MorningDirector morning;
-    public com.mariana.model.NpcStaging.Ending endingCast;
+    /** The ending camera is in deck-local metres (Carlo's seat on the bangka). */
+    public boolean endingAboard;
     public com.mariana.model.EndingDirector.Beat endingBeat;
     public String endingCredit = "";
     public float endingProgress, endingRoll, starterPull;

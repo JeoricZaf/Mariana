@@ -20,9 +20,8 @@ import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.Disposable;
-import com.mariana.model.NpcStaging.Look;
+import com.mariana.model.BoatDeck;
 import com.mariana.model.NpcStaging.Pose;
-import com.mariana.model.VillageLayout;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
@@ -33,11 +32,15 @@ import static com.mariana.render.HomecomingDirector.*;
 /** Day 5 props, shared cast instances and world lettering. */
 final class EndingActors implements Disposable {
     private static final long VERTICES = Usage.Position | Usage.Normal;
+    private static final String ENGINE_MODEL = "models/prop/bangka-engine/bangka-engine.g3db";
+    private static final float ENGINE_Z = 3.65f;
+    // Measured runtime recoil starter cord exit relative to engine origin (flush on BoatDeck.FLOOR_Y).
+    private static final float RECOIL_X = .034f, RECOIL_Y = BoatDeck.FLOOR_Y + .446f, RECOIL_Z = ENGINE_Z - .260f;
     private final Model block = new ModelBuilder().createBox(1,1,1,new Material(),VERTICES);
-    private final ModelInstance engine = part(block,"474d52"), handle = part(block,"262726"), cord = part(block,"b6a17e"), sign = part(block,"244044"),
+    private final ModelInstance handle = part(block,"262726"), cord = part(block,"b6a17e"),
         radioCase = part(block,"25383a"), radioDial = part(block,"dad3a1");
+    private ModelInstance engine;
     private final Matrix4 root = new Matrix4(), lettering = new Matrix4();
-    private final Vector3 gaze = new Vector3();
     private final Function<String, Model> loadModel;
     private final Map<String, Model> models = new HashMap<>();
     private final Map<String, NpcActor> people = new HashMap<>();
@@ -46,9 +49,6 @@ final class EndingActors implements Disposable {
     private final GlyphLayout text = new GlyphLayout();
     private static final Color IVORY = Color.valueOf("fff0d3");
     private static final Color INK = Color.valueOf("231b18");
-    private static final float SIGN_X=-20.1f, SIGN_Z=-12.5f;
-    private static final float SIGN_Y=VillageLayout.ground(SIGN_X,SIGN_Z)+1.60f;
-    private static final float SIGN_YAW=83;
 
     EndingActors(Function<String, Model> loadModel) {
         this.loadModel = loadModel;
@@ -59,10 +59,13 @@ final class EndingActors implements Disposable {
 
     void drawEngine(ModelBatch batch, Environment light, Matrix4 boat, float pull, float jitter) {
         root.set(boat);
-        render(batch,light,engine,jitter,1.17f,3.65f,.66f,.38f,.68f);
-        render(batch,light,handle,jitter,1.38f,3.74f,.38f,.08f,.35f);
-        render(batch,light,handle,0,1.38f,3.30f-.37f*pull,.18f,.042f,.051f);
-        render(batch,light,cord,0,1.379f,3.43f-.184f*pull,.017f,.017f,.25f+.37f*pull);
+        if (engine == null) engine = new ModelInstance(models.computeIfAbsent(ENGINE_MODEL, loadModel));
+        engine.transform.set(root).translate(jitter, BoatDeck.FLOOR_Y, ENGINE_Z);
+        batch.render(engine, light);
+        float cordLen = .024f + .37f * pull;
+        float gripX = RECOIL_X + jitter * (1f - pull);
+        render(batch, light, handle, gripX, RECOIL_Y, RECOIL_Z - cordLen, .12f, .028f, .030f);
+        render(batch, light, cord, RECOIL_X + jitter * .5f, RECOIL_Y, RECOIL_Z - cordLen * .5f, .011f, .011f, cordLen);
     }
 
     void draw(ModelBatch batch, Environment light, SceneState s, Matrix4 boat, float dt) {
@@ -81,16 +84,6 @@ final class EndingActors implements Disposable {
                 }
             }
             default -> { }
-        }
-        if (s.endingCast == null) return;
-        var cast = s.endingCast;
-        gaze.set(cast.carloX(), VillageLayout.ground(cast.carloX(), cast.carloZ()) + EyeHeight.ADULT_STANDING, cast.carloZ());
-        for (Pose pose : cast.people()) person(batch, light, "ending", pose,
-            VillageLayout.ground(pose.x(), pose.z()), dt, pose.look() == Look.CARLO ? gaze : null);
-        if (s.endingBeat == EVACUATION || s.endingBeat == FADE) {
-            root.setToTranslation(SIGN_X,SIGN_Y,SIGN_Z).rotate(Vector3.Y,SIGN_YAW);
-            render(batch,light,engine,0,-1,0,.14f,2.1f,.14f);
-            render(batch,light,sign,0,0,0,2.35f,.41f,.09f);
         }
     }
 
@@ -117,23 +110,13 @@ final class EndingActors implements Disposable {
     }
 
     void lettering(PerspectiveCamera camera, SceneState s) {
-        if (s.endingCredit.isEmpty() && !(s.shore && s.endingBeat == FADE)) return;
+        // Only the arrival credit is drawn in the world; the rest play on black.
+        if (s.endingBeat != ARRIVAL || s.endingCredit.isEmpty()) return;
         type.setProjectionMatrix(camera.combined);
         Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);
         Gdx.gl.glDepthFunc(GL20.GL_LEQUAL);
-        if (s.endingBeat == ARRIVAL) {
-            label(s.endingCredit,ARRIVAL_CREDIT_X,ARRIVAL_CREDIT_Y,ARRIVAL_CREDIT_Z,.024f,
-                billboardYaw(camera,ARRIVAL_CREDIT_X,ARRIVAL_CREDIT_Z));
-        } else {
-            label("EVACUATION CENTER",SIGN_X+.049f,SIGN_Y+.10f,SIGN_Z+.006f,.00172f,SIGN_YAW);
-            if (!s.endingCredit.isEmpty()) {
-                // Keep the world-anchored credit legible where the roofline crosses it.
-                Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
-                label(s.endingCredit,EVAC_CREDIT_X,EVAC_CREDIT_Y,EVAC_CREDIT_Z,.0074f,
-                    billboardYaw(camera,EVAC_CREDIT_X,EVAC_CREDIT_Z));
-                Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);
-            }
-        }
+        label(s.endingCredit,ARRIVAL_CREDIT_X,ARRIVAL_CREDIT_Y,ARRIVAL_CREDIT_Z,.024f,
+            billboardYaw(camera,ARRIVAL_CREDIT_X,ARRIVAL_CREDIT_Z));
     }
 
     private static float billboardYaw(PerspectiveCamera camera,float x,float z) {

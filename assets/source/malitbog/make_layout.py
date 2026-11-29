@@ -121,8 +121,8 @@ def make_plan():
                     for x,z,w,d in plan['buildings']+plan['fences']+plan['shedPosts'])
     assert clearance >= 1.5, f'Landing clearance {clearance:.4f}m < 1.5m'
     print(f'LANDING {plan["landing"]}: player clearance {clearance:.4f}m')
-    # Outside the sari-sari east/front wall at x=-20.91, beyond the .23m player radius.
-    plan['shop'] = [-19.7,-14.5]
+    # Inside the boathouse, in the open strip east of the stored bangka.
+    plan['shop'] = [-22.4,-3.2]
     # 12.5m offshore clearance; north/south boat orientation.
     plan['mooring'],plan['mooringYaw'] = [round(interpolate(shore,-6)+12.5,4),-6],90
     small_boat = next(obj for obj in data['instances'] if obj['id'] == 'boat_moored_a')

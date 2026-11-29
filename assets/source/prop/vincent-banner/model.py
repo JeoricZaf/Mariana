@@ -106,7 +106,7 @@ def finished(group, mat, brass, twine):
             cylinder(group, "Tarp tie", twine, .0028, (front + .006, across, z), tie, 8)
 
 
-def half_painted(group, plain, painted, brass, jar, ivory, wood):
+def half_painted(group, plain, painted):
     # One full-width section is visible. The rest doubles back underneath it.
     span = .96 / WIDTH
     start = .153
@@ -124,13 +124,6 @@ def half_painted(group, plain, painted, brass, jar, ivory, wood):
             uv = lambda u, v: (1 - span * u, 1 - v)
         surface("Folded tarp" if layer < 2 else "Paint in progress", group,
                 plain if layer < 2 else painted, fold, uv)
-
-    cylinder(group, "Paint jar", jar, .036, (.235, .29, .002), (.235, .29, .078))
-    cylinder(group, "Jar rim", wood, .037, (.235, .29, .075), (.235, .29, .082))
-    cylinder(group, "Open cream paint", ivory, .030, (.235, .29, .082), (.235, .29, .083))
-    cylinder(group, "Brush handle", wood, .005, (.229, -.08, .012), (.203, .085, .014), 12)
-    cylinder(group, "Brush ferrule", brass, .006, (.203, .085, .014), (.199, .112, .011), 12)
-    cylinder(group, "Painted brush tip", ivory, .006, (.199, .112, .011), (.199, .132, .007), 12)
 
 
 def review(output):
@@ -179,8 +172,7 @@ if __name__ == "__main__":
     brass = material("Dull brass", (.38, .25, .09), .52, .73)
     finished(collection("Finished"), plain, brass, material("Abaca ties", (.45, .34, .19)))
     group = collection("Half-painted")
-    half_painted(group, plain, painted, brass, material("Paint jar", (.25, .35, .33), .4),
-                 material("Cream paint", (1, .871, .651)), material("Brush wood", (.22, .085, .039)))
+    half_painted(group, plain, painted)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(HERE / "vincent-banner.blend"), compress=True)
     if args:

@@ -25,6 +25,7 @@
     "jog",
     "hold",
     "walk-carry",
-    "place"
+    "place",
+    "sleeping"
   ]
 }

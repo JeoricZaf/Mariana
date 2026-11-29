@@ -15,6 +15,60 @@
       "note": "Vincent's cloth banner with Finished and Half-painted collections."
     },
     {
+      "runtime": "prop/notebook-closed/**",
+      "status": "recipe",
+      "source": "prop/notebook-closed/notebook-closed.blend",
+      "note": "Closed brown leather pocket notebook (CC0 Innerscene base with everyday wear)."
+    },
+    {
+      "runtime": "prop/notebook-open/**",
+      "status": "recipe",
+      "source": "prop/notebook-open/notebook-open.blend",
+      "note": "Open notebook with brown leather cover retinted to match notebook-closed (CC0 Innerscene base)."
+    },
+    {
+      "runtime": "prop/bangka-engine/**",
+      "status": "recipe",
+      "source": "prop/bangka-engine/bangka-engine.blend",
+      "note": "6.5 hp horizontal-shaft bangka petrol engine with marine grime and timber mount rails (CC0 Innerscene base)."
+    },
+    {
+      "runtime": "prop/frying-pan/**",
+      "status": "recipe",
+      "source": "prop/frying-pan/frying-pan.blend",
+      "note": "Seasoned brass frying pan for stove and dinner table (CC0 Poly Haven brass_pan_01)."
+    },
+    {
+      "runtime": "prop/dinner-plate/**",
+      "status": "recipe",
+      "source": "prop/dinner-plate/dinner-plate.blend",
+      "note": "White porcelain 26 cm dinner plate (CC0 Mint base rescaled to 0.26 m)."
+    },
+    {
+      "runtime": "prop/rice-bowl/**",
+      "status": "recipe",
+      "source": "prop/rice-bowl/rice-bowl.blend",
+      "note": "Porcelain rice bowl (CC0 Innerscene base) with in-house sculpted steamed rice mound."
+    },
+    {
+      "runtime": "prop/cooked-fish/**",
+      "status": "recipe",
+      "source": "prop/cooked-fish/cooked-fish.blend",
+      "note": "Pan-fried galunggong prop derived from assets/source/fish/round-scad."
+    },
+    {
+      "runtime": "prop/paint-can/**",
+      "status": "recipe",
+      "source": "prop/paint-can/paint-can.blend",
+      "note": "Open 1 L paint tin (CC0 Innerscene base) with cream banner-paint surface and drips."
+    },
+    {
+      "runtime": "prop/paintbrush/**",
+      "status": "recipe",
+      "source": "prop/paintbrush/paintbrush.blend",
+      "note": "50 mm wooden decorator paintbrush (CC0 Innerscene base) with cream paint-dipped bristle tips."
+    },
+    {
       "runtime": "boat/**",
       "status": "recipe",
       "source": "boat/boat.blend",

@@ -81,7 +81,7 @@ public final class CutsceneCameraChecks {
                 var game = new GameSession(31);
                 game.startPracticeDay(5);
                 game.startDay();
-                boolean started = good ? game.turnOnRadio(0, BoatDeck.RADIO_HATCH_Z) : game.finishDay();
+                boolean started = good ? game.openRadioHatchForPractice() : game.finishDay();
                 if (!started) throw new AssertionError("Could not start ending");
                 var ending = game.endingDirector();
                 float time = 0, lastBoatX = Float.NaN, lastSpeed = Float.NaN;

@@ -1,7 +1,9 @@
 # Vincent's banner
 
-The tarp, folds, grommets, ties, jar, and brush are original geometry and colors
-made for Mariana. No third-party mesh or textile was used.
+The tarp, folds, grommets, and ties are original geometry and colors
+made for Mariana. No third-party mesh or textile was used. The banner-side
+paint can and paintbrush are separate props under `prop/paint-can` and
+`prop/paintbrush`.
 
 The painted marks use the existing in-game Lora heading atlas
 (`src/main/resources/assets/coastal/heading.fnt` and `heading.png`).

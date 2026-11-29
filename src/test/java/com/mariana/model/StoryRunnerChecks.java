@@ -223,7 +223,7 @@ public final class StoryRunnerChecks {
             var morning = game.morning();
             check(morning.day() == day && !morning.withPapa() && !morning.home(NpcStaging.Cast.AUGUSTIN),
                 "Day " + day + ": Papa is gone");
-            check(morning.home(NpcStaging.Cast.MARIA) && morning.home(NpcStaging.Cast.VINCENT) == (day == 4),
+            check(morning.home(NpcStaging.Cast.MARIA) && morning.home(NpcStaging.Cast.VINCENT) == (day >= 4),
                 "Day " + day + ": Mama is home; Vincent is up only on Day 4");
             var people = NpcStaging.house(morning).people();
             var mama = people.get(0);
@@ -235,8 +235,14 @@ public final class StoryRunnerChecks {
                 check(vincent.model().equals("vincent") && vincent.x() == NpcStaging.EARLY_VINCENT_X
                     && vincent.z() == NpcStaging.EARLY_VINCENT_Z, "Day 4: Vincent is at his Morning mark");
             }
-            if (day == 5) check(people.size() == 1, "Day 5 keeps Vincent behind the closed bedroom door");
-            check(game.houseDoors().angle(HousePlan.Door.BEDROOM) == 0, "Day " + day + ": Carlo wakes alone, door shut");
+            if (day == 5) {
+                var sleeping = people.get(1);
+                check(people.size() == 2 && sleeping.model().equals("vincent") && sleeping.move() == NpcStaging.Move.SLEEP
+                    && sleeping.look() == NpcStaging.Look.AHEAD && Fixture.BOYS_BED.contains(sleeping.x(), 0, sleeping.z()),
+                    "Day 5 stages Vincent asleep on the boys' bed");
+                check(!game.story().hasUnfiredSceneFor("spot-sleeping-vincent"), "Sleeping Vincent has no scene trigger");
+            }
+            check(game.houseDoors().angle(HousePlan.Door.BEDROOM) == 0, "Day " + day + ": Carlo wakes with the door shut");
             check(game.story().kind() == StoryRunner.Kind.MONOLOGUE && game.story().speaker().equals("Carlo")
                 && !morning.cutsceneActive(), "Day " + day + ": the wake line keeps control with the player");
             if (day == 2) check(game.story().line().equals("A year already. ...Get up, Carlo."), "Day 2 wake line");
@@ -250,7 +256,8 @@ public final class StoryRunnerChecks {
                 check(AshoreDirector.frontDoorDestination(spot.world()) == null
                     && game.houseDoors().nearby(spot.x(), spot.z()) == null, "Day " + day + ": the " + spot.id() + " prompt is clear of the doors");
             var required = morning.spots().stream().filter(s -> game.story().cutsceneFor(s.trigger())).toList();
-            check(required.size() == 2 && morning.spots().size() == 3, "Day " + day + ": two required Spots, one optional");
+            check(required.size() == 2 && morning.spots().size() == (day == 5 ? 2 : 3),
+                "Day " + day + ": two required Spots, with one optional through Day 4");
             for (var spot : required) {
                 check(morning.useFrontDoor(door) == null && game.story().sceneId().equals("door-" + spot.id())
                     && game.story().kind() == StoryRunner.Kind.MONOLOGUE, "Day " + day + ": " + spot.id() + " calls Carlo back");
@@ -262,10 +269,16 @@ public final class StoryRunnerChecks {
                 morning.advance(60);
                 check(!morning.cutsceneActive(), spot.id() + " ends");
             }
-            var optional = morning.spots().stream().filter(s -> !required.contains(s)).findFirst().orElseThrow();
-            check(morning.useSpot(optional.world()) && game.story().kind() == StoryRunner.Kind.MONOLOGUE
-                && !morning.cutsceneActive(), "Day " + day + ": " + optional.id() + " is an optional Monologue");
-            morning.advance(20);
+            if (day < 5) {
+                var optional = morning.spots().stream().filter(s -> !required.contains(s)).findFirst().orElseThrow();
+                check(!game.houseRoute(wake, optional.x(), optional.z()).isEmpty(), optional.id() + " is reachable on foot");
+                if (day == 4) check(optional.id().equals("exam-result") && optional.z() == EXAM_RESULT_Z
+                    && EXAM_RESULT_X - optional.x() < AshoreDirector.SPOT_REACH && optional.x() != 2.84f,
+                    "The board exam result Spot is aligned with the wall sheet and reachable from the living room");
+                check(morning.useSpot(optional.world()) && game.story().kind() == StoryRunner.Kind.MONOLOGUE
+                    && !morning.cutsceneActive(), "Day " + day + ": " + optional.id() + " is an optional Monologue");
+                morning.advance(20);
+            }
             check(morning.useFrontDoor(door) != null, "Day " + day + ": the front door opens");
             check(!morning.board(porch), "The bangka is at the landing");
 
@@ -391,39 +404,48 @@ public final class StoryRunnerChecks {
     }
 
     static void bystanders() {
+        var shop = VillageLayout.SHOP;
         for (int day = 0; day <= 6; day++) {
-            check(NpcStaging.bystanders(day, false, 0).isEmpty(), "Bystanders stay inside when it rains");
-            int count = day == 1 ? 2 : day >= 2 && day <= 4 ? 8 : 0;
-            check(NpcStaging.bystanders(day, true, 0).size() == count, "Dry-weather Bystander count on Day " + day);
+            check(NpcStaging.bystanders(day, false).isEmpty(), "Bystanders stay inside when it rains");
+            int count = day == 1 ? 2 : day >= 2 && day <= 4 ? 7 : 0;
+            check(NpcStaging.bystanders(day, true).size() == count, "Dry-weather Bystander count on Day " + day);
+            var mechanic = NpcStaging.boatMechanic(day, shop);
+            check((mechanic != null) == (day >= 1 && day <= 4), "Mechanic coverage on Day " + day);
+            if (mechanic != null) {
+                check(mechanic.id().equals("silt-shirt") && mechanic.x() == shop.x() && mechanic.z() == shop.z()
+                    && mechanic.move() == NpcStaging.Move.IDLE && mechanic.look() == NpcStaging.Look.CARLO,
+                    "The mechanic stays at the upgrade trigger and looks at Carlo at interaction range");
+                var distant = NpcStaging.boatMechanic(day, VillageLayout.LANDING);
+                check(distant.x() == mechanic.x() && distant.z() == mechanic.z() && distant.look() == NpcStaging.Look.AHEAD,
+                    "The mechanic stays put and looks ahead when Carlo is away");
+            }
         }
-        var pair = NpcStaging.bystanders(1, true, 0);
+        check(VillageLayout.walkable(shop.x(), shop.z()) && shop.x() < -20.6f && Math.abs(shop.z()) < 9
+            && !new VillageLayout.Point(-19.7f, -14.5f).near(shop, VillageLayout.REACH),
+            "Boat upgrades are in the open boathouse and out of range from the tindahan");
+        var carlo = VillageLayout.LANDING;
+        for (var waypoint : java.util.List.of(new VillageLayout.Point(-16.5f, carlo.z()),
+            new VillageLayout.Point(-16.5f, shop.z()), shop)) {
+            carlo = VillageLayout.move(carlo, waypoint.x() - carlo.x(), waypoint.z() - carlo.z());
+            check(carlo.near(waypoint, .05f), "Carlo can walk from the landing to the boat mechanic");
+        }
+        var pair = NpcStaging.bystanders(1, true);
         check(pair.get(0).move() == NpcStaging.Move.TALK && pair.get(1).move() == NpcStaging.Move.IDLE,
             "The Day 1 pair talks and listens");
-        var house = new VillageLayout.Point(AshoreDirector.FRONT_X, AshoreDirector.HOUSE_Z);
         var neighbours = StoryRunner.load(3).land(3).neighbours();
-        for (var resident : pair) checkBystanderMark(resident, house, neighbours);
-        var moves = java.util.EnumSet.noneOf(NpcStaging.Move.class);
+        for (var resident : pair) checkBystanderMark(resident, neighbours);
         for (int day = 2; day <= 4; day++) {
-            var people = NpcStaging.bystanders(day, true, 0);
+            var people = NpcStaging.bystanders(day, true);
             check(people.stream().map(NpcStaging.Pose::phase).distinct().count() == people.size(),
                 "Each Bystander starts at a different clip phase");
             checkGroup(people.subList(0, 2));
             checkGroup(people.subList(2, 5));
             checkGroup(people.subList(5, 7));
-            float startZ = people.get(7).z();
-            check(Math.abs(NpcStaging.bystanders(day, true, 1).get(7).z() - startZ) > .5f,
-                "The lone Bystander walks");
-            for (int i = 0; i < 25; i++) for (var resident : NpcStaging.bystanders(day, true, i / 5f)) {
-                moves.add(resident.move());
-                checkBystanderMark(resident, house, neighbours);
-            }
+            for (var resident : people) checkBystanderMark(resident, neighbours);
         }
-        check(moves.containsAll(java.util.EnumSet.range(NpcStaging.Move.FOLD_ARMS, NpcStaging.Move.WALK_RELAXED)),
-            "Bystanders use all eight stock clips");
     }
 
-    private static void checkBystanderMark(NpcStaging.Pose resident, VillageLayout.Point house,
-                                           java.util.List<AshoreDirector.Neighbour> neighbours) {
+    private static void checkBystanderMark(NpcStaging.Pose resident, java.util.List<AshoreDirector.Neighbour> neighbours) {
         check(resident.look() == NpcStaging.Look.AHEAD && resident.phase() <= -1 && resident.phase() > -2,
             "Bystanders loop their clips without tracking Carlo");
         // Sample the space occupied around each mark as well as the mark itself.
@@ -431,12 +453,48 @@ public final class StoryRunnerChecks {
             float x = resident.x() + dx, z = resident.z() + dz;
             check(VillageLayout.walkable(x, z) && AshoreDirector.allowsWalking(x, z),
                 resident.id() + " keeps clear of village and house obstacles");
+            check(Math.abs(VillageLayout.ground(x, z) - VillageLayout.ground(resident.x(), resident.z())) < .12f,
+                resident.id() + " stands on even ground");
         }
-        check(laneDistance(resident, VillageLayout.LANDING, VillageLayout.SHOP) > 2
-            && laneDistance(resident, VillageLayout.SHOP, house) > 2
-            && laneDistance(resident, VillageLayout.LANDING, house) > 2, resident.id() + " leaves Carlo's routes clear");
+        var shoreLane = new VillageLayout.Point(-16.5f, VillageLayout.LANDING.z());
+        var houseLane = new VillageLayout.Point(-16.5f, AshoreDirector.HOUSE_Z - ENTRY_X);
+        check(laneDistance(resident, VillageLayout.LANDING, shoreLane) > 2
+            && laneDistance(resident, shoreLane, houseLane) > 2
+            && laneDistance(resident, houseLane, AshoreDirector.toWorld(ENTRY_X, PORCH_Z)) > 2,
+            resident.id() + " leaves Carlo's routes clear");
         for (var neighbour : neighbours)
-            check(resident.z() < neighbour.position().z() - 10, resident.id() + " stages well away from the Day 3 Neighbours");
+            check(!new VillageLayout.Point(resident.x(), resident.z()).near(neighbour.position(), 3),
+                resident.id() + " stages well away from the Day 3 Neighbours");
+    }
+
+    static void dayThreeHome() {
+        var game = campaignDay(3);
+        game.startDay();
+        game.finishDay();
+        game.reachShore();
+        check(game.sleep(AshoreDirector.toWorld(WAKE_X, WAKE_Z)) && game.dayNumber() == 4,
+            "Carlo can skip talking to Mama and sleep until Day 4");
+
+        StoryRunner story = StoryRunner.load(3);
+        AshoreDirector home = story.land(3);
+        for (var neighbour : home.villageCast()) {
+            float dx = AshoreDirector.FRONT_X - neighbour.x(), dz = AshoreDirector.HOUSE_Z - ENTRY_X - neighbour.z();
+            check(facing(neighbour, dx, dz) > Math.hypot(dx, dz) * .999, neighbour.id() + " faces the banner");
+        }
+        var maria = pose(home, NpcStaging.Cast.MARIA);
+        check(maria.x() == Fixture.CHAIR_BACK.x && maria.z() == Fixture.CHAIR_BACK.z
+            && maria.move() == NpcStaging.Move.SIT && maria.look() == NpcStaging.Look.CARLO,
+            "Maria sits at the dining table and looks at Carlo");
+        var spot = home.nearbySpot(AshoreDirector.toWorld(1.94f, -3.81f));
+        check(spot != null && spot.prompt().equals("Talk to Mama") && home.openingShot(spot).isEmpty()
+            && home.use(spot) && story.kind() == StoryRunner.Kind.MONOLOGUE, "Talk to Mama is an optional Spot");
+        check(story.speaker().equals("Maria") && story.line().contains("banner's up")
+            && story.line().contains("Vincent will be home soon"), "Maria tells Carlo the banner is up");
+        story.advanceLine();
+        check(story.speaker().equals("Carlo"), "Carlo replies");
+        story.advanceLine();
+        check(story.kind() == null && home.bedReady() && home.nearbySpot(spot.world()) == null,
+            "The two-line exchange ends and bed remains available");
     }
 
     private static void checkGroup(java.util.List<NpcStaging.Pose> people) {

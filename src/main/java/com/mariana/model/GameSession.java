@@ -63,6 +63,7 @@ public final class GameSession {
     private boolean tunaCaughtOnDayThree;
     private int dayNumber = 1;
     private float elapsed;
+    private float radioHatchDwell;
     private float rainOffset;
     private static final int CURRENT_ECONOMY = 3;
     private int settlementEconomy = CURRENT_ECONOMY;
@@ -184,15 +185,33 @@ public final class GameSession {
     public boolean tunaCaughtOnDayThree() { return tunaCaughtOnDayThree; }
     public Ending ending() { return ending; }
     public EndingDirector endingDirector() { return endingDirector; }
-    public boolean radioHatchAvailable() { return dayNumber == 5 && phase == Phase.PLAYING; }
+    /** The hatch stays shut until the Day 5 squall: this share of the day must have passed. */
+    public static final float RADIO_HATCH_UNLOCK_PROGRESS = .6f;
+    /** Seconds Carlo must keep the crosshair on the hatch, in reach, before it can be opened. */
+    public static final float RADIO_HATCH_DWELL_SECONDS = 3.3f;
+    public boolean radioHatchAvailable() {
+        return dayNumber == 5 && phase == Phase.PLAYING && dayProgress() >= RADIO_HATCH_UNLOCK_PROGRESS;
+    }
     public boolean canReachRadioHatch(float x, float z) {
         return radioHatchAvailable() && BoatDeck.contains(x, z) && balanceSide() == 0
             && fishing().state() == FishingState.NONE
             && Math.hypot(x, z - BoatDeck.RADIO_HATCH_Z) <= BoatDeck.RADIO_HATCH_REACH;
     }
 
+    /**
+     * One frame of Carlo's gaze. {@code aimed} means the crosshair is on the hatch. The dwell only
+     * grows while the hatch is open to him and in reach; looking away or stepping off resets it.
+     */
+    public boolean watchRadioHatch(float dt, float x, float z, boolean aimed) {
+        if (!aimed || !canReachRadioHatch(x, z)) radioHatchDwell = 0;
+        else if (dt > 0 && Float.isFinite(dt)) radioHatchDwell += dt;
+        return radioHatchNoticed();
+    }
+    /** Carlo has looked long enough to notice the hatch: only now may it be prompted or opened. */
+    public boolean radioHatchNoticed() { return radioHatchDwell >= RADIO_HATCH_DWELL_SECONDS - 1e-4f; }
+
     public boolean turnOnRadio(float x, float z) {
-        if (!canReachRadioHatch(x, z)) return false;
+        if (!canReachRadioHatch(x, z) || !radioHatchNoticed()) return false;
         ending = Ending.GOOD;
         finishFishingDay();
         return true;
@@ -537,6 +556,14 @@ public final class GameSession {
         settle();
     }
 
+    /** Developer shortcut, practice only: skip to the squall, notice the hatch and switch the radio on. */
+    public boolean openRadioHatchForPractice() {
+        if (!practiceMode || dayNumber != 5 || phase != Phase.PLAYING) return false;
+        elapsed = Math.max(elapsed, RADIO_HATCH_UNLOCK_PROGRESS * day().durationSeconds());
+        radioHatchDwell = RADIO_HATCH_DWELL_SECONDS;
+        return turnOnRadio(0, BoatDeck.RADIO_HATCH_Z);
+    }
+
     /** Developer shortcut, available only in the isolated practice model. */
     public boolean finishPracticeDay() {
         return practiceMode&&finishDay();
@@ -630,6 +657,7 @@ public final class GameSession {
         morning = null;
         houseDoors = new HousePlan.Doors();
         elapsed = 0f;
+        radioHatchDwell = 0f;
         failedBoatTilt = 0f;
         boat.repairOvernight();
         fisherman.reset();

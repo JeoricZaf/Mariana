@@ -18,11 +18,13 @@ public final class HousePlan {
     public static final float BODY = .17f, WAKE_X = 4.80f, WAKE_Z = -1.60f;
     // Lying eye position above the aisle-side pillow on the boys' bed.
     public static final float BED_PILLOW_X = 5.51f, BED_PILLOW_Z = -.79f, BED_PILLOW_EYE_Y = .69f;
+    public static final float BOYS_BED_MATTRESS_Y = .46f;
     public static final float DINNER_APPROACH_X = 1.90f, DINNER_APPROACH_Z = -2.78f;
     public static final float NEWS_SEAT_X = .52f, NEWS_SEAT_Z = -1.28f;
     public static final float NEWS_APPROACH_X = 1.03f, NEWS_MARIA_Z = -1.93f;
     public static final float TV_X = 3.274f, TV_Y = 1.055f, TV_Z = -2.88f;
     public static final float TABLE_TOP = .858f, SEAT = .53f;
+    public static final float EXAM_RESULT_X = 3.528f, EXAM_RESULT_Y = 2.06f, EXAM_RESULT_Z = -2.26f;
     public static final float VINCENT_X = 1.63f, VINCENT_Z = -3.79f;
 
     public record Area(float left, float back, float right, float front) {
@@ -291,7 +293,7 @@ public final class HousePlan {
         public float z(float arrival) { return startZ + (z - startZ) * arrival; }
     }
 
-    private static final Mark DINNER_MARIA = chair(Person.MARIA, Fixture.CHAIR_BACK, 0);
+    static final Mark DINNER_MARIA = chair(Person.MARIA, Fixture.CHAIR_BACK, 0);
     private static final Mark BROTHER_VINCENT = mark(Person.VINCENT, Room.DINING, VINCENT_X, VINCENT_Z, 33, false);
     private static final Mark NEWS_VINCENT = mark(Person.VINCENT, Room.DINING, VINCENT_X, VINCENT_Z, 62, false);
     private static final Mark BENCH_MARIA = mark(Person.MARIA, Room.LIVING, NEWS_SEAT_X, NEWS_MARIA_Z, 90, true);

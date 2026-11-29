@@ -221,15 +221,27 @@ public final class MorningsGpuChecks extends ApplicationAdapter {
         for(int day=3;day<=5;day++) {
             int d=day;
             startDay(d);
+            if(d==5) {
+                then("Day 5 look at the bed",()->stand(4.75f,-1.53f,90,-42));
+                then("Day 5 Vincent asleep",frames(4),()->{
+                    check(session().morning().nearbySpot(position())==null,"Sleeping Vincent has no prompt");
+                    capture("day5-02-vincent-asleep");
+                });
+            }
             openBedroomDoor(d);
             var spots=new ArrayList<AshoreDirector.Spot>();
             then("Day "+d+" spots",()->spots.addAll(session().morning().spots()));
-            for(int i=0;i<3;i++) {
+            for(int i=0;i<(d==5?2:3);i++) {
                 int index=i;
-                then("Day "+d+" spot "+i,()->{var s=spots.get(index);stand(s.x(),s.z(),s.id().equals("sleeping-vincent")?90:180,-8);});
+                then("Day "+d+" spot "+i,()->{
+                    var s=spots.get(index);
+                    if(s.id().equals("exam-result"))stand(s.x(),s.z(),0,29);
+                    else stand(s.x(),s.z(),180,-8);
+                });
                 then("Day "+d+" use spot "+i,frames(3),()->{
                     var s=spots.get(index);
-                    if(s.id().equals("vincent-bed")||s.id().equals("sleeping-vincent"))capture("day"+d+"-02-spot-"+s.id());
+                    check(session().morning().nearbySpot(position())==s,"Day "+d+" prompts "+s.id());
+                    if(s.id().equals("vincent-bed")||s.id().equals("exam-result"))capture("day"+d+"-02-spot-"+s.id());
                     call("interactAshore");
                 });
                 then("Day "+d+" spot "+i+" film",()->!session().morning().cutsceneActive()&&session().story().kind()!=StoryRunner.Kind.CUTSCENE

@@ -39,21 +39,27 @@ import static com.mariana.render.FamilyHome.*;
 /** Family home, scene props and Day 3 village cast. */
 final class AshoreScene implements Disposable {
     private static final float HOUSE_Y = AshoreDirector.houseBase();
+    private static final float NIGHTSTAND_TOP = .640f, STOVE_TOP = 1.038f;
+    private static final float PLATE_WELL_Y = .0115f, PAN_FLOOR_Y = .0074f;
     private static final String BANNER_MODEL = "models/prop/vincent-banner/vincent-banner-half-painted.g3db";
 
     private final Model cube = new ModelBuilder().createBox(1, 1, 1, new Material(), Usage.Position | Usage.Normal);
     private final Model sphere = new ModelBuilder().createSphere(1, 1, 1, 16, 8, new Material(), Usage.Position | Usage.Normal);
     private final Model cylinder = new ModelBuilder().createCylinder(1, 1, 1, 20, new Material(), Usage.Position | Usage.Normal);
     private final ModelInstance trim = part(cube, "5e4030"), tarp = part(cube, "244c67"),
-        wood = part(cube, "855b39"), ceramic = part(sphere, "e5d4a4"),
-        pot = part(sphere, "4d5456"), fish = part(sphere, "5c8989"), rice = part(sphere, "e6ceb0"),
-        pan = part(cylinder, "4d5456"),
+        ceramic = part(sphere, "e5d4a4"),
         cake = part(cylinder, "c59462"), cakeTop = part(cylinder, "ead8aa"), candle = part(cube, "a95055"),
         flame = glowing(sphere, "ffc36b"), paper = part(cube, "ead8b2");
     private final FamilyHome home;
     private final Model bannerModel;
     private final Model halfPaintedModel;
+    private final Model notebookClosedModel, notebookOpenModel;
+    private final Model fryingPanModel, dinnerPlateModel, riceBowlModel, cookedFishModel;
+    private final Model paintCanModel, paintbrushModel;
     private final ModelInstance banner, halfPaintedBanner, kitchenBucket;
+    private final ModelInstance notebookClosed, notebookOpen;
+    private final ModelInstance fryingPan, dinnerPlate, riceBowl, cookedFish;
+    private final ModelInstance paintCan, paintbrush;
     private final float kitchenBucketY;
     private final Vector3 gaze = new Vector3(), platter = new Vector3();
     private final EnumMap<Cast, NpcActor> housePeople = new EnumMap<>(Cast.class);
@@ -80,6 +86,22 @@ final class AshoreScene implements Disposable {
             .rotate(Vector3.Y, 90);
         halfPaintedModel = Gdx.files.internal(BANNER_MODEL).exists() ? assets.loadPath(BANNER_MODEL) : null;
         halfPaintedBanner = halfPaintedModel == null ? null : new ModelInstance(halfPaintedModel);
+        notebookClosedModel = assets.loadPath("models/prop/notebook-closed/notebook-closed.g3db");
+        notebookClosed = new ModelInstance(notebookClosedModel);
+        notebookOpenModel = assets.loadPath("models/prop/notebook-open/notebook-open.g3db");
+        notebookOpen = new ModelInstance(notebookOpenModel);
+        fryingPanModel = assets.loadPath("models/prop/frying-pan/frying-pan.g3db");
+        fryingPan = new ModelInstance(fryingPanModel);
+        dinnerPlateModel = assets.loadPath("models/prop/dinner-plate/dinner-plate.g3db");
+        dinnerPlate = new ModelInstance(dinnerPlateModel);
+        riceBowlModel = assets.loadPath("models/prop/rice-bowl/rice-bowl.g3db");
+        riceBowl = new ModelInstance(riceBowlModel);
+        cookedFishModel = assets.loadPath("models/prop/cooked-fish/cooked-fish.g3db");
+        cookedFish = new ModelInstance(cookedFishModel);
+        paintCanModel = assets.loadPath("models/prop/paint-can/paint-can.g3db");
+        paintCan = new ModelInstance(paintCanModel);
+        paintbrushModel = assets.loadPath("models/prop/paintbrush/paintbrush.g3db");
+        paintbrush = new ModelInstance(paintbrushModel);
         kitchenBucket = new ModelInstance(bucket);
         kitchenBucketY = SLAB - kitchenBucket.calculateBoundingBox(new BoundingBox()).min.y;
         yard.set(yardFill);
@@ -148,30 +170,28 @@ final class AshoreScene implements Disposable {
         }
         if (state.morning != null) morningProps(batch, state.morning, state.day);
         switch (staged) {
-            case "arrive-home", "birthday-at-home" -> plate(batch, TABLE.x-.29f, TABLE.z-.10f, 1);
+            case "arrive-home", "birthday-at-home" ->
+                meal(batch, TABLE.x - .29f, TABLE.z - .10f, TABLE.x - .27f, TABLE.z + .12f, 1);
             case "dinner-news", "dinner-together" -> {
-                box(batch, room, pan, TABLE.x-.22f, TABLE_TOP+.027f, TABLE.z-.09f, .33f, .054f, .29f);
-                box(batch, room, wood, TABLE.x+.02f, TABLE_TOP+.048f, TABLE.z-.09f, .24f, .030f, .033f);
-                box(batch, room, fish, TABLE.x-.22f, TABLE_TOP+.057f, TABLE.z-.09f, .17f, .03f, .074f);
+                place(batch, fryingPan, TABLE.x - .18f, TABLE_TOP, TABLE.z + .13f, -145f);
+                place(batch, cookedFish, TABLE.x - .18f, TABLE_TOP + PAN_FLOOR_Y, TABLE.z + .13f, -15f);
                 float serving = shot.equals("dinner-together") ? ease(t/.68f)
                     : evening.played("dinner-together") ? 1 : 0;
-                plate(batch, TABLE.x+.35f, TABLE.z+.02f, serving);
-                plate(batch, TABLE.x-.04f, TABLE.z-.17f, 1);
+                meal(batch, TABLE.x + .33f, TABLE.z + .04f, TABLE.x + .14f, TABLE.z + .23f, serving);
+                meal(batch, TABLE.x - .04f, TABLE.z - .18f, TABLE.x + .17f, TABLE.z - .20f, 1);
             }
             case "brothers-catch-up", "weather-handoff", "evening-blackout" -> {
-                box(batch, room, tarp, TABLE.x+.112f, TABLE_TOP+.008f, TABLE.z, .225f, .016f, .32f);
-                box(batch, room, paper, TABLE.x+.108f, TABLE_TOP+.023f, TABLE.z, .216f, .016f, .30f);
-                box(batch, room, trim, TABLE.x, TABLE_TOP+.033f, TABLE.z, .008f, .007f, .29f);
-                box(batch, room, pot, TABLE.x+.085f, TABLE_TOP+.033f, TABLE.z+.045f, .084f, .005f, .15f);
-                box(batch, room, pot, TABLE.x+.085f, TABLE_TOP+.033f, TABLE.z+.128f, .058f, .005f, .042f);
-                box(batch, room, trim, TABLE.x+.085f, TABLE_TOP+.036f, TABLE.z-.009f, .012f, .005f, .012f);
-                bookCover(batch, tarp, opening, .006f, .225f, .014f, .32f);
-                bookCover(batch, paper, opening, -.005f, .211f, .008f, .30f);
+                if (opening < .35f) place(batch, notebookClosed, TABLE.x, TABLE_TOP, TABLE.z, 0);
+                else place(batch, notebookOpen, TABLE.x, TABLE_TOP, TABLE.z, 0);
             }
             default -> { }
         }
         batch.end();
-        if (night && opening > .97f) actors.pageLabel(camera, TABLE.x+.124f, TABLE_TOP+.038f, TABLE.z+.065f);
+        if (state.morning != null && state.day == 4) {
+            actors.sign(camera, "BOARD EXAM|RESULTS", EXAM_RESULT_X - .006f, EXAM_RESULT_Y + .130f,
+                EXAM_RESULT_Z, .00045f, -90, .029f);
+        }
+        if (night && opening > .97f) actors.pageLabel(camera, TABLE.x + .01f, TABLE_TOP + .027f, TABLE.z + .078f);
     }
 
     /**
@@ -195,8 +215,8 @@ final class AshoreScene implements Disposable {
     private static final float CANDLE_DX = -.30f, CANDLE_DZ = -.05f;
 
     private void morningProps(ModelBatch batch, MorningDirector morning, int day) {
-        if (day == 3) plate(batch, TABLE.x + .30f, TABLE.z + .19f, 1);
-        else plate(batch, TABLE.x + .20f, TABLE.z + .09f, 1);
+        if (day == 3) meal(batch, TABLE.x + .33f, TABLE.z + .19f, TABLE.x + .11f, TABLE.z + .21f, 1);
+        else meal(batch, TABLE.x + .26f, TABLE.z + .08f, TABLE.x + .26f, TABLE.z - .14f, 1);
         if (morning.bucketInKitchen()) {
             kitchenBucket.transform.setToTranslation(MorningDirector.BUCKET_X, kitchenBucketY, MorningDirector.BUCKET_Z);
             batch.render(kitchenBucket, room);
@@ -208,9 +228,8 @@ final class AshoreScene implements Disposable {
         switch (day) {
             // Papa's old pan, still on the stove.
             case 2 -> {
-                box(batch, room, pan, COUNTER.x - .35f, COUNTER.top + .027f, COUNTER.z, .33f, .054f, .29f);
-                box(batch, room, wood, COUNTER.x - .07f, COUNTER.top + .048f, COUNTER.z, .24f, .030f, .033f);
-                if (!morning.played("notebook")) notebook(batch, NIGHTSTAND.x, NIGHTSTAND.top, NIGHTSTAND.z);
+                place(batch, fryingPan, .630f, STOVE_TOP, -4.385f, -35f);
+                if (!morning.played("notebook")) place(batch, notebookClosed, 5.442f, NIGHTSTAND_TOP, -1.665f, -90f);
             }
             case 3 -> {
                 if (halfPaintedBanner != null) {
@@ -220,19 +239,35 @@ final class AshoreScene implements Disposable {
                     box(batch, room, paper, MorningDirector.BANNER_X, TABLE_TOP + .004f, MorningDirector.BANNER_Z, .96f, .008f, .34f);
                     box(batch, room, tarp, MorningDirector.BANNER_X - .18f, TABLE_TOP + .010f, MorningDirector.BANNER_Z, .40f, .004f, .07f);
                 }
+                place(batch, paintCan, TABLE.x - .36f, TABLE_TOP, TABLE.z + .21f, 25f);
+                place(batch, paintbrush, TABLE.x - .12f, TABLE_TOP, TABLE.z + .21f, -12f);
             }
+            case 4 -> examResult(batch);
             case 5 -> {
                 box(batch, room, candle, TABLE.x + CANDLE_DX, TABLE_TOP + .06f, TABLE.z + CANDLE_DZ, .028f, .12f, .028f);
                 box(batch, room, flame, TABLE.x + CANDLE_DX, TABLE_TOP + .14f, TABLE.z + CANDLE_DZ, .022f, .045f, .022f);
-                if (!morning.played("notebook")) notebook(batch, TABLE.x - .05f, TABLE_TOP, TABLE.z + .12f);
+                if (!morning.played("notebook")) place(batch, notebookClosed, TABLE.x - .10f, TABLE_TOP, TABLE.z + .16f, 18f);
             }
             default -> { }
         }
     }
 
-    private void notebook(ModelBatch batch, float x, float top, float z) {
-        box(batch, room, tarp, x, top + .008f, z, .225f, .016f, .32f);
-        box(batch, room, paper, x, top + .018f, z, .21f, .006f, .30f);
+    private void examResult(ModelBatch batch) {
+        float x = EXAM_RESULT_X, y = EXAM_RESULT_Y, z = EXAM_RESULT_Z;
+        box(batch, room, trim, x + .011f, y, z, .024f, .38f, .29f);
+        box(batch, room, paper, x, y, z, .006f, .35f, .26f);
+        box(batch, room, tarp, x - .004f, y + .102f, z, .002f, .072f, .232f);
+        box(batch, room, tarp, x - .004f, y - .032f, z, .002f, .020f, .205f);
+        for (int row = 0; row < 5; row++) {
+            float lineY = y + .034f - row * .038f;
+            box(batch, room, trim, x - .006f, lineY, z + .043f, .002f, .004f, .112f);
+            box(batch, room, trim, x - .006f, lineY, z - .073f, .002f, .004f, .052f);
+        }
+    }
+
+    private void place(ModelBatch batch, ModelInstance item, float x, float y, float z, float yaw) {
+        item.transform.setToTranslation(x, y, z).rotate(Vector3.Y, yaw);
+        batch.render(item, room);
     }
 
     private void drawThroughWindows(ModelBatch batch, PerspectiveCamera camera, VillageScene villageScene, float night) {
@@ -250,12 +285,6 @@ final class AshoreScene implements Disposable {
         batch.begin(windowCamera);
         villageScene.render(batch,yard,windowCamera);
         batch.end();
-    }
-
-    private void bookCover(ModelBatch batch, ModelInstance item, float opening, float y, float width, float height, float depth) {
-        item.transform.setToTranslation(TABLE.x, TABLE_TOP+.043f-.021f*opening, TABLE.z)
-            .rotate(Vector3.Z, 180*opening).translate(.112f, y, 0).scale(width, height, depth);
-        batch.render(item, room);
     }
 
     private Vector3 houseGaze(Look look, PerspectiveCamera camera) {
@@ -276,11 +305,14 @@ final class AshoreScene implements Disposable {
         return actor == null ? null : actor.headPosition(gaze);
     }
 
-    private void plate(ModelBatch batch, float x, float z, float served) {
-        box(batch, room, ceramic, x, TABLE_TOP+.014f, z, .28f, .028f, .23f);
-        if (served > 0) {
-            box(batch, room, rice, x-.056f, TABLE_TOP+.025f+.015f*served, z, .099f*served, .046f*served, .105f*served);
-            box(batch, room, fish, x+.050f, TABLE_TOP+.025f+.010f*served, z, .103f*served, .034f*served, .063f*served);
+    private void meal(ModelBatch batch, float plateX, float plateZ, float bowlX, float bowlZ, float served) {
+        place(batch, dinnerPlate, plateX, TABLE_TOP, plateZ, 0);
+        if (served > .01f) {
+            cookedFish.transform.setToTranslation(plateX, TABLE_TOP + PLATE_WELL_Y, plateZ)
+                .rotate(Vector3.Y, 14f).scale(served, served, served);
+            batch.render(cookedFish, room);
+            riceBowl.transform.setToTranslation(bowlX, TABLE_TOP, bowlZ).scale(served, served, served);
+            batch.render(riceBowl, room);
         }
     }
 
@@ -309,12 +341,16 @@ final class AshoreScene implements Disposable {
                 pose.look() == Look.CARLO ? gaze : null);
             return;
         }
-        for (Pose pose : NpcStaging.bystanders(state.day, state.rain == 0f, state.time))
-            actors.person(batch, light, "village", pose, VillageLayout.ground(pose.x(), pose.z()), dt, null);
-        if (state.ashore == null) return;
-        if (!state.ashore.banner().isEmpty()) batch.render(banner, light);
         var carlo = state.villagePosition;
         gaze.set(carlo.x(), outdoorFloor(carlo) + EyeHeight.ADULT_STANDING, carlo.z());
+        for (Pose pose : NpcStaging.bystanders(state.day, state.rain == 0f))
+            actors.person(batch, light, "village", pose, VillageLayout.ground(pose.x(), pose.z()), dt, null);
+        Pose mechanic = NpcStaging.boatMechanic(state.day, carlo);
+        if (mechanic != null)
+            actors.person(batch, light, "village", mechanic, VillageLayout.ground(mechanic.x(), mechanic.z()), dt,
+                mechanic.look() == Look.CARLO ? gaze : null);
+        if (state.ashore == null) return;
+        if (!state.ashore.banner().isEmpty()) batch.render(banner, light);
         for (Pose pose : state.ashore.villageCast())
             actors.person(batch, light, "village", pose, VillageLayout.ground(pose.x(), pose.z()), dt,
                 pose.look() == Look.CARLO ? gaze : null);
@@ -346,6 +382,14 @@ final class AshoreScene implements Disposable {
         bannerModel.dispose();
         home.dispose();
         if (halfPaintedModel != null) halfPaintedModel.dispose();
+        notebookClosedModel.dispose();
+        notebookOpenModel.dispose();
+        fryingPanModel.dispose();
+        dinnerPlateModel.dispose();
+        riceBowlModel.dispose();
+        cookedFishModel.dispose();
+        paintCanModel.dispose();
+        paintbrushModel.dispose();
         cube.dispose();
         sphere.dispose();
         cylinder.dispose();
