@@ -1242,14 +1242,11 @@ public final class WorldRenderer implements Disposable {
         float biteDip=state.bite?.04f:0;
         Vector3 end=temporary.set(x,seaHeight(x,z,state.time)+.32f-biteDip,z);
         end.lerp(rodTip,1-flight);end.y+=MathUtils.sin(flight*MathUtils.PI)*2f;
-        Vector3 eye=renderCamera.position;
-        float near=Math.min(1,.3f/Math.max(.001f,rodTip.dst(eye)));
-        lineStart.set(rodTip).sub(eye).scl(near).add(eye);
+        lineStart.set(rodTip);
         for(int segment=1;segment<=5;segment++) {
-            float fraction=segment/5f,pull=MathUtils.lerp(near,1,fraction);
+            float fraction=segment/5f;
             lineEnd.set(rodTip).lerp(end,fraction);
             lineEnd.y-=MathUtils.sin(fraction*MathUtils.PI)*.20f*(1-MathUtils.clamp(rodTension,0,1));
-            lineEnd.sub(eye).scl(pull).add(eye);
             if(placeBeam(line,lineStart,lineEnd)) {
                 if(retroStyle==2) {
                     float distance=renderCamera.position.dst(lineStart);

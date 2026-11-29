@@ -6,7 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class SceneState {
-    public static final float CATCH_REEL_SECONDS=.5f, CATCH_LINGER_SECONDS=2f;
+    public static final float CATCH_REEL_SECONDS=.4f, CATCH_LINGER_SECONDS=2f;
     public static final float CATCH_SECONDS=CATCH_REEL_SECONDS+CATCH_LINGER_SECONDS;
     public static final float CATCH_DISPLAY_START=CATCH_LINGER_SECONDS/CATCH_SECONDS;
     public boolean radioHatch;
