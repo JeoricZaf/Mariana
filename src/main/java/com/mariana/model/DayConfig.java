@@ -18,7 +18,7 @@ public record DayConfig(int day, float durationSeconds, int foodTarget, String n
         new DayConfig(4, 180f, 20, "The warning",
             "The storm has a name now. Radio reports warn the coastal communities to prepare. You check the boat with what the previous catches allowed you to buy. There is still food to bring home. Work carefully, and leave yourself a way out of every problem.",
             "Stronger gusts, waves, heat breaks, and rain. Use the bucket before flooding damages the hull; watch for sharks at the rails.", .65f, 34f, 46f, 3),
-        new DayConfig(5, 180f, 25, "The fifth tide",
+        new DayConfig(5, 180f, 20, "The fifth tide",
             "One last day. A typhoon is closing the harbour, and your family is counting on what you can bring home. The sky darkens. Keep the bangka level and bucket out the water. Whatever the catch, your family needs you to return.",
             "Typhoon bands reduce visibility and flood the boat. Watch hull durability, heat, balance, and shark packs.", .90f, 30f, 42f, 4)
     );

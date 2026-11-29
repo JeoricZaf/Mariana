@@ -69,7 +69,7 @@ public final class WorldRenderer implements Disposable {
 
     private WeatherSurfaces.Index weatherIndex;
     private float typhoonFog;
-    private boolean retroWorld;
+    private int retroStyle;
     private boolean skinnedWeather;
     private final ModelBatch batch = new ModelBatch(new DefaultShaderProvider() {
         @Override protected Shader createShader(Renderable renderable) {
@@ -79,10 +79,10 @@ public final class WorldRenderer implements Disposable {
                     // DefaultShader encodes fog range in this component. Override its
                     // density without clipping geometry or changing gameplay targeting.
                     float clearAir = camera==bayCamera ? 1.4e-9f : 1.1881f/(camera.far*camera.far);
-                    if(retroWorld)clearAir=camera==bayCamera ? clearAir*1.65f : clearAir+.000035f;
+                    if(retroStyle>0)clearAir=camera==bayCamera ? clearAir*1.65f : clearAir+.000035f;
                     float density = clearAir+typhoonFog*typhoonFog*.006f;
                     set(u_cameraPosition,camera.position.x,camera.position.y,camera.position.z,density);
-                    if(program.hasUniform("u_retro"))program.setUniformi("u_retro",retroWorld?1:0);
+                    if(program.hasUniform("u_retro"))program.setUniformi("u_retro",retroStyle);
                 }
             };
         }
@@ -331,7 +331,7 @@ public final class WorldRenderer implements Disposable {
     public void render(PerspectiveCamera gameplayCamera, SceneState state, float dt) {
         if(disposed)return;
         boolean scaled=worldTarget.begin(quality),rendered=false;
-        retroWorld=scaled&&quality.pixelScale()>0;
+        retroStyle=scaled&&quality.pixelScale()>0 ? (quality.boldPixels()?2:1) : 0;
         try {renderWorld(gameplayCamera,state,dt);rendered=true;}
         finally {if(scaled){if(rendered)worldTarget.end();else worldTarget.abort();}}
     }
@@ -496,6 +496,10 @@ public final class WorldRenderer implements Disposable {
             rodTransform.set(rod.transform);
             rodTip.set(.10f+rodSway,.65f-rodBend,-1.97f).mul(rodTransform);
             if(state.fishing)drawFishingLine(state);
+            else if(state.catchAmount>SceneState.CATCH_DISPLAY_START) {
+                lineStart.set(rodTip);fishPickupPose.getTranslation(lineEnd);
+                if(placeBeam(line,lineStart,lineEnd))renderSurface(line);
+            }
         }
         batch.end();
 
@@ -587,7 +591,7 @@ public final class WorldRenderer implements Disposable {
                 viewmodel.place(spear);
                 foreground.add(spear);
             } else if(showRod)foreground.add(rod);
-            if(state.catchAmount>0&&!state.fishing) {
+            if(state.catchAmount>0&&state.catchAmount<=SceneState.CATCH_DISPLAY_START&&!state.fishing) {
                 ModelInstance fish=caughtFish.get(state.catchSpecies);
                 fish.transform.set(fishPickupPose);
                 foreground.add(fish);
@@ -680,11 +684,16 @@ public final class WorldRenderer implements Disposable {
             }
         }
         if(state.catchAmount>0&&!state.fishing) {
-            float lift=MathUtils.sin(MathUtils.clamp((1-state.catchAmount)*3f,0,1)*MathUtils.PI)*.22f;
+            float age=(1-state.catchAmount)*SceneState.CATCH_SECONDS;
+            float travel=FishingMotion.ease(age/SceneState.CATCH_REEL_SECONDS);
             fishPickupPose.setToLookAt(renderCamera.direction,renderCamera.up).inv().trn(renderCamera.position)
-                .translate(-.22f,-.18f+lift,-1.05f)
+                .translate(-.22f,-.18f,-1.05f)
                 .rotate(Vector3.Y,90+MathUtils.sin(state.time*15f)*12f)
                 .rotate(Vector3.Z,MathUtils.sin(state.time*19f)*9f);
+            fishPickupPose.getTranslation(temporary);
+            FishingMotion.landing(state.catchX,state.catchY,state.catchZ,temporary,age,fishBody);
+            fishPickupPose.setTranslation(fishBody).scale(MathUtils.lerp(SWIMMING_FISH_SCALE,1,travel),
+                MathUtils.lerp(SWIMMING_FISH_SCALE,1,travel),MathUtils.lerp(SWIMMING_FISH_SCALE,1,travel));
         }
         lodPosition.set(renderCamera.position);
         if(freeCamera!=null&&freeCamera.enabled()){renderCamera.position.set(freeCamera.position);renderCamera.direction.set(freeCamera.direction);renderCamera.up.set(Vector3.Y);}
@@ -711,7 +720,8 @@ public final class WorldRenderer implements Disposable {
         Vector3 eye=worldEye(source,new Vector3());
         Vector3 view=worldViewDirection(source,new Vector3());
         if(debugEnabled){lastCastOrigin=vector(eye);lastCastDirection=vector(view);}
-        if(view.y>=-.035f) { if(debugEnabled){lastCastClear=false;lastCastEnd=null;} return false; }
+        // Upward throws arc out over the water; do not require a downward sight ray.
+        if(view.y>=-.035f) { if(debugEnabled){lastCastClear=true;lastCastEnd=null;} return true; }
         Vector3 end=new Vector3();
         for(float t=.2f;t<=65;t+=.2f) {
             end.set(eye).mulAdd(view,t);
@@ -798,7 +808,7 @@ public final class WorldRenderer implements Disposable {
     }
 
     private void common(ShaderProgram shader, PerspectiveCamera camera, SceneState s, float storm) {
-        if(shader.hasUniform("u_retro"))shader.setUniformi("u_retro",retroWorld?1:0);
+        if(shader.hasUniform("u_retro"))shader.setUniformi("u_retro",retroStyle);
         if(shader.hasUniform("u_reflectionSteps"))shader.setUniformi("u_reflectionSteps",new int[]{0,12,24}[quality.get(com.mariana.model.GameSettings.Key.REFLECTIONS)]);
         if(shader.hasUniform("u_causticsEnabled"))shader.setUniformi("u_causticsEnabled",quality.get(com.mariana.model.GameSettings.Key.CAUSTICS)>0?1:0);
         shader.setUniformf("u_cameraPosition",camera.position);
@@ -849,7 +859,20 @@ public final class WorldRenderer implements Disposable {
             float fraction=segment/5f;
             lineEnd.set(rodTip).lerp(end,fraction);
             lineEnd.y-=MathUtils.sin(fraction*MathUtils.PI)*.20f*(1-MathUtils.clamp(rodTension,0,1));
-            if(placeBeam(line,lineStart,lineEnd))renderSurface(line);
+            if(placeBeam(line,lineStart,lineEnd)) {
+                if(retroStyle==2) {
+                    // Boost visual coverage at low resolution, then restore the surface transform.
+                    float distance=renderCamera.position.dst(lineStart);
+                    float lowHeight=quality.worldPixels(Gdx.graphics.getBackBufferHeight());
+                    float pixelWidth=2*distance*MathUtils.tan(renderCamera.fieldOfView*MathUtils.degreesToRadians*.5f)/lowHeight;
+                    float thickness=MathUtils.clamp(pixelWidth*.72f/.016f,1,6);
+                    localTransform.set(line.transform);
+                    line.transform.scale(thickness,1,thickness);
+                    batch.render(line,environment);
+                    line.transform.set(localTransform);
+                    collectSurface(line);
+                } else renderSurface(line);
+            }
             lineStart.set(lineEnd);
         }
         bobber.transform.setToTranslation(end.x,end.y-.31f,end.z);
@@ -865,6 +888,10 @@ public final class WorldRenderer implements Disposable {
 
     private void drawFish(SceneState s) {
         hookVisible=false;
+        if(s.catchAmount>SceneState.CATCH_DISPLAY_START&&!s.fishing) {
+            ModelInstance caught=caughtFish.get(s.catchSpecies);caught.transform.set(fishPickupPose);
+            batch.render(caught,environment);
+        }
         for(FishView fish:s.fish) {
             FishSize size=fishSizes.get(fish.species());
             ModelInstance model=(RealisticAssets.detailedFish(fish.activity())?caughtFish:lowFish).get(fish.species());
@@ -881,8 +908,23 @@ public final class WorldRenderer implements Disposable {
         }
     }
 
+    public Vector3 catchOrigin(float baitX,float baitZ,Vector3 out) {
+        return hookVisible?out.set(fishBody):out.set(baitX,seaHeight(baitX,baitZ,0)-FishingLine.BAIT_DEPTH,baitZ);
+    }
+
     private void poseHookedFish(SceneState s,FishView fish,ModelInstance model,FishSize size) {
         FishingMotion.struggle(s.baitX,s.baitZ,s.fightSeconds,fishHook);
+        float castDistance=(float)Math.hypot(s.baitX-s.playerX,s.baitZ-s.playerZ);
+        if(s.reelDistance>0&&castDistance>4.5f) {
+            float fraction=MathUtils.clamp((s.reelDistance-1.35f)/(castDistance-1.35f),0,1);
+            float dx=s.baitX-s.playerX,dz=s.baitZ-s.playerZ;
+            float railX=(4.8f-Math.signum(dx)*s.playerX)/Math.max(.001f,Math.abs(dx));
+            float railZ=(7.4f-Math.signum(dz)*s.playerZ)/Math.max(.001f,Math.abs(dz));
+            float nearFraction=MathUtils.clamp(Math.min(railX,railZ),0,1);
+            float remaining=nearFraction+(1-nearFraction)*fraction;
+            fishHook.x=s.playerX+(fishHook.x-s.playerX)*remaining;
+            fishHook.z=s.playerZ+(fishHook.z-s.playerZ)*remaining;
+        }
         float heading=fish.heading()+MathUtils.sin(s.fightSeconds*6f)*31f;
         float sin=MathUtils.sinDeg(heading),cos=MathUtils.cosDeg(heading);
         float nose=size.nose()*SWIMMING_FISH_SCALE,length=size.length()*SWIMMING_FISH_SCALE;
@@ -921,9 +963,6 @@ public final class WorldRenderer implements Disposable {
             poseShark(shark,sharkTail,x,y,z,facing,phase*7f,0);
             renderSurface(shark);
             renderSurface(sharkTail);
-            float pulse=.85f+MathUtils.sin(s.time*5f)*.035f;
-            warningRing.transform.setToTranslation(x,y+.12f,z).rotate(Vector3.Y,facing).scale(pulse,1,pulse*1.35f);
-            batch.render(warningRing,environment);
             alertSignal.transform.setToTranslation(x,y+1.2f+MathUtils.sin(s.time*5f)*.05f,z);
             batch.render(alertSignal,environment);
         }
@@ -1302,7 +1341,7 @@ public final class WorldRenderer implements Disposable {
 
     private Model buildAlertSignal() {
         Shapes b=new Shapes();
-        Material alert=emissive("companion-alert","ffd483",.72f);
+        Material alert=emissive("companion-alert","ff3030",.72f);
         b.beam(alert,0,.12f,0,0,.33f,0,.027f,7);
         b.sphere(alert,0,.04f,0,.068f,.068f,.068f,7);
         return keep(b.end());

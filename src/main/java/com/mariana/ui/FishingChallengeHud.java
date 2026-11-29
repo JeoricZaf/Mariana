@@ -57,7 +57,7 @@ public final class FishingChallengeHud {
                 marker(hud, challenge.marker(), TEXT);
             }
             case MASH -> {
-                keyPrompt = "Space";
+                prompt = "Left-click rapidly";mousePrompt = true;
                 countMarks(hud, challenge);
             }
             case SINGLE_TAP -> keyPrompt = "Space";

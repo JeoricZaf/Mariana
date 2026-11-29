@@ -26,7 +26,7 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
     private WorldRenderer renderer;
     private PerspectiveCamera camera;
     private Field obstaclesField,surfacesField,lineField;
-    private int frames;
+    private int frames=Boolean.getBoolean("fishing.landingOnly")?96:0;
 
     @Override public void create() {
         renderer=new WorldRenderer();
@@ -68,18 +68,29 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
             scene.hookedFishId=7;
             scene.balanceSide=frames<108?1:-1;scene.boatTilt=(frames-96)/23f*.9f;scene.storm=1;
             scene.counterbalanceLean=frames<108?-18f:18f;
-            scene.baitX=-6;scene.bite=false;
+            scene.baitX=-6;scene.bite=false;scene.reelDistance=Math.max(1.35f,6-(frames-96)*.43f);
             scene.fightSeconds=Math.min(12,frames-96)*.10f;
             scene.fish=List.of(new FishView(7,Fish.Species.SARDINE,scene.baitX,0,90,FishView.Activity.HOOKED));
             if (frames>=108) {
                 scene.fishing=false;scene.fishOnLine=false;scene.fish=List.of();
-                scene.catchAmount=1;scene.catchSerial=1;scene.catchX=scene.baitX;
+                scene.catchAmount=1-(frames-108)/11f*.9f;scene.catchSerial=1;
+                if(frames==108) {Vector3 origin=renderer.catchOrigin(scene.baitX,scene.baitZ,new Vector3());scene.catchX=origin.x;scene.catchY=origin.y;scene.catchZ=origin.z;}
             }
         }
         System.out.println("Render cast: rod="+scene.rodLevel+" weather="+weather+" kick="+scene.castKick);
         renderer.render(camera,scene,1/60f);
         if(frames>=96&&frames<108)verifyHookedFish();
-        if(frames>=108)verifyCatchPose();
+        if(frames>=108) {
+            verifyCatchPose();
+            try {
+                Field pickupField=WorldRenderer.class.getDeclaredField("fishPickupPose");pickupField.setAccessible(true);
+                Vector3 position=((Matrix4)pickupField.get(renderer)).getTranslation(new Vector3());
+                if(frames==108&&position.dst(new Vector3(scene.catchX,scene.catchY,scene.catchZ))>.001f)
+                    throw new AssertionError("Catch teleported away from the water at landing start");
+                if(frames==119&&position.dst(camera.position)>2.5f)
+                    throw new AssertionError("Reeled catch never reached the hand for its display linger");
+            }catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
+        }
         if(frames==111)verifySurfaceSplash();
         if(frames==0)try {
             Field cameraField=WorldRenderer.class.getDeclaredField("renderCamera");cameraField.setAccessible(true);
@@ -146,7 +157,7 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
                 throw new AssertionError("Direct fish aim obstructed; clear outboard pitches="+clear+" sampled aim="+waterDirection);
             }
             camera.direction.set(0,1,0);camera.update();
-            if(renderer.clearCastAim(camera))throw new AssertionError("Sky aim accepted");
+            if(!renderer.clearCastAim(camera))throw new AssertionError("Sky aim must allow an arcing cast");
             camera.direction.set(0,-1,0);camera.update();
             if(renderer.clearCastAim(camera))throw new AssertionError("Cast through floor accepted");
             camera.direction.set(original);camera.update();
@@ -171,8 +182,8 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
                 throw new AssertionError("collapsed cast start must omit singular segments: "+segments);
             if(scene.fishing&&pose==CAST_KICKS.length-1&&segments!=5)
                 throw new AssertionError("fully cast line must keep all five physical segments: "+segments);
-            if(!scene.fishing&&segments!=0)
-                throw new AssertionError("Landing a fish must clear all line segments immediately");
+            if(!scene.fishing&&segments!=(scene.catchAmount>SceneState.CATCH_DISPLAY_START?1:0))
+                throw new AssertionError("Landing keeps one taut line during travel and clears it for the display linger");
             if(frames==108) {
                 Field wakeField=WorldRenderer.class.getDeclaredField("wake");wakeField.setAccessible(true);
                 float[] splashes=((WaterWake)wakeField.get(renderer)).splashes;
@@ -226,7 +237,7 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
         } catch(ReflectiveOperationException e) { throw new IllegalStateException(e); }
         frames++;
         if(frames==120) {
-            System.out.println("PASS: 96 casting frames across all three rods and four weather states; 12 submerged fight and 12 immediate catch frames");
+            System.out.println("PASS: 96 casting frames across all three rods and four weather states; 12 submerged fight and 12 traveling and lingering catch frames");
             Gdx.app.exit();
         }
     }
@@ -245,8 +256,10 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
             var sea=WorldRenderer.class.getDeclaredMethod("seaHeight",float.class,float.class,float.class);
             sea.setAccessible(true);
             float water=(float)sea.invoke(renderer,body.x,body.z,scene.time);
-            if(body.y+localBounds.max.y*1.2f>=water||Math.hypot(hook.x-scene.baitX,hook.z-scene.baitZ)>.49)
-                throw new AssertionError("Hooked fish broke the surface or left the fishing spot before success");
+            if(body.y+localBounds.max.y*1.2f>=water)
+                throw new AssertionError("Hooked fish broke the surface before success");
+            if(frames==107&&Math.abs(hook.x)>=5.3f)
+                throw new AssertionError("Hooked fish did not move closer as the line reeled in");
         } catch(ReflectiveOperationException e) {throw new IllegalStateException(e);}
     }
 
@@ -257,7 +270,7 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
             Field pickupField=WorldRenderer.class.getDeclaredField("fishPickupPose");pickupField.setAccessible(true);
             var pickup=(Matrix4)pickupField.get(renderer);
             if(!fish.transform.getTranslation(new Vector3()).epsilonEquals(pickup.getTranslation(new Vector3()),.0001f))
-                throw new AssertionError("Catch did not appear immediately in the first-person pose");
+                throw new AssertionError("Catch did not follow its animated pickup pose");
         } catch(ReflectiveOperationException e) {throw new IllegalStateException(e);}
     }
 

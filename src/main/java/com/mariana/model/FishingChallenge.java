@@ -104,7 +104,7 @@ public final class FishingChallenge {
     String instruction() {
         return switch (mode) {
             case TENSION, FINE_TENSION -> "Hold to reel and keep the tension in the band.";
-            case MASH -> "Tap Space rapidly to tire the fish.";
+            case MASH -> "Left-click rapidly to tire the fish.";
             case SINGLE_TAP -> "Tap Space once before the fish escapes.";
             case RANDOM_KEY -> "Press the shown key before the fish escapes.";
             case TIMING -> "Press the hook control when the marker enters the band.";
@@ -139,7 +139,8 @@ public final class FishingChallenge {
     private Control nextInput() {
         return switch (mode) {
             case NONE, TENSION, FINE_TENSION -> null;
-            case MASH, SINGLE_TAP -> Control.SPACE;
+            case SINGLE_TAP -> Control.SPACE;
+            case MASH -> Control.USE;
             case TIMING, RHYTHM -> Control.USE;
             case RANDOM_KEY -> reactionKey;
             case ALTERNATE -> presses % 2 == 0 ? Control.LEFT : Control.RIGHT;

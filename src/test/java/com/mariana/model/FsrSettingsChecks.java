@@ -9,8 +9,8 @@ public final class FsrSettingsChecks {
     public static void verify(){
         GameSettings defaults=new GameSettings();
         check(defaults.get(PIXEL_FILTER)==0,"Pixel filter defaults Off");
-        int[] pixelScales={0,2,4,6},pixelWidths={1919,960,480,320};
-        for(int level=0;level<4;level++){
+        int[] pixelScales={0,2,4,6,8},pixelWidths={1919,960,480,320,240};
+        for(int level=0;level<pixelScales.length;level++){
             GameSettings filtered=defaults.with(PIXEL_FILTER,level);
             check(GameSettings.from(filtered.properties()).equals(filtered),"Pixel filter survives restart");
             check(filtered.pixelScale()==pixelScales[level]&&filtered.worldPixels(1919)==pixelWidths[level],"Pixel filter reduces world resolution with integer output blocks");

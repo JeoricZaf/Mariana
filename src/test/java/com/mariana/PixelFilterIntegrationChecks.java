@@ -79,7 +79,8 @@ public final class PixelFilterIntegrationChecks extends ApplicationAdapter {
         if(running)return;running=true;
         try {
             draw();capture("world-off");call("openSettings");draw();click("Graphics");capture("menu-off");
-            for(int level=1;level<=3;level++){
+            int bold=PIXEL_FILTER.choices().length-1;
+            for(int level=1;level<=bold;level++){
                 click("Pixel filter:");
                 check(edit().draft().get(PIXEL_FILTER)==level,"Click advances filter level");
                 check(((GameSettings)field("preferences")).get(PIXEL_FILTER)==level-1,"Draft does not apply early");
@@ -94,10 +95,10 @@ public final class PixelFilterIntegrationChecks extends ApplicationAdapter {
                     &&actual[3]==com.badlogic.gdx.graphics.glutils.HdpiUtils.toBackBufferY(vp.getScreenHeight()),"HUD keeps native viewport");
                 call("openSettings");draw();
             }
-            capture("menu-coarse");click("Pixel filter:");check(edit().draft().get(PIXEL_FILTER)==0,"Coarse cycles to Off");
-            click("Cancel / Back");check(((GameSettings)field("preferences")).get(PIXEL_FILTER)==3,"Cancel preserves applied Coarse");
+            capture("menu-bold");click("Pixel filter:");check(edit().draft().get(PIXEL_FILTER)==0,"Bold cycles to Off");
+            click("Cancel / Back");check(((GameSettings)field("preferences")).boldPixels(),"Cancel preserves applied Bold");
             call("openSettings");draw();click("Reset defaults");check(edit().draft().get(PIXEL_FILTER)==0,"Reset stages Off");
-            click("Cancel / Back");check(store.load().get(PIXEL_FILTER)==3,"Cancelled reset does not overwrite preferences");
+            click("Cancel / Back");check(store.load().boldPixels(),"Cancelled reset does not overwrite preferences");
             call("openSettings");draw();click("Pixel filter:");click("Apply");call("closeSettings");draw();
             check(store.load().get(PIXEL_FILTER)==0,"Off applies and persists");capture("world-off-restored");
             System.out.println("PASS pixel filter menu: cycling, Apply, Cancel, reset/cancel, disk reload, native HUD, Off; captures: "+root);

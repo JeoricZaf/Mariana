@@ -210,7 +210,8 @@ void main() {
     vec3 transmitted=scene*exp(-sigT*path)+inSun+inAmb+sss+(sun*.06+amb)*vec3(.02,.2,.18)*turbid*smoothstep(.02,.12,depthV),foamCol=(sun*(mix(max(L.y,0.0),NdL,smoothstep(.05,.35,depthV))*.75+.25)/PI+amb*.95)*.85;
     // Resolve only the clear film to sand; foam keeps its broken edge at contact.
     vec3 litFoam=tone(foamCol+sunSpec*.05*smoothstep(.05,.35,depthV));
-    vec3 water=mix(tone(mix(transmitted,refl,F)+sunSpec),litFoam,sat(foam));
+    vec3 water=tone(mix(transmitted,refl,F)+sunSpec);
+    water=mix(water,litFoam,sat(foam));
     if(u_hull==0&&depthV<.02)water=mix(mix(pow(shoreScene,vec3(1.0/2.2)),litFoam,sat(foam)),water,smoothstep(0.0,.02,depthV));
     if(u_hull==0&&u_fishingSplashCount>0)
         water=mix(water,max(litFoam,vec3(.63,.72,.74)),fishingFoam(v_world.xz));

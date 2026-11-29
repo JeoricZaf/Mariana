@@ -59,6 +59,7 @@ public final class GameSession {
     private int settlementEconomy = CURRENT_ECONOMY;
     private float hazardCountdown;
     private int queuedHazards;
+    private final EnumSet<Hazard.Type> queuedTypes = EnumSet.noneOf(Hazard.Type.class);
     private float queuedHazardDelay;
     private int nextHazardId;
     private Random eventRandom;
@@ -155,6 +156,7 @@ public final class GameSession {
     }
     public FamilyState family() { return family; }
     public CatchLog catchLog() { return catchLog; }
+    public boolean typhoonRain() { return dayNumber == 5 || hasHazard(Hazard.Type.TYPHOON); }
     public String weatherLabel() {
         if (hasHazard(Hazard.Type.HEATWAVE)) return "Hot and clear";
         if (hasHazard(Hazard.Type.TYPHOON) || dayNumber == 5) return "Typhoon rain";
@@ -213,7 +215,7 @@ public final class GameSession {
     public void startDay() {
         if (phase != Phase.STORY) return;
         phase = Phase.PLAYING;
-        announce("Day " + dayNumber + ": bring home " + foodTarget() + " fish. Cheapest fish go home first; rarer surplus earns more.");
+        announce("Day " + dayNumber + ": catch goal " + foodTarget() + " fish.");
     }
 
     public boolean jump(float x, float z) { return false; }
@@ -317,6 +319,7 @@ public final class GameSession {
             // A fresh threat never starts in the last seconds of a day or above the difficulty cap.
             if (timeRemaining() > 60f && activeHazards.size() < day().maxHazards()) {
                 int limit=dayNumber>=3?dayNumber-1:1;
+                queuedTypes.clear();
                 queuedHazards=Math.min(1+eventRandom.nextInt(limit),day().maxHazards()-activeHazards.size());
                 queuedHazardDelay=0f;
                 dispatchQueuedHazards(0f);
@@ -336,9 +339,11 @@ public final class GameSession {
             int slots=Math.min(queuedHazards,day().maxHazards()-activeHazards.size());
             if(slots<=0) {queuedHazards=0;return;}
             int before=activeHazards.size();
-            spawnHazard(slots);
+            // One slot is one distinct emergency; a pack must not consume the burst.
+            spawnHazard(1,queuedTypes);
             int added=activeHazards.size()-before;
             if(added==0) {queuedHazards=0;return;}
+            queuedTypes.add(activeHazards.get(activeHazards.size()-1).type());
             queuedHazards-=added;
             // Each follower can arrive in the same frame, or after a short random gap.
             queuedHazardDelay=eventRandom.nextInt(3)==0?0f:between(eventRandom,.75f,4.5f);
@@ -400,6 +405,13 @@ public final class GameSession {
     }
     private void clearFishing() {fishingLine.cancel();}
 
+    /** Slow bow-plank maintenance: a quarter of the hull takes twenty seconds. */
+    public boolean repairHull(float dt, float x, float z) {
+        if (!canWork(dt) || !BoatDeck.hullRepairPoint(x,z) || durability()>=100f) return false;
+        boat.hull().repair(2.5f * dt);
+        return true;
+    }
+
     public void patchLeak(int id, float dt) {
         if (!canWork(dt)) return;
         for (Hazard hazard : activeHazards) {
@@ -440,7 +452,7 @@ public final class GameSession {
     }
 
     private void finishFishingDay() {
-        queuedHazards=0;
+        queuedHazards=0;queuedTypes.clear();
         clearFishing();
         phase = Phase.DAY_END;
         settle();
@@ -462,20 +474,18 @@ public final class GameSession {
     /** Idempotent: repeated calls cannot sell the same fish twice. */
     public Settlement settle() {
         if (phase != Phase.DAY_END) return settlement;
-        settlement = SettlementPlanner.plan(catches, foodTarget(), coins());
+        int familyTarget = 3 + new Random(seed ^ (dayNumber * 0x9E3779B97F4A7C15L)).nextInt(3);
+        settlement = SettlementPlanner.plan(catches, familyTarget, coins());
         settlementEconomy = CURRENT_ECONOMY;
-        if (!practiceMode) family.record(dayNumber, foodTarget(), settlement.foodReserved());
+        if (!practiceMode) family.record(dayNumber, familyTarget, settlement.foodReserved());
         wallet.credit(settlement.saleIncome());
         phase = practiceMode || dayNumber == 5 ? Phase.WON : Phase.SHOP;
         if (practiceMode) {
             announce("Practice Day " + dayNumber + " complete. Choose another stage from the main menu.");
             return settlement;
         }
-        announce(!settlement.success()
-            ? "The family received " + settlement.foodReserved() + " of " + foodTarget()
-                + " fish. The shortfall is recorded; your voyage continues."
-            : dayNumber == 5 ? "Five tides survived. You brought the boat and the catch home."
-                : "Family fish reserved. Surplus sold for PHP " + settlement.saleIncome() + ".");
+        announce(dayNumber == 5 ? "Five tides survived."
+            : "Surplus sold for PHP " + settlement.saleIncome() + ".");
         return settlement;
     }
 
@@ -527,7 +537,7 @@ public final class GameSession {
         elapsed = 0f;
         failedBoatTilt = 0f;
         failureCause = null;
-        queuedHazards=0;queuedHazardDelay=0f;
+        queuedHazards=0;queuedHazardDelay=0f;queuedTypes.clear();
         boat.repairOvernight();
         fisherman.reset();
         hazardContext.reset();
@@ -585,7 +595,22 @@ public final class GameSession {
     }
 
     private void spawnHazard(int slots) {
+        spawnHazard(slots,java.util.Set.of());
+    }
+
+    private void spawnHazard(int slots,java.util.Set<Hazard.Type> excluded) {
         List<Hazard.Type> choices=hazardChoices();
+        choices.removeIf(excluded::contains);
+        // Combined threats remain possible, but most selections give each response room.
+        if (hasHazard(Hazard.Type.WAVE)) {
+            if(eventRandom.nextFloat()>=.25f) choices.removeIf(type->type==Hazard.Type.SHARK);
+            else {
+                choices.removeIf(type->type==Hazard.Type.SHARK);
+                if(!excluded.contains(Hazard.Type.SHARK)&&hazardChoices().contains(Hazard.Type.SHARK))choices.add(Hazard.Type.SHARK);
+            }
+        }
+        if (hasHazard(Hazard.Type.SHARK)&&eventRandom.nextFloat()>=.25f)
+            choices.removeIf(type->type==Hazard.Type.WAVE);
         if (choices.isEmpty()) return;
         Hazard.Type type = choices.get(eventRandom.nextInt(choices.size()));
         // Each level introduces its new response reliably before weighted variations.
@@ -677,7 +702,7 @@ public final class GameSession {
     private void fail(FailureCause cause,String reason) {
         failureCause=cause;
         if(failedBoatTilt==0f)failedBoatTilt=boatTilt();
-        queuedHazards=0;
+        queuedHazards=0;queuedTypes.clear();
         clearFishing();
         phase = Phase.FAILED;
         braceWave(false);

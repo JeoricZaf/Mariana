@@ -1,4 +1,13 @@
 // Shared display-space atmosphere for the background and water reflection.
+float boldCloudCover() {
+    return smoothstep(.16,.70,max(u_storm,u_fogAmount));
+}
+vec3 boldHorizon() {
+    float day=smoothstep(.08,.65,u_sunDirection.y);
+    vec3 clear=mix(vec3(1.0,.66,.29),vec3(.69,.86,.86),day);
+    vec3 overcast=mix(vec3(.64,.58,.56),vec3(.60,.66,.68),day);
+    return mix(clear,overcast,boldCloudCover());
+}
 float skyHash(vec2 p) {
     p=fract(p*vec2(.1031,.11369));
     p+=dot(p,p.yx+19.19);

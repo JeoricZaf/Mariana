@@ -8,6 +8,10 @@ public final class BoatDeck {
     public static final float MIN_X=-.40f, MAX_X=.40f, MIN_Z=-3f, MAX_Z=4.08f;
     public static final float CATCH_BUCKET_HALF_X=.49f, CATCH_BUCKET_HALF_Z=.52f;
     public static final float REPAIR_REACH=1.9f;
+    public static final float HULL_REPAIR_X=0f, HULL_REPAIR_Z=-3.55f;
+    public static boolean hullRepairPoint(float x,float z) {
+        return contains(x,z) && z<=-2.1f;
+    }
     public static final float LEAK_X=.74f;
     /** Extra draft as water loads the hull past half capacity. */
     public static float floodDraft(float fraction) {

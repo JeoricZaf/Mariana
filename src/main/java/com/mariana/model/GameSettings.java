@@ -9,7 +9,7 @@ public final class GameSettings {
         VSYNC("VSync",1,"Off","On"), FPS("Frame limit",60,0,30,60,90,120,144,240),
         MSAA("Anti-aliasing *",4,0,2,4,8), SCALE("World render scale",100,50,67,75,100),
         FSR("AMD FSR 1",0,"Off","Ultra Quality","Quality","Balanced","Performance"),
-        PIXEL_FILTER("Pixel filter",0,"Off","Fine","Medium","Coarse"),
+        PIXEL_FILTER("Pixel filter",0,"Off","Fine","Medium","Coarse","Bold"),
         AMBIENT_OCCLUSION("Ambient occlusion",2,"Off","Low","High"),
         ANISOTROPY("Anisotropy",4,1,2,4,8,16), TEXTURES("Texture quality *",2,"Quarter","Half","Full"),
         WATER("Ocean mesh detail",1,"Low","Normal","High"),
@@ -67,7 +67,8 @@ public final class GameSettings {
     public int get(Key k){return values.get(k);} public boolean on(Key k){return get(k)!=0;} public int binding(Action a){return bindings.get(a);} public Display display(){return display;}
     public FsrPreset fsrPreset(){return FsrPreset.values()[get(Key.FSR)];}
     /** Integer output pixels per world pixel; zero keeps the normal scaling path. */
-    public int pixelScale(){return switch(get(Key.PIXEL_FILTER)){case 1->2;case 2->4;case 3->6;default->0;};}
+    public boolean boldPixels(){return get(Key.PIXEL_FILTER)==4;}
+    public int pixelScale(){return switch(get(Key.PIXEL_FILTER)){case 1->2;case 2->4;case 3->6;case 4->8;default->0;};}
     /** Pixelation owns the world resolution; otherwise FSR takes precedence over world scale. */
     public int worldPixels(int output){int scale=pixelScale();return scale>0?1+(Math.max(1,output)-1)/scale:on(Key.FSR)?fsrPreset().pixels(output):Math.max(1,Math.max(1,output)*get(Key.SCALE)/100);}
     public GameSettings with(Key k,int v){if(!k.accepts(v))throw new IllegalArgumentException("Unsupported "+k.label);if(k==Key.FULLSCREEN)return withDisplay(new Display(v!=0,v==0?display.windowWidth:display.width,v==0?display.windowHeight:display.height,display.monitor,display.hz));var m=new EnumMap<>(values);m.put(k,v);return new GameSettings(m,new EnumMap<>(bindings),k==Key.FULLSCREEN?new Display(v!=0,display.width,display.height,display.monitor,display.hz):display);}

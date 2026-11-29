@@ -14,6 +14,7 @@ import static org.lwjgl.opengl.GL43.*;
 final class WorldTarget implements Disposable {
     private int fbo,color,depth,resolve,texture,easuFbo,easuTexture,width,height,samples,outputWidth,outputHeight;
     private int outputRead,outputDraw,pixelSize;
+    private boolean boldPixels;
     private final int[] viewport=new int[4];
     private ShaderProgram blit,easu,rcas;
     private Mesh mesh;
@@ -27,6 +28,7 @@ final class WorldTarget implements Disposable {
         // An explicit switch to pixelation may recover from an unsupported FSR shader.
         if(pixelSize==0&&nextPixelSize>0)failed=false;
         pixelSize=nextPixelSize;
+        boldPixels=settings.boldPixels();
         boolean useAo=settings.on(GameSettings.Key.AMBIENT_OCCLUSION)&&!ao.failed();
         if(!useAo)ao.dispose();
         int ow=Gdx.graphics.getBackBufferWidth(),oh=Gdx.graphics.getBackBufferHeight();
@@ -105,6 +107,7 @@ final class WorldTarget implements Disposable {
             in vec2 uv;
             uniform sampler2D image;
             uniform int pixelSize;
+            uniform int boldPixels;
             out vec4 color;
             const int bayer[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
             void main(){
@@ -115,7 +118,8 @@ final class WorldTarget implements Disposable {
                     // Dither at the world resolution so each enlarged pixel has one color.
                     int index=(texel.y%4)*4+texel.x%4;
                     float threshold=(float(bayer[index])+.5)/16.0;
-                    color.rgb=floor(clamp(color.rgb,0.0,1.0)*31.0+threshold)/31.0;
+                    // Bold already uses material color ramps and sky-only dithering.
+                    if(boldPixels==0)color.rgb=floor(clamp(color.rgb,0.0,1.0)*31.0+threshold)/31.0;
                 }else color=texture(image,uv);
             }
             """);
@@ -161,7 +165,12 @@ final class WorldTarget implements Disposable {
         }
     }
     private void draw(ShaderProgram shader,int image){
-        glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,image);shader.bind();shader.setUniformi("image",0);if(shader==blit)shader.setUniformi("pixelSize",pixelSize);mesh.render(shader,GL_TRIANGLES);
+        glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,image);shader.bind();shader.setUniformi("image",0);
+        if(shader==blit){
+            shader.setUniformi("pixelSize",pixelSize);
+            shader.setUniformi("boldPixels",boldPixels?1:0);
+        }
+        mesh.render(shader,GL_TRIANGLES);
     }
     void abort(){active=false;restoreFramebuffers();glViewport(viewport[0],viewport[1],viewport[2],viewport[3]);}
     private void restoreFramebuffers(){glBindFramebuffer(GL_READ_FRAMEBUFFER,outputRead);glBindFramebuffer(GL_DRAW_FRAMEBUFFER,outputDraw);}

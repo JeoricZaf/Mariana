@@ -27,12 +27,17 @@ final class CoastalArt implements Disposable {
         fish.put(Fish.Species.MACKEREL,load("fish-mackerel"));
         fish.put(Fish.Species.FLYING_FISH,load("fish-flying-fish"));
         fish.put(Fish.Species.TREVALLY,load("fish-trevally"));fish.put(Fish.Species.TUNA,load("fish-tuna"));
-        Pixmap pixels=new Pixmap(Gdx.files.internal("assets/coastal/coastal-icons.png"));
+        loadIcons("assets/coastal/coastal-icons.png", "rod","bucket","hammer","spear","hull","sun","cloud","weather","book");
+        loadIcons("models/ui/emergency-alerts/alert-icons.png",
+            "alert-leak","alert-shark","alert-wave","alert-water","alert-heat","alert-hull");
+    }
+    private void loadIcons(String path,String... names) {
+        Pixmap pixels=new Pixmap(Gdx.files.internal(path));
         Texture atlas=texture(pixels);
-        String[] names={"rod","bucket","hammer","spear","hull","sun","cloud","weather","book"};
+        int rows=names.length/3;
         for(int i=0;i<names.length;i++) {
-            int col=i%3,row=i/3,x=col*pixels.getWidth()/3,y=row*pixels.getHeight()/3;
-            int x2=(col+1)*pixels.getWidth()/3,y2=(row+1)*pixels.getHeight()/3;
+            int col=i%3,row=i/3,x=col*pixels.getWidth()/3,y=row*pixels.getHeight()/rows;
+            int x2=(col+1)*pixels.getWidth()/3,y2=(row+1)*pixels.getHeight()/rows;
             icons.put(names[i],trim(atlas,pixels,x,y,x2-x,y2-y));
         }
         pixels.dispose();

@@ -23,7 +23,7 @@ public final class FsrGpuChecks extends ApplicationAdapter {
             check(!target.begin(new GameSettings().with(GameSettings.Key.AMBIENT_OCCLUSION,0)),"Off returns to native");
             if(frame++==0){Gdx.graphics.setWindowedMode(803,451);return;}
             target.dispose();check(glGetError()==GL_NO_ERROR,"Pixel filter leaves no GL errors");
-            System.out.println("PASS pixel filter: reduced resolution, dithered 2/4/6 pixel blocks, FSR recovery, resize, Off and MSAA");
+            System.out.println("PASS pixel filter: reduced resolution, 2/4/6/8 pixel blocks, FSR recovery, resize, Off and MSAA");
             Gdx.app.exit();return;
         }
         int read=glGenFramebuffers();
@@ -62,8 +62,9 @@ public final class FsrGpuChecks extends ApplicationAdapter {
     }
     private void pixelFilter(){
         int w=Gdx.graphics.getBackBufferWidth(),h=Gdx.graphics.getBackBufferHeight();
-        for(int level=1;level<=3;level++){
-            int block=level==1?2:level==2?4:6;
+        int[] blocks={0,2,4,6,8};
+        for(int level=1;level<blocks.length;level++){
+            int block=blocks[level];
             GameSettings s=new GameSettings().with(GameSettings.Key.AMBIENT_OCCLUSION,0)
                 .with(GameSettings.Key.PIXEL_FILTER,level);
             glViewport(3,5,w-7,h-9);
@@ -88,10 +89,10 @@ public final class FsrGpuChecks extends ApplicationAdapter {
                 check((pixels.get(offset)&255)==((x/block)%2==0?255:0)
                     &&(pixels.get(offset+1)&255)==((y/block)%2==0?255:0)
                     &&blue==(pixels.get(blockStart+2)&255),"Dithering preserves square blocks including partial edges");
-                check(blue==58||blue==66,"Dithering uses the two nearest five-bit blue values");
+                check(s.boldPixels()?Math.abs(blue-64)<=1:blue==58||blue==66,"Bold preserves shader colors; other modes dither to five bits");
                 darker|=blue==58;lighter|=blue==66;
             }
-            check(darker&&lighter,"Dither varies across world pixels on a solid source color");
+            check(s.boldPixels()||darker&&lighter,"Dither varies across world pixels on a solid source color");
             check(!target.failed(),"Pixel filter GPU presentation");
         }
         check(target.begin(new GameSettings().with(GameSettings.Key.AMBIENT_OCCLUSION,0)

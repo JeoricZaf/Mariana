@@ -36,6 +36,9 @@ public final class GameSessionTests {
         run("developer shared console, camera, recipes, clock, hazard factory and crops", com.mariana.debug.DeveloperToolkitChecks::verify);
         run("measured floor excludes benches outriggers and raised pointed ends", GameSessionTests::measuredFloor);
         run("swept walking slides and cannot tunnel through catch bucket or deck edge", GameSessionTests::sweptWalking);
+        run("queued emergencies use distinct eligible types and retain seed/retry behavior", EmergencyQueueChecks::verify);
+        run("sharks and waves overlap occasionally rather than routinely", GameSessionTests::sharkWaveOverlap);
+        run("slow bow hull repairs require free hands and a reachable bow", GameSessionTests::bowRepairs);
         run("living fish spawn in bounded deterministic groups beyond the hull", GameSessionTests::livingFish);
         run("held charge and water direction independently control cast endpoint", GameSessionTests::chargedCast);
         run("a living fish visibly approaches and contacts bait before a bite", GameSessionTests::fishContact);
@@ -136,6 +139,45 @@ public final class GameSessionTests {
         for(float z=-2.8f;z<=3.2f;z+=.1f) check(BoatDeck.contains(0,z),"Continuous station route");
     }
 
+    @SuppressWarnings("unchecked") private static void sharkWaveOverlap() throws Exception {
+        var spawn=GameSession.class.getDeclaredMethod("spawnHazard",int.class);spawn.setAccessible(true);
+        var introduced=GameSession.class.getDeclaredField("introduced");introduced.setAccessible(true);
+        int sharkFollowers=0,waveFollowers=0;
+        for(int seed=1;seed<=600;seed++) {
+            GameSession wave=new GameSession(seed);wave.startPracticeDay(4);wave.startDay();wave.developerSpawn(Hazard.Type.WAVE);
+            ((java.util.Set<Hazard.Type>)introduced.get(wave)).addAll(java.util.EnumSet.allOf(Hazard.Type.class));
+            spawn.invoke(wave,1);
+            if(wave.hazards().stream().anyMatch(h->h.type()==Hazard.Type.SHARK))sharkFollowers++;
+            GameSession shark=new GameSession(seed);shark.startPracticeDay(4);shark.startDay();shark.developerSpawn(Hazard.Type.SHARK);
+            ((java.util.Set<Hazard.Type>)introduced.get(shark)).addAll(java.util.EnumSet.allOf(Hazard.Type.class));
+            spawn.invoke(shark,1);
+            if(shark.hazards().stream().anyMatch(h->h.type()==Hazard.Type.WAVE))waveFollowers++;
+        }
+        check(sharkFollowers>0&&sharkFollowers<120,"Sharks can follow waves, but do so in fewer than one in five selections");
+        check(waveFollowers>0&&waveFollowers<120,"Waves can follow sharks, but do so in fewer than one in five selections");
+    }
+
+    private static void bowRepairs() {
+        GameSession game=new GameSession(92);
+        game.boat().damageHull(50);
+        check(!game.repairHull(1,0,-2.7f),"Cannot repair before the day begins");
+        game.startDay();
+        float before=game.durability();
+        check(!game.repairHull(1,0,0)&&!game.repairHull(1,0,-4),"Must stand on the reachable bow deck");
+        check(!game.repairHull(Float.NaN,0,-2.7f)&&!game.repairHull(-1,0,-2.7f),"Reject invalid repair durations");
+        check(game.repairHull(4,0,-2.7f),"Bow maintenance works at twice the previous rate");
+        equal(game.durability(),before+10,.001f,"Restoring five hull points requires four seconds");
+        check(game.beginCast(0,-2.7f,false),"Begin fishing at bow");
+        check(!game.repairHull(1,0,-2.7f),"Fishing owns both hands");
+        game.cancelFishing();
+        game.developerPreviewHazard(Hazard.Type.WAVE);game.braceWave(true);
+        check(!game.repairHull(1,0,-2.7f),"Bracing owns both hands");
+        game.braceWave(false);
+        game.repairHull(100,0,-2.7f);
+        equal(game.durability(),100,.001f,"Repairs never exceed full durability");
+        check(!game.repairHull(1,0,-2.7f),"Full hull needs no more repairs");
+    }
+
     private static void livingFish() {
         Ocean a=new Ocean(27),b=new Ocean(27);
         int population=a.fish().size();
@@ -143,6 +185,7 @@ public final class GameSessionTests {
         check(a.fish().equals(b.fish()),"Seeded groups reproducible");
         check(!a.fish().equals(new Ocean(28).fish()),"Different seeds place schools in different locations");
         var dawn=a.fish();
+        check(dawn.stream().anyMatch(f->Math.hypot(f.x(),f.z())<8.8f),"Some fish spawn closer to the boat");
         var firstSchool=dawn.stream().filter(f->Math.hypot(f.x()-dawn.get(0).x(),f.z()-dawn.get(0).z())<1.5f).toList();
         var grouped=new java.util.HashSet<Integer>();
         int schools=0;
@@ -164,7 +207,12 @@ public final class GameSessionTests {
         expect(UnsupportedOperationException.class,()->a.fish().clear());
 
         for(FishView fish:firstSchool)a.remove(fish.id());
-        for(int i=0;i<10;i++)a.update(4f);
+        a.update(4f);
+        var replacements=a.fish().stream().filter(f->f.id()>population).toList();
+        check(!replacements.isEmpty(),"Empty school renews");
+        check(replacements.stream().allMatch(f->firstSchool.stream().allMatch(old->Math.hypot(old.x()-f.x(),old.z()-f.z())>2)),
+            "An exhausted spot relocates instead of immediately repeating");
+        for(int i=0;i<9;i++)a.update(4f);
         check(a.fish().size()==population,"Renewal refills the rolled school capacities");
         check(a.fish().stream().noneMatch(f->firstSchool.stream().anyMatch(old->old.id()==f.id())),
             "Replacement fish receive new identities");
@@ -181,7 +229,11 @@ public final class GameSessionTests {
         check(line.release(-1,-.8f,0,true),"Full charge releases");
         equal(line.view().baitX(),-11.5f,.001f,"Pitch does not override full range");
         line.cancel();line.begin(0,.4f);line.update(.6f);
-        check(!line.release(0,1,-1,true)&&line.view().state()==FishingState.NONE,"Sky aim clears charge");
+        check(line.release(0,1,-1,true)&&line.view().state()==FishingState.CASTING,"Sky aim still throws toward the ocean");
+        equal(line.view().baitZ(),-7.6f,.001f,"Upward pitch preserves charged range");
+        line.cancel();line.begin(0,.4f);line.update(1.2f);
+        check(line.release(0,1,0,true),"Straight-up aim retains a forward cast");
+        line.cancel();
         line.begin(0,.4f);check(!line.release(Float.NaN,-1,1,true),"Nonfinite aim rejected");
         line.begin(0,.4f);check(!line.release(1,-.3f,0,false),"Obstructed aim rejected");
         check(!line.begin(3,0),"Cannot cast from water");
@@ -281,7 +333,7 @@ public final class GameSessionTests {
             int id=game.fishing().fishId();
             var mode=game.fishing().challenge().mode();
             if(!completed.add(mode))continue;
-            if(mode==FishingChallenge.Mode.MASH||mode==FishingChallenge.Mode.SINGLE_TAP) {
+            if(mode==FishingChallenge.Mode.SINGLE_TAP) {
                 check(!game.pressFishingControl(FishingChallenge.Control.USE)&&game.fishing().challenge().presses()==0,
                     "Mouse click cannot advance a Space challenge");
             }
@@ -290,6 +342,15 @@ public final class GameSessionTests {
         }
         check(completed.size()==8,"First hooks can select and complete every challenge");
 
+        FishingLine slackRegular=biteLine(new Ocean(27)),slackFine=biteLine(new Ocean(27));
+        slackRegular.hook(FishingChallenge.Mode.TENSION,0);slackFine.hook(FishingChallenge.Mode.FINE_TENSION,0);
+        slackRegular.update(2.5f);slackFine.update(2.5f);
+        check(slackRegular.view().state()==FishingState.NONE&&slackFine.view().state()==FishingState.HOOKED,
+            "Fine tension gives two extra seconds to correct slack");
+        slackFine.update(3f);check(slackFine.view().state()==FishingState.NONE,"Fine tension still loses an unattended fish");
+        FishingChallenge clicks=new FishingChallenge(FishingChallenge.Mode.MASH,0,0);
+        clicks.press(FishingChallenge.Control.SPACE);check(clicks.view().presses()==0,"Space cannot advance rapid clicks");
+        for(int i=0;i<6;i++)check(clicks.press(FishingChallenge.Control.USE)==(i==5?FishingChallenge.Outcome.WON:FishingChallenge.Outcome.WAITING),"Six click edges win rapid clicks");
         FishingLine regular=biteLine(new Ocean(27)),fine=biteLine(new Ocean(27));
         regular.hook(FishingChallenge.Mode.TENSION,0);fine.hook(FishingChallenge.Mode.FINE_TENSION,0);
         regular.reel(true);fine.reel(true);regular.update(.5f);fine.update(.5f);
@@ -531,9 +592,9 @@ public final class GameSessionTests {
         for (int i = 0; i < 5; i++) catchOne(game);
         playDay(game, false);
         Settlement meal = game.settle();
-        check(meal.success() && meal.foodRequired() == 5 && meal.foodReserved() == 5,
+        check(meal.success() && meal.foodRequired() >= 3 && meal.foodRequired() <= 5 && meal.foodReserved() == meal.foodRequired(),
             "Five real catches feed the family on Day 1");
-        check(meal.soldFish().isEmpty() && game.coins() == 0, "No earnings from reserved food");
+        check(meal.soldFish().size() == 5 - meal.foodReserved() && game.coins() == meal.saleIncome(), "Surplus earns money below the old quota");
         check(game.beginNextDay() && game.foodTarget() == 10, "Next day asks for five more");
         int[][] costs = {{600,1100},{700,1250},{450,800},{400,700},{500,900}};
         for (UpgradeId id : UpgradeId.values()) {
@@ -605,7 +666,7 @@ public final class GameSessionTests {
                             playDay(again, false); again.settle(); again.save(file);
                             GameSession mixed = GameSession.load(file);
                             check(mixed.family().history().subList(0, 2).equals(history)
-                                && mixed.family().history().get(2).target() == 15, "Old and new family targets coexist");
+                                && mixed.family().history().get(2).target() >= 3 && mixed.family().history().get(2).target() <= 5, "Old and new family targets coexist");
                             check(mixed.coins() == coins && mixed.settlement().saleIncome() == 0, "New settlement cannot resell legacy fish");
                         } else if (phase == GameSession.Phase.STORY) {
                             check(again.foodTarget() == 15 && again.catchCount() == 0, "Active attempt restores easier dawn");
@@ -684,7 +745,8 @@ public final class GameSessionTests {
         equal((float)DayConfig.all().stream().mapToDouble(DayConfig::durationSeconds).sum(),900f,.001f,"Fifteen active minutes per campaign");
         for (int day = 1; day <= 5; day++) {
             DayConfig config = DayConfig.forDay(day);
-            check(config.day() == day && config.foodTarget() == day * 5, "Five-fish target progression");
+            check(config.day() == day && config.foodTarget() == (day == 5 ? 20 : day * 5), "Five-fish target progression");
+            if(day==5)check(new FamilyDay(5,25,25,0).shortfall()==0,"Previous Day 5 family targets still load after quota reduction");
             check(config.durationSeconds() == 180f, "Every day has exactly three active minutes");
             check(!config.story().isBlank() && !config.forecast().isBlank(), "Narrative and forecast present");
         }
@@ -821,7 +883,7 @@ public final class GameSessionTests {
         equal(game.flood(), 30f, .001f, "Cannot fish and pump simultaneously");
         game.cancelFishing();
         game.pump(1f);
-        equal(game.flood(), 21f, .001f, "Pump removes water");
+        equal(game.flood(), 12f, .001f, "Pump removes water twice as fast");
         game.pump(10f);
         equal(game.flood(), 0f, .001f, "Pump cannot produce negative water");
         game.pump(-1f);
@@ -1045,6 +1107,7 @@ public final class GameSessionTests {
                 }
                 int limit=day>=3?day-1:1;
                 check(!arrivals.isEmpty()&&arrivals.size()<=limit,"Period count follows the daily limit");
+                check(arrivals.stream().map(a->a.split("/")[1]).distinct().count()==arrivals.size(),"A queued burst contains different emergency types");
                 if(retry==0)original.addAll(arrivals);
                 else check(arrivals.equals(original),"Dawn retry reproduces count, type and timing of queued emergencies");
                 if(arrivals.size()>1) {
@@ -1355,7 +1418,8 @@ public final class GameSessionTests {
         stock.addWater(20f);
         upgraded.addWater(20f);
         check(upgraded.flood() < stock.flood(), "Hull reduces water ingress");
-        check(upgraded.pump().waterPerSecond() > stock.pump().waterPerSecond(), "Pump stronger");
+        equal(stock.pump().waterPerSecond(),18f,.001f,"Stock bucket bails twice as fast");
+        equal(upgraded.pump().waterPerSecond(),(9f+2*4f)*2,.001f,"Pump upgrades retain their bonus at twice the rate");
         check(upgraded.pump().patchSeconds() < stock.pump().patchSeconds(), "Repair kit faster");
         FishingRod stockRod = new FishingRod();
         FishingRod betterRod = new FishingRod();
@@ -1371,11 +1435,11 @@ public final class GameSessionTests {
         Settlement result = game.settlement();
         check(!result.success() && game.phase() == GameSession.Phase.SHOP, "Food shortage continues campaign");
         check(game.coins() == 0, "No sale without surplus");
-        check(game.family().shortfallDays() == 1 && game.family().totalShortfall() == 5, "Shortfall permanently recorded");
+        check(game.family().shortfallDays() == 1 && game.family().totalShortfall() == game.family().history().get(0).target(), "Shortfall permanently recorded");
         game.retryDay();
         check(game.dayNumber() == 1 && game.phase() == GameSession.Phase.SHOP, "Completed poor day cannot be erased by retry");
         game.beginNextDay();
-        check(game.dayNumber() == 2 && game.familyStory().contains("0 of 5"), "Later story acknowledges shortage");
+        check(game.dayNumber() == 2 && game.familyStory().contains("0 of "), "Later story acknowledges shortage");
     }
 
     private static void foreshoreHeight() {
@@ -1510,8 +1574,8 @@ public final class GameSessionTests {
             Settlement result = game.settlement();
             int settledBalance = game.coins();
             check(game.settle() == result && game.coins() == settledBalance, "Sunset credits sale only once");
-            check(result.foodReserved() == Math.min(caught, game.foodTarget()), "Actual fish delivered on day " + day);
-            check(result.success() == (caught >= game.foodTarget()), "Success reflects actual food on day " + day);
+            check(result.foodReserved() == Math.min(caught, result.foodRequired()), "Actual fish delivered on day " + day);
+            check(result.success() == (caught >= result.foodRequired()), "Success reflects actual food on day " + day);
             check(game.family().history().size() == day, "Every completed delivery recorded");
             if (day < 5) {
                 check(game.phase() == GameSession.Phase.SHOP, "Shop between days");
@@ -1600,7 +1664,7 @@ public final class GameSessionTests {
                 initial.save(file);
                 Properties data = new Properties();
                 try (InputStream in = Files.newInputStream(file)) { data.load(in); }
-                int day = victory ? 5 : 1, required = day * 5;
+                int day = victory ? 5 : 1, required = day == 5 ? 20 : day * 5;
                 List<Fish> reserved = new ArrayList<>(), sold = new ArrayList<>();
                 Fish.Species[] species = java.util.Arrays.copyOf(Fish.Species.values(),7);
                 Fish.Species[] common = {Fish.Species.SMALL, Fish.Species.SARDINE, Fish.Species.ANCHOVY};
@@ -1608,8 +1672,10 @@ public final class GameSessionTests {
                 for (int i = 0; i < species.length; i++) sold.add(new Fish(required + i + 1, species[i]));
                 int income = sold.stream().mapToInt(Fish::saleValue).sum();
                 List<String> family = new ArrayList<>();
-                for (int completed = 1; completed <= day; completed++)
-                    family.add(completed + ":" + completed * 5 + ":" + completed * 5 + ":0");
+                for (int completed = 1; completed <= day; completed++) {
+                    int target = completed == 5 ? 20 : completed * 5;
+                    family.add(completed + ":" + target + ":" + target + ":0");
+                }
                 data.setProperty("phase", victory ? "WON" : "SHOP");
                 data.setProperty("day", Integer.toString(day));
                 data.setProperty("economy", "3");
@@ -1674,13 +1740,13 @@ public final class GameSessionTests {
             check(restored.family().history().equals(game.family().history()), "Family history survives save/load");
             check(!restored.settlement().success() && restored.coins() == 0, "Shortfall summary has no invented sale");
             restored.beginNextDay();
-            check(restored.familyStory().contains("0 of 5"), "Later-day narrative reflects actual prior shortage");
+            check(restored.familyStory().contains("0 of "), "Later-day narrative reflects actual prior shortage");
             restored.startDay(); restored.boat().addWater(200f); restored.tick(.1f, 0f, .4f, false);
             restored.retryDay();
             check(restored.family().shortfallDays() == 1 && restored.dayNumber() == 2,
                 "Death retry does not erase completed-day hardship");
             restored.save(path);
-            check(GameSession.load(path).family().totalShortfall() == 5, "Dawn saves also preserve family record");
+            check(GameSession.load(path).family().totalShortfall() == restored.family().totalShortfall(), "Dawn saves also preserve family record");
         } finally { Files.deleteIfExists(path); Files.deleteIfExists(folder); }
     }
 
@@ -1696,7 +1762,7 @@ public final class GameSessionTests {
             }
         }
         check(game.phase() == GameSession.Phase.WON, "Five completed days reach ending despite hardship");
-        check(game.family().shortfallDays() == 5 && game.family().totalShortfall() == 75,
+        check(game.family().shortfallDays() == 5 && game.family().totalShortfall() >= 15 && game.family().totalShortfall() <= 25,
             "Every family shortage remains in campaign history");
         check(!game.family().allDaysFed(), "Ending can distinguish hardship from full provision");
     }

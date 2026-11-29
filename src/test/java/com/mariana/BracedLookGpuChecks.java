@@ -75,6 +75,26 @@ public final class BracedLookGpuChecks extends ApplicationAdapter {
             check(BoatDeck.contains((float)get("playerX"),(float)get("playerZ")),"Released player remains on the deck");
             check(Gdx.gl.glGetError()==GL20.GL_NO_ERROR,"No GPU error while looking around incoming waves");
             System.out.println("PASS braced port/starboard look, fixed pitch and body, matching render aim, and normal look after release");
+            session=new GameSession(5234);session.startDay();field("session").set(game,session);call("resetPlayer");
+            field("playerZ").setFloat(game,-2.7f);field("yaw").setFloat(game,0);field("pitch").setFloat(game,-35);
+            field("equippedTool").set(game,com.mariana.model.Tool.HAMMER);
+            var damage=com.mariana.model.Hull.class.getDeclaredMethod("damage",float.class);damage.setAccessible(true);
+            damage.invoke(session.boat().hull(),25f);
+            step();check(get("targetAction").toString().equals("REPAIR_HULL"),"Bow presents the hull repair interaction");
+            float durability=session.durability();input.queue("hold","MOUSE_LEFT");
+            for(int i=0;i<20;i++)step();
+            check(session.durability()>durability&&session.durability()<durability+2,"Holding the hammer slowly restores hull durability");
+            call("updateScene");scene.braceAmount=0;scene.balanceSide=0;scene.rodVisible=true;scene.equippedTool="HAMMER";scene.workAmount=1;scene.toolTarget=true;
+            scene.toolTargetX=BoatDeck.HULL_REPAIR_X;scene.toolTargetY=BoatDeck.FLOOR_Y+.12f;scene.toolTargetZ=BoatDeck.HULL_REPAIR_Z;
+            for(int i=0;i<24;i++) {scene.time+=.05f;renderer.render(camera,scene,.05f);}
+            var viewmodelField=WorldRenderer.class.getDeclaredField("viewmodel");viewmodelField.setAccessible(true);
+            Object viewmodel=viewmodelField.get(renderer);var toolMethod=viewmodel.getClass().getDeclaredMethod("tool");toolMethod.setAccessible(true);
+            check(toolMethod.invoke(viewmodel).equals("HAMMER"),"Hammer equip transition finishes before the bow repair capture");
+            var pixels=com.badlogic.gdx.graphics.Pixmap.createFromFrameBuffer(0,0,960,540);
+            com.badlogic.gdx.graphics.PixmapIO.writePNG(new com.badlogic.gdx.files.FileHandle(root.resolve("bow-repair.png").toFile()),pixels,-1,true);pixels.dispose();
+            check(Gdx.gl.glGetError()==GL20.GL_NO_ERROR,"Bow hammer repair renders without GPU errors");
+            input.queue("release","MOUSE_LEFT");step();
+            System.out.println("PASS held hammer input at the bow restores hull slowly; rendered bow-repair.png under "+root);
             Gdx.app.exit();
         } catch(Exception e) {throw new IllegalStateException(e);}
     }

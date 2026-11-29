@@ -3,30 +3,32 @@ package com.mariana.render;
 /** Lightning lead-in followed by a continuous blend of the visible weather. */
 public final class WeatherTransition {
     private static final float LEAD_SECONDS=.25f, BLEND_SECONDS=1f, DURATION=1.25f;
-    private boolean initialized, stormy;
+    private boolean initialized, stormy, raining, typhoonRain, flashActive;
     private float age=DURATION, storm, rain, fromStorm, fromRain;
 
-    public void reset() { initialized=false;age=DURATION; }
+    public void reset() { initialized=false;age=DURATION;flashActive=false;typhoonRain=false; }
     public float storm() { return storm; }
     public float rain() { return rain; }
     public float flash() {
-        if(age>=DURATION)return 0f;
+        if(!flashActive||age>=DURATION)return 0f;
         if(age<LEAD_SECONDS)return ease(age/LEAD_SECONDS);
         return 1f-ease((age-LEAD_SECONDS)/BLEND_SECONDS);
     }
 
     /** Returns true once when a change needs its thunder cue. */
-    public boolean update(float dt,float targetStorm,float targetRain) {
+    public boolean update(float dt,float targetStorm,float targetRain,boolean targetTyphoonRain) {
         if(!initialized) {
             initialized=true;
-            storm=targetStorm;rain=targetRain;stormy=targetStorm>=.60f;
+            storm=targetStorm;rain=targetRain;stormy=targetStorm>=.60f;raining=targetRain>.10f;typhoonRain=targetTyphoonRain;
             return false;
         }
         if(dt<=0f)return false;
         boolean nextStormy=stormy?targetStorm>.45f:targetStorm>=.60f;
-        boolean started=nextStormy!=stormy;
+        boolean nextRaining=raining?targetRain>.03f:targetRain>.10f;
+        boolean typhoonChanged=targetTyphoonRain!=typhoonRain;
+        boolean started=nextStormy!=stormy || nextRaining!=raining || typhoonChanged;
         if(started) {
-            stormy=nextStormy;fromStorm=storm;fromRain=rain;age=0f;
+            stormy=nextStormy;raining=nextRaining;typhoonRain=targetTyphoonRain;fromStorm=storm;fromRain=rain;age=0f;flashActive=typhoonChanged;
         }
         age=Math.min(DURATION,age+dt);
         float blend=ease((age-LEAD_SECONDS)/BLEND_SECONDS);
@@ -38,7 +40,7 @@ public final class WeatherTransition {
             storm+=(targetStorm-storm)*follow;
             rain+=(targetRain-rain)*follow;
         }
-        return started;
+        return typhoonChanged;
     }
 
     private static float ease(float value) {

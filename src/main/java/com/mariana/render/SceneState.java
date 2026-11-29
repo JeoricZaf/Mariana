@@ -4,11 +4,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class SceneState {
+    public static final float CATCH_REEL_SECONDS=.5f, CATCH_LINGER_SECONDS=2f;
+    public static final float CATCH_SECONDS=CATCH_REEL_SECONDS+CATCH_LINGER_SECONDS;
+    public static final float CATCH_DISPLAY_START=CATCH_LINGER_SECONDS/CATCH_SECONDS;
     public List<com.mariana.model.FishView> fish = List.of();
     public List<com.mariana.model.Fish.Species> catchFish = List.of();
     public float baitX,baitZ,castFlight=1,lineTension;
     public int hookedFishId = -1;
-    public float fightSeconds, catchX, catchZ;
+    public float fightSeconds, reelDistance, catchX, catchY, catchZ;
     public int catchSerial;
     public boolean bite;
     public float rain, wind, castKick, reelKick, workAmount, catchAmount;

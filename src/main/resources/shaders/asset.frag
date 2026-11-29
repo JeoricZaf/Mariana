@@ -79,7 +79,7 @@ void main() {
     #endif
     bool retro=u_retro!=0;
     // Use coarser mip levels for color while keeping cutout silhouettes intact.
-    if(retro)base.rgb=texture2D(u_diffuseTexture,v_uv,2.0).rgb;
+    if(retro)base.rgb=texture2D(u_diffuseTexture,v_uv,u_retro==2?2.4:2.0).rgb;
     vec3 albedo=pow(base.rgb,vec3(2.2));
     // Packed channels are roughness, metalness, occlusion (linear data).
     vec3 surface=texture2D(u_specularTexture,v_uv).rgb;
@@ -94,7 +94,8 @@ void main() {
               +sq.y*u_ambientCubemap[n.y>=0.0?2:3]
               +sq.z*u_ambientCubemap[n.z>=0.0?4:5];
     #endif
-    vec3 color=retro ? max(ambient,vec3(.16))*albedo : ambient*albedo*(1.0-metal)*surface.b;
+    vec3 retroFill=u_retro==2?vec3(.27,.29,.33):vec3(.16);
+    vec3 color=retro ? max(ambient,retroFill)*albedo : ambient*albedo*(1.0-metal)*surface.b;
     #if numDirectionalLights > 0
         for(int i=0;i<numDirectionalLights;i++) {
             vec3 light=normalize(-u_dirLights[i].direction+vec3(1e-8));
@@ -121,6 +122,13 @@ void main() {
         color+=sky*ambient*fresnel*(1.0-.65*rough)*surface.b;
     }
     color=pow(max(color,vec3(0.0)),vec3(1.0/2.2));
+    if(u_retro==2) {
+        // Step brightness while keeping each material's own hue.
+        float value=max(color.r,max(color.g,color.b));
+        float stepValue=floor(value*11.0+.5)/11.0;
+        color*=stepValue/max(value,.001);
+        color+=vec3(.022,.020,.042)*(1.0-smoothstep(.18,.5,value));
+    }
     #ifdef fogFlag
         vec3 delta=u_cameraPosition.xyz-v_position;
         float fog=min(dot(delta,delta)*u_cameraPosition.w,1.0);

@@ -12,7 +12,7 @@ public final class DaySummaryMenu {
         h.text(practice?"Practice catch / separate from your voyage":"A day's work on the water",110,584,16,FAINT);
         h.text("bold","Fish",220,550,15,PEN);
         h.centered("bold","Caught",710,550,15,PEN);
-        h.centered("bold","For home",885,550,15,PEN);
+        h.centered("bold","Family share",885,550,15,PEN);
         h.centered("bold","Surplus",1060,550,15,PEN);
         h.inkRule(110,528,1045,PEN,.25f);
         if(tally.rows().isEmpty())h.text("hand","No fish aboard today.",220,441,30,FAINT);
@@ -29,7 +29,7 @@ public final class DaySummaryMenu {
         h.inkRule(110,215,1045,PEN,.25f);
         h.text("bold","Total caught",110,190,14,PEN);
         h.text("hand",Integer.toString(tally.displayedCaught()),110,164,28,PEN);
-        h.text("bold","For home",350,190,14,PEN);
+        h.text("bold","Family share",350,190,14,PEN);
         h.text("hand",tally.displayedHome()+" / "+tally.settlement().foodRequired(),350,164,28,PEN);
         h.text("bold","Expected earnings",760,190,14,PEN);
         h.text("hand","PHP "+tally.displayedIncome(),760,164,32,PEN);

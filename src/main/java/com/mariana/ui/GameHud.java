@@ -32,7 +32,7 @@ public final class GameHud implements Disposable {
     private final ScreenViewport viewport = new ScreenViewport(camera);
     private final BitmapFont body, bold, display, hand;
     private final BitmapFont fishingBody, fishingBold;
-    private final Texture pixel, disk, cursor;
+    private final Texture pixel, disk, cursor, emergencyVeil;
     private final CoastalArt art=new CoastalArt();
     private final NinePatch menuSurface=new NinePatch(art.panel,64,64,64,64);
     private boolean paperMode, menuMode;
@@ -75,6 +75,23 @@ public final class GameHud implements Disposable {
         p.setColor(Color.BLACK);p.fillTriangle(1,1,1,24,18,17);p.fillTriangle(7,16,13,27,18,25);
         p.setColor(Color.WHITE);p.fillTriangle(3,5,3,21,14,16);p.fillTriangle(10,18,14,25,15,24);
         cursor=new Texture(p);p.dispose();
+        emergencyVeil=createEmergencyVeil();
+    }
+    private static Texture createEmergencyVeil() {
+        Pixmap mask=new Pixmap(48,24,Pixmap.Format.RGBA8888);
+        mask.setBlending(Pixmap.Blending.None);
+        for(int y=0;y<mask.getHeight();y++) {
+            float vertical=MathUtils.clamp(Math.min(y,mask.getHeight()-1-y)/7f,0,1);
+            for(int x=0;x<mask.getWidth();x++) {
+                float horizontal=MathUtils.clamp(Math.min(x,mask.getWidth()-1-x)/9f,0,1);
+                mask.setColor(.025f,.042f,.055f,.77f*vertical*horizontal);
+                mask.drawPixel(x,y);
+            }
+        }
+        Texture texture=new Texture(mask);
+        mask.dispose();
+        texture.setFilter(Texture.TextureFilter.Linear,Texture.TextureFilter.Linear);
+        return texture;
     }
     public void resize(int width,int height) {
         if(width<=0||height<=0)return;
@@ -198,6 +215,30 @@ public final class GameHud implements Disposable {
         if(inventory!=null)inventory.text(text);
         BitmapFont f=font(type,size); f.setColor(color); layout.setText(f,text); f.draw(batch,layout,x-layout.width/2,top);
     }
+    /** A compact, right-aligned alert with soft shading against bright sky and water. */
+    public void emergencyNotice(String icon,String label,String detail,float right,float top) {
+        float textRight=right-27;
+        layout.setText(font("bold",18),label);
+        float mainWidth=layout.width;
+        if(!detail.isEmpty())layout.setText(font("body",15),detail);
+        float shadeLeft=textRight-Math.max(mainWidth+33,layout.width)-36;
+        float shadeBottom=top-(detail.isEmpty()?31:54);
+        batch.setColor(Color.WHITE);
+        batch.draw(emergencyVeil,shadeLeft,shadeBottom,right+32-shadeLeft,top+14-shadeBottom);
+        float left=emergencyLabel(label,"bold",textRight,top,18);
+        inkIcon(icon,left-33,top-20,24,Color.WHITE,1);
+        line(right-16,top-10,right,top-10,1.6f,RED,1);
+        if(!detail.isEmpty())emergencyLabel(detail,"body",textRight,top-24,15);
+    }
+    private float emergencyLabel(String label,String type,float right,float top,float size) {
+        if(inventory!=null)inventory.text(label);
+        BitmapFont font=font(type,size);
+        font.setColor(MENU_IVORY);
+        layout.setText(font,label);
+        float left=right-layout.width;
+        font.draw(batch,layout,left,top);
+        return left;
+    }
     void fishingBand(float x,float y,float width,float height) {
         image(art.fishingBand,x,y,width,height,.7f);
     }
@@ -291,7 +332,7 @@ public final class GameHud implements Disposable {
         if(!sub.isEmpty())text(sub,x+18,y+20,12,paperMode?PENCIL:MUTED);
         if(enabled && (selected || focused)) {
             Color ink = paperMode ? (selected ? JOURNAL_INK : PEN) : (selected ? TEAL : MENU_IVORY);
-            inkRule(x+labelInset,y+5,Math.min(labelWidth,selected?112:56),ink,1);
+            rect(x+labelInset,y+5,Math.min(labelWidth,selected?112:56),2,ink,1);
         }
         if(enabled&&interactive&&((hover&&clicked)||(focused&&activate))) {clicked=false;activate=false;focus=index;return true;}
         return false;
@@ -352,5 +393,5 @@ public final class GameHud implements Disposable {
             rect(x,y+i*5,w,5,INK,alpha*6);rect(x,y+h-5-i*5,w,5,INK,alpha*6);
         }
     }
-    public void dispose() { batch.dispose();body.dispose();bold.dispose();display.dispose();pixel.dispose();disk.dispose();art.dispose();hand.dispose();cursor.dispose();fishingBody.dispose();fishingBold.dispose(); }
+    public void dispose() { batch.dispose();body.dispose();bold.dispose();display.dispose();pixel.dispose();disk.dispose();art.dispose();hand.dispose();cursor.dispose();fishingBody.dispose();fishingBold.dispose();emergencyVeil.dispose(); }
 }
