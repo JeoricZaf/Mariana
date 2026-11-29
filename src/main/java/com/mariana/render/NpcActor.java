@@ -19,6 +19,7 @@ final class NpcActor {
         MARIA("maria", 1, 0.416003f),
         MARIA_DAY1("maria-day1", 1, 0.405339f),
         VINCENT("vincent", 1, 0.430519f),
+        VINCENT_SHORTS("vincent-shorts", VINCENT.blinkSign, VINCENT.seatY),
         VINCENT_CHILD("vincent-child", 1, 0.263302f),
         ECRU_SANDO("ecru-sando", 1, 0.459613f),
         OCHRE_TEE("ochre-tee", 1, 0.395647f),

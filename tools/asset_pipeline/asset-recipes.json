@@ -463,6 +463,12 @@
       "note": "Editable character with packed maps and baked Actions listed in recipe.json."
     },
     {
+      "runtime": "characters/vincent-shorts.g3db",
+      "status": "recipe",
+      "source": "characters/vincent-shorts/vincent-shorts.blend",
+      "note": "Editable Day 5 outfit with Vincent's packed maps and baked Actions listed in recipe.json."
+    },
+    {
       "runtime": "characters/vincent.g3db",
       "status": "recipe",
       "source": "characters/vincent/vincent.blend",

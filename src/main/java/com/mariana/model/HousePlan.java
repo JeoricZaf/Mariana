@@ -18,7 +18,7 @@ public final class HousePlan {
     public static final float BODY = .17f, WAKE_X = 4.80f, WAKE_Z = -1.60f;
     // Lying eye position above the aisle-side pillow on the boys' bed.
     public static final float BED_PILLOW_X = 5.51f, BED_PILLOW_Z = -.79f, BED_PILLOW_EYE_Y = .69f;
-    public static final float BOYS_BED_MATTRESS_Y = .46f;
+    public static final float BOYS_BED_MATTRESS_Y = .46f, PARENTS_BED_MATTRESS_Y = .52f;
     public static final float DINNER_APPROACH_X = 1.90f, DINNER_APPROACH_Z = -2.78f;
     public static final float NEWS_SEAT_X = .52f, NEWS_SEAT_Z = -1.28f;
     public static final float NEWS_APPROACH_X = 1.03f, NEWS_MARIA_Z = -1.93f;

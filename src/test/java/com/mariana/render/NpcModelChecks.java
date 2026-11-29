@@ -51,7 +51,7 @@ public final class NpcModelChecks {
             }
             var required = switch (profile) {
                 case VINCENT_CHILD -> CHILD_CLIPS;
-                case VINCENT -> VINCENT_CLIPS;
+                case VINCENT, VINCENT_SHORTS -> VINCENT_CLIPS;
                 case ECRU_SANDO, OCHRE_TEE, SEA_GLASS_DRESS, BRICK_JERSEY, INDIGO_BLOUSE, SILT_SHIRT -> BYSTANDER_CLIPS;
                 default -> FAMILY_CLIPS;
             };
@@ -111,10 +111,15 @@ public final class NpcModelChecks {
             Pose maria = pose("MARIA", Cast.MARIA, day);
             Pose vincent = pose("VINCENT", Cast.VINCENT, day);
             check(maria.model().equals(day == 1 ? "maria-day1" : "maria"), "Maria's model on Day " + day);
-            check(vincent.model().equals(day == 1 ? "vincent-child" : "vincent"), "Vincent's model on Day " + day);
+            var vincentProfile = switch (day) {
+                case 1 -> NpcActor.Profile.VINCENT_CHILD;
+                case 5 -> NpcActor.Profile.VINCENT_SHORTS;
+                default -> NpcActor.Profile.VINCENT;
+            };
+            check(vincent.model().equals(vincentProfile.model), "Vincent's model on Day " + day);
             check(NpcActor.Profile.forPose(maria) == (day == 1 ? NpcActor.Profile.MARIA_DAY1 : NpcActor.Profile.MARIA),
                 "Maria's profile on Day " + day);
-            check(NpcActor.Profile.forPose(vincent) == (day == 1 ? NpcActor.Profile.VINCENT_CHILD : NpcActor.Profile.VINCENT),
+            check(NpcActor.Profile.forPose(vincent) == vincentProfile,
                 "Vincent's profile on Day " + day);
             for (Pose bystander : NpcStaging.bystanders(day, true))
                 check(NpcActor.Profile.forPose(bystander).model.equals(bystander.model()), "Profile for " + bystander.id());

@@ -237,9 +237,9 @@ public final class StoryRunnerChecks {
             }
             if (day == 5) {
                 var sleeping = people.get(1);
-                check(people.size() == 2 && sleeping.model().equals("vincent") && sleeping.move() == NpcStaging.Move.SLEEP
-                    && sleeping.look() == NpcStaging.Look.AHEAD && Fixture.BOYS_BED.contains(sleeping.x(), 0, sleeping.z()),
-                    "Day 5 stages Vincent asleep on the boys' bed");
+                check(people.size() == 2 && sleeping.model().equals("vincent-shorts") && sleeping.move() == NpcStaging.Move.SLEEP
+                    && sleeping.look() == NpcStaging.Look.AHEAD && Fixture.PARENTS_BED.contains(sleeping.x(), 0, sleeping.z()),
+                    "Day 5 stages Vincent asleep on the parents' bed");
                 check(!game.story().hasUnfiredSceneFor("spot-sleeping-vincent"), "Sleeping Vincent has no scene trigger");
             }
             check(game.houseDoors().angle(HousePlan.Door.BEDROOM) == 0, "Day " + day + ": Carlo wakes with the door shut");

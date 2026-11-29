@@ -31,7 +31,11 @@ public final class NpcStaging {
     public static String model(Cast cast, String id, int day) {
         return switch (cast) {
             case MARIA -> day == 1 ? "maria-day1" : "maria";
-            case VINCENT -> day == 1 ? "vincent-child" : "vincent";
+            case VINCENT -> switch (day) {
+                case 1 -> "vincent-child";
+                case 5 -> "vincent-shorts";
+                default -> "vincent";
+            };
             case AUGUSTIN -> {
                 if (day != 1) throw new IllegalArgumentException("Augustin appears only on Day 1");
                 yield "fisherman-ashore";
@@ -51,7 +55,7 @@ public final class NpcStaging {
     public static final float WAKE_FATHER_X = Door.X - .14f, WAKE_FATHER_Z = WAKE_Z;
 
     // The fitted clip puts the hips .065 m and the heels .051 m below its origin.
-    public static final float SLEEPING_VINCENT_Y = BOYS_BED_MATTRESS_Y + .09f;
+    public static final float SLEEPING_VINCENT_Y = PARENTS_BED_MATTRESS_Y + .09f;
     private static final float CAKE_RELEASE_TIME = 2.286f;
 
     public static House house(MorningDirector morning) {
@@ -80,7 +84,7 @@ public final class NpcStaging {
             if (morning.home(Cast.VINCENT) && morning.day() == 5) {
                 String id = "morning-VINCENT";
                 people.add(new Pose(id, Cast.VINCENT, model(Cast.VINCENT, id, morning.day()),
-                    Fixture.BOYS_BED.x + .06f, Fixture.BOYS_BED.z, -90, 0, Move.SLEEP, -1, Look.AHEAD));
+                    Fixture.PARENTS_BED.x + .06f, Fixture.PARENTS_BED.z, -90, 0, Move.SLEEP, -1, Look.AHEAD));
             } else if (morning.home(Cast.VINCENT)) {
                 people.add(morningPerson(morning, Cast.VINCENT, EARLY_VINCENT_X, EARLY_VINCENT_Z, -20, 0));
             }
