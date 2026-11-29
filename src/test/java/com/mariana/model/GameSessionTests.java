@@ -2021,7 +2021,7 @@ public final class GameSessionTests {
         playDay(game, false);
         check(game.phase() == GameSession.Phase.WON && game.ending() == GameSession.Ending.BAD && game.story().cutsceneActive()
             && game.story().sceneId().equals("bad-ending"), "Sunset plays the bad ending cutscene");
-        while (game.story().cutsceneActive() && !game.story().line().contains("Lord, tabangi ko Lord"))
+        while (game.story().cutsceneActive() && !game.story().line().contains("I just need to make it through."))
             game.story().advanceLine();
         check(game.story().cutsceneActive(), "Carlo prays on the overturned hull");
         Path file = Files.createTempFile("bad-ending-", ".properties");
