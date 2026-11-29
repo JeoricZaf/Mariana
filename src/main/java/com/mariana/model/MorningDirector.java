@@ -1,0 +1,218 @@
+package com.mariana.model;
+
+import java.util.List;
+import java.util.Set;
+
+import com.mariana.model.AshoreDirector.Neighbour;
+import com.mariana.model.AshoreDirector.Spot;
+import com.mariana.model.VillageLayout.Point;
+
+/**
+ * One day's Morning: Carlo wakes, uses the house Spots, walks the village and leaves for the bangka.
+ * Its progress lasts until Carlo heads out to sea. Day 1 meets Papa at the shore; later days board alone.
+ */
+public final class MorningDirector {
+    public static final Point FATHER_AT_SHORE = new Point(VillageLayout.LANDING.x() + .45f, VillageLayout.LANDING.z());
+    /** Day 1's bucket waits in the kitchen; on later days Papa's bucket stands by the front door. */
+    public static final float BUCKET_X = 2.98f, BUCKET_Z = -4.53f, DOOR_BUCKET_X = 1.15f, DOOR_BUCKET_Z = -.70f;
+    /** Day 3: the half-painted banner lies flat on the back half of the dining table, clear of the breakfast plate. */
+    public static final float BANNER_X = HousePlan.Fixture.TABLE.x, BANNER_Z = HousePlan.Fixture.TABLE.z - .12f;
+    static final String WAKE = "morning-wake", SHORE = "morning-shore", LAUNCH = "morning-launch",
+        NEIGHBOUR = "morning-neighbour";
+    private static final float FATHER_EXIT_SECONDS = 3.6f, GREETING_REACH = 5f;
+    private static final Point PORCH = AshoreDirector.toWorld(HousePlan.ENTRY_X, HousePlan.PORCH_Z);
+    private static final float WALK = (float)Math.hypot(PORCH.x() - VillageLayout.LANDING.x(),
+        PORCH.z() - VillageLayout.LANDING.z()) - VillageLayout.REACH;
+
+    private final int day;
+    private final StoryRunner story;
+    private final List<Spot> spots;
+    private final Neighbour neighbour;
+    private final Set<NpcStaging.Cast> home;
+    private Spot activeSpot;
+    private Point carlo;
+    private float sceneTime, beatTime, fatherExitTime, daylight;
+
+    MorningDirector(int day, StoryRunner story, List<Spot> spots, Neighbour neighbour, Set<NpcStaging.Cast> home) {
+        this.day = day;
+        this.story = story;
+        this.spots = spots;
+        this.neighbour = neighbour;
+        this.home = home;
+        story.fire(WAKE);
+    }
+
+    public int day() { return day; }
+    /** Papa is alive only on Day 1: he wakes Carlo and waits at the shore. */
+    public boolean withPapa() { return story.cutsceneFor(SHORE); }
+    public List<Spot> spots() { return spots; }
+    public Neighbour neighbour() { return neighbour; }
+    /** Who is in the house this Morning. Papa is only staged while he wakes Carlo. */
+    public boolean home(NpcStaging.Cast cast) { return home.contains(cast); }
+
+    public Spot nearbySpot(Point position) {
+        if (cutsceneActive() || story.kind() != null || !AshoreDirector.indoors(position)) return null;
+        Zone zone = Zone.of(AshoreDirector.houseX(position), AshoreDirector.houseZ(position));
+        Spot closest = null;
+        double reach = AshoreDirector.SPOT_REACH;
+        for (Spot spot : spots) {
+            if (Zone.of(spot.x(), spot.z()) != zone) continue;
+            Point at = spot.world();
+            double distance = Math.hypot(at.x() - position.x(), at.z() - position.z());
+            if (distance <= reach && story.hasUnfiredSceneFor(spot.trigger())) {
+                closest = spot;
+                reach = distance;
+            }
+        }
+        return closest;
+    }
+
+    public boolean useSpot(Point position) {
+        Spot spot = nearbySpot(position);
+        if (spot == null) return false;
+        start(spot.trigger());
+        activeSpot = story.cutsceneActive() ? spot : null;
+        return true;
+    }
+
+    public Point useFrontDoor(Point position) {
+        Point destination = AshoreDirector.frontDoorDestination(position);
+        if (destination == null || cutsceneActive()) return null;
+        Spot missing = firstMissingSpot();
+        if (AshoreDirector.indoors(position) && missing != null) {
+            story.repeatMonologue("door-" + missing.id());
+            return null;
+        }
+        return destination;
+    }
+
+    private Spot firstMissingSpot() {
+        for (Spot spot : spots) {
+            if (story.cutsceneFor(spot.trigger()) && !story.anyCompletedFor(spot.trigger()))
+                return spot;
+        }
+        return null;
+    }
+
+    public boolean meetAtShore(Point position) {
+        if (!withPapa() || cutsceneActive() || story.kind() != null || firstMissingSpot() != null || story.completed(SHORE)
+                || !position.near(FATHER_AT_SHORE, VillageLayout.REACH)) return false;
+        start(SHORE);
+        return true;
+    }
+
+    /** Days 2-5: Carlo clicks the moored bangka. A greeting still on screen gives way to his last line. */
+    public boolean board(Point position) {
+        if (withPapa() || cutsceneActive() || firstMissingSpot() != null || story.completed(LAUNCH)
+                || AshoreDirector.indoors(position) || !position.near(VillageLayout.LANDING, VillageLayout.REACH)) return false;
+        while (story.kind() == StoryRunner.Kind.MONOLOGUE) story.advanceLine();
+        start(LAUNCH);
+        return true;
+    }
+
+    public boolean atBangka(Point position) {
+        return !withPapa() && !AshoreDirector.indoors(position) && position.near(VillageLayout.LANDING, VillageLayout.REACH);
+    }
+
+    /** Carlo's footsteps: the sky brightens toward the bangka, and the day's Neighbour greets him on the way. */
+    void follow(Point position) {
+        if (AshoreDirector.indoors(position)) return;
+        carlo = position;
+        float left = (float)Math.hypot(position.x() - VillageLayout.LANDING.x(), position.z() - VillageLayout.LANDING.z())
+            - VillageLayout.REACH;
+        daylight = Math.max(daylight, 1 - Math.max(0, Math.min(1, left / WALK)));
+        if (neighbour != null && !cutsceneActive() && position.near(neighbour.position(), GREETING_REACH))
+            story.fire(NEIGHBOUR);
+    }
+
+    /** The day's Neighbour on the walk, turned toward Carlo. */
+    public NpcStaging.Pose neighbourPose() {
+        if (neighbour == null) return null;
+        Point at = neighbour.position();
+        String greeting = story.sceneFor(NEIGHBOUR);
+        boolean playing = !greeting.isEmpty() && story.sceneId().equals(greeting);
+        boolean speaking = playing && story.speaker().equalsIgnoreCase(neighbour.name());
+        boolean greeted = playing || !greeting.isEmpty() && story.completed(greeting);
+        float yaw = carlo == null || !greeted ? 90 : (float)Math.toDegrees(Math.atan2(carlo.x() - at.x(), carlo.z() - at.z()));
+        return new NpcStaging.Pose(neighbour.id(), NpcStaging.Cast.NEIGHBOUR,
+            NpcStaging.model(NpcStaging.Cast.NEIGHBOUR, neighbour.id(), day), at.x(), at.z(), yaw, 0,
+            speaking ? NpcStaging.Move.TALK : NpcStaging.Move.IDLE, -1,
+            greeted ? NpcStaging.Look.CARLO : NpcStaging.Look.AHEAD);
+    }
+
+    /** One before dawn (dark sky, lamps lit), zero once Carlo reaches the bangka and the 05:00 light at sea. */
+    public float predawn() {
+        return 1 - Math.max(0, Math.min(1, daylight));
+    }
+
+    public boolean played(String sceneId) { return story.completed(sceneId); }
+
+    private void start(String trigger) {
+        sceneTime = beatTime = 0;
+        story.fire(trigger);
+    }
+
+    public boolean cutsceneActive() { return !scene().isEmpty(); }
+    public String scene() {
+        if (story.cutsceneActive()) return story.sceneId();
+        return fatherLeaving() ? WAKE : "";
+    }
+    /** The Spot whose Cutscene is playing, for Carlo to turn toward. */
+    public Spot activeSpot() { return story.cutsceneActive() ? activeSpot : null; }
+
+    /** What Carlo looks at during the active Spot Cutscene, in house metres: the prop, not his own feet. */
+    public Point focus() {
+        Spot spot = activeSpot();
+        if (spot == null) return null;
+        var table = HousePlan.Fixture.TABLE;
+        return switch (spot.id()) {
+            case "banner" -> new Point(BANNER_X, BANNER_Z);
+            case "early-vincent" -> new Point(NpcStaging.EARLY_VINCENT_X, NpcStaging.EARLY_VINCENT_Z);
+            case "notebook" -> day == 2 ? new Point(HousePlan.Fixture.NIGHTSTAND.x, HousePlan.Fixture.NIGHTSTAND.z)
+                : new Point(table.x, table.z);
+            default -> new Point(spot.x(), spot.z());
+        };
+    }
+
+    public boolean fatherLeaving() {
+        return withPapa() && story.completed(WAKE) && fatherExitTime < FATHER_EXIT_SECONDS;
+    }
+    public float fatherExitProgress() { return fatherExitTime / FATHER_EXIT_SECONDS; }
+    public float sceneTime() { return sceneTime; }
+    public boolean readyForSea() { return story.completed(withPapa() ? SHORE : LAUNCH); }
+    public boolean bucketInKitchen() { return withPapa() && !story.completed("bucket"); }
+    public boolean bucketByDoor() { return !withPapa() && spots.stream().anyMatch(spot -> spot.id().equals("bucket")); }
+    boolean speaking(NpcStaging.Cast cast) { return story.speaker().equalsIgnoreCase(cast.name()); }
+
+    public void advance(float seconds) {
+        if (!Float.isFinite(seconds) || seconds <= 0) return;
+        while (story.cutsceneActive()) {
+            float duration = 3.4f + story.line().length() * .09f;
+            float step = Math.min(seconds, duration - beatTime);
+            beatTime += step;
+            sceneTime += step;
+            seconds -= step;
+            if (beatTime < duration) return;
+            story.advanceLine();
+            beatTime = 0;
+        }
+        if (fatherLeaving()) {
+            float step = Math.min(seconds, FATHER_EXIT_SECONDS - fatherExitTime);
+            fatherExitTime += step;
+            seconds -= step;
+        }
+        story.update(seconds);
+    }
+
+    /** The open-plan living, dining and kitchen share one zone; walls separate the others. */
+    private enum Zone {
+        MAIN, BEDROOM, BATHROOM, PORCH;
+
+        static Zone of(float x, float z) {
+            if (HousePlan.Room.BEDROOM.area.contains(x, z)) return BEDROOM;
+            if (HousePlan.Room.BATHROOM.area.contains(x, z)) return BATHROOM;
+            if (HousePlan.Room.PORCH.area.contains(x, z)) return PORCH;
+            return MAIN;
+        }
+    }
+}

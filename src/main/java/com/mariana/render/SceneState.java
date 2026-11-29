@@ -19,6 +19,8 @@ public final class SceneState {
     public int rodLevel;
     public com.mariana.model.Fish.Species catchSpecies=com.mariana.model.Fish.Species.SARDINE;
     public float time, storm, dayProgress, flood, waveImpact, lightning;
+    /** Morning light before dawn: 1 dark blue with lamps lit, 0 the 05:00 light at sea. */
+    public float predawn;
     public boolean stormBolt;
     public int day = 1;
     public boolean fishing;
@@ -39,10 +41,10 @@ public final class SceneState {
     public boolean cinematic, aboardFilm;
 
     public boolean dayOneRideHome() { return aboardFilm && father; }
-    /** Day 1's father on the bow deck: where he looks, his mouth and smile, the clip he acts and the loop he rests in. */
+    /** Day 1's father on the bow deck: where he looks, the clip he acts and the loop he rests in. */
     public boolean father;
     public com.mariana.model.FatherVoice.Gaze fatherGaze = com.mariana.model.FatherVoice.Gaze.CHILD;
-    public float fatherMouth, fatherSmile, fatherActTime;
+    public float fatherActTime;
     public int fatherActs;
     public String fatherAct = "", fatherBase = "sit-idle";
     public boolean shore;
@@ -51,7 +53,9 @@ public final class SceneState {
     public com.mariana.model.HousePlan.Doors houseDoors;
     public com.mariana.model.AshoreDirector ashore;
     public com.mariana.model.VillageLayout.Point villagePosition = com.mariana.model.VillageLayout.LANDING;
-    public com.mariana.model.NpcStaging.Ending endingCast;
+    public com.mariana.model.MorningDirector morning;
+    /** The ending camera is in deck-local metres (Carlo's seat on the bangka). */
+    public boolean endingAboard;
     public com.mariana.model.EndingDirector.Beat endingBeat;
     public String endingCredit = "";
     public float endingProgress, endingRoll, starterPull;

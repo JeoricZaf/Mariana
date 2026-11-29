@@ -1,12 +1,15 @@
-# Provenance
+# Augustin's shared body
 
-This editable Blender recipe was copied byte-for-byte from build/phase1-assets/v2/final2/fisherman.blend in this workspace. It is a project-authored source recipe. It bundles MakeHuman / MPFB2 assets (CC0 and CC BY 4.0); see `THIRD_PARTY_NOTICES.md` for credits. The original build artifact was left untouched.
+The bind body was rebuilt from the Mariana character pack recipe. It keeps the
+old cuffs, placket, buttons, cargo pocket and swept hairline meshes. The new
+78-bone rig and packed maps are saved in `fisherman.blend`. Both animated
+variants use this body.
 
-- File: fisherman.blend
-- Size: 7671121 bytes
-- SHA-256: 839ce58d989ff03fd08185af6a370b64637f0b54446980752d08d65dee3a5c31
-- Embedded actions: Fisherman Cloth Study rigAction; idle-subtle; idle-talking; sitting-idle; sitting-talking; walk
-- Image datablocks: 21; all packed in the blend file at inspection time.
-- Linked Blender libraries: none.
+The mesh, shape targets, eyes, short02 hair and eyebrow001 come from
+MakeHuman / MPFB2 under CC0 1.0. The Elvaerwyn garments are CC BY 4.0.
+See the game's `META-INF/licenses/fisherman-character.txt` for source links.
+The pack's local face references are separate from the editable bind body.
 
-The build/character-pipeline directory and build/phase1-assets/v2/pool are absent from this checkout. The recipe contains the named actions, but their original source clip files and source/license records could not be traced in those locations.
+The pack's `source/characters/build_from_recipe.py` builds the body.
+Its `character_pipeline.py export fisherman --blender <path> --blend <body>`
+writes the bind and boat models. Pack them with `tools/asset_pipeline/pack_g3dj.py`.

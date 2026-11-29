@@ -1,0 +1,32 @@
+{
+  "id": "vincent-child",
+  "height_m": 1.05,
+  "body_mix": {
+    "male-child": 0.68,
+    "male-baby": 0.32
+  },
+  "body_shape": "averagemuscle-minweight",
+  "skin": "child-skin",
+  "garments": {
+    "elvs_crude_t-shirt_male": "ochre",
+    "elvs_male_trouser_short_2": "navy"
+  },
+  "hair": "short01",
+  "brows": "eyebrow001",
+  "shoes": "elvs_male_flip_flop_sandals1",
+  "eyes": "low-poly",
+  "runtime_clips": [
+    "idle-subtle",
+    "idle-talking",
+    "walk",
+    "turn-right-90",
+    "sitting-idle",
+    "sitting-enter",
+    "sitting-talking",
+    "jog",
+    "hold",
+    "walk-carry",
+    "place",
+    "sit-ground-idle"
+  ]
+}

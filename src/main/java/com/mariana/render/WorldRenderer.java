@@ -161,6 +161,7 @@ public final class WorldRenderer implements Disposable {
     private final float[] rainVertices = new float[WEATHER_SEGMENTS * 6 * 7];
     private final float[] rainSeeds = new float[RAIN_LIMIT * 4];
     private final Vector3 sunDirection = new Vector3(), skyLight = new Vector3();
+    private static final Color PREDAWN_FOG = new Color(.07f,.10f,.17f,1);
     private final Vector3 rodTip = new Vector3();
     private final Vector3 lineStart = new Vector3(), lineEnd = new Vector3();
     private final Matrix4 rodTransform = new Matrix4();
@@ -327,10 +328,9 @@ public final class WorldRenderer implements Disposable {
         caughtFish.put(Fish.Species.UNIDENTIFIED,instance(caughtFish.get(Fish.Species.TREVALLY).model));
         lowFish.put(Fish.Species.UNIDENTIFIED,instance(lowFish.get(Fish.Species.TREVALLY).model));
         fishSizes.put(Fish.Species.UNIDENTIFIED,fishSizes.get(Fish.Species.TREVALLY));
-        Shapes hatch=new Shapes();
-        hatch.box(woodDark,.46f,.045f,.42f,0,BoatDeck.FLOOR_Y+.025f,BoatDeck.RADIO_HATCH_Z);
-        hatch.box(darkMetal,.15f,.025f,.035f,0,BoatDeck.FLOOR_Y+.06f,BoatDeck.RADIO_HATCH_Z-.12f);
-        radioHatch=instance(keep(hatch.end()));
+        // Cut from the deck planks themselves: same texture and colour, flush, no handle or hint.
+        radioHatch=instance(keep(RadioHatchLid.build(boat)));
+        for(Material material:radioHatch.materials)boatMaterials.add(material);
         viewmodel=new Viewmodel(instance(keep(assets.load("tool-motion"))));
         hammer=instance(keep(assets.load("hammer")));
         spear=instance(keep(assets.load("spear")));
@@ -421,7 +421,7 @@ public final class WorldRenderer implements Disposable {
     }
 
     private AshoreScene shoreStory() {
-        if (ashoreScene==null) ashoreScene=new AshoreScene(endingActors(),assets);
+        if (ashoreScene==null) ashoreScene=new AshoreScene(endingActors(),assets,bucket.model);
         return ashoreScene;
     }
 
@@ -560,6 +560,14 @@ public final class WorldRenderer implements Disposable {
         fog.color.set(.75f-storm*.41f,.79f-storm*.37f,.74f-storm*.28f,1);
         fog.color.lerp(new Color(.98f,.59f,.33f,1),warmth*(1-storm)*.45f);
         fog.color.lerp(new Color(.43f,.51f,.53f,1),typhoonFog);
+        // The Morning before dawn: a dark blue sky and dim, cool light, easing to exactly this 05:00 light at zero.
+        float predawn=MathUtils.clamp(state.predawn,0,1);
+        if(predawn>0) {
+            ambient.color.mul(1-predawn*.62f,1-predawn*.58f,1-predawn*.42f,1);
+            sunlight.color.mul(1-predawn*.85f,1-predawn*.84f,1-predawn*.76f,1);
+            skyLight.scl(1-predawn*.75f);
+            fog.color.lerp(PREDAWN_FOG,predawn*.85f);
+        }
         if(storm<.995f&&quality.get(com.mariana.model.GameSettings.Key.CAUSTICS)>0) {
             int causticCadence=idleAshore?4:(quality.get(com.mariana.model.GameSettings.Key.CAUSTICS)==2?1:2);
             if(causticFrame++%causticCadence==0)caustics.update(ocean,sunDirection);
@@ -904,7 +912,7 @@ public final class WorldRenderer implements Disposable {
         lodPosition.set(renderCamera.position);
         if(freeCamera!=null&&freeCamera.enabled()){renderCamera.position.set(freeCamera.position);renderCamera.direction.set(freeCamera.direction);renderCamera.up.set(Vector3.Y);}
         else {
-            if (state.capsizeMotion == null && (state.aboardFilm || beat != null && HomecomingDirector.onDeck(beat))) {
+            if (state.capsizeMotion == null && (state.aboardFilm || beat != null && state.endingAboard)) {
                 renderCamera.position.sub(state.boatX,BoatDeck.DRAFT,state.boatZ)
                     .rotate(Vector3.Y,-state.boatYaw).mul(boatTransform);
                 if (!steadyView) {
@@ -1136,13 +1144,14 @@ public final class WorldRenderer implements Disposable {
         shader.setUniformf("u_lightning",MathUtils.clamp(s.lightning,0,1));
         shader.setUniformf("u_heat",presentationHeat(s));
         shader.setUniformf("u_fogAmount",typhoonFog);
+        if(shader.hasUniform("u_predawn"))shader.setUniformf("u_predawn",MathUtils.clamp(s.predawn,0,1));
     }
 
     private float presentationHeat(SceneState s) {
         return MathUtils.clamp(s.heatwave ? Math.max(.55f,s.heat) : s.heat*.38f,0,1);
     }
 
-    /** Loads Tatay ahead of time (about half a second): call while the screen is black. */
+    /** Loads Papa ahead of time (about half a second): call while the screen is black. */
     public void warmFather() {if(father==null)father=new FatherActor(keep(assets.loadPath(FatherActor.PATH)));}
 
     private void drawFather(SceneState s,float dt) {
@@ -1151,7 +1160,7 @@ public final class WorldRenderer implements Disposable {
         if(s.dayOneRideHome()) {
             father.placeAtEngine(boatTransform);
             Vector3 ahead=temporary.set(.15f,1.7f,1f).mul(boatTransform);
-            father.update(dt,ahead,ahead,0,0,"sit-idle",-1,"",0);
+            father.update(dt,ahead,ahead,"sit-idle",-1,"",0);
             batch.render(father.instance(),environment);
             return;
         }
@@ -1166,7 +1175,7 @@ public final class WorldRenderer implements Disposable {
         if(s.fatherGaze==FatherVoice.Gaze.LEAK&&!s.leaks.isEmpty())fatherPoint.set(s.leaks.get(0).x,BoatDeck.FLOOR_Y,s.leaks.get(0).z).mul(boatTransform);
         else if(s.fishing)fatherPoint.set(s.baitX,0,s.baitZ);
         else fatherPoint.set(s.playerX,BoatDeck.CHILD_EYE_Y,s.playerZ).mul(boatTransform).mulAdd(renderCamera.direction,8);
-        father.update(dt,look,fatherPoint,s.fatherMouth,s.fatherSmile,s.fatherBase,s.fatherActs,s.fatherAct,s.fatherActTime);
+        father.update(dt,look,fatherPoint,s.fatherBase,s.fatherActs,s.fatherAct,s.fatherActTime);
         batch.render(father.instance(),environment); // ponytail: no rain/cast collision; add a proxy if it shows.
     }
 

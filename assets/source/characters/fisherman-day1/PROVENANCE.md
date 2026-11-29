@@ -1,5 +1,10 @@
 # Day 1 Father animation sources
 
+The current boat clips are procedural Mariana Actions sampled by the pack's
+`source/characters/animate_fisherman.py` from `../fisherman/fisherman.blend`.
+`seat.json` records the contact and face axes of that bake. The pinned stock
+source pool below is retained for the earlier retarget work.
+
 Mesh2Motion released these human clips under [CC0 1.0 Universal](https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/LICENSE-CC0.MD).
 The first three files are shared byte-for-byte with the mannequin source pool. Downloaded originals are stored in this folder.
 

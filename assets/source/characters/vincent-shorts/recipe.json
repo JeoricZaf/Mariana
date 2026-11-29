@@ -1,0 +1,19 @@
+{
+  "id": "vincent-shorts",
+  "base": "../vincent/vincent.blend",
+  "height_m": 1.68,
+  "runtime_clips": [
+    "idle-subtle",
+    "idle-talking",
+    "walk",
+    "turn-right-90",
+    "sitting-idle",
+    "sitting-enter",
+    "sitting-talking",
+    "jog",
+    "hold",
+    "walk-carry",
+    "place",
+    "sleeping"
+  ]
+}

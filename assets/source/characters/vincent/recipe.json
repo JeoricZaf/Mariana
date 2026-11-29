@@ -1,0 +1,31 @@
+{
+  "id": "vincent",
+  "height_m": 1.68,
+  "body_mix": {
+    "male-young": 1.0
+  },
+  "body_shape": "averagemuscle-minweight",
+  "skin": "fisher-skin",
+  "garments": {
+    "namuhekam_male_polo_shirt": "sea-glass",
+    "elvs_male_trouser": "canvas"
+  },
+  "hair": "elvs_short_side_do",
+  "brows": "eyebrow001",
+  "shoes": "elvs_male_flip_flop_sandals1",
+  "eyes": "low-poly",
+  "runtime_clips": [
+    "idle-subtle",
+    "idle-talking",
+    "walk",
+    "turn-right-90",
+    "sitting-idle",
+    "sitting-enter",
+    "sitting-talking",
+    "jog",
+    "hold",
+    "walk-carry",
+    "place",
+    "sleeping"
+  ]
+}

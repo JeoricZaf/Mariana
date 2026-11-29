@@ -317,18 +317,20 @@ public final class MarianaGame extends ApplicationAdapter {
         scene.capsizeMotion=null;scene.endingBeat=null;scene.endingRoll=0;scene.endingCredit="";
         scene.wind=inWorld?session.fishingWind():0;
         scene.aboardFilm=showingFilm;
-        scene.endingCast=null;
+        scene.endingAboard=false;
         scene.villagePosition=villagePosition;
         scene.father=!title&&firstMorning();
+        scene.morning=title||session==null?null:session.morning();
+        scene.predawn=scene.morning==null?0:scene.morning.predawn();
         scene.ashore=title||session==null?null:session.ashore();
         scene.houseDoors=title||session==null?null:session.houseDoors();
         camera.fieldOfView=preferences.get(FOV);
         if(directedStoryView()&&freeCamera.enabled())freeCamera.enabled(false,camera.position,camera.direction);
         if(showingFilm)director.frame(camera,scene);
-        else if(showingAshoreFilm)director.ashoreFrame(camera,scene,steadyCamera);
-        else if(showingShore)shoreCamera();
+        else if(showingAshoreFilm&&scene.morning==null)director.ashoreFrame(camera,scene,steadyCamera);
+        else if(showingShore||showingAshoreFilm)shoreCamera();
         else updateCamera(!inWorld&&!showingSummary&&!timeSkip.active());
-        if(inWorld){findInteraction();interaction=bindingText(interaction);interactionDetail=bindingText(interactionDetail);}
+        if(inWorld){findInteraction(0);interaction=bindingText(interaction);interactionDetail=bindingText(interactionDetail);}
         scene.toolTarget=false;
         if(inWorld&&targetAction==Action.CRATE) {
             scene.toolTarget=true;scene.toolTargetX=BoatDeck.CRATE_X;scene.toolTargetY=BoatDeck.FLOOR_Y+.55f;scene.toolTargetZ=BoatDeck.CRATE_Z;
@@ -337,8 +339,8 @@ public final class MarianaGame extends ApplicationAdapter {
                 scene.toolTarget=true;scene.toolTargetX=hazard.x();scene.toolTargetY=BoatDeck.FLOOR_Y+.12f;scene.toolTargetZ=hazard.z();break;
             }
         }
-        scene.fatherGaze=father.gaze();scene.fatherMouth=father.mouth();
-        scene.fatherSmile=father.smile();scene.fatherAct=father.act();scene.fatherActs=father.acts();scene.fatherActTime=father.actTime();
+        scene.fatherGaze=father.gaze();
+        scene.fatherAct=father.act();scene.fatherActs=father.acts();scene.fatherActTime=father.actTime();
         scene.fatherBase=father.base();
         scene.time=visualTime;scene.cinematic=!inWorld;scene.rodVisible=inWorld;
         scene.equippedTool=equippedTool.name();
@@ -386,7 +388,7 @@ public final class MarianaGame extends ApplicationAdapter {
             else if(showingEnding)drawEndingCutscene();
             else if(showingAshoreFilm) {
                 hud.letterbox(56);
-                drawDialogue(session.story().speaker(),session.story().line(),1,-125);
+                if(!session.story().line().isEmpty())drawDialogue(session.story().speaker(),session.story().line(),1,-125);
             }
             else if(!paused&&!help&&!credits&&session!=null) {
                 switch(session.phase()) {
@@ -437,7 +439,7 @@ public final class MarianaGame extends ApplicationAdapter {
         }
         if(scriptRunner!=null)scriptRunner.afterFrame();
         float filmSound=showingEnding ? switch(session.endingDirector().beat()) {
-            case TITLE -> 0;
+            case TITLE, CREDITS -> 0;
             case CAPSIZE -> (1-.80f*scene.submersion())*(1-EndingDirector.capsizeBlack(scene.endingProgress));
             case FADE -> 1-session.endingDirector().progress();
             default -> 1;
@@ -472,7 +474,7 @@ public final class MarianaGame extends ApplicationAdapter {
                 sampleFishingButtons();
                 movePlayer(dt);
                 updateCamera(false);
-                findInteraction();
+                findInteraction(dt);
                 handleInteraction(dt);
             }
             boolean acceptsBalanceInput = !freeCamera.enabled() && !developerFocus() && scriptRunner==null
@@ -1065,10 +1067,14 @@ public final class MarianaGame extends ApplicationAdapter {
 
     /** The morning card fades into Carlo waking on his mattress, facing the bedroom door. */
     private void wakeUp() {
+        // The Morning plays once per day: a retry or reload of a day already under way starts on the boat.
+        if(session.morningPlayed()){beginDay();return;}
         villagePosition=AshoreDirector.toWorld(HousePlan.WAKE_X,HousePlan.WAKE_Z);
         yaw=180;pitch=-5;walkTime=0;jumpHeight=jumpSpeed=0;sleepAsked=false;
         wakeTime=WAKE;ashoreReveal=ASHORE_FADE;
-        homecoming=HomecomingView.VILLAGE;
+        boolean woke=session.wakeForMorning();
+        if(woke)saveCheckpoint();
+        homecoming=woke?HomecomingView.ASHORE_FILM:HomecomingView.VILLAGE;
         hud.resetFocus();captureCursor(true);
     }
 
@@ -1113,12 +1119,19 @@ public final class MarianaGame extends ApplicationAdapter {
         if(!walkingAshore()||fadeAction!=null||ashoreReveal>0)return;
         var destination=AshoreDirector.frontDoorDestination(villagePosition);
         if(destination!=null) {
-            fadeTo(()->useFrontDoor(destination));
+            var morning=session.morning();
+            if(morning==null||morning.useFrontDoor(villagePosition)!=null)fadeTo(()->useFrontDoor(destination));
             return;
         }
         var door=nearbyRoomDoor();
         if(door!=null) {
             session.houseDoors().toggle(door);
+            return;
+        }
+        if(session.morning()!=null) {
+            var morning=session.morning();
+            if(morning.useSpot(villagePosition)&&morning.cutsceneActive()||morning.board(villagePosition))
+                homecoming=HomecomingView.ASHORE_FILM;
             return;
         }
         if(walkingHome())return;
@@ -1205,7 +1218,6 @@ public final class MarianaGame extends ApplicationAdapter {
         if(wakeTime>0) {
             wakeTime=Math.max(0,wakeTime-dt);
             if(cursorCaptured)mouseMotion();
-            if(wakeTime==0&&firstMorning())fadeTo(this::beginDay);
             return;
         }
         lookAround();
@@ -1225,6 +1237,10 @@ public final class MarianaGame extends ApplicationAdapter {
             walkTime+=Math.hypot(next.x()-villagePosition.x(),next.z()-villagePosition.z())*3;
             villagePosition=next;
         } else if(walkingHome())session.moveAshore(villagePosition,0,0);
+        if(session.morning()!=null&&session.morning().meetAtShore(villagePosition)) {
+            homecoming=HomecomingView.ASHORE_FILM;
+            return;
+        }
         if(actionBlocked) {
             if(!held(GameSettings.Action.INTERACT))actionBlocked=false;
             return;
@@ -1266,6 +1282,8 @@ public final class MarianaGame extends ApplicationAdapter {
                 look=MathUtils.lerp(MathUtils.lerp(28,-15,sit),pitch,stand);
             }
             camera.direction.set(MathUtils.sinDeg(turn)*MathUtils.cosDeg(look),MathUtils.sinDeg(look),-MathUtils.cosDeg(turn)*MathUtils.cosDeg(look));
+            if(wakeTime>0&&scene.morning!=null&&scene.morning.withPapa())
+                camera.lookAt(NpcStaging.WAKE_FATHER_X,1.45f,NpcStaging.WAKE_FATHER_Z);
             if(moving) {
                 float blend=ramp(settleTime,0,SETTLE);
                 if(news)blend=blend*blend*(3-2*blend);
@@ -1317,16 +1335,20 @@ public final class MarianaGame extends ApplicationAdapter {
     private boolean atBailingPoint() {
         return BoatDeck.bailingPoint(playerX,playerZ);
     }
-    private void findInteraction() {
+    /** {@code dt} grows the hatch dwell; the render-side refresh passes 0 so a frame is counted once. */
+    private void findInteraction(float dt) {
         targetAction=Action.NONE;targetLeak=-1;targetShark=-1;interaction="";interactionDetail="";interactionProgress=0;
+        // The hidden hatch: only a long, steady look at it in reach lets Carlo notice it. Every other path resets it.
+        boolean hatchInSight=isPlaying()&&!paused&&!help&&BoatDeck.radioHatchInSight(camera.position.x,camera.position.y,
+            camera.position.z,camera.direction.x,camera.direction.y,camera.direction.z);
+        boolean hatchNoticed=session!=null&&session.watchRadioHatch(dt,playerX,playerZ,hatchInSight);
         if(!isPlaying()||paused||help)return;
         if(session.waveBraced()) {interaction="Hold "+(session.balanceSide()<0?key(GameSettings.Action.LEFT):key(GameSettings.Action.RIGHT))+" against the roll";interactionDetail="Both hands on inside rails. Release E to move or use tools.";return;}
         if(session.fishing().state()!=FishingState.NONE) {
             interaction="Watch the fish and float";
             interactionDetail="A bite starts the challenge. Right-click or Q puts the line away.";return;
         }
-        if(session.canReachRadioHatch(playerX,playerZ)
-            &&direction.set(0,BoatDeck.FLOOR_Y+.06f,BoatDeck.RADIO_HATCH_Z).sub(camera.position).nor().dot(camera.direction)>.92f) {
+        if(hatchNoticed&&hatchInSight&&session.canReachRadioHatch(playerX,playerZ)) {
             targetAction=Action.RADIO;interaction="E to check under the floor";
             interactionDetail="The old emergency kits are stowed here.";return;
         }
@@ -1616,7 +1638,10 @@ public final class MarianaGame extends ApplicationAdapter {
             if(session.practiceMode())beginDay();else wakeUp();
         }
     }
-    private void beginDay() {session.startDay();resetPlayer();paused=false;homecoming=HomecomingView.NONE;captureCursor(true);if(firstMorning())intro=1;}
+    private void beginDay() {
+        session.startDay();resetPlayer();paused=false;homecoming=HomecomingView.NONE;captureCursor(true);if(firstMorning())intro=1;
+        saveCheckpoint(); // the Morning is played: a reload from here starts back on the boat at dawn
+    }
     /** The campaign's Day 1, played as the child. Practice stages and debug scenarios stay as before. */
     private boolean firstMorning() {return session!=null&&session.dayNumber()==1&&!session.practiceMode();}
     private float eyeY() {return firstMorning()?BoatDeck.CHILD_EYE_Y:BoatDeck.EYE_Y;}
@@ -1641,6 +1666,66 @@ public final class MarianaGame extends ApplicationAdapter {
             homecoming=HomecomingView.NONE;
         } else standUpFromScene();
     }
+
+    private void advanceMorning(float dt) {
+        var morning=session.morning();
+        if(ashoreReveal>0||fadeAction!=null)return;
+        if(cursorCaptured)mouseMotion();
+        session.houseDoors().update(dt,AshoreDirector.houseX(villagePosition),AshoreDirector.houseZ(villagePosition));
+        if(wakeTime>0) {
+            wakeTime=Math.max(0,wakeTime-dt);
+            return;
+        }
+        advanceJump(dt,false);
+        float stand=firstMorning()?EyeHeight.CHILD_STANDING:EyeHeight.ADULT_STANDING;
+        float eye=HousePlan.SLAB+stand+jumpHeight;
+        float outdoorEye=AshoreDirector.outdoorFloor(villagePosition)+stand+jumpHeight;
+        switch(morning.scene()) {
+            case "morning-wake" -> turnDuringMorning(dt,NpcStaging.WAKE_FATHER_X,1.60f,NpcStaging.WAKE_FATHER_Z,eye,true);
+            case "breakfast" -> {
+                if (morning.day() == 1)
+                    turnDuringMorning(dt,NpcStaging.MORNING_MARIA_X,1.28f,NpcStaging.MORNING_MARIA_Z,eye,true);
+                else
+                    turnDuringMorning(dt,HousePlan.Fixture.CHAIR_BACK.x,1.29f,HousePlan.Fixture.CHAIR_BACK.z,eye,true);
+            }
+            case "vincent" -> {
+                if(morning.day()==1)
+                    turnDuringMorning(dt,NpcStaging.MORNING_VINCENT_X,.64f,NpcStaging.MORNING_VINCENT_Z,eye,true);
+                else
+                    turnDuringMorning(dt,NpcStaging.EARLY_VINCENT_X,1.58f,NpcStaging.EARLY_VINCENT_Z,eye,true);
+            }
+            case "bucket" -> turnDuringMorning(dt,MorningDirector.BUCKET_X,.29f,MorningDirector.BUCKET_Z,eye,true);
+            case "morning-shore" -> {
+                var mark=MorningDirector.FATHER_AT_SHORE;
+                turnDuringMorning(dt,mark.x(),VillageLayout.ground(mark.x(),mark.z())+1.54f,mark.z(),outdoorEye,false);
+            }
+            case "morning-launch" -> turnDuringMorning(dt,VillageLayout.MOORING.x(),
+                VillageLayout.ground(VillageLayout.LANDING.x(),VillageLayout.LANDING.z())+.2f,VillageLayout.MOORING.z(),outdoorEye,false);
+            default -> {
+                // Other Spot Cutscenes look at their prop: the banner, the notebook.
+                var focus=morning.focus();
+                if(focus!=null&&!focus.near(new VillageLayout.Point(AshoreDirector.houseX(villagePosition),
+                    AshoreDirector.houseZ(villagePosition)),.35f))
+                    turnDuringMorning(dt,focus.x(),HousePlan.TABLE_TOP,focus.z(),eye,true);
+            }
+        }
+        morning.advance(dt);
+        if(morning.cutsceneActive())return;
+        actionBlocked=true;
+        if(morning.readyForSea())fadeTo(this::beginDay);
+        else homecoming=HomecomingView.VILLAGE;
+    }
+
+    private void turnDuringMorning(float dt,float x,float y,float z,float eye,boolean indoors) {
+        float dx=x-(indoors?AshoreDirector.houseX(villagePosition):villagePosition.x());
+        float dz=z-(indoors?AshoreDirector.houseZ(villagePosition):villagePosition.z());
+        float step=dt*130f;
+        float target=(MathUtils.atan2(dx,-dz)*MathUtils.radiansToDegrees-(indoors?90:0)+360)%360;
+        float turn=(target-yaw+540)%360-180;
+        yaw=(yaw+MathUtils.clamp(turn,-step,step)+360)%360;
+        float tilt=MathUtils.atan2(y-eye,(float)Math.hypot(dx,dz))*MathUtils.radiansToDegrees-pitch;
+        pitch+=MathUtils.clamp(tilt,-step,step);
+    }
     /** After the boat-home film, at full black: step ashore, or back to the end screen. */
     private void landAfterFilm() {
         if(session.phase()==GameSession.Phase.SHOP)arriveAshore();
@@ -1661,7 +1746,9 @@ public final class MarianaGame extends ApplicationAdapter {
             return;
         }
         String shoreScene=session.ashore()==null?"":session.story().sceneId();
-        if(homecoming==HomecomingView.ASHORE_FILM) {
+        if(homecoming==HomecomingView.ASHORE_FILM&&session.morning()!=null) {
+            advanceMorning(dt);
+        } else if(homecoming==HomecomingView.ASHORE_FILM) {
             if(ashoreReveal==0)session.ashore().advance(dt);
             if(!session.ashore().filming())finishAshoreFilm();
         } else if(!isPlaying())session.story().update(dt);
@@ -1684,7 +1771,7 @@ public final class MarianaGame extends ApplicationAdapter {
         if(isPlaying()&&firstMorning())watchFather(dt);
         father.update(dt,session);
     }
-    /** Looking straight at Tatay's face for a while makes him wink. */
+    /** Looking straight at Papa's face for a while makes him wink. */
     private void watchFather(float dt) {
         float dx=BoatDeck.FATHER_X-playerX,dy=BoatDeck.FATHER_EYE_Y-eyeY(),dz=BoatDeck.FATHER_EYE_Z-playerZ;
         float d=(float)Math.sqrt(dx*dx+dy*dy+dz*dz);
@@ -1721,7 +1808,7 @@ public final class MarianaGame extends ApplicationAdapter {
             hud.centered("display",lines.get(0),640,392,36,fade(PAPER,later));
             for(int i=1;i<lines.size();i++)hud.centered("body",lines.get(i),640,340-(i-1)*28,17,fade(MUTED,later));
         }
-        boolean heard=isPlaying()||session.phase()==GameSession.Phase.STORY&&firstMorning();
+        boolean heard=isPlaying()||session.phase()==GameSession.Phase.STORY&&firstMorning()&&session.morning()==null;
         StoryRunner story=session.story();
         boolean monologue=isPlaying()&&story.kind()==StoryRunner.Kind.MONOLOGUE;
         float a=monologue?1f:father.alpha();
@@ -1729,7 +1816,7 @@ public final class MarianaGame extends ApplicationAdapter {
         String line=monologue?story.line():father.line();
         if(!heard||a<=0||line.isEmpty())return;
         // Below the crosshair so the float stays visible; above the fishing and tool prompts.
-        // In film-bar scenes the HUD is gone, so drop to just above the bar and keep Tatay himself clear.
+        // In film-bar scenes the HUD is gone, so drop to just above the bar and keep Papa himself clear.
         drawDialogue(speaker,line,a,-118*bars);
     }
     private void drawDialogue(String speaker,String line,float a,float y) {
@@ -1943,20 +2030,25 @@ public final class MarianaGame extends ApplicationAdapter {
         if(homecoming!=HomecomingView.VILLAGE||wakeTime>0||speaking||fadeAction!=null||ashoreReveal>0)return;
         hud.circle(640,360,2,PAPER,.8f);
         var home=session.ashore();
+        var morning=session.morning();
         boolean evening=session.phase()==GameSession.Phase.SHOP;
         var neighbour=storyVillage()?home.nearby(villagePosition,session.tunaCaughtOnDayThree()):null;
-        var spot=home==null?null:home.nearbySpot(villagePosition);
+        var spot=morning!=null?morning.nearbySpot(villagePosition):home==null?null:home.nearbySpot(villagePosition);
         String interact=key(GameSettings.Action.INTERACT)+"   ";
         var destination=AshoreDirector.frontDoorDestination(villagePosition);
         var door=nearbyRoomDoor();
         String prompt=destination!=null?interact+(AshoreDirector.indoors(destination)?"Enter the house":"Leave the house")
             :door!=null?interact+(session.houseDoors().opening(door)?"Close the ":"Open the ")+door.label
-            :walkingHome()?"Walk home with Tatay"
+            :walkingHome()?"Walk home with Papa"
             :sleepAsked?"Sleep until tomorrow?   "+key(GameSettings.Action.INTERACT)+" Yes   Esc No"
             :neighbour!=null?interact+"Talk to "+neighbour.name()
             :spot!=null?interact+spot.prompt()
             :bedOffered()?interact+"Go to sleep"
-            :evening&&villagePosition.near(VillageLayout.SHOP,VillageLayout.REACH)?interact+"Open the boathouse shop"
+            :morning!=null&&AshoreDirector.indoors(villagePosition)?""
+            :morning!=null&&morning.withPapa()?"Meet Papa at the shore"
+            :morning!=null&&morning.atBangka(villagePosition)?interact+"Head out to sea"
+            :morning!=null?"Walk down to the bangka"
+            :evening&&villagePosition.near(VillageLayout.SHOP,VillageLayout.REACH)?interact+"Boat upgrades"
             :!evening&&villagePosition.near(VillageLayout.LANDING,VillageLayout.REACH)?interact+"Head out to sea"
             :!evening?"Walk down to the bangka"
             :AshoreDirector.indoors(villagePosition)?home!=null&&home.bedReady()?"Get some sleep":""
@@ -2035,9 +2127,18 @@ public final class MarianaGame extends ApplicationAdapter {
         switch(ending.beat()) {
             case REPORT, ENGINE_FAIL, PRAYER -> drawDialogue(session.story().speaker(),session.story().line(),1f,-105);
             case DOCKING -> hud.fill(Color.BLACK,ramp(ending.progress(),.83f,.17f));
-            case REUNION -> hud.fill(Color.BLACK,1-ramp(ending.progress(),0,.16f));
             case FADE -> {
-                if (session.ending() == GameSession.Ending.GOOD) hud.fill(Color.BLACK,ending.progress());
+                if (session.ending() == GameSession.Ending.GOOD) {
+                    // Hold on black: the family's epilogue fades in, then out before the credits.
+                    hud.fill(Color.BLACK,1);
+                    float seconds=ending.progress()*ending.duration();
+                    float alpha=Math.min(ramp(seconds,.4f,1.2f),1-ramp(seconds,ending.duration()-.8f,.8f));
+                    hud.centeredWrap("body",ending.epilogue(),640,400,820,26,new Color(PAPER.r,PAPER.g,PAPER.b,PAPER.a*alpha));
+                }
+            }
+            case CREDITS -> {
+                hud.fill(Color.BLACK,1);
+                hud.centered("display",ending.credit(),640,380,40,PAPER);
             }
             default -> { }
         }
@@ -2045,7 +2146,7 @@ public final class MarianaGame extends ApplicationAdapter {
     }
     private void drawWon() {
         if(session.ending()==GameSession.Ending.GOOD) {
-            backdrop("Good ending","You made it home","Carlo, Maria and Vincent reached the evacuation center.");
+            backdrop("Good ending","You made it home","Carlo, Maria and Vincent rode out the typhoon together.");
             if(hud.button("Return to the harbor","",322,132,636,64,true,true))returnToTitle();
             return;
         }
@@ -2179,7 +2280,7 @@ public final class MarianaGame extends ApplicationAdapter {
             return;
         }
         if(homecoming==HomecomingView.VILLAGE) {
-            // Walk inland from the boat-side landing, then down the lane to the boathouse.
+            // Walk inland from the landing, then enter the open side of the boathouse.
             for(var waypoint:List.of(new VillageLayout.Point(-16.5f,VillageLayout.LANDING.z()),
                 new VillageLayout.Point(-16.5f,VillageLayout.SHOP.z()),VillageLayout.SHOP)) {
                 villagePosition=VillageLayout.move(villagePosition,

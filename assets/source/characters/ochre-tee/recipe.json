@@ -1,0 +1,38 @@
+{
+  "id": "ochre-tee",
+  "height_m": 1.53,
+  "body_mix": {
+    "female-young": 1.0
+  },
+  "body_shape": "averagemuscle-minweight",
+  "skin": "young_asian_female",
+  "garments": {
+    "joepal_crude_t-shirt_female": "ochre",
+    "elvs_male_trouser_short_2": "navy"
+  },
+  "hair": "ponytail01",
+  "brows": "eyebrow005",
+  "shoes": "elvs_male_flip_flop_sandals1",
+  "eyes": "low-poly",
+  "runtime_clips": [
+    "idle-subtle",
+    "idle-talking",
+    "walk",
+    "turn-right-90",
+    "sitting-idle",
+    "sitting-enter",
+    "sitting-talking",
+    "jog",
+    "hold",
+    "walk-carry",
+    "place",
+    "idle-foldarms",
+    "idle-listening",
+    "head-nod",
+    "greeting",
+    "crouch-idle",
+    "sit-ground-idle",
+    "fixing-kneeling",
+    "walk-relaxed"
+  ]
+}

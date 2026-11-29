@@ -1,0 +1,37 @@
+{
+  "id": "fish-seller",
+  "height_m": 1.55,
+  "body_mix": {
+    "female-old": 1
+  },
+  "body_shape": "averagemuscle-averageweight",
+  "skin": "seller-skin",
+  "garments": {
+    "joepal_crude_t-shirt_female": "madder",
+    "toigo_long_full_skirt": "umber"
+  },
+  "hair": "rehmanpolanski_hair_bun_brown",
+  "brows": "eyebrow005",
+  "shoes": "elvs_male_flip_flop_sandals1",
+  "eyes": "low-poly",
+  "legacy_details": {
+    "Canvas apron": "toigo_long_full_skirt",
+    "Apron patch pocket": "toigo_long_full_skirt",
+    "Apron waist tie": "toigo_long_full_skirt",
+    "Apron shoulder tape": "joepal_crude_t-shirt_female",
+    "Apron shoulder tape.001": "joepal_crude_t-shirt_female"
+  },
+  "runtime_clips": [
+    "idle-subtle",
+    "idle-talking",
+    "walk",
+    "turn-right-90",
+    "sitting-idle",
+    "sitting-enter",
+    "sitting-talking",
+    "jog",
+    "hold",
+    "walk-carry",
+    "place"
+  ]
+}

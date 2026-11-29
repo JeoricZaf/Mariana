@@ -15,6 +15,15 @@ public final class BoatDeck {
     public static final float CRATE_HALF_X=.49f, CRATE_HALF_Z=.52f;
     public static final float CRATE_REACH=1.8f, REPAIR_REACH=1.9f;
     public static final float RADIO_HATCH_Z=2.55f, RADIO_HATCH_REACH=1.4f;
+    /** Half extents of the flush hatch lid on the floor, centred on the keel line. */
+    public static final float RADIO_HATCH_HALF_X=.23f, RADIO_HATCH_HALF_Z=.21f;
+    /** The deck-local view ray from the eye hits the hatch lid: the crosshair is on it. */
+    public static boolean radioHatchInSight(float eyeX,float eyeY,float eyeZ,float dirX,float dirY,float dirZ) {
+        if(!(dirY<-1e-4f)||!Float.isFinite(eyeX+eyeY+eyeZ+dirX+dirZ)||eyeY<=FLOOR_Y)return false;
+        float t=(FLOOR_Y-eyeY)/dirY;
+        float x=eyeX+dirX*t, z=eyeZ+dirZ*t;
+        return Math.abs(x)<=RADIO_HATCH_HALF_X&&Math.abs(z-RADIO_HATCH_Z)<=RADIO_HATCH_HALF_Z;
+    }
     public static final float LEAK_X=.74f;
     /** Extra draft as water loads the hull past half capacity. */
     public static float floodDraft(float fraction) {
