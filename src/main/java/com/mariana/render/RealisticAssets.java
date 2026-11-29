@@ -86,6 +86,8 @@ final class RealisticAssets implements Disposable {
                         clip.nodeAnimations.removeIndex(i);
                 }
             }
+            // Skin maps already paint brows; the separate brow mesh floats off the face.
+            for (var node : model.nodes) dropBrowParts(node);
         }
         for (var material : model.materials) {
             if (file.path().startsWith("models/characters/") && material.id.startsWith("cutout-")) {
@@ -104,6 +106,14 @@ final class RealisticAssets implements Disposable {
         for(Pixmap p : preloadedPixmaps.values()) p.dispose();
         preloadedPixmaps.clear();
         return model;
+    }
+
+    static void dropBrowParts(com.badlogic.gdx.graphics.g3d.model.Node node) {
+        for (int i = node.parts.size - 1; i >= 0; i--) {
+            var material = node.parts.get(i).material;
+            if (material != null && material.id.endsWith("-brows")) node.parts.removeIndex(i);
+        }
+        for (var child : node.getChildren()) dropBrowParts(child);
     }
 
     Texture neutral(boolean normal) {
