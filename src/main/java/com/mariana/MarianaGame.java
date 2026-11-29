@@ -1678,7 +1678,12 @@ public final class MarianaGame extends ApplicationAdapter {
         float outdoorEye=AshoreDirector.outdoorFloor(villagePosition)+stand+jumpHeight;
         switch(morning.scene()) {
             case "morning-wake" -> turnDuringMorning(dt,NpcStaging.WAKE_FATHER_X,1.60f,NpcStaging.WAKE_FATHER_Z,eye,true);
-            case "breakfast" -> turnDuringMorning(dt,NpcStaging.MORNING_MARIA_X,1.28f,NpcStaging.MORNING_MARIA_Z,eye,true);
+            case "breakfast" -> {
+                if (morning.day() == 1)
+                    turnDuringMorning(dt,NpcStaging.MORNING_MARIA_X,1.28f,NpcStaging.MORNING_MARIA_Z,eye,true);
+                else
+                    turnDuringMorning(dt,HousePlan.Fixture.CHAIR_BACK.x,1.29f,HousePlan.Fixture.CHAIR_BACK.z,eye,true);
+            }
             case "vincent" -> {
                 if(morning.day()==1)
                     turnDuringMorning(dt,NpcStaging.MORNING_VINCENT_X,.64f,NpcStaging.MORNING_VINCENT_Z,eye,true);

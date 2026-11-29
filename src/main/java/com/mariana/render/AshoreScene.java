@@ -129,7 +129,9 @@ final class AshoreScene implements Disposable {
             var cast = evening != null ? evening.houseCast() : NpcStaging.house(state.morning);
             housePeople.clear();
             for (Pose pose : cast.people()) {
-                NpcActor actor = actors.stage("house", pose, pose.seating() > 0 ? 0 : SLAB, dt);
+                float floor = pose.move() == NpcStaging.Move.SLEEP ? NpcStaging.SLEEPING_VINCENT_Y
+                    : pose.seating() > 0 ? 0 : SLAB;
+                NpcActor actor = actors.stage("house", pose, floor, dt);
                 housePeople.put(pose.cast(), actor);
                 if (pose.cast() == Cast.MARIA && cast.cake() == Cake.HELD) actor.cakePosition(platter);
             }
@@ -283,7 +285,7 @@ final class AshoreScene implements Disposable {
     }
 
     private void drawCake(ModelBatch batch, float x, float base, float z) {
-        box(batch, room, ceramic, x, base+.016f, z, .45f, .032f, .42f);
+        box(batch, room, ceramic, x, base+.016f, z, .58f, .032f, .40f);
         box(batch, room, cake, x, base+.101f, z, .35f, .17f, .33f);
         box(batch, room, cakeTop, x, base+.152f, z, .36f, .08f, .34f);
         for (int i=0; i<8; i++) {
@@ -307,7 +309,7 @@ final class AshoreScene implements Disposable {
                 pose.look() == Look.CARLO ? gaze : null);
             return;
         }
-        for (Pose pose : NpcStaging.bystanders(state.day, state.rain == 0f))
+        for (Pose pose : NpcStaging.bystanders(state.day, state.rain == 0f, state.time))
             actors.person(batch, light, "village", pose, VillageLayout.ground(pose.x(), pose.z()), dt, null);
         if (state.ashore == null) return;
         if (!state.ashore.banner().isEmpty()) batch.render(banner, light);

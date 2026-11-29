@@ -285,28 +285,28 @@ public final class HousePlan {
     }
 
     public enum Person { AUGUSTIN, MARIA, VINCENT }
-    public record Mark(Person person, Room room, float x, float z, float yaw, float size,
+    public record Mark(Person person, Room room, float x, float z, float yaw,
                        boolean seated, float startX, float startZ) {
         public float x(float arrival) { return startX + (x - startX) * arrival; }
         public float z(float arrival) { return startZ + (z - startZ) * arrival; }
     }
 
-    private static final Mark DINNER_MARIA = chair(Person.MARIA, Fixture.CHAIR_BACK, 0, 1);
-    private static final Mark BROTHER_VINCENT = mark(Person.VINCENT, Room.DINING, VINCENT_X, VINCENT_Z, 33, 1.09f, false);
-    private static final Mark NEWS_VINCENT = mark(Person.VINCENT, Room.DINING, VINCENT_X, VINCENT_Z, 62, 1.09f, false);
-    private static final Mark BENCH_MARIA = mark(Person.MARIA, Room.LIVING, NEWS_SEAT_X, NEWS_MARIA_Z, 90, 1, true);
+    private static final Mark DINNER_MARIA = chair(Person.MARIA, Fixture.CHAIR_BACK, 0);
+    private static final Mark BROTHER_VINCENT = mark(Person.VINCENT, Room.DINING, VINCENT_X, VINCENT_Z, 33, false);
+    private static final Mark NEWS_VINCENT = mark(Person.VINCENT, Room.DINING, VINCENT_X, VINCENT_Z, 62, false);
+    private static final Mark BENCH_MARIA = mark(Person.MARIA, Room.LIVING, NEWS_SEAT_X, NEWS_MARIA_Z, 90, true);
 
-    public static final float BIRTHDAY_CAKE_X = 1.34f, BIRTHDAY_CAKE_Z = -3.33f;
+    public static final float BIRTHDAY_CAKE_X = 1.302f, BIRTHDAY_CAKE_Z = -3.314f;
 
     public static final Map<String, List<Mark>> STAGING = Map.of(
         "arrive-home", List.of(
-            walking(Person.AUGUSTIN, 2.65f, -1.72f, 222, 1.12f, 2.43f, -.50f),
-            mark(Person.MARIA, Room.KITCHEN, 2.46f, -4.02f, -16, 1, false),
-            chair(Person.VINCENT, Fixture.CHAIR_FRONT, 155, .60f)),
+            walking(Person.AUGUSTIN, 2.65f, -1.72f, 222, 2.43f, -.50f),
+            mark(Person.MARIA, Room.KITCHEN, 2.46f, -4.02f, -16, false),
+            chair(Person.VINCENT, Fixture.CHAIR_FRONT, 155)),
         "birthday-at-home", List.of(
-            mark(Person.AUGUSTIN, Room.LIVING, 2.65f, -1.72f, 207, 1.12f, false),
-            mark(Person.MARIA, Room.DINING, 1.63f, -3.83f, -27, 1, false),
-            chair(Person.VINCENT, Fixture.CHAIR_FRONT, 155, .60f)),
+            mark(Person.AUGUSTIN, Room.LIVING, 2.65f, -1.72f, 207, false),
+            mark(Person.MARIA, Room.DINING, 1.55f, -3.80f, -27, false),
+            chair(Person.VINCENT, Fixture.CHAIR_FRONT, 155)),
         "dinner-news", List.of(DINNER_MARIA),
         "dinner-together", List.of(DINNER_MARIA),
         "brothers-catch-up", List.of(BROTHER_VINCENT),
@@ -318,16 +318,16 @@ public final class HousePlan {
         return new Wall(new Area(left, back, right, front), 0, HEIGHT);
     }
 
-    private static Mark mark(Person person, Room room, float x, float z, float yaw, float size, boolean seated) {
-        return new Mark(person, room, x, z, yaw, size, seated, x, z);
+    private static Mark mark(Person person, Room room, float x, float z, float yaw, boolean seated) {
+        return new Mark(person, room, x, z, yaw, seated, x, z);
     }
 
-    private static Mark walking(Person person, float x, float z, float yaw, float size, float startX, float startZ) {
-        return new Mark(person, Room.LIVING, x, z, yaw, size, false, startX, startZ);
+    private static Mark walking(Person person, float x, float z, float yaw, float startX, float startZ) {
+        return new Mark(person, Room.LIVING, x, z, yaw, false, startX, startZ);
     }
 
-    private static Mark chair(Person person, Fixture chair, float yaw, float size) {
-        return mark(person, chair.room, chair.x, chair.z, yaw, size, true);
+    private static Mark chair(Person person, Fixture chair, float yaw) {
+        return mark(person, chair.room, chair.x, chair.z, yaw, true);
     }
 
     private HousePlan() {}

@@ -38,7 +38,11 @@ public final class StoryRunnerChecks {
         home.enterFirstHome();
         check(home.houseCast().cake() == NpcStaging.Cake.HELD, "Maria is holding the cake on arrival");
         check(pose(home, NpcStaging.Cast.AUGUSTIN).move() == NpcStaging.Move.WALK, "Augustin enters on foot");
-        check(pose(home, NpcStaging.Cast.VINCENT).size() == .60f, "Day 1 keeps kid Vincent's scale");
+        var child = pose(home, NpcStaging.Cast.VINCENT);
+        check(child.model().equals("vincent-child") && child.seating() > 0, "Small Vincent sits on the chair on Day 1");
+        check(pose(home, NpcStaging.Cast.MARIA).model().equals("maria-day1"), "Day 1 ashore uses the younger Maria");
+        check(pose(StoryRunner.load(2).land(2), NpcStaging.Cast.MARIA).model().equals("maria"),
+            "Day 2 dinner uses Maria's later model");
         while (home.shot().equals("arrive-home")) home.advance(home.lineDuration() - home.lineTime() + .001f);
         home.advance(1.69f);
         check(pose(home, NpcStaging.Cast.MARIA).move() == NpcStaging.Move.CARRY, "Maria takes the cake to the table");
@@ -58,7 +62,7 @@ public final class StoryRunnerChecks {
 
         AshoreDirector evening = StoryRunner.load(4).land(4);
         check(evening.use(evening.spots().get(0)), "Carlo starts the brothers' scene");
-        check(pose(evening, NpcStaging.Cast.VINCENT).size() == 1.09f, "Adult Vincent keeps his scale");
+        check(pose(evening, NpcStaging.Cast.VINCENT).model().equals("vincent"), "Day 4 ashore uses adult Vincent");
         evening.advance(evening.lineDuration() + .1f);
         check(pose(evening, NpcStaging.Cast.VINCENT).look() == NpcStaging.Look.NOTEBOOK, "Vincent looks down at the sketch");
         while (evening.lineIndex() < 3) evening.advance(evening.lineDuration() - evening.lineTime() + .001f);
@@ -87,6 +91,15 @@ public final class StoryRunnerChecks {
             var morning = game.morning();
             check(!game.wakeForMorning() && morning.cutsceneActive(), "Wake starts once");
             check(NpcStaging.house(morning).people().size() == 3, "Papa is in the doorway while Carlo wakes");
+            for (var person : NpcStaging.house(morning).people())
+                check(person.model().equals(switch (person.cast()) {
+                    case AUGUSTIN -> "fisherman-ashore";
+                    case MARIA -> "maria-day1";
+                    case VINCENT -> "vincent-child";
+                    case NEIGHBOUR -> throw new AssertionError("A Neighbour is in Carlo's house");
+                }) && (person.cast() != NpcStaging.Cast.VINCENT
+                    || (person.seating() < 0 && person.move() == NpcStaging.Move.SIT_GROUND)),
+                    "Day 1 Morning uses the Day 1 cast, with Small Vincent on the floor");
             check(game.story().speaker().equals("Augustin") &&
                 game.story().line().equals("Bring the bucket from the kitchen, ha?"), "Papa's first beat");
             game.startDay();
@@ -212,6 +225,17 @@ public final class StoryRunnerChecks {
                 "Day " + day + ": Papa is gone");
             check(morning.home(NpcStaging.Cast.MARIA) && morning.home(NpcStaging.Cast.VINCENT) == (day == 4),
                 "Day " + day + ": Mama is home; Vincent is up only on Day 4");
+            var people = NpcStaging.house(morning).people();
+            var mama = people.get(0);
+            check(mama.model().equals("maria") && mama.x() == Fixture.CHAIR_BACK.x && mama.z() == Fixture.CHAIR_BACK.z
+                && mama.seating() > 0 && mama.move() == NpcStaging.Move.SIT,
+                "Day " + day + ": Mama sits in the dining chair");
+            if (day == 4) {
+                var vincent = people.get(1);
+                check(vincent.model().equals("vincent") && vincent.x() == NpcStaging.EARLY_VINCENT_X
+                    && vincent.z() == NpcStaging.EARLY_VINCENT_Z, "Day 4: Vincent is at his Morning mark");
+            }
+            if (day == 5) check(people.size() == 1, "Day 5 keeps Vincent behind the closed bedroom door");
             check(game.houseDoors().angle(HousePlan.Door.BEDROOM) == 0, "Day " + day + ": Carlo wakes alone, door shut");
             check(game.story().kind() == StoryRunner.Kind.MONOLOGUE && game.story().speaker().equals("Carlo")
                 && !morning.cutsceneActive(), "Day " + day + ": the wake line keeps control with the player");
@@ -368,37 +392,63 @@ public final class StoryRunnerChecks {
 
     static void bystanders() {
         for (int day = 0; day <= 6; day++) {
-            check(NpcStaging.bystanders(day, false).isEmpty(), "Bystanders stay inside when it rains");
-            check(NpcStaging.bystanders(day, true).size() == (day >= 1 && day <= 4 ? 2 : 0),
-                "Two dry-weather bystanders only on Days 1–4");
+            check(NpcStaging.bystanders(day, false, 0).isEmpty(), "Bystanders stay inside when it rains");
+            int count = day == 1 ? 2 : day >= 2 && day <= 4 ? 8 : 0;
+            check(NpcStaging.bystanders(day, true, 0).size() == count, "Dry-weather Bystander count on Day " + day);
         }
-        var pair = NpcStaging.bystanders(1, true);
-        var speaker = pair.get(0);
-        var listener = pair.get(1);
-        check(speaker.move() == NpcStaging.Move.TALK && listener.move() == NpcStaging.Move.IDLE,
-            "One resident speaks and the other listens");
+        var pair = NpcStaging.bystanders(1, true, 0);
+        check(pair.get(0).move() == NpcStaging.Move.TALK && pair.get(1).move() == NpcStaging.Move.IDLE,
+            "The Day 1 pair talks and listens");
         var house = new VillageLayout.Point(AshoreDirector.FRONT_X, AshoreDirector.HOUSE_Z);
         var neighbours = StoryRunner.load(3).land(3).neighbours();
-        for (var resident : pair) {
-            check(resident.look() == NpcStaging.Look.AHEAD && resident.phase() < 0,
-                "Bystanders loop the conversation without tracking Carlo");
-            // Sample the space occupied around each mark as well as the mark itself.
-            for (float dx : new float[]{-.4f, 0, .4f}) for (float dz : new float[]{-.4f, 0, .4f}) {
-                float x = resident.x() + dx, z = resident.z() + dz;
-                check(VillageLayout.walkable(x, z) && AshoreDirector.allowsWalking(x, z),
-                    "Bystanders keep clear of village and house obstacles");
+        for (var resident : pair) checkBystanderMark(resident, house, neighbours);
+        var moves = java.util.EnumSet.noneOf(NpcStaging.Move.class);
+        for (int day = 2; day <= 4; day++) {
+            var people = NpcStaging.bystanders(day, true, 0);
+            check(people.stream().map(NpcStaging.Pose::phase).distinct().count() == people.size(),
+                "Each Bystander starts at a different clip phase");
+            checkGroup(people.subList(0, 2));
+            checkGroup(people.subList(2, 5));
+            checkGroup(people.subList(5, 7));
+            float startZ = people.get(7).z();
+            check(Math.abs(NpcStaging.bystanders(day, true, 1).get(7).z() - startZ) > .5f,
+                "The lone Bystander walks");
+            for (int i = 0; i < 25; i++) for (var resident : NpcStaging.bystanders(day, true, i / 5f)) {
+                moves.add(resident.move());
+                checkBystanderMark(resident, house, neighbours);
             }
-            check(laneDistance(resident, VillageLayout.LANDING, VillageLayout.SHOP) > 2
-                && laneDistance(resident, VillageLayout.SHOP, house) > 2
-                && laneDistance(resident, VillageLayout.LANDING, house) > 2, "Bystanders leave Carlo's routes clear");
-            for (var neighbour : neighbours)
-                check(resident.z() < neighbour.position().z() - 10, "Bystanders stage well south of the Day 3 dialogue");
         }
-        float dx = listener.x() - speaker.x(), dz = listener.z() - speaker.z();
-        double distance = Math.hypot(dx, dz);
-        check(Math.abs(distance - 1.4) < .05, "Bystanders converse at about 1.4 metres apart");
-        check(facing(speaker, dx, dz) > distance * .99 && facing(listener, -dx, -dz) > distance * .99,
-            "Both bystanders face their conversation partner");
+        check(moves.containsAll(java.util.EnumSet.range(NpcStaging.Move.FOLD_ARMS, NpcStaging.Move.WALK_RELAXED)),
+            "Bystanders use all eight stock clips");
+    }
+
+    private static void checkBystanderMark(NpcStaging.Pose resident, VillageLayout.Point house,
+                                           java.util.List<AshoreDirector.Neighbour> neighbours) {
+        check(resident.look() == NpcStaging.Look.AHEAD && resident.phase() <= -1 && resident.phase() > -2,
+            "Bystanders loop their clips without tracking Carlo");
+        // Sample the space occupied around each mark as well as the mark itself.
+        for (float dx : new float[]{-.4f, 0, .4f}) for (float dz : new float[]{-.4f, 0, .4f}) {
+            float x = resident.x() + dx, z = resident.z() + dz;
+            check(VillageLayout.walkable(x, z) && AshoreDirector.allowsWalking(x, z),
+                resident.id() + " keeps clear of village and house obstacles");
+        }
+        check(laneDistance(resident, VillageLayout.LANDING, VillageLayout.SHOP) > 2
+            && laneDistance(resident, VillageLayout.SHOP, house) > 2
+            && laneDistance(resident, VillageLayout.LANDING, house) > 2, resident.id() + " leaves Carlo's routes clear");
+        for (var neighbour : neighbours)
+            check(resident.z() < neighbour.position().z() - 10, resident.id() + " stages well away from the Day 3 Neighbours");
+    }
+
+    private static void checkGroup(java.util.List<NpcStaging.Pose> people) {
+        double x = people.stream().mapToDouble(NpcStaging.Pose::x).average().orElseThrow();
+        double z = people.stream().mapToDouble(NpcStaging.Pose::z).average().orElseThrow();
+        for (var first : people) {
+            float dx = (float)x - first.x(), dz = (float)z - first.z();
+            check(facing(first, dx, dz) > Math.hypot(dx, dz) * .99, "Bystanders face the centre of their group");
+            for (var second : people) if (first != second)
+                check(Math.abs(Math.hypot(first.x() - second.x(), first.z() - second.z()) - 1.4) < .05,
+                    "Bystanders stand about 1.4 metres apart");
+        }
     }
 
     private static double laneDistance(NpcStaging.Pose pose, VillageLayout.Point from, VillageLayout.Point to) {
@@ -443,11 +493,13 @@ public final class StoryRunnerChecks {
                 };
                 check(mark.room() == expected, shot + " stages " + mark.person() + " in " + expected);
                 for (int i = 0; i <= 20; i++) {
-                    float x = mark.x(i/20f), z = mark.z(i/20f), radius = .22f * mark.size();
+                    float x = mark.x(i/20f), z = mark.z(i/20f);
+                    boolean child = mark.person() == Person.VINCENT && (shot.equals("arrive-home") || shot.equals("birthday-at-home"));
+                    float radius = child ? .15f : .25f;
                     check(expected.area.contains(x, z), shot + " position for " + mark.person() + " stays in " + expected);
                     for (Wall wall : WALLS) {
                         var a = wall.area();
-                        if (wall.base() < 1.55f * mark.size()) {
+                        if (wall.base() < (child ? 1.05f : 1.73f)) {
                             check(x+radius <= a.left() || x-radius >= a.right() || z+radius <= a.back()
                                 || z-radius >= a.front(), shot + " gives " + mark.person() + " wall clearance");
                         }

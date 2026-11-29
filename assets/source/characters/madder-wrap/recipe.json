@@ -1,0 +1,48 @@
+{
+  "id": "madder-wrap",
+  "height_m": 1.5887,
+  "body_mix": {
+    "female-old": 1
+  },
+  "body_shape": "averagemuscle-averageweight",
+  "skin": "seller-skin",
+  "garments": {
+    "joepal_crude_t-shirt_female": "shell",
+    "toigo_long_full_skirt": "plaid"
+  },
+  "hair": "rehmanpolanski_hair_bun_brown",
+  "brows": "eyebrow005",
+  "shoes": "elvs_male_flip_flop_sandals1",
+  "eyes": "low-poly",
+  "wardrobe_detail": "wrap",
+  "headwear": {
+    "source": "source/madder-wrap.blend",
+    "objects": [
+      "Folded cotton head kerchief",
+      "Folded tie -1",
+      "Folded tie 1"
+    ]
+  },
+  "legacy_details": {
+    "Low braided knot": "head",
+    "Upper dental arch": "head",
+    "Lower dental arch": "jaw"
+  },
+  "legacy_palette": {
+    "shell": "source/coastal-textiles/madder-wrap/madder-wrap-shell.png",
+    "plaid": "source/coastal-textiles/madder-wrap/madder-wrap-plaid.png"
+  },
+  "runtime_clips": [
+    "idle-subtle",
+    "idle-talking",
+    "walk",
+    "turn-right-90",
+    "sitting-idle",
+    "sitting-enter",
+    "sitting-talking",
+    "jog",
+    "hold",
+    "walk-carry",
+    "place"
+  ]
+}

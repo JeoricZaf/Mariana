@@ -128,7 +128,7 @@ public final class AshoreDirector {
         if (father == null || !walkingHome()) return null;
         return new NpcStaging.Pose("home-father", NpcStaging.Cast.AUGUSTIN,
             NpcStaging.model(NpcStaging.Cast.AUGUSTIN, "home-father", day), father.x(), father.z(),
-            fatherYaw, 1.12f, 0, fatherMoving ? NpcStaging.Move.WALK : NpcStaging.Move.IDLE, -1, NpcStaging.Look.AHEAD);
+            fatherYaw, 0, fatherMoving ? NpcStaging.Move.WALK : NpcStaging.Move.IDLE, -1, NpcStaging.Look.AHEAD);
     }
 
     int day() { return day; }

@@ -1,0 +1,118 @@
+{
+  "slug": "sea-glass-dress",
+  "units": "m",
+  "axes": "runtime Y up, +Z forward",
+  "bindHeight": 1.367457661923254,
+  "standingHeight": 1.3359738083090633,
+  "seatY": 0.3336527347564697,
+  "EDGE_Z": 0.22750361263751984,
+  "edgeDefinition": "Forward edge of the body support band within 12 mm of the lowest rendered pelvis vertex. Model local; chair registration is a placement check.",
+  "source": "sea-glass-dress.blend",
+  "contacts": {
+    "sitting-idle": {
+      "seatY": {
+        "median": 0.3336527347564697,
+        "range": [
+          0.33365267515182495,
+          0.3336527347564697
+        ],
+        "samples": 22
+      },
+      "EDGE_Z": {
+        "median": 0.22750361263751984,
+        "range": [
+          0.22750359773635864,
+          0.22750365734100342
+        ],
+        "samples": 22
+      },
+      "soleY": {
+        "median": 0.0002449980238452554,
+        "range": [
+          0.00024487124755978584,
+          0.00024507346097379923
+        ],
+        "samples": 22
+      }
+    },
+    "sitting-talking": {
+      "seatY": {
+        "median": 0.3348977416753769,
+        "range": [
+          0.3333410620689392,
+          0.33632609248161316
+        ],
+        "samples": 38
+      },
+      "EDGE_Z": {
+        "median": 0.22759831696748734,
+        "range": [
+          0.2261575311422348,
+          0.22922077775001526
+        ],
+        "samples": 38
+      },
+      "soleY": {
+        "median": 9.475403930991888e-05,
+        "range": [
+          -7.364466728176922e-05,
+          0.00018588406965136528
+        ],
+        "samples": 38
+      }
+    }
+  },
+  "actingAxes": {
+    "eyelid_upper_l": {
+      "sign": 1,
+      "boneLocalAxis": [
+        1,
+        0,
+        0
+      ],
+      "positiveAxisAtRestInRuntime": [
+        1.0,
+        1e-06,
+        -0.0
+      ],
+      "tipYChangeAtPositive10DegreesM": -0.003027
+    },
+    "eyelid_upper_r": {
+      "sign": 1,
+      "boneLocalAxis": [
+        1,
+        0,
+        0
+      ],
+      "positiveAxisAtRestInRuntime": [
+        1.0,
+        1e-06,
+        -0.0
+      ],
+      "tipYChangeAtPositive10DegreesM": -0.003027
+    }
+  },
+  "floorSit": {
+    "action": "sit-ground-idle",
+    "lift_m": 0.0585,
+    "pitch_deg": 6.5,
+    "samples": 31,
+    "surfaceClearance_m": {
+      "dress": [
+        0.017166,
+        0.017166,
+        0.017166
+      ],
+      "soles": [
+        -0.001823,
+        -0.001823,
+        -0.001823
+      ],
+      "skin": [
+        -0.004767,
+        -0.003748,
+        -0.003155
+      ]
+    }
+  }
+}

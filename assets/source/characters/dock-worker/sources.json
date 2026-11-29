@@ -1,16 +1,20 @@
 {
-    "file":  "dock-worker.blend",
-    "source_artifact":  "build/phase1-assets/v2/final2/dock-worker.blend",
-    "sha256":  "4bb045ac319e74ec6f9a1a50b7de7e72339c023aa3e0e7afce5eca1fa5004234",
-    "size_bytes":  7137021,
-    "embedded_actions":  [
-                             "Dock Worker Cloth Study rigAction",
-                             "idle-subtle",
-                             "idle-talking"
-                         ],
-    "packed_images":  24,
-    "linked_libraries":  [
-
-                         ],
-    "note":  "Project-authored recipe copied byte-for-byte. Original action clip files were not present in the referenced build directories."
+  "file": "dock-worker.blend",
+  "source_artifact": "Mariana character pack cast Part 1 editable motion export",
+  "sha256": "a0748b4111151410efd0d7e3532a17f24b4373f0c5acc1200170b82896d3a2be",
+  "size_bytes": 19101025,
+  "runtime_actions": [
+    "idle-subtle",
+    "idle-talking",
+    "walk",
+    "turn-right-90",
+    "sitting-idle",
+    "sitting-enter",
+    "sitting-talking",
+    "jog",
+    "hold",
+    "walk-carry",
+    "place"
+  ],
+  "note": "The assembled body, baked maps and retargeted Actions are editable in the blend. See PROVENANCE.md for attribution."
 }

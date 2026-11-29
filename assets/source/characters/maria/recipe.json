@@ -1,0 +1,30 @@
+{
+  "id": "maria",
+  "height_m": 1.55,
+  "body_mix": {
+    "female-young": 0.72,
+    "female-old": 0.28
+  },
+  "body_shape": "averagemuscle-averageweight",
+  "skin": "middleage_asian_female",
+  "garments": {
+    "toigo_shift_dress": "madder"
+  },
+  "hair": "ponytail01",
+  "brows": "eyebrow005",
+  "shoes": "elvs_male_flip_flop_sandals1",
+  "eyes": "low-poly",
+  "runtime_clips": [
+    "idle-subtle",
+    "idle-talking",
+    "walk",
+    "turn-right-90",
+    "sitting-idle",
+    "sitting-enter",
+    "sitting-talking",
+    "jog",
+    "hold",
+    "walk-carry",
+    "place"
+  ]
+}

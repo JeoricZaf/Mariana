@@ -1,16 +1,20 @@
 {
-    "file":  "madder-wrap.blend",
-    "source_artifact":  "build/phase1-assets/v2/final2/madder-wrap.blend",
-    "sha256":  "2db41c4c5db4b39c23647fbdbdbc7fac5bf41bc92c0fed30ba915914d68f9f0e",
-    "size_bytes":  6166503,
-    "embedded_actions":  [
-                             "idle-subtle",
-                             "idle-talking",
-                             "QA cloth mobility"
-                         ],
-    "packed_images":  27,
-    "linked_libraries":  [
-
-                         ],
-    "note":  "Project-authored recipe copied byte-for-byte. Original action clip files were not present in the referenced build directories."
+  "file": "madder-wrap.blend",
+  "source_artifact": "Mariana character pack cast Part 1 editable motion export",
+  "sha256": "ed7400ae305482fd378257ae80b092194615e9150e8764918be85cfa91988c3f",
+  "size_bytes": 18120145,
+  "runtime_actions": [
+    "idle-subtle",
+    "idle-talking",
+    "walk",
+    "turn-right-90",
+    "sitting-idle",
+    "sitting-enter",
+    "sitting-talking",
+    "jog",
+    "hold",
+    "walk-carry",
+    "place"
+  ],
+  "note": "The assembled body, baked maps and retargeted Actions are editable in the blend. See PROVENANCE.md for attribution."
 }

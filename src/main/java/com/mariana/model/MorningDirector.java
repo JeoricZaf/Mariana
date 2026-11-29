@@ -135,7 +135,7 @@ public final class MorningDirector {
         boolean greeted = playing || !greeting.isEmpty() && story.completed(greeting);
         float yaw = carlo == null || !greeted ? 90 : (float)Math.toDegrees(Math.atan2(carlo.x() - at.x(), carlo.z() - at.z()));
         return new NpcStaging.Pose(neighbour.id(), NpcStaging.Cast.NEIGHBOUR,
-            NpcStaging.model(NpcStaging.Cast.NEIGHBOUR, neighbour.id(), day), at.x(), at.z(), yaw, .97f, 0,
+            NpcStaging.model(NpcStaging.Cast.NEIGHBOUR, neighbour.id(), day), at.x(), at.z(), yaw, 0,
             speaking ? NpcStaging.Move.TALK : NpcStaging.Move.IDLE, -1,
             greeted ? NpcStaging.Look.CARLO : NpcStaging.Look.AHEAD);
     }

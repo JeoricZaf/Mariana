@@ -88,8 +88,8 @@ final class RealisticAssets implements Disposable {
             }
         }
         for (var material : model.materials) {
-            if (material.id.equals("cutout-fisherman-cutout-hairline")) {
-                // Thin fringe texels should not bleed into the skin or cover a nearer strand.
+            if (file.path().startsWith("models/characters/") && material.id.startsWith("cutout-")) {
+                // Character exporters reserve cutouts for hair and brows.
                 material.set(FloatAttribute.createAlphaTest(.42f));
                 material.set(new BlendingAttribute(false, GL20.GL_ONE, GL20.GL_ZERO, 1));
             }

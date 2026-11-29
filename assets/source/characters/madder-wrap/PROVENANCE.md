@@ -1,12 +1,20 @@
 # Provenance
 
-This editable Blender recipe was copied byte-for-byte from build/phase1-assets/v2/final2/madder-wrap.blend in this workspace. It is a project-authored source recipe. It bundles MakeHuman / MPFB2 assets (CC0 and CC BY 4.0); see `THIRD_PARTY_NOTICES.md` for credits. The original build artifact was left untouched.
+`madder-wrap.blend` is the assembled Mariana character from the character pack.
+It contains the editable skinned body, packed maps and the Actions listed in `recipe.json`.
+Blender file SHA-256 `ed7400ae305482fd378257ae80b092194615e9150e8764918be85cfa91988c3f`.
 
-- File: madder-wrap.blend
-- Size: 6166503 bytes
-- SHA-256: 2db41c4c5db4b39c23647fbdbdbc7fac5bf41bc92c0fed30ba915914d68f9f0e
-- Embedded actions: idle-subtle; idle-talking; QA cloth mobility
-- Image datablocks: 27; all packed in the blend file at inspection time.
-- Linked Blender libraries: none.
+Export with the character pack’s `character_pipeline.py export`, passing the Blender path, this blend and each listed Action.
+Pack the staged G3DJ with the game’s `tools/asset_pipeline/pack_g3dj.py`.
 
-The build/character-pipeline directory and build/phase1-assets/v2/pool are absent from this checkout. The recipe contains the named actions, but their original source clip files and source/license records could not be traced in those locations.
+Base, rig and CC0 system parts come from [MakeHuman MPFB](https://github.com/makehumancommunity/mpfb2/tree/9de0707fdc88438d7c53a1a2ac7937d9221e2431) and the [MakeHuman system asset pack](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html).
+The project supplies the skin art and baked face detail.
+
+The family and Neighbour clip sources are in [Mannequin sources](../mannequin/PROVENANCE.md).
+
+| Asset | Creator | License | Source |
+|---|---|---|---|
+| elvs_male_flip_flop_sandals1 | Elvaerwyn | CC-BY | [Original asset](http://www.makehumancommunity.org/node/1453) / [Pack](https://static.makehumancommunity.org/assets/assetpacks/shoes02.html) |
+| joepal_crude_t-shirt_female | Joel Palmius | CC0 | [Original asset](http://www.makehumancommunity.org/node/894) / [Pack](https://static.makehumancommunity.org/assets/assetpacks/shirts01.html) |
+| rehmanpolanski_hair_bun_brown | RehmanPolanski | CC0 | [Original asset](http://www.makehumancommunity.org/node/2477) / [Pack](https://static.makehumancommunity.org/assets/assetpacks/hair01.html) |
+| toigo_long_full_skirt | MargaretToigo | CC0 | [Original asset](http://www.makehumancommunity.org/node/1727) / [Pack](https://static.makehumancommunity.org/assets/assetpacks/skirts01.html) |

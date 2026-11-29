@@ -1,12 +1,19 @@
 # Provenance
 
-This editable Blender recipe was copied byte-for-byte from build/phase1-assets/v2/final2/salt-towel.blend in this workspace. It is a project-authored source recipe. It bundles MakeHuman / MPFB2 assets (CC0 and CC BY 4.0); see `THIRD_PARTY_NOTICES.md` for credits. The original build artifact was left untouched.
+`salt-towel.blend` is the assembled Mariana character from the character pack.
+It contains the editable skinned body, packed maps and the Actions listed in `recipe.json`.
+Blender file SHA-256 `4d8e891966ab3ec70dc3c9f9266bfb975c5fc7ca204567f044be2488a6e4f163`.
 
-- File: salt-towel.blend
-- Size: 7472323 bytes
-- SHA-256: c7ee4da659777787aca8ba11f503fd73156eddd6b7da99912439ad23fa6bc384
-- Embedded actions: Fisherman Cloth Study rigAction; idle-subtle; idle-talking
-- Image datablocks: 27; all packed in the blend file at inspection time.
-- Linked Blender libraries: none.
+Export with the character pack’s `character_pipeline.py export`, passing the Blender path, this blend and each listed Action.
+Pack the staged G3DJ with the game’s `tools/asset_pipeline/pack_g3dj.py`.
 
-The build/character-pipeline directory and build/phase1-assets/v2/pool are absent from this checkout. The recipe contains the named actions, but their original source clip files and source/license records could not be traced in those locations.
+Base, rig and CC0 system parts come from [MakeHuman MPFB](https://github.com/makehumancommunity/mpfb2/tree/9de0707fdc88438d7c53a1a2ac7937d9221e2431) and the [MakeHuman system asset pack](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html).
+The project supplies the skin art and baked face detail.
+
+The family and Neighbour clip sources are in [Mannequin sources](../mannequin/PROVENANCE.md).
+
+| Asset | Creator | License | Source |
+|---|---|---|---|
+| elvs_male_boho_top1 | Elvaerwyn | CC-BY | [Original asset](http://www.makehumancommunity.org/node/1808) / [Pack](https://static.makehumancommunity.org/assets/assetpacks/shirts02.html) |
+| elvs_male_flip_flop_sandals1 | Elvaerwyn | CC-BY | [Original asset](http://www.makehumancommunity.org/node/1453) / [Pack](https://static.makehumancommunity.org/assets/assetpacks/shoes02.html) |
+| elvs_male_trouser_short_2 | Elvaerwyn | CC-BY | [Original asset](http://www.makehumancommunity.org/node/1806) / [Pack](https://static.makehumancommunity.org/assets/assetpacks/pants03.html) |
