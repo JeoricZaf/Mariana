@@ -17,8 +17,8 @@ public final class HomecomingDirector {
     private static final float Z = VillageLayout.MOORING.z();
     private static final float CROSSING_START = 96f, ARRIVAL_START = 74f, DOCKING_START = M+20f;
     private static final Passage[] PASSAGES = {
-        new Passage(0, 2.8f, 97, 78, false, .85f),
-        new Passage(2.8f, 5.4f, 78, 58, false, 1),
+        new Passage(0, 2.8f, 97, 78, true, .85f),
+        new Passage(2.8f, 5.4f, 78, 58, true, 1),
         new Passage(5.4f, 8.1f, 58, 33, true, .86f),
         new Passage(8.1f, 10.8f, 33, M, true, .55f),
         new Passage(10.8f, 13, M, M, true, 0)
