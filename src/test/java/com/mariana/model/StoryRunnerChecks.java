@@ -33,6 +33,33 @@ public final class StoryRunnerChecks {
         }
     }
 
+    /** A click skips a cutscene line only after the guard, and lands on the next line's start. */
+    static void skipLine() {
+        var game = new GameSession(17);
+        game.wakeForMorning();
+        var morning = game.morning();
+        String first = game.story().line();
+        check(!morning.skipLine() && game.story().line().equals(first), "A click in the guard keeps the Morning line");
+        morning.advance(StoryRunner.SKIP_GUARD);
+        check(morning.skipLine() && game.story().line().equals("I'll get the bangka ready."), "A click skips to Papa's next line");
+        check(!morning.skipLine(), "The guard restarts on the new line");
+
+        StoryRunner story = StoryRunner.load(1);
+        AshoreDirector home = story.land(1);
+        home.enterFirstHome();
+        check(home.filming(), "Day 1 arrival films");
+        String shot = home.shot(), line = story.line();
+        int index = story.lineIndex();
+        check(!home.skipLine() && story.line().equals(line), "A click in the guard keeps the Ashore line");
+        home.advance(StoryRunner.SKIP_GUARD);
+        check(home.skipLine() && (story.lineIndex() == index + 1 || !shot.equals(home.shot())), "A click skips the Ashore line");
+        check(home.lineTime() == 0, "The next Ashore line starts from its beginning");
+
+        StoryRunner thoughts = StoryRunner.load(1);
+        thoughts.fire("cast");
+        check(thoughts.kind() != StoryRunner.Kind.CUTSCENE, "Monologues are not cutscenes, so no director skips them");
+    }
+
     static void npcCues() {
         AshoreDirector home = StoryRunner.load(1).land(1);
         home.enterFirstHome();

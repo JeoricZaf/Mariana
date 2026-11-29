@@ -309,6 +309,13 @@ public final class AshoreDirector {
         return true;
     }
 
+    /** A click jumps to the next cutscene line once the current one has been up for {@link StoryRunner#SKIP_GUARD} seconds. */
+    public boolean skipLine() {
+        if (!filming() || lineTime < StoryRunner.SKIP_GUARD) return false;
+        advance(lineDuration() - lineTime);
+        return true;
+    }
+
     public void advance(float seconds) {
         if (!Float.isFinite(seconds) || seconds <= 0) return;
         while (filming()) {

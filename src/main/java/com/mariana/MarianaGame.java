@@ -1923,9 +1923,14 @@ public final class MarianaGame extends ApplicationAdapter {
             return;
         }
         String shoreScene=session.ashore()==null?"":session.story().sceneId();
+        // Left click skips to the next cutscene line (Morning and Ashore only; the Ending keeps its pace).
+        boolean skipLine=!opening&&scriptRunner==null&&!developerFocus()&&!freeCamera.enabled()
+            &&Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
         if(homecoming==HomecomingView.ASHORE_FILM&&session.morning()!=null) {
+            if(skipLine&&ashoreReveal==0&&fadeAction==null&&wakeTime==0&&session.morning().skipLine())actionBlocked=true;
             if(!opening)advanceMorning(dt);
         } else if(homecoming==HomecomingView.ASHORE_FILM) {
+            if(skipLine&&ashoreReveal==0&&session.ashore().skipLine())actionBlocked=true;
             if(!opening&&ashoreReveal==0)session.ashore().advance(dt);
             if(!session.ashore().filming())finishAshoreFilm();
         } else if(!isPlaying())session.story().update(dt);

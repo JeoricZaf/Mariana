@@ -186,6 +186,9 @@ public final class StoryRunner {
     public int lineIndex() { return lineIndex; }
     private Line currentLine() { return queue.element().lines().get(lineIndex); }
 
+    /** Seconds a cutscene line stays on screen before a click may skip it. */
+    public static final float SKIP_GUARD = .3f;
+
     public void advanceLine() {
         if (queue.isEmpty()) return;
         lineAge = 0;

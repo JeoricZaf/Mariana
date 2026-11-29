@@ -203,10 +203,19 @@ public final class MorningDirector {
     public boolean bucketByDoor() { return !withPapa() && spots.stream().anyMatch(spot -> spot.id().equals("bucket")); }
     boolean speaking(NpcStaging.Cast cast) { return story.speaker().equalsIgnoreCase(cast.name()); }
 
+    private float lineDuration() { return 3.4f + story.line().length() * .09f; }
+
+    /** A click jumps to the next cutscene line once the current one has been up for {@link StoryRunner#SKIP_GUARD} seconds. */
+    public boolean skipLine() {
+        if (!story.cutsceneActive() || beatTime < StoryRunner.SKIP_GUARD) return false;
+        advance(lineDuration() - beatTime);
+        return true;
+    }
+
     public void advance(float seconds) {
         if (!Float.isFinite(seconds) || seconds <= 0) return;
         while (story.cutsceneActive()) {
-            float duration = 3.4f + story.line().length() * .09f;
+            float duration = lineDuration();
             float step = Math.min(seconds, duration - beatTime);
             beatTime += step;
             sceneTime += step;
