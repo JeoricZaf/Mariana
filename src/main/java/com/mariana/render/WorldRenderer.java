@@ -10,6 +10,8 @@ import com.mariana.model.FatherVoice;
 import com.mariana.model.FishView;
 import com.mariana.model.Fish;
 import com.mariana.model.FishingLine;
+import com.mariana.model.NpcStaging;
+import com.mariana.model.StoryRunner;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Camera;
 import com.badlogic.gdx.graphics.GL20;
@@ -51,6 +53,7 @@ import com.badlogic.gdx.utils.Disposable;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -424,6 +427,26 @@ public final class WorldRenderer implements Disposable {
     private AshoreScene shoreStory() {
         if (ashoreScene==null) ashoreScene=new AshoreScene(endingActors(),assets,bucket.model);
         return ashoreScene;
+    }
+
+    /** Each step creates GL resources on the render thread. The village itself is already resident. */
+    public Iterator<Runnable> prepareReturn(int day, StoryRunner story, boolean landing, boolean withPapa) {
+        List<Runnable> steps = new ArrayList<>();
+        if (withPapa && father == null) steps.add(this::warmFather);
+        if (landing) {
+            if (ashoreScene == null) steps.add(this::shoreStory);
+            List<NpcStaging.Pose> cast = new ArrayList<>(NpcStaging.bystanders(day, true));
+            NpcStaging.Pose mechanic = NpcStaging.boatMechanic(day, VillageLayout.LANDING);
+            if (mechanic != null) cast.add(mechanic);
+            cast.addAll(story.landingCast());
+            for (NpcStaging.Pose pose : cast) {
+                if (endingActors == null || !endingActors.prepared("village", pose))
+                    steps.add(() -> endingActors().prepare("village", pose));
+            }
+        } else if (day == 5 && endingActors == null) {
+            steps.add(this::endingActors);
+        }
+        return steps.iterator();
     }
 
     static boolean showsViewmodel(SceneState state, boolean firstPerson) {

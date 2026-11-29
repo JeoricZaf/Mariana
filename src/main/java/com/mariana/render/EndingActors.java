@@ -65,11 +65,27 @@ final class EndingActors implements Disposable {
         }
     }
 
-    NpcActor stage(String scene, Pose pose, float floor, float dt) {
-        NpcActor actor = people.computeIfAbsent(scene + "/" + pose.id() + "/" + pose.model(), key -> {
+    private static String actorKey(String scene, Pose pose) {
+        return scene + "/" + pose.id() + "/" + pose.model();
+    }
+
+    boolean prepared(String scene, Pose pose) {
+        return people.containsKey(actorKey(scene, pose));
+    }
+
+    private NpcActor actor(String scene, Pose pose) {
+        return people.computeIfAbsent(actorKey(scene, pose), key -> {
             var profile = NpcActor.Profile.forPose(pose);
             return new NpcActor(models.computeIfAbsent(profile.path, loadModel), profile);
         });
+    }
+
+    void prepare(String scene, Pose pose) {
+        actor(scene, pose);
+    }
+
+    NpcActor stage(String scene, Pose pose, float floor, float dt) {
+        NpcActor actor = actor(scene, pose);
         actor.update(pose, floor, dt);
         return actor;
     }

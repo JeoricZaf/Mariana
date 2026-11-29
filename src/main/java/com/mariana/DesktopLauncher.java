@@ -65,7 +65,8 @@ public final class DesktopLauncher {
             while(true) {
                 try {
                     new Lwjgl3Application(new MarianaGame((options.agent()||options.debug())?run.resolve("save.properties"):options.save(), options.debug()||options.agent()||options.cheats()?run:options.captures(),
-                            options.smoke(),options.muted()||options.smoke(),options.debug()||options.agent(),script,store,settings).agent(options.agent()).cheats(options.cheats()),config);
+                            options.smoke(),options.muted()||options.smoke(),options.debug()||options.agent(),script,store,settings)
+                            .agent(options.agent()).cheats(options.cheats()).loadingScreens(!isolated && script == null),config);
                     break;
                 } catch(com.badlogic.gdx.utils.GdxRuntimeException failure) {
                     // Retry only failures before a window/context was created, never gameplay failures.

@@ -47,6 +47,7 @@ public final class GameSessionTests {
         run("save economy and malformed input edge probes", com.mariana.SaveEdgeProbeChecks::verify);
         run("FPS and frame time over a bounded rolling window", GameSessionTests::frameStats);
         run("end of day tally reconciliation, timing, skip and bounded sound", com.mariana.ui.DaySummaryChecks::verify);
+        run("loading screen startup, fast fade, hold and fade-out timing", com.mariana.ui.LoadingTransitionChecks::verify);
         run("catch log discoveries, checkpoint rollback, legacy migration and content", GameSessionTests::catchLogRules);
         run("binary mesh arrays match stock reader and preserve structure", com.mariana.render.MeshUBJsonChecks::verify);
         run("audio active loops voices categories mute and device failure", com.mariana.AudioDirectorChecks::verify);

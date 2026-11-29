@@ -32,6 +32,8 @@ import com.mariana.ui.DaySummaryMenu;
 import static com.mariana.model.GameSettings.Key.*;
 import com.mariana.ui.GameHud;
 import com.mariana.ui.FishingChallengeHud;
+import com.mariana.ui.LoadingOverlay;
+import com.mariana.ui.LoadingTransition;
 import com.mariana.ui.TimeSkip;
 import java.io.IOException;
 import java.nio.IntBuffer;
@@ -70,6 +72,13 @@ public final class MarianaGame extends ApplicationAdapter {
     public MarianaGame agent(boolean enabled) {agentMode=enabled;debugPanel=!enabled;return this;}
     private boolean cheats;
     public MarianaGame cheats(boolean enabled) {cheats=enabled;if(enabled)debugPanel=false;return this;}
+    MarianaGame loadingScreens(boolean enabled) { loadingScreens=enabled; return this; }
+
+    private boolean loadingScreens, startupFrameDrawn, startupComplete;
+    private final LoadingTransition loading = new LoadingTransition();
+    private final LoadingOverlay loadingOverlay = new LoadingOverlay();
+    private Runnable revealReturn;
+    private java.util.Iterator<Runnable> returnPreparation;
     private boolean developerEnabled() {return debug||cheats;}
     private DebugEvidence evidence;
     private final DebugTelemetry telemetry=new DebugTelemetry();
@@ -190,9 +199,22 @@ public final class MarianaGame extends ApplicationAdapter {
         smokeViewport=smoke?BufferUtils.newIntBuffer(4):null;
     }
     @Override public void create() {
+        if(loadingScreens) loading.startStartup();
+        else {
+            createWorld();
+            finishStartup();
+        }
+    }
+
+    private void createWorld() {
         camera=new PerspectiveCamera(75,Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
         camera.near=.08f; camera.far=650;
-        world=new WorldRenderer();hud=new GameHud();hud.resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
+        world=new WorldRenderer();
+        world.resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
+    }
+
+    private void finishStartup() {
+        hud=new GameHud();hud.resize(Gdx.graphics.getWidth(),Gdx.graphics.getHeight());
         settingsRuntime=new SettingsRuntime(smoke||script!=null||agentMode);preferences=settingsRuntime.normalize(preferences);settingsRuntime.rememberedWindow(preferences);
         if(!settingsStore.exists()&&!smoke&&!debug&&savePath.toAbsolutePath().normalize().equals(Path.of(System.getProperty("user.home"),".fifth-tide","save.properties").toAbsolutePath().normalize())) {
             try {var legacy=Gdx.app.getPreferences("fifth-tide-settings");if(legacy.contains("waterDetail"))preferences=preferences.with(WATER,WaterLod.parse(legacy.getString("waterDetail","normal")).ordinal());}catch(RuntimeException e){notifyPlayer("Legacy water preference could not be read.");}
@@ -207,6 +229,7 @@ public final class MarianaGame extends ApplicationAdapter {
         if(!smoke&&settingsRuntime.actualSamples()!=preferences.get(MSAA))notifyPlayer("Requested anti-aliasing differs from this device. Check Graphics for the running sample count.");
         Gdx.input.setInputProcessor(new InputAdapter() {
             @Override public boolean keyDown(int key){
+                if(loading.active())return true;
                 if (developerEnabled() && (key == Input.Keys.F12 || spawnMenu && key == Input.Keys.ESCAPE)) {
                     toggleSpawnMenu();return true;
                 }
@@ -247,6 +270,7 @@ public final class MarianaGame extends ApplicationAdapter {
         if (!agentMode && GLFW.glfwRawMouseMotionSupported())
             GLFW.glfwSetInputMode(windowHandle(), GLFW.GLFW_RAW_MOUSE_MOTION, GLFW.GLFW_TRUE);
         System.out.println("MARIANA ready | "+Gdx.gl.glGetString(GL20.GL_RENDERER));
+        startupComplete=true;
     }
 
     @Override public void render() {
@@ -268,6 +292,33 @@ public final class MarianaGame extends ApplicationAdapter {
     private void renderFrame() {
         // Fullscreen transitions can temporarily remove the drawable surface.
         if(Gdx.graphics.getBackBufferWidth()<=0||Gdx.graphics.getBackBufferHeight()<=0)return;
+        float loadingDelta=Math.min(Gdx.graphics.getDeltaTime(),.05f);
+        if(!startupComplete) {
+            // Swap the loading screen to the front before the first batch of GL resource creation.
+            if(!startupFrameDrawn)startupFrameDrawn=true;
+            else if(world==null)createWorld();
+            else {
+                finishStartup();
+                loading.markReady();
+            }
+            loading.advance(loadingDelta);
+            drawLoadingScreen();
+            return;
+        }
+        loading.advance(loadingDelta);
+        if(revealReturn!=null) {
+            if(returnPreparation.hasNext())returnPreparation.next().run();
+            if(!returnPreparation.hasNext())loading.markReady();
+            if(loading.phase()==LoadingTransition.Phase.FADING_OUT) {
+                Runnable reveal=revealReturn;
+                revealReturn=null;
+                returnPreparation=null;
+                reveal.run();
+            } else if(loading.isOpaque()) {
+                drawLoadingScreen();
+                return;
+            }
+        }
         frame++;
         villageModalOpened=false;
         syncDeveloperSession();
@@ -276,7 +327,7 @@ public final class MarianaGame extends ApplicationAdapter {
         if(help&&settingsEdit.trial()&&settingsEdit.expired(System.nanoTime()))revertSettings();
         if(developerEnabled())telemetry.recordFrame(Gdx.graphics.getDeltaTime()*1000.0);
         if(developerEnabled() && scriptRunner!=null)scriptRunner.beforeFrame(this::resetDebugScenario);
-        if(developerEnabled() && !agentMode && scriptRunner==null&&!developerFocus()&&homecoming!=HomecomingView.CINEMATIC)debugInput();
+        if(!loading.active()&&developerEnabled() && !agentMode && scriptRunner==null&&!developerFocus()&&homecoming!=HomecomingView.CINEMATIC)debugInput();
         else if(developerEnabled()&&!agentMode&&scriptRunner==null&&Gdx.input.isKeyJustPressed(Input.Keys.F9))debugCapture=true;
         float dt=debug ? debugController.clock().nextDelta(agentMode||!paused&&!help&&!credits)
             : cheats ? debugController.clock().liveDelta(Gdx.graphics.getDeltaTime(),!paused&&!help&&!credits)
@@ -292,7 +343,7 @@ public final class MarianaGame extends ApplicationAdapter {
         toastTime=Math.max(0,toastTime-dt);
         fishingKeyMode=!title&&!paused&&!help&&!credits&&isPlaying()
             ?session.fishing().challenge().mode():FishingChallenge.Mode.NONE;
-        if(scriptRunner==null&&!developerFocus()&&!freeCamera.enabled()&&(!agentMode||scriptedInput.active()))globalInput();
+        if(!loading.active()&&scriptRunner==null&&!developerFocus()&&!freeCamera.enabled()&&(!agentMode||scriptedInput.active()))globalInput();
         mouseLook.advance(freeCamera.enabled()&&!agentMode?Math.min(.05f,Gdx.graphics.getDeltaTime()):dt);
         ashoreReveal=Math.max(0,ashoreReveal-dt);
         strafeAmount=0;
@@ -317,7 +368,7 @@ public final class MarianaGame extends ApplicationAdapter {
         boolean showingSummary=!title&&homecoming==HomecomingView.SUMMARY;
         boolean inWorld=!title&&session!=null&&session.phase()==GameSession.Phase.PLAYING;
         boolean showingFilm=homecoming==HomecomingView.CINEMATIC;
-        boolean showingEnding=!title&&endingCutscene();
+        boolean showingEnding=!title&&revealReturn==null&&endingCutscene();
         boolean showingAshoreFilm=homecoming==HomecomingView.ASHORE_FILM;
         boolean showingShore=ashore();
         scene.boatX=0;scene.boatZ=0;scene.boatYaw=0;scene.travelWake=0;scene.shore=false;scene.indoors=false;
@@ -389,7 +440,7 @@ public final class MarianaGame extends ApplicationAdapter {
         Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
         hud.keyboard(spawnMenu||!freeCamera.enabled()&&!developerFocus()&&(help||title||paused||credits||!isPlaying()&&!walkingAshore())&&!settingsMenu.capturing()&&!bindingInputConsumed&&!villageModalOpened);
         hud.begin();
-        hud.setInteractive(!freeCamera.enabled()&&!paused&&!help&&!credits&&!villageModalOpened&&!developerFocus()&&!timeSkip.active());
+        hud.setInteractive(!loading.active()&&!freeCamera.enabled()&&!paused&&!help&&!credits&&!villageModalOpened&&!developerFocus()&&!timeSkip.active());
         if(!freeCamera.enabled()) {
             if(!title&&letterboxHeight>.01f)hud.letterbox(letterboxHeight);
             if(catchLogOpen) {hud.setInteractive(!developerFocus());if(catchLogMenu.draw(hud,session))closeCatchLog();}
@@ -439,6 +490,7 @@ public final class MarianaGame extends ApplicationAdapter {
         if(!agentMode&&GLFW.glfwGetInputMode(windowHandle(),GLFW.GLFW_CURSOR)!=cursorMode)
             GLFW.glfwSetInputMode(windowHandle(),GLFW.GLFW_CURSOR,cursorMode);
         hud.end();
+        if(loading.active())drawLoadingScreen();
         syncDeveloperSession();
         if(developerEnabled()&&!agentMode){humanRecorder.heartbeat();humanRecorder.observe(debugController.clock().steps(),session);evidence.remember(debugSnapshot());}
         if(agentSession!=null)agentSession.afterFrame(session,debugSnapshot(),title);
@@ -465,12 +517,19 @@ public final class MarianaGame extends ApplicationAdapter {
         if(showingFilm&&!smoke&&filmTime>=SETTLE) {
             boolean ready=homecomingInputReady;
             if(!homecomingInputReady)homecomingInputReady=!summaryActivationHeld();
-            boolean skip=ready&&scriptRunner==null&&!developerFocus()&&!freeCamera.enabled()&&summaryActivationPressed();
+            boolean skip=!loading.active()&&ready&&scriptRunner==null&&!developerFocus()&&!freeCamera.enabled()&&summaryActivationPressed();
             float seconds=developerEnabled()?dt:Gdx.graphics.getDeltaTime();
             if(skip||director.advance(seconds))fadeTo(this::landAfterFilm);
         }
         if(scriptedInput!=null)scriptedInput.endFrame();
         consoleInputConsumed=false;
+    }
+
+    private void drawLoadingScreen() {
+        int width=Gdx.graphics.getBackBufferWidth(), height=Gdx.graphics.getBackBufferHeight();
+        Gdx.gl.glViewport(0,0,width,height);
+        Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
+        loadingOverlay.render(loading,width,height);
     }
 
     private void updateGameplay(float dt) {
@@ -608,7 +667,7 @@ public final class MarianaGame extends ApplicationAdapter {
                 if(waypoint.startsWith("homecoming:shot-"))shot=Integer.parseInt(waypoint.substring(16));else if(!waypoint.equals("shop"))throw new IllegalArgumentException("goto practice:1..5 | homecoming:shot-1..5 | shop [day=1..5]");
                 if(day<1||day>5||shot<0||shot>5||(waypoint.startsWith("homecoming:")&&shot==0))throw new IllegalArgumentException("Day and shot must be 1..5");
                 developerCommand("scenario","practice:"+day);developerCommand("skip","fishing");observeSession();
-                if(shot>0){startHomecoming();director.debugSeekShot(shot);}else homecoming=HomecomingView.SHOP;
+                if(shot>0){beginHomecoming(false);director.debugSeekShot(shot);}else homecoming=HomecomingView.SHOP;
                 recipe="goto "+argument;setupChanges.add("Waypoint "+argument+"; practice settlement without campaign history; cutscene seek skips earlier shots");return "Reached practice waypoint "+argument;
             }
             case "console" -> {if(argument.equals("open")){if(!console.open())toggleConsole();}else if(argument.equals("close")){if(console.open())toggleConsole();}else if(argument.startsWith("exec "))return consoleCommand(argument.substring(5));else throw new IllegalArgumentException("console open|close|exec <command>");return "Console open: "+console.open();}
@@ -1537,7 +1596,9 @@ public final class MarianaGame extends ApplicationAdapter {
             if(justSettled) {
                 if(firstMorningOver())startHomecoming(true);
                 else if(session.ending()!=GameSession.Ending.NONE){
-                    homecoming=HomecomingView.NONE;hud.resetFocus();beginFilm(true);
+                    homecoming=HomecomingView.NONE;hud.resetFocus();
+                    if(session.ending()==GameSession.Ending.GOOD)prepareReturn(false,()->beginFilm(true));
+                    else beginFilm(true);
                 }
                 else openDaySummary();
                 if(smoke)smokeEvents.add("Settled day "+session.dayNumber()+" phase="+session.phase());
@@ -1848,7 +1909,7 @@ public final class MarianaGame extends ApplicationAdapter {
         return session.ashore()!=null&&session.ashore().village();
     }
     private void updateStory(float dt) {
-        if(paused||help||credits)return;
+        if(paused||help||credits||revealReturn!=null)return;
         advanceLetterbox(dt);
         boolean opening=filmTime<SETTLE;
         filmTime=Math.min(SETTLE,filmTime+dt);
@@ -2123,7 +2184,7 @@ public final class MarianaGame extends ApplicationAdapter {
             ||Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
     }
     private void drawDaySummary() {
-        boolean ready=summaryInputReady&&frame>summaryOpenedFrame;
+        boolean ready=!loading.active()&&summaryInputReady&&frame>summaryOpenedFrame;
         if(!summaryInputReady&&frame>summaryOpenedFrame&&!summaryActivationHeld())summaryInputReady=true;
         hud.setInteractive(ready&&!developerFocus());
         boolean button=daySummaryMenu.draw(hud,daySummary,session.dayNumber(),session.practiceMode(),ready);
@@ -2136,6 +2197,21 @@ public final class MarianaGame extends ApplicationAdapter {
     }
 
     private void startHomecoming(boolean fromDeck) {
+        prepareReturn(session.phase()==GameSession.Phase.SHOP,()->beginHomecoming(fromDeck));
+    }
+
+    private void prepareReturn(boolean landing, Runnable reveal) {
+        if(!loadingScreens) {
+            reveal.run();
+            return;
+        }
+        if(revealReturn!=null)return;
+        returnPreparation=world.prepareReturn(session.dayNumber(),session.story(),landing,firstMorning());
+        revealReturn=reveal;
+        loading.startTransition();
+    }
+
+    private void beginHomecoming(boolean fromDeck) {
         homecoming=HomecomingView.CINEMATIC;homecomingInputReady=false;
         director.start();smokeShot=0;hud.resetFocus();
         beginFilm(fromDeck);
@@ -2557,5 +2633,5 @@ public final class MarianaGame extends ApplicationAdapter {
         if(world!=null)world.resize(width,height);if(hud!=null)hud.resize(width,height);
     }
     @Override public void pause() {if(!debug&&!title&&(isPlaying()||walkingAshore())){paused=true;captureCursor(false);saveCheckpoint();}}
-    @Override public void dispose() {disposed=true;if(agentSession!=null)agentSession.close();if(humanRecorder!=null)humanRecorder.close();if(scriptedInput!=null)scriptedInput.close();displayTimer.shutdownNow();saveCheckpoint();if(world!=null)world.dispose();if(hud!=null)hud.dispose();if(audio!=null)audio.dispose();}
+    @Override public void dispose() {disposed=true;if(agentSession!=null)agentSession.close();if(humanRecorder!=null)humanRecorder.close();if(scriptedInput!=null)scriptedInput.close();displayTimer.shutdownNow();saveCheckpoint();loadingOverlay.dispose();if(world!=null)world.dispose();if(hud!=null)hud.dispose();if(audio!=null)audio.dispose();}
 }

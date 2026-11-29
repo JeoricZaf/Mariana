@@ -160,6 +160,11 @@ public final class StoryRunner {
             .map(Scene::id).toList();
     }
 
+    /** Cast visible when Carlo first steps ashore, without advancing the active story. */
+    public List<NpcStaging.Pose> landingCast() {
+        return new AshoreDirector(day, this, neighbours, spots, banner).villageCast();
+    }
+
     /** Clear offshore dialogue before handing control to ashore interactions. */
     AshoreDirector land(int day) {
         while (kind() != null) advanceLine();
