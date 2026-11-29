@@ -79,6 +79,12 @@ public final class MarianaGame extends ApplicationAdapter {
     private final LoadingOverlay loadingOverlay = new LoadingOverlay();
     private Runnable revealReturn;
     private java.util.Iterator<Runnable> returnPreparation;
+    /** The loading screen after the ride home stays covered at least this long, so the village loads out of sight. */
+    private static final float LANDING_COVER_SECONDS=3f;
+    /** Frames drawn behind the loading screen after a reveal, so first-draw work happens while covered. */
+    private static final int WARM_FRAMES=3;
+    private int warmFrames;
+    private boolean coverShown, wasCovering;
     private boolean developerEnabled() {return debug||cheats;}
     private DebugEvidence evidence;
     private final DebugTelemetry telemetry=new DebugTelemetry();
@@ -306,16 +312,25 @@ public final class MarianaGame extends ApplicationAdapter {
             return;
         }
         loading.advance(loadingDelta);
+        boolean covering=loading.covering();
+        if(wasCovering&&!covering)mouseLook.captureChanged();
+        wasCovering=covering;
         if(revealReturn!=null) {
-            if(returnPreparation.hasNext())returnPreparation.next().run();
-            if(!returnPreparation.hasNext())loading.markReady();
-            if(loading.phase()==LoadingTransition.Phase.FADING_OUT) {
-                Runnable reveal=revealReturn;
-                revealReturn=null;
-                returnPreparation=null;
-                reveal.run();
-            } else if(loading.isOpaque()) {
+            // Heavy work runs only after a fully covered frame is on screen, one step per frame.
+            if(covering&&coverShown) {
+                if(returnPreparation.hasNext())returnPreparation.next().run();
+                else {
+                    Runnable reveal=revealReturn;
+                    revealReturn=null;
+                    returnPreparation=null;
+                    reveal.run();
+                    // Draw the new view a few times behind the cover before it may fade out.
+                    warmFrames=WARM_FRAMES;
+                }
+            }
+            if(revealReturn!=null&&loading.isOpaque()) {
                 drawLoadingScreen();
+                coverShown=true;
                 return;
             }
         }
@@ -333,6 +348,8 @@ public final class MarianaGame extends ApplicationAdapter {
             : cheats ? debugController.clock().liveDelta(Gdx.graphics.getDeltaTime(),!paused&&!help&&!credits)
             : Math.min(Gdx.graphics.getDeltaTime(),.05f);
         if(spawnMenu||agentMode&&(paused||help||credits))dt=0;
+        // Nothing moves behind a covering loading screen; it only gets drawn.
+        if(covering)dt=0;
         if(!paused&&!help&&!credits)visualTime+=dt;
         if(!paused&&!help&&!credits) {catchFlash=Math.max(0,catchFlash-dt);castKick=Math.max(0,castKick-dt*2.8f);reelKick=Math.max(0,reelKick-dt*2f);spearKick=Math.max(0,spearKick-dt*2.5f);swingKick=Math.max(0,swingKick-dt*2.1f);}
         if(!paused&&!help&&!credits) {
@@ -352,7 +369,7 @@ public final class MarianaGame extends ApplicationAdapter {
         updateGameplay(dt);
         if(developerEnabled())finishMacro(dt);
         advanceFade(dt);
-        if(!freeCamera.enabled()&&!developerFocus()&&walkingAshore()&&fadeAction==null&&ashoreReveal==0&&!paused&&!help&&!smoke&&scriptRunner==null)moveAshore(dt);
+        if(!covering&&!freeCamera.enabled()&&!developerFocus()&&walkingAshore()&&fadeAction==null&&ashoreReveal==0&&!paused&&!help&&!smoke&&scriptRunner==null)moveAshore(dt);
         if(!title&&(homecoming==HomecomingView.APPROACH||homecoming==HomecomingView.RETURN)&&!paused&&!help)advanceHouseMove(dt);
         if(session!=null&&!title) {
             observeSession();
@@ -491,6 +508,7 @@ public final class MarianaGame extends ApplicationAdapter {
             GLFW.glfwSetInputMode(windowHandle(),GLFW.GLFW_CURSOR,cursorMode);
         hud.end();
         if(loading.active())drawLoadingScreen();
+        if(warmFrames>0&&--warmFrames==0)loading.markReady();
         syncDeveloperSession();
         if(developerEnabled()&&!agentMode){humanRecorder.heartbeat();humanRecorder.observe(debugController.clock().steps(),session);evidence.remember(debugSnapshot());}
         if(agentSession!=null)agentSession.afterFrame(session,debugSnapshot(),title);
@@ -514,12 +532,18 @@ public final class MarianaGame extends ApplicationAdapter {
         audio.updateFishFight(!title&&isPlaying()?scene.fightSplashPulse():-1,!paused&&!help&&!credits);
         if(scriptRunner==null&&!developerFocus()&&pressed(GameSettings.Action.CAPTURE)) capture("capture-"+System.currentTimeMillis());
         if(smoke)smokeCapture();
-        if(showingFilm&&!smoke&&filmTime>=SETTLE) {
+        if(showingFilm&&!smoke&&filmTime>=SETTLE&&!covering) {
             boolean ready=homecomingInputReady;
             if(!homecomingInputReady)homecomingInputReady=!summaryActivationHeld();
             boolean skip=!loading.active()&&ready&&scriptRunner==null&&!developerFocus()&&!freeCamera.enabled()&&summaryActivationPressed();
             float seconds=developerEnabled()?dt:Gdx.graphics.getDeltaTime();
-            if(skip||director.advance(seconds))fadeTo(this::landAfterFilm);
+            // The ride keeps moving while the loading screen fades in over it; it lands only once.
+            boolean ended=director.advance(seconds);
+            if((skip||ended)&&revealReturn==null) {
+                if(loadingScreens&&session.phase()==GameSession.Phase.SHOP)
+                    prepareReturn(true,this::landBehindLoadingScreen,LANDING_COVER_SECONDS);
+                else fadeTo(this::landAfterFilm);
+            }
         }
         if(scriptedInput!=null)scriptedInput.endFrame();
         consoleInputConsumed=false;
@@ -1905,6 +1929,11 @@ public final class MarianaGame extends ApplicationAdapter {
         if(session.phase()==GameSession.Phase.SHOP)arriveAshore();
         else {homecoming=HomecomingView.NONE;hud.resetFocus();}
     }
+    /** The loading screen is the reveal after the ride home, so no extra fade from black. */
+    private void landBehindLoadingScreen() {
+        landAfterFilm();
+        ashoreReveal=0;
+    }
     private boolean storyVillage() {
         return session.ashore()!=null&&session.ashore().village();
     }
@@ -1924,7 +1953,7 @@ public final class MarianaGame extends ApplicationAdapter {
         }
         String shoreScene=session.ashore()==null?"":session.story().sceneId();
         // Left click skips to the next cutscene line (Morning and Ashore only; the Ending keeps its pace).
-        boolean skipLine=!opening&&scriptRunner==null&&!developerFocus()&&!freeCamera.enabled()
+        boolean skipLine=!opening&&!loading.active()&&scriptRunner==null&&!developerFocus()&&!freeCamera.enabled()
             &&Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
         if(homecoming==HomecomingView.ASHORE_FILM&&session.morning()!=null) {
             if(skipLine&&ashoreReveal==0&&fadeAction==null&&wakeTime==0&&session.morning().skipLine())actionBlocked=true;
@@ -2206,6 +2235,10 @@ public final class MarianaGame extends ApplicationAdapter {
     }
 
     private void prepareReturn(boolean landing, Runnable reveal) {
+        prepareReturn(landing,reveal,0f);
+    }
+
+    private void prepareReturn(boolean landing, Runnable reveal, float minCoveredSeconds) {
         if(!loadingScreens) {
             reveal.run();
             return;
@@ -2213,13 +2246,16 @@ public final class MarianaGame extends ApplicationAdapter {
         if(revealReturn!=null)return;
         returnPreparation=world.prepareReturn(session.dayNumber(),session.story(),landing,firstMorning());
         revealReturn=reveal;
-        loading.startTransition();
+        coverShown=false;
+        loading.startTransition(false,minCoveredSeconds);
     }
 
     private void beginHomecoming(boolean fromDeck) {
         homecoming=HomecomingView.CINEMATIC;homecomingInputReady=false;
         director.start();smokeShot=0;hud.resetFocus();
         beginFilm(fromDeck);
+        // Behind a loading screen there is no view to ease out of: the bangka is already under way as it fades.
+        if(loading.active()) {filmTime=SETTLE;blendFilmOpening=false;}
     }
 
     private void drawLetterbox() {

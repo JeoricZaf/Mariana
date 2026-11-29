@@ -7,6 +7,30 @@ public final class LoadingTransitionChecks {
         verifyFastTransitionSkipsWaves();
         verifySlowTransitionHoldsBeforeFadeOut();
         verifyReset();
+        verifyMinimumCoveredTime();
+    }
+
+    private static void verifyMinimumCoveredTime() {
+        LoadingTransition loading = new LoadingTransition();
+        loading.startTransition(false, 3f);
+        loading.markReady();
+        loading.advance(LoadingTransition.DEFAULT_FADE_IN);
+        check(loading.phase() == LoadingTransition.Phase.LOADING && loading.covering(),
+            "A minimum covered time skips the fast fade-out");
+        for (int i = 0; i < 28; i++) loading.advance(.1f);
+        check(loading.phase() == LoadingTransition.Phase.LOADING, "Stays covered until the minimum time passes");
+        loading.advance(.25f);
+        check(loading.phase() == LoadingTransition.Phase.FADING_OUT && !loading.covering(),
+            "Fades out once ready and the minimum covered time has passed");
+
+        LoadingTransition slow = new LoadingTransition();
+        slow.startTransition(false, 3f);
+        slow.advance(LoadingTransition.DEFAULT_FADE_IN);
+        for (int i = 0; i < 50; i++) slow.advance(.1f);
+        check(slow.phase() == LoadingTransition.Phase.LOADING, "Stays covered past the minimum while not ready");
+        slow.markReady();
+        slow.advance(.01f);
+        check(slow.phase() == LoadingTransition.Phase.FADING_OUT, "Fades out as soon as ready after the minimum");
     }
 
     private static void verifyStartupFlow() {

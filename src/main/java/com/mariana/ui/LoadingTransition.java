@@ -34,6 +34,7 @@ public final class LoadingTransition {
     private Phase phase = Phase.IDLE;
     private boolean showLogo;
     private boolean ready;
+    private float minCovered;
     private float phaseTime;
     private float elapsed;
     private float backdropAlpha;
@@ -61,6 +62,7 @@ public final class LoadingTransition {
         phase = Phase.LOADING;
         showLogo = true;
         ready = false;
+        minCovered = 0f;
         phaseTime = indicatorFadeInDuration;
         elapsed = 0f;
         backdropAlpha = 1f;
@@ -76,6 +78,15 @@ public final class LoadingTransition {
 
     /** Begins a transition with optional centered logo. */
     public void startTransition(boolean showLogo) {
+        startTransition(showLogo, 0f);
+    }
+
+    /**
+     * Begins a transition that stays fully covered for at least {@code minCovered} seconds, even
+     * when the target view is ready sooner. Fades in and out are extra.
+     */
+    public void startTransition(boolean showLogo, float minCovered) {
+        this.minCovered = Math.max(0f, minCovered);
         phase = Phase.FADING_IN;
         this.showLogo = showLogo;
         ready = false;
@@ -97,6 +108,7 @@ public final class LoadingTransition {
         phase = Phase.IDLE;
         showLogo = false;
         ready = false;
+        minCovered = 0f;
         phaseTime = 0f;
         elapsed = 0f;
         backdropAlpha = 0f;
@@ -121,7 +133,7 @@ public final class LoadingTransition {
                 logoAlpha = 0f;
                 if (t >= 1f) {
                     backdropAlpha = 1f;
-                    if (ready) {
+                    if (ready && minCovered == 0f) {
                         beginFadeOut();
                     } else {
                         phase = Phase.LOADING;
@@ -136,7 +148,7 @@ public final class LoadingTransition {
                 glowAlpha = reveal;
                 indicatorAlpha = reveal;
                 logoAlpha = showLogo ? reveal : 0f;
-                if (ready && phaseTime >= indicatorFadeInDuration + minHoldDuration) {
+                if (ready && phaseTime >= Math.max(indicatorFadeInDuration + minHoldDuration, minCovered)) {
                     beginFadeOut();
                 }
                 break;
@@ -169,6 +181,8 @@ public final class LoadingTransition {
     }
 
     public boolean active() { return phase != Phase.IDLE; }
+    /** True while the overlay fully covers the view and holds: the view behind it should stay frozen. */
+    public boolean covering() { return phase == Phase.LOADING; }
     public Phase phase() { return phase; }
     public boolean ready() { return ready; }
     public boolean showLogo() { return showLogo; }
