@@ -13,10 +13,12 @@ public final class FishingLine {
     private Fish landed;
     private boolean reeling;
     private String feedback="";
+    private FishingView.Outcome outcome=FishingView.Outcome.NONE;
+    private int outcomes;
     public FishingLine(Ocean ocean,FishingRod rod) {this.ocean=ocean;this.rod=rod;}
     public FishingView view() {return new FishingView(state,charge,state==FishingState.CASTING?Math.min(1,age/flight):1,baitX,baitZ,
         fish==null?-1:fish.id,fish==null?Fish.Species.SMALL:fish.species,biteSeconds,tension,pull,distance,feedback,
-        challenge==null?FishingChallenge.inactive():challenge.view(),fightSeconds);}
+        challenge==null?FishingChallenge.inactive():challenge.view(),fightSeconds,outcome,outcomes);}
     public boolean begin(float x,float z) {
         if(state!=FishingState.NONE||!BoatDeck.contains(x,z))return false;
         originX=x;originZ=z;charge=age=0;state=FishingState.CHARGING;return true;
@@ -25,14 +27,14 @@ public final class FishingLine {
         if(state!=FishingState.CHARGING)return false;
         float horizontal=(float)Math.hypot(dx,dz);
         if(!waterAim||!Float.isFinite(horizontal)||!Float.isFinite(dy)||(horizontal<.01f&&dy<0)) {
-            cancel();feedback="Aim at clear water beyond the hull, then hold and release again.";return false;
+            end(FishingView.Outcome.BAD_AIM,"Aim at clear water beyond the hull, then hold and release again.");return false;
         }
         // A vertical sky view still throws forward; pitch never shortens the cast.
         if(horizontal<.01f) {dx=0;dz=-1;horizontal=1;}
         float range=4.5f+7f*charge;
         baitX=originX+dx/horizontal*range;baitZ=originZ+dz/horizontal*range;
         if(Math.abs(baitX)<4.2f&&Math.abs(baitZ)<6.8f) {
-            cancel();feedback="More charge is needed to clear the boat and floats.";return false;
+            end(FishingView.Outcome.SHORT,"More charge is needed to clear the boat and floats.");return false;
         }
         flight=.65f+range*.025f;age=0;state=FishingState.CASTING;distance=range;
         feedback="Watch the bait and nearby fish.";return true;
@@ -48,7 +50,7 @@ public final class FishingLine {
         if(state==FishingState.WAITING&&age>=.4f) {
             fish=ocean.nearby(baitX,baitZ,rod.attractionRadius());
             if(fish!=null) {state=FishingState.APPROACH;fish.activity=FishView.Activity.APPROACHING;}
-            else if(age>=14) {cancel();feedback="No fish came to the bait. Try a visible group.";}
+            else if(age>=14) end(FishingView.Outcome.NO_BITE,"No fish came to the bait. Try a visible group.");
         }
         if(state==FishingState.APPROACH) {
             float dx=baitX-fish.x,dz=baitZ-fish.z,d=(float)Math.hypot(dx,dz);
@@ -63,7 +65,7 @@ public final class FishingLine {
         }
         else if(state==FishingState.BITE) {
             biteSeconds-=dt;
-            if(biteSeconds<=0) {cancel();feedback="Missed bite. The fish swims away.";}
+            if(biteSeconds<=0) end(FishingView.Outcome.MISSED,"Missed bite. The fish swims away.");
         }
         if(state==FishingState.HOOKED) {
             fightSeconds+=dt;
@@ -111,12 +113,15 @@ public final class FishingLine {
         }
     }
     private void fail(String reason) {
-        cancel();feedback=reason;
+        end(FishingView.Outcome.SLACK,reason);
+    }
+    private void end(FishingView.Outcome result, String text) {
+        cancel(); outcome=result; outcomes++; feedback=text;
     }
     private void landFish() {
         landed=new Fish(fish.id,fish.species);
         ocean.remove(fish.id);fish=null;
-        cancel();feedback=landed.name()+" landed.";
+        end(FishingView.Outcome.LANDED,landed.name()+" landed.");
     }
     public void reel(boolean held) {reeling=held;}
     public Fish takeCatch() {Fish result=landed;landed=null;return result;}

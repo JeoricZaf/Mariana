@@ -220,10 +220,12 @@ public final class FishingCastRenderChecks extends ApplicationAdapter {
                         ||!renderer.worldViewDirection(camera,new com.badlogic.gdx.math.Vector3()).epsilonEquals(expectedDirection,.0001f))
                     throw new AssertionError("Braced camera keeps its heading and leans with balance input");
                 scene.braceAmount=0;
+                scene.balanceSide=0;
+                scene.strafeRoll=1.8f;
                 renderer.render(camera,scene,0);
                 expectedEye.set(camera.position).mul(transform);
                 expectedDirection.set(camera.direction).rot(transform).nor();
-                expectedUp.set(camera.up).rot(transform).nor();
+                expectedUp.set(camera.up).rot(transform).nor().rotate(expectedDirection,scene.strafeRoll);
                 if(!rendered.position.epsilonEquals(expectedEye,.0001f)||!rendered.direction.epsilonEquals(expectedDirection,.0001f)
                         ||!rendered.up.epsilonEquals(expectedUp,.0001f)
                         ||!renderer.worldViewDirection(camera,new com.badlogic.gdx.math.Vector3()).epsilonEquals(expectedDirection,.0001f))

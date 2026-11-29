@@ -16,7 +16,8 @@ public final class CatchLogMenu {
         else if(!log.entries().isEmpty())selected=log.entries().get(0).species();
         sources=false;
     }
-    public int initialFocus(){return Math.max(0,Fish.Species.active().indexOf(selected));}
+
+    public int initialFocus(){return selected==Fish.Species.UNIDENTIFIED?Fish.Species.active().size():Math.max(0,Fish.Species.active().indexOf(selected));}
     public boolean draw(GameHud h, GameSession session) {
         h.journal(40,35,1200,650);
         h.text("hand","Mariana / Catch log",118,626,32,PEN);
@@ -42,6 +43,10 @@ public final class CatchLogMenu {
         if(entry==null) {
             h.fishSketch(Fish.Species.SARDINE,704,465,430,new Color(1,1,1,.22f));
             h.handWrap("A blank page, waiting for a catch. Land this fish to add its story to your field guide.",704,318,438,22,PEN);
+        } else if(selected==Fish.Species.UNIDENTIFIED) {
+            h.fishSketch(selected,696,472,458,PEN);
+            h.handWrap("I've never seen one of these in Sogod Bay.",704,351,438,22,PEN);
+            h.text("First catch: Day "+entry.firstDay(),704,113,13,PEN);
         } else {
             FishGuide.Page page=FishGuide.page(selected);
             h.text(page.group(),700,581,14,FAINT);

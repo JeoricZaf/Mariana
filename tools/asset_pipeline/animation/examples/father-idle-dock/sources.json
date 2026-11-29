@@ -1,0 +1,42 @@
+[
+  {
+    "file": "idle-subtle.glb",
+    "raw_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/idle-subtle.glb",
+    "repository": "https://github.com/Mesh2Motion/mesh2motion-app",
+    "license": "CC0-1.0",
+    "attribution_requirement": "None",
+    "license_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/LICENSE-CC0.MD",
+    "format": "glb",
+    "sha256": "847e7940489504963800a04c5c25fdf29532b5f92064154c8a8cc87c74bdea30"
+  },
+  {
+    "file": "idle-a.glb",
+    "raw_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/idle-a.glb",
+    "repository": "https://github.com/Mesh2Motion/mesh2motion-app",
+    "license": "CC0-1.0",
+    "attribution_requirement": "None",
+    "license_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/LICENSE-CC0.MD",
+    "format": "glb",
+    "sha256": "87b14d162867d6448bdf4f3e854e7fbd2901bcabafcc45aa06b64590c88eec15"
+  },
+  {
+    "file": "idle-listening.glb",
+    "raw_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/idle-listening.glb",
+    "repository": "https://github.com/Mesh2Motion/mesh2motion-app",
+    "license": "CC0-1.0",
+    "attribution_requirement": "None",
+    "license_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/LICENSE-CC0.MD",
+    "format": "glb",
+    "sha256": "baf99e376c145322be3a4132603df41c9a125ec603df9f116beaca0011d20f81"
+  },
+  {
+    "file": "idle-talking.glb",
+    "raw_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/idle-talking.glb",
+    "repository": "https://github.com/Mesh2Motion/mesh2motion-app",
+    "license": "CC0-1.0",
+    "attribution_requirement": "None",
+    "license_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/LICENSE-CC0.MD",
+    "format": "glb",
+    "sha256": "d955f598b772c2de5832ed33178d7106e7f15251db1a0ca425626325fe6492c9"
+  }
+]

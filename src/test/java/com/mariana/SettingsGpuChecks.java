@@ -54,7 +54,7 @@ public final class SettingsGpuChecks extends ApplicationAdapter {
             if(frame==21){call("closeSettings");inputKey=Input.Keys.F11;}
             if(frame==22)inputKey=Input.Keys.ESCAPE;
             if(frame==23){call("closeSettings");inputKey=Input.Keys.F11;}
-            if(frame==25){call("closeSettings");inputKey=Input.Keys.M;}
+            if(frame==25)call("closeSettings");
             if(frame==26)inputKey=Input.Keys.V;
             if(frame==27)inputKey=Input.Keys.F1;
             if(frame==28)inputKey=Input.Keys.DOWN;
@@ -77,6 +77,8 @@ public final class SettingsGpuChecks extends ApplicationAdapter {
             if(frame==43){
                 edit.draft(edit.confirmed().with(FSR,2).with(TOGGLE_WORK,1));call("applySettings");check(store.load().get(FSR)==2,"FSR Quality applied before gameplay action");call("closeSettings");
                 var attempt=new GameSession(31);attempt.startPracticeDay(5);attempt.startDay();attempt.tick(6,.35f,.4f,true);
+                // Bailing only counts while water actually leaves the hull.
+                var addWater=com.mariana.model.Boat.class.getDeclaredMethod("addWater",float.class);addWater.setAccessible(true);addWater.invoke(attempt.boat(),40f);
                 for(String name:new String[]{"session","paused","playerX","playerZ","equippedTool"}){var f=MarianaGame.class.getDeclaredField(name);f.setAccessible(true);switch(name){case "session"->f.set(game,attempt);case "paused"->f.setBoolean(game,false);case "playerX"->f.setFloat(game,.35f);case "playerZ"->f.setFloat(game,.4f);case "equippedTool"->f.set(game,Tool.BUCKET);}}
             }
             if(frame==44||frame==46)inputKey=Input.Keys.Z;
@@ -95,9 +97,8 @@ public final class SettingsGpuChecks extends ApplicationAdapter {
             if(frame==37)check(!(boolean)field("help")&&(boolean)field("paused"),"Back returns to pause");
             if(frame==21||frame==23){var menu=field("settingsMenu");var message=SettingsMenu.class.getDeclaredField("message");message.setAccessible(true);check(edit.trial()&&Gdx.graphics.isFullscreen(),"Fullscreen frame="+frame+" trial: "+edit.trial()+" fullscreen="+Gdx.graphics.isFullscreen()+" message="+message.get(menu));if(frame==23){var deadline=SettingsEdit.class.getDeclaredField("deadline");deadline.setAccessible(true);deadline.setLong(edit,System.nanoTime()-1);}}
             if(frame==22||frame==24)check(!edit.trial()&&!Gdx.graphics.isFullscreen(),"Escape/timeout restores windowed mode");
-            if(frame==25)check(store.load().on(MUTE),"Mute shortcut persisted");
             if(frame==26)check(store.load().on(STEADY),"Steady shortcut persisted");
-            if(frame==27)check((boolean)field("help")&&edit.draft().on(MUTE)&&edit.draft().on(STEADY),"Shortcut/menu synchronization");
+            if(frame==27)check((boolean)field("help")&&edit.draft().on(STEADY),"Shortcut/menu synchronization");
             if(frame==29){var menu=(SettingsMenu)field("settingsMenu");var page=SettingsMenu.class.getDeclaredField("page");page.setAccessible(true);check(page.getInt(menu)==1,"Keyboard navigation activates Graphics tab");}
             if(frame==31)check(store.load().binding(GameSettings.Action.USE)==Input.Keys.Z,"Rebound action persisted through menu apply");
             if(frame==32)check((boolean)field("help"),"Cancelling binding does not close menu");

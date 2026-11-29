@@ -25,8 +25,8 @@ public final class HeatwaveEligibilityChecks {
             if(day==5) {
                 reject(()->game.developerSpawn(Hazard.Type.HEATWAVE));
                 reject(()->game.developerPreviewHazard(Hazard.Type.HEATWAVE));
-                check(game.hazards().isEmpty()&&game.rainIntensity()==.95f,
-                    "Day 5 preview rejection preserves the typhoon weather");
+                check(game.hazards().isEmpty()&&game.rainIntensity()==0f,
+                    "Day 5 preview rejection preserves the dry dawn");
             }
         }
         GameSession preview=stage(4);

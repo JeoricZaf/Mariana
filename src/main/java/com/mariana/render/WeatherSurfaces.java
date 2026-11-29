@@ -51,8 +51,12 @@ final class WeatherSurfaces {
                 vertices[i+position]=deformed.x;vertices[i+position+1]=deformed.y;vertices[i+position+2]=deformed.z;
             }
         }
+        return from(vertices, indices, stride, position, part.offset, part.size);
+    }
+
+    static WeatherSurfaces from(float[] vertices, short[] indices, int stride, int position, int offset, int count) {
         List<Triangle> triangles=new ArrayList<>();
-        for(int i=part.offset;i<part.offset+part.size;i+=3) {
+        for(int i=offset;i<offset+count;i+=3) {
             Vector3[] p=new Vector3[3];
             for(int j=0;j<3;j++) {
                 int o=vertexIndex(indices,i+j)*stride+position;

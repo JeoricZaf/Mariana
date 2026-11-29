@@ -5,8 +5,8 @@ public enum UpgradeId {
     HULL("Hull reinforcement", "Reduces water ingress and structural damage.", 700, 1250),
     PUMP("Bucket and repair kit", "Bail water and patch leaks faster.", 450, 800),
     // Retain this identifier for existing schema-2 checkpoints.
-    CRATE("Catch-crate fittings", "Retired upgrade", 400, 700),
-    ROOF("Fabric roof", "Recover from heat faster in shade; less typhoon rain gets in.", 500, 900);
+    CRATE("Catch-crate fittings", "More time to secure a loose crate; less catch lost.", 400, 700),
+    ROOF("Fabric roof", "Recover from heat faster in shade; less rain gets in.", 500, 900);
 
     private final String title;
     private final String description;

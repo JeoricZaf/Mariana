@@ -16,13 +16,18 @@ final class WorldTarget implements Disposable {
     private int outputRead,outputDraw,pixelSize;
     private boolean boldPixels;
     private final int[] viewport=new int[4];
-    private ShaderProgram blit,easu,rcas;
+    private ShaderProgram blit,easu,rcas,capsize;
     private Mesh mesh;
     private boolean fsr,failed,active;
     private final AmbientOcclusion ao=new AmbientOcclusion();
+    private final CelOutline celOutline=new CelOutline();
 
-    /** All fallible setup completes before the world advances. Failure latches within a presentation mode. */
-    boolean begin(GameSettings settings){
+    /** All fallible setup completes before the world advances. Failure latches until renderer recreation. */
+    boolean begin(GameSettings settings){return begin(settings,false);}
+
+    boolean begin(GameSettings settings,boolean celShading){return begin(settings,celShading,false);}
+
+    boolean begin(GameSettings settings,boolean celShading,boolean wetLens){
         active=false;
         int nextPixelSize=settings.pixelScale();
         // An explicit switch to pixelation may recover from an unsupported FSR shader.
@@ -31,9 +36,11 @@ final class WorldTarget implements Disposable {
         boldPixels=settings.boldPixels();
         boolean useAo=settings.on(GameSettings.Key.AMBIENT_OCCLUSION)&&!ao.failed();
         if(!useAo)ao.dispose();
+        boolean useCel=celShading&&!celOutline.failed();
+        if(!useCel)celOutline.dispose();
         int ow=Gdx.graphics.getBackBufferWidth(),oh=Gdx.graphics.getBackBufferHeight();
         if(ow<=0||oh<=0)return false;
-        if(failed||(pixelSize==0&&!useAo&&!settings.on(GameSettings.Key.FSR)&&settings.get(GameSettings.Key.SCALE)==100)){
+        if(failed||(pixelSize==0&&!useAo&&!useCel&&!wetLens&&!settings.on(GameSettings.Key.FSR)&&settings.get(GameSettings.Key.SCALE)==100)){
             if(fbo!=0)disposeResources();
             glViewport(0,0,ow,oh);return false;
         }
@@ -45,7 +52,7 @@ final class WorldTarget implements Disposable {
         int renderbuffer=glGetInteger(GL_RENDERBUFFER_BINDING);
         FullscreenState setupState=new FullscreenState();
         try {
-            preparePrograms(useFsr);
+            preparePrograms(useFsr,wetLens);
             if(w!=width||h!=height||n!=samples||ow!=outputWidth||oh!=outputHeight||useFsr!=fsr){
                 deleteTargets();width=w;height=h;samples=n;outputWidth=ow;outputHeight=oh;fsr=useFsr;
                 fbo=glGenFramebuffers();glBindFramebuffer(GL_FRAMEBUFFER,fbo);
@@ -60,6 +67,7 @@ final class WorldTarget implements Disposable {
             }
             checkError("world target setup");
             if(useAo)ao.prepare(w,h,settings.get(GameSettings.Key.AMBIENT_OCCLUSION));
+            if(useCel)celOutline.prepare(w,h);
         } catch(RuntimeException e){
             clearErrors();
             disable(e);restoreFramebuffers();glViewport(0,0,ow,oh);return false;
@@ -71,6 +79,9 @@ final class WorldTarget implements Disposable {
 
     /** Opaque depth is still intact here; water must capture the shaded color afterwards. */
     void occlude(PerspectiveCamera camera){if(active)ao.apply(camera,fbo);}
+
+    /** Ink outlines run on intact opaque depth (before water) and again on held-tool depth (after clear). */
+    void outline(PerspectiveCamera camera,float fogDensity,boolean foreground){if(active)celOutline.apply(camera,fbo,fogDensity,foreground);}
 
     private int renderbuffer(int format){
         int id=glGenRenderbuffers();glBindRenderbuffer(GL_RENDERBUFFER,id);
@@ -100,7 +111,7 @@ final class WorldTarget implements Disposable {
         if(!shader.isCompiled()){String log=shader.getLog();shader.dispose();throw new IllegalStateException(log);}
         return shader;
     }
-    private void preparePrograms(boolean useFsr){
+    private void preparePrograms(boolean useFsr,boolean wetLens){
         String vertex="#version 430\nin vec2 a_position;out vec2 uv;void main(){uv=a_position*.5+.5;gl_Position=vec4(a_position,0,1);}";
         if(blit==null)blit=program(vertex,"""
             #version 430
@@ -123,6 +134,8 @@ final class WorldTarget implements Disposable {
                 }else color=texture(image,uv);
             }
             """);
+        if(wetLens&&capsize==null)
+            capsize=program(vertex,Gdx.files.internal("shaders/capsize.frag").readString("UTF-8"));
         if(mesh==null){
             mesh=new Mesh(true,4,6,new VertexAttribute(VertexAttributes.Usage.Position,2,"a_position"));
             mesh.setVertices(new float[]{-1,-1,1,-1,1,1,-1,1});mesh.setIndices(new short[]{0,1,2,2,3,0});
@@ -135,7 +148,9 @@ final class WorldTarget implements Disposable {
         }
     }
 
-    void end(){
+    void end(){end(0,0,0,null);}
+
+    void end(float submerged,float wetness,float progress,GameSettings settings){
         // A world error belongs to the world, not to FSR's recoverable presentation path.
         try {checkError("world rendering before presentation");}catch(RuntimeException e){abort();throw e;}
         FullscreenState state=new FullscreenState();
@@ -149,20 +164,36 @@ final class WorldTarget implements Disposable {
                 try {
                     glBindFramebuffer(GL_DRAW_FRAMEBUFFER,easuFbo);glViewport(0,0,outputWidth,outputHeight);
                     easu.bind();easu.setUniformf("inputSize",width,height);easu.setUniformf("outputSize",outputWidth,outputHeight);draw(easu,texture);
-                    glBindFramebuffer(GL_DRAW_FRAMEBUFFER,outputDraw);draw(rcas,easuTexture);checkError("FSR presentation");
+                    glBindFramebuffer(GL_DRAW_FRAMEBUFFER,outputDraw);
+                    present(rcas,easuTexture,submerged,wetness,progress,settings);
+                    checkError("FSR presentation");
                 } catch(RuntimeException e){
                     logFailure(e);disableAfter=true;
                     glBindFramebuffer(GL_DRAW_FRAMEBUFFER,outputDraw);glViewport(0,0,outputWidth,outputHeight);draw(blit,texture);
                     checkError("fallback world presentation");
                 }
             } else {
-                glBindFramebuffer(GL_DRAW_FRAMEBUFFER,outputDraw);glViewport(0,0,outputWidth,outputHeight);draw(blit,texture);checkError("world scale presentation");
+                glBindFramebuffer(GL_DRAW_FRAMEBUFFER,outputDraw);glViewport(0,0,outputWidth,outputHeight);
+                present(blit,texture,submerged,wetness,progress,settings);
+                checkError("world scale presentation");
             }
         } catch(RuntimeException e){
             logFailure(e);disableAfter=true;throw e;
         } finally {
             state.restore();abort();if(disableAfter)disposeResources();
         }
+    }
+    private void present(ShaderProgram normal,int image,float submerged,float wetness,float progress,GameSettings settings){
+        if(wetness<=0){draw(normal,image);return;}
+        capsize.bind();
+        float effects=settings.get(GameSettings.Key.EFFECTS)*.5f;
+        capsize.setUniformf("submerged",submerged);
+        capsize.setUniformf("wetness",wetness);
+        capsize.setUniformf("progress",progress);
+        capsize.setUniformf("effects",effects);
+        capsize.setUniformf("flicker",settings.on(GameSettings.Key.FLASHING)?0:effects);
+        capsize.setUniformf("aspect",(float)outputWidth/outputHeight);
+        draw(capsize,image);
     }
     private void draw(ShaderProgram shader,int image){
         glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,image);shader.bind();shader.setUniformi("image",0);
@@ -184,8 +215,10 @@ final class WorldTarget implements Disposable {
     }
     private void disposeResources(){
         ao.dispose();
+        celOutline.dispose();
         deleteTargets();if(mesh!=null){mesh.dispose();mesh=null;}
         if(blit!=null){blit.dispose();blit=null;}if(easu!=null){easu.dispose();easu=null;}if(rcas!=null){rcas.dispose();rcas=null;}
+        if(capsize!=null){capsize.dispose();capsize=null;}
     }
     @Override public void dispose(){disposeResources();}
 
@@ -199,6 +232,9 @@ final class WorldTarget implements Disposable {
         final int arrayBuffer=glGetInteger(GL_ARRAY_BUFFER_BINDING);
         final int elementBuffer=glGetInteger(GL_ELEMENT_ARRAY_BUFFER_BINDING);
         final int active=glGetInteger(GL_ACTIVE_TEXTURE);
+        final int blendSrcRgb=glGetInteger(GL_BLEND_SRC_RGB),blendDstRgb=glGetInteger(GL_BLEND_DST_RGB);
+        final int blendSrcAlpha=glGetInteger(GL_BLEND_SRC_ALPHA),blendDstAlpha=glGetInteger(GL_BLEND_DST_ALPHA);
+        final int blendEqRgb=glGetInteger(GL_BLEND_EQUATION_RGB),blendEqAlpha=glGetInteger(GL_BLEND_EQUATION_ALPHA);
         final int[] textures=new int[3],samplers=new int[3];
         final int[] polygon=new int[2];
         FullscreenState(){
@@ -210,6 +246,8 @@ final class WorldTarget implements Disposable {
         void prepare(){for(int cap:CAPS)glDisable(cap);glDepthMask(false);glColorMask(true,true,true,true);glPolygonMode(GL_FRONT_AND_BACK,GL_FILL);for(int i=0;i<samplers.length;i++)glBindSampler(i,0);}
         void restore(){
             for(int i=0;i<CAPS.length;i++){if(enabled[i])glEnable(CAPS[i]);else glDisable(CAPS[i]);}
+            glBlendEquationSeparate(blendEqRgb,blendEqAlpha);
+            glBlendFuncSeparate(blendSrcRgb,blendDstRgb,blendSrcAlpha,blendDstAlpha);
             glDepthMask(depthMask);glColorMask(colorMask.get(0)!=0,colorMask.get(1)!=0,colorMask.get(2)!=0,colorMask.get(3)!=0);
             glPolygonMode(GL_FRONT_AND_BACK,polygon[0]);glUseProgram(program);glBindVertexArray(vao);
             glBindBuffer(GL_ARRAY_BUFFER,arrayBuffer);

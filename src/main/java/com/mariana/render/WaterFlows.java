@@ -60,7 +60,12 @@ final class WaterFlows implements Disposable {
         this.ripples=ripples;simulationDt=dt;
         WeatherSurfaces.Index collisions=new WeatherSurfaces.Index(obstacles);
         if(s.leaks!=null)for(SceneState.LeakVisual leak:s.leaks)leak(s,leak,boat,slosh,collisions,sea,camera);
-        waveSheet(s,boat);
+        // The breaking crest stays in the sea frame as the bangka turns through it.
+        boolean endingWave = s.endingBeat == com.mariana.model.EndingDirector.Beat.CAPSIZE
+            || s.endingBeat == com.mariana.model.EndingDirector.Beat.QUIET_PAUSE;
+        Matrix4 wave = endingWave ? new Matrix4().translate(s.boatX,-.45f,s.boatZ).rotate(Vector3.Y,s.boatYaw).translate(1.85f,0,0)
+            : boat;
+        waveSheet(s,wave,endingWave);
         boolean advancing=!Float.isFinite(lastTime)||s.time>lastTime;
         if(Float.isFinite(lastTime)&&s.time<lastTime) {
             for(Parcel p:parcels)p.birth=-100;
@@ -293,19 +298,20 @@ final class WaterFlows implements Disposable {
         fluid.particle(point,radius,.65f);
     }    private static float fract(float x) {return x-(float)Math.floor(x);}
 
-    private void waveSheet(SceneState s,Matrix4 boat) {
+    private void waveSheet(SceneState s,Matrix4 boat,boolean endingWave) {
         float strength=MathUtils.clamp(s.waveImpact,0,1);if(strength<.01f)return;
         float side=s.waveImpactSide;
+        float height = endingWave ? .65f+.88f*strength : 1.28f+.25f*strength;
         for(int z=0;z<36;z++)for(int x=0;x<12;x++) {
             float u=x/12f,v=z/36f;
-            wavePoint(a,u,v,strength,side,s.time,boat);wavePoint(b,u+1/12f,v,strength,side,s.time,boat);
-            wavePoint(c,u+1/12f,v+1/36f,strength,side,s.time,boat);wavePoint(d,u,v+1/36f,strength,side,s.time,boat);
+            wavePoint(a,u,v,height,side,s.time,boat);wavePoint(b,u+1/12f,v,height,side,s.time,boat);
+            wavePoint(c,u+1/12f,v+1/36f,height,side,s.time,boat);wavePoint(d,u,v+1/36f,height,side,s.time,boat);
             quad(a,b,c,d,1,v,u,v+1/36f,u+1/12f,strength*.65f,s.time,.012f);
         }
     }
-    private void wavePoint(Vector3 out,float u,float v,float strength,float side,float time,Matrix4 boat) {
+    private void wavePoint(Vector3 out,float u,float v,float height,float side,float time,Matrix4 boat) {
         float z=-3+v*7.5f;
-        float y=1.28f+.25f*strength+.14f*MathUtils.sin(u*MathUtils.PI)-u*u*.65f
+        float y=height+.14f*MathUtils.sin(u*MathUtils.PI)-u*u*.65f
             +.025f*MathUtils.sin(z*9-time*16)*u;
         out.set(side*(1.05f-u*.85f),y,z).mul(boat);
     }

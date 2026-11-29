@@ -14,12 +14,12 @@ final class SpectralOcean implements Disposable {
     final int displacement, derivatives;
     private final FloatBuffer surface=BufferUtils.createFloatBuffer(4*256*256*4);
     private final float[] cpuSurface=new float[4*256*256*4];
-    private final int[] readbacks=new int[3];
-    private final long[] fences=new long[3];
-    private int readSlot,writeSlot;
+    private final FrameReadback samples=new FrameReadback(4L*cpuSurface.length);
     private boolean initialized;
     private float dx,dy,dz;
     float maximumHeight;
+    /** Upper bound of horizontal wave displacement, summed over cascades. */
+    float maximumDrift;
     private float lastTime=Float.NaN,lastRoughness=Float.NaN;
     private final WaterCoast coast;
     final float[] spectrumScales=new float[4];
@@ -41,11 +41,6 @@ final class SpectralOcean implements Disposable {
         temporary=glGenBuffers();glBindBuffer(GL_SHADER_STORAGE_BUFFER,temporary);
         glBufferData(GL_SHADER_STORAGE_BUFFER,4L*256*256*8*4,GL_DYNAMIC_COPY);
         displacement=texture(GL_RGBA32F,true);derivatives=texture(GL_RGBA16F,false);
-        for(int i=0;i<readbacks.length;i++) {
-            readbacks[i]=glGenBuffers();glBindBuffer(GL_PIXEL_PACK_BUFFER,readbacks[i]);
-            glBufferData(GL_PIXEL_PACK_BUFFER,(long)cpuSurface.length*4,GL_STREAM_READ);
-        }
-        glBindBuffer(GL_PIXEL_PACK_BUFFER,0);
         program=compute("fft.comp");
         readbackProgram=computeSource("#version 430\nlayout(local_size_x=8,local_size_y=8) in;layout(rgba32f,binding=0) readonly uniform image2DArray img;layout(std430,binding=3) writeonly buffer Output { vec4 pixels[]; };void main(){ivec3 p=ivec3(gl_GlobalInvocationID);pixels[(p.z*256+p.y)*256+p.x]=imageLoad(img,p);}");
         glBindBuffer(GL_SHADER_STORAGE_BUFFER,0);
@@ -74,7 +69,7 @@ final class SpectralOcean implements Disposable {
         return t;
     }
     void update(float time,float dt,float roughness) {
-        collectReadbacks();
+        if(samples.collect(surface)){surface.get(cpuSurface);updateMaximumHeight();}
         if(time==lastTime&&roughness==lastRoughness)return;
         lastTime=time;lastRoughness=roughness;
         int old=glGetInteger(GL_CURRENT_PROGRAM);
@@ -95,36 +90,30 @@ final class SpectralOcean implements Disposable {
         glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT|GL_TEXTURE_FETCH_BARRIER_BIT|GL_TEXTURE_UPDATE_BARRIER_BIT);
         glBindTexture(GL_TEXTURE_2D_ARRAY,derivatives);glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
         glBindTexture(GL_TEXTURE_2D_ARRAY,displacement);glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
-        // shortcut: samples can lag under sustained GPU load, use synchronized sampling if that becomes visible.
+        // CPU samples trail the drawn waves by exactly one frame; see FrameReadback.
         if(!initialized) {
             surface.clear();glGetTexImage(GL_TEXTURE_2D_ARRAY,0,GL_RGBA,GL_FLOAT,surface);
             surface.get(cpuSurface);initialized=true;updateMaximumHeight();
-        } else if(fences[writeSlot]==0) {
-            glUseProgram(readbackProgram);glBindBufferBase(GL_SHADER_STORAGE_BUFFER,3,readbacks[writeSlot]);
-            glDispatchCompute(32,32,4);glMemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT);
-            fences[writeSlot]=glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE,0);
-            writeSlot=(writeSlot+1)%readbacks.length;
+        } else {
+            int target=samples.begin();
+            if(target!=0) {
+                glUseProgram(readbackProgram);glBindBufferBase(GL_SHADER_STORAGE_BUFFER,3,target);
+                glDispatchCompute(32,32,4);glMemoryBarrier(GL_BUFFER_UPDATE_BARRIER_BIT);
+                samples.end();
+                if(coast!=null&&coast.nearShore) {
+                    // Give the readback fence time to signal while the CPU prepares the village draws.
+                    glFlush();
+                }
+            }
         }
         glBindTexture(GL_TEXTURE_2D_ARRAY,0);glUseProgram(old);
     }
-    private void collectReadbacks() {
-        while(fences[readSlot]!=0) {
-            int status=glClientWaitSync(fences[readSlot],0,0);
-            if(status==GL_TIMEOUT_EXPIRED)break;
-            if(status==GL_WAIT_FAILED)throw new IllegalStateException("Ocean readback fence failed");
-            glDeleteSync(fences[readSlot]);fences[readSlot]=0;
-            glBindBuffer(GL_PIXEL_PACK_BUFFER,readbacks[readSlot]);
-            surface.clear();glGetBufferSubData(GL_PIXEL_PACK_BUFFER,0,surface);
-            surface.get(cpuSurface);glBindBuffer(GL_PIXEL_PACK_BUFFER,0);
-            readSlot=(readSlot+1)%readbacks.length;
-            updateMaximumHeight();
-        }
-    }
     private void updateMaximumHeight() {
-        maximumHeight=-.13f;
+        maximumHeight=-.13f;maximumDrift=0;
         for(int c=0;c<4;c++) {
-            float max=0;for(int i=c*256*256*4+1;i<(c+1)*256*256*4;i+=4)max=Math.max(max,cpuSurface[i]);
-            maximumHeight+=max;
+            float max=0,drift=0;
+            for(int i=c*256*256*4;i<(c+1)*256*256*4;i+=4){max=Math.max(max,cpuSurface[i+1]);drift=Math.max(drift,Math.max(Math.abs(cpuSurface[i]),Math.abs(cpuSurface[i+2])));}
+            maximumHeight+=max;maximumDrift+=drift;
         }
     }
     private void uniform(String name,float v) { glUniform1f(glGetUniformLocation(program,name),v); }
@@ -149,9 +138,9 @@ final class SpectralOcean implements Disposable {
     }
     float height(float x,float z) {
         float a=x,b=z;
-        for(int i=0;i<2;i++) { sampleDisplacement(a,b);if(coast!=null){coast.sample(a,b,lastTime,lastRoughness);dx+=coast.dx;dz+=coast.dz;}a=x-dx;b=z-dz; }
+        for(int i=0;i<2;i++) { sampleDisplacement(a,b);if(coast!=null){coast.sample(a,b,coast.surfTime(),lastRoughness);dx+=coast.dx;dz+=coast.dz;}a=x-dx;b=z-dz; }
         sampleDisplacement(a,b);
-        if(coast!=null){coast.sample(a,b,lastTime,lastRoughness);dy+=coast.dy;}
+        if(coast!=null){coast.sample(a,b,coast.surfTime(),lastRoughness);dy+=coast.dy;}
         return -.13f+dy;
     }
     private void sampleDisplacement(float x,float z) {
@@ -171,7 +160,7 @@ final class SpectralOcean implements Disposable {
     }
     private float texel(int c,int x,int z,int component) { return cpuSurface[((c*256+(z&255))*256+(x&255))*4+component]; }
     @Override public void dispose() {
-        for(int i=0;i<readbacks.length;i++) { if(fences[i]!=0)glDeleteSync(fences[i]);glDeleteBuffers(readbacks[i]); }
+        samples.dispose();
         glDeleteProgram(program);glDeleteProgram(readbackProgram);glDeleteBuffers(initial);glDeleteBuffers(waves);glDeleteBuffers(temporary);
         glDeleteTextures(displacement);glDeleteTextures(derivatives);
     }

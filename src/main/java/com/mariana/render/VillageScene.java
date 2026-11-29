@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.Camera;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.g3d.Environment;
+import com.badlogic.gdx.graphics.g3d.Material;
 import com.badlogic.gdx.graphics.g3d.Model;
 import com.badlogic.gdx.graphics.g3d.ModelBatch;
 import com.badlogic.gdx.graphics.g3d.ModelInstance;
@@ -26,6 +27,7 @@ import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.JsonReader;
 import com.badlogic.gdx.utils.JsonValue;
 import com.badlogic.gdx.utils.Pool;
+import com.mariana.model.VillageLayout;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -59,6 +61,7 @@ public final class VillageScene implements Disposable {
     private final IdentityHashMap<com.badlogic.gdx.graphics.g3d.Material, com.badlogic.gdx.graphics.g3d.Material> mirroredMaterials=new IdentityHashMap<>();
     private final Counters counters=new Counters();
     private final Vector3 lastLodPosition=new Vector3();
+    private float lodDistanceScale=1f;
 
     private final Pool<Renderable> renderablesPool=new Pool<Renderable>() {
         @Override
@@ -89,7 +92,7 @@ public final class VillageScene implements Disposable {
             instance=new ModelInstance(model);
             if(bundled) {
                 boolean[] hasBaked=new boolean[1];
-                groups=readGroups(data,hasBaked);
+                groups=readGroups(data,hasBaked,bundle==null);
                 hasBakedGroups=hasBaked[0];
             } else {
                 groups=null;
@@ -169,7 +172,7 @@ public final class VillageScene implements Disposable {
         boolean single;
     }
 
-    private Group[] readGroups(JsonValue manifest,boolean[] hasBaked) {
+    private Group[] readGroups(JsonValue manifest,boolean[] hasBaked,boolean packaged) {
         var prototypes=new HashMap<String,Prototype>();
         var byId=new LinkedHashMap<String,Group>();
         var seen=new HashSet<String>();
@@ -203,6 +206,13 @@ public final class VillageScene implements Disposable {
                 Vector3 min=point(entry.require("bounds").require("min"));
                 Vector3 max=point(entry.require("bounds").require("max"));
                 require(min.x<=max.x&&min.y<=max.y&&min.z<=max.z,"Inverted village bounds: "+id);
+                if(packaged&&group.id.equals("shelter_nipa")) {
+                    float shift=VillageLayout.NIPA_SHELTER_SHIFT_Z;
+                    node.translation.z+=shift;
+                    node.calculateTransforms(false);
+                    min.z+=shift;
+                    max.z+=shift;
+                }
                 group.bounds.ext(min).ext(max);
                 group.entries.add(new Entry(node,Math.max(0,lod),triangles));
                 group.available[Math.max(0,lod)]=true;
@@ -237,6 +247,14 @@ public final class VillageScene implements Disposable {
                 Vector3 min=point(instEntry.require("bounds").require("min"));
                 Vector3 max=point(instEntry.require("bounds").require("max"));
                 require(min.x<=max.x&&min.y<=max.y&&min.z<=max.z,"Inverted instance bounds: "+gid);
+                if(packaged&&gid.equals("boat_moored_a")) {
+                    var mooring=VillageLayout.NEARBY_BOAT_MOORING;
+                    float dx=mooring.x()-group.transform.val[Matrix4.M03];
+                    float dz=mooring.z()-group.transform.val[Matrix4.M23];
+                    group.transform.trn(dx,0,dz);
+                    min.add(dx,0,dz);
+                    max.add(dx,0,dz);
+                }
                 group.bounds.set(min,max);
                 if(instEntry.has("min_lod"))group.minLod=instEntry.getInt("min_lod");
                 if(instEntry.has("cull_distance"))group.cullDistance=instEntry.getFloat("cull_distance");
@@ -252,10 +270,19 @@ public final class VillageScene implements Disposable {
             }
         }
         // WorldRenderer routes real-* materials through the packed-map asset shader.
-        for(int i=0;i<instance.materials.size;i++)instance.materials.get(i).id="real-village-"+instance.materials.get(i).id;
+        for(int i=0;i<instance.materials.size;i++) {
+            Material material=instance.materials.get(i);
+            String prefix=material.id.equals("material_036")||material.id.equals("material_037")
+                ||material.id.equals("material_038")||material.id.equals("material_013")
+                ?"real-village-beach-":"real-village-";
+            material.id=prefix+material.id;
+        }
         Group[] result=byId.values().toArray(Group[]::new);
         Vector3 tmp=new Vector3();
         for(Group group:result) {
+            group.drawn.set(group.transform);
+            // ponytail: "afloat" = instance wholly seaward of the shore line; add a manifest flag if art ever disagrees.
+            group.floats=group.isInstance&&group.bounds.min.x>com.mariana.model.VillageLayout.shoreX(group.bounds.getCenterZ());
             if(group.lod0Max>0) {
                 group.first=group.lod0Max;
                 group.second=group.lod1Max;
@@ -274,6 +301,36 @@ public final class VillageScene implements Disposable {
         Vector3 result=new Vector3(value.getFloat(0),value.getFloat(1),value.getFloat(2));
         require(Float.isFinite(result.x)&&Float.isFinite(result.y)&&Float.isFinite(result.z),"Nonfinite village bounds");
         return result;
+    }
+
+    void setLodDistanceScale(float scale) {
+        if(!Float.isFinite(scale)||scale<=0)throw new IllegalArgumentException("LOD distance scale must be positive");
+        if(lodDistanceScale==scale)return;
+        lodDistanceScale=scale;
+        cameraLevels.clear();
+    }
+
+    /** Sea surface offset from rest at world x,z. */
+    interface Sea { float height(float x,float z); }
+
+    /** Re-poses boats moored in the sea on this frame's waves; call once per frame before render. */
+    void ride(Sea sea) {
+        if(groups==null)return;
+        for(Group group:groups)if(group.floats)
+            afloat(group.transform,group.bounds.getCenterX(),group.bounds.getCenterZ(),
+                group.bounds.getWidth()*.5f,group.bounds.getDepth()*.5f,sea,group.drawn);
+    }
+
+    /** Heave plus world-axis tilt from four sea samples at the boat's half-extents, pivoting at its waterline. */
+    static Matrix4 afloat(Matrix4 base,float cx,float cz,float hx,float hz,Sea sea,Matrix4 out) {
+        float west=sea.height(cx-hx,cz),east=sea.height(cx+hx,cz);
+        float north=sea.height(cx,cz-hz),south=sea.height(cx,cz+hz);
+        float heave=(west+east+north+south)*.25f;
+        // Same ±10° cap as the player's bangka roll.
+        float tiltZ=com.badlogic.gdx.math.MathUtils.clamp((float)Math.toDegrees(Math.atan2(east-west,2*hx)),-10,10);
+        float tiltX=com.badlogic.gdx.math.MathUtils.clamp(-(float)Math.toDegrees(Math.atan2(south-north,2*hz)),-10,10);
+        return out.setToTranslation(cx,heave,cz).rotate(Vector3.Z,tiltZ).rotate(Vector3.X,tiltX)
+            .translate(-cx,0,-cz).mul(base);
     }
 
     /** Call within batch.begin(camera)/end(), with that pass's actual camera. */
@@ -299,7 +356,7 @@ public final class VillageScene implements Disposable {
             boolean visible=camera.frustum.boundsInFrustum(group.bounds);
             float distance=0;
             if(visible) {
-                distance=distance(lodPosition,group.bounds);
+                distance=distance(lodPosition,group.bounds)/lodDistanceScale;
                 if(group.cullDistance>0&&distance>group.cullDistance)visible=false;
             }
             int lod=0;
@@ -330,7 +387,7 @@ public final class VillageScene implements Disposable {
                                 NodePart part=entry.node.parts.get(p);
                                 Renderable r=renderablesPool.obtain();
                                 part.setRenderable(r);
-                                r.worldTransform.set(group.transform);
+                                r.worldTransform.set(group.drawn);
                                 r.environment=environment;
                                 if(group.mirrored&&mirroredMaterials.containsKey(part.material)) {
                                     r.material=mirroredMaterials.get(part.material);
@@ -358,6 +415,42 @@ public final class VillageScene implements Disposable {
         if(hasBakedGroups)batch.render(instance,environment);
     }
 
+    /** Union of all group bounds (or the model's), for the static ashore shadow box. */
+    public BoundingBox bounds(BoundingBox out) {
+        out.inf();
+        if(groups==null)return instance.calculateBoundingBox(out);
+        for(Group group:groups)out.ext(group.bounds);
+        return out;
+    }
+
+    /**
+     * Shadow casters at full detail, independent of any camera. Touches no LOD history, counters,
+     * node enable flags or the main pass's renderable pool; renderables come from the caller's pool.
+     */
+    void shadowCasters(Pool<Renderable> pool,java.util.function.Consumer<Renderable> out) {
+        if(groups==null) {
+            Array<Renderable> all=new Array<>();
+            instance.getRenderables(all,pool);
+            for(Renderable r:all)out.accept(r);
+            return;
+        }
+        for(Group group:groups) {
+            int lod=group.single?0:Math.max(group.minLod,0);
+            while(lod<2&&!group.available[lod])lod++;
+            for(Entry entry:group.entries) {
+                if(!group.single&&entry.lod!=lod)continue;
+                for(int p=0;p<entry.node.parts.size;p++) {
+                    NodePart part=entry.node.parts.get(p);
+                    Renderable r=pool.obtain();
+                    part.setRenderable(r);
+                    if(group.isInstance)r.worldTransform.set(group.transform);
+                    else r.worldTransform.set(instance.transform).mul(entry.node.globalTransform);
+                    out.accept(r);
+                }
+            }
+        }
+    }
+
     private static float distance(Vector3 eye,BoundingBox box) {
         float x=Math.max(box.min.x-eye.x,Math.max(0,eye.x-box.max.x));
         float y=Math.max(box.min.y-eye.y,Math.max(0,eye.y-box.max.y));
@@ -375,6 +468,9 @@ public final class VillageScene implements Disposable {
         final ArrayList<Entry> entries=new ArrayList<>();
         final boolean[] available=new boolean[3];
         final Matrix4 transform=new Matrix4();
+        /** Transform submitted this frame: the base, or the base riding the sea. */
+        final Matrix4 drawn=new Matrix4();
+        boolean floats;
         boolean single;
         boolean isInstance;
         boolean mirrored;

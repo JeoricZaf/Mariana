@@ -1,5 +1,7 @@
 package com.mariana.render;
 
+import com.mariana.model.CapsizeMotion;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -7,6 +9,7 @@ public final class SceneState {
     public static final float CATCH_REEL_SECONDS=.5f, CATCH_LINGER_SECONDS=2f;
     public static final float CATCH_SECONDS=CATCH_REEL_SECONDS+CATCH_LINGER_SECONDS;
     public static final float CATCH_DISPLAY_START=CATCH_LINGER_SECONDS/CATCH_SECONDS;
+    public boolean radioHatch;
     public List<com.mariana.model.FishView> fish = List.of();
     public List<com.mariana.model.Fish.Species> catchFish = List.of();
     public float baitX,baitZ,castFlight=1,lineTension;
@@ -19,6 +22,7 @@ public final class SceneState {
     public int rodLevel;
     public com.mariana.model.Fish.Species catchSpecies=com.mariana.model.Fish.Species.SARDINE;
     public float time, storm, dayProgress, flood, waveImpact, lightning;
+    public boolean stormBolt;
     public int day = 1;
     public boolean fishing;
     public boolean fishOnLine;
@@ -34,14 +38,40 @@ public final class SceneState {
     public float spearKick;
     public float swingKick;
     public float repairProgress;
-    public boolean cinematic;
     /** A hidden-tools deck view, such as the tally, still travels with the hull. */
     public boolean deckCamera;
+    public boolean crateLoose;
+    public boolean cinematic, aboardFilm;
+
+    public boolean dayOneRideHome() { return aboardFilm && father; }
+    /** Day 1's father on the bow deck: where he looks, his mouth and smile, the clip he acts and the loop he rests in. */
+    public boolean father;
+    public com.mariana.model.FatherVoice.Gaze fatherGaze = com.mariana.model.FatherVoice.Gaze.CHILD;
+    public float fatherMouth, fatherSmile, fatherActTime;
+    public int fatherActs;
+    public String fatherAct = "", fatherBase = "sit-idle";
     public boolean shore;
+    /** Carlo is inside the family home; the camera is in house-local metres. */
+    public boolean indoors;
+    public com.mariana.model.HousePlan.Doors houseDoors;
+    public com.mariana.model.AshoreDirector ashore;
+    public com.mariana.model.VillageLayout.Point villagePosition = com.mariana.model.VillageLayout.LANDING;
+    public com.mariana.model.NpcStaging.Ending endingCast;
+    public com.mariana.model.EndingDirector.Beat endingBeat;
+    public String endingCredit = "";
+    public float endingProgress, endingRoll, starterPull;
+    public CapsizeMotion capsizeMotion;
+
+    public float submersion() {
+        return endingBeat == com.mariana.model.EndingDirector.Beat.CAPSIZE
+            ? com.mariana.model.EndingDirector.capsizeSubmersion(endingProgress) : 0;
+    }
     public float boatX, boatZ, boatYaw, travelWake;
     public boolean deathPose;
     public float deathSink, deathRoll;
     public boolean steadyCamera;
+    /** First-person strafe roll in degrees. */
+    public float strafeRoll;
 
     public boolean rodVisible = true;
     public float braceAmount, cameraBob;

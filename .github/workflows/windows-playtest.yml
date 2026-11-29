@@ -1,0 +1,166 @@
+name: Mariana CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test
+    if: github.event_name == 'pull_request'
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      # LFS downloads count against the owner's monthly quota. Fetch only the
+      # runtime files the build and package use, and reuse them across runs.
+      - name: Key the runtime LFS cache
+        id: lfs
+        run: |
+          $ids = (git lfs ls-files --long --include='src/main/resources/**') -join "`n"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($ids)))
+          "key=lfs-runtime-$($hash.ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .git/lfs/objects
+          key: ${{ steps.lfs.outputs.key }}
+          restore-keys: lfs-runtime-
+      - name: Download runtime LFS files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $auth = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$env:GH_TOKEN"))
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" lfs pull --include='src/main/resources/**'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Run canonical tests
+        run: python tools/build.py --test
+
+  publish:
+    name: Publish Windows playtest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    concurrency:
+      group: windows-playtest-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      # LFS downloads count against the owner's monthly quota. Fetch only the
+      # runtime files the build and package use, and reuse them across runs.
+      - name: Key the runtime LFS cache
+        id: lfs
+        run: |
+          $ids = (git lfs ls-files --long --include='src/main/resources/**') -join "`n"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($ids)))
+          "key=lfs-runtime-$($hash.ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .git/lfs/objects
+          key: ${{ steps.lfs.outputs.key }}
+          restore-keys: lfs-runtime-
+      - name: Download runtime LFS files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $auth = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$env:GH_TOKEN"))
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" lfs pull --include='src/main/resources/**'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Build, test, package and verify the Windows playtest
+        id: package
+        run: |
+          python tools/package_windows_playtest.py --commit $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $asset = "Mariana-Windows-$($env:GITHUB_SHA.Substring(0, 12)).zip"
+          $digest = (Get-FileHash "build/windows-playtest/$asset").Hash.ToLowerInvariant()
+          "asset=$asset" >> $env:GITHUB_OUTPUT
+          "digest=$digest" >> $env:GITHUB_OUTPUT
+      - name: Publish a verified prerelease
+        shell: bash
+        working-directory: build/windows-playtest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSET: ${{ steps.package.outputs.asset }}
+          DIGEST: ${{ steps.package.outputs.digest }}
+          MSYS2_ARG_CONV_EXCL: '*'
+        run: |
+          short_sha="${GITHUB_SHA:0:12}"
+          tag="playtest-$short_sha"
+          repo="repos/$GITHUB_REPOSITORY"
+          test "$ASSET" = "Mariana-Windows-$short_sha.zip"
+          printf '%s  %s\n' "$DIGEST" "$ASSET" | sha256sum --check --strict
+          notes=$(printf 'Source commit: %s\nZIP SHA-256: %s\n\nExtract the ZIP and open play.bat.' "$GITHUB_SHA" "$DIGEST")
+
+          # Create a lightweight tag at the exact commit, independent of the current main tip.
+          tag_ref=$(gh api "$repo/git/matching-refs/tags/$tag" |
+            jq -c --arg ref "refs/tags/$tag" '.[] | select(.ref == $ref)')
+          if [[ -z "$tag_ref" ]]; then
+            tag_ref=$(gh api --method POST "$repo/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA")
+          fi
+          jq -e --arg sha "$GITHUB_SHA" '.object.type == "commit" and .object.sha == $sha' <<< "$tag_ref" >/dev/null
+
+          # Editors can list both drafts and published releases. Resume drafts and preserve published bytes.
+          release=$(gh api --paginate "$repo/releases?per_page=100" |
+            jq -cs --arg tag "$tag" '[.[][] | select(.tag_name == $tag)] | if length > 1 then error("duplicate releases") else .[0] // empty end')
+          if [[ -z "$release" ]]; then
+            release=$(gh api --method POST "$repo/releases" -f tag_name="$tag" -f target_commitish="$GITHUB_SHA" \
+              -f name="Mariana Windows playtest $short_sha" \
+              -f body="$notes" \
+              -F draft=true -F prerelease=true -f make_latest=false)
+          fi
+          jq -e '.prerelease == true' <<< "$release" >/dev/null
+          release_id=$(jq -er '.id' <<< "$release")
+          release_api="$repo/releases/$release_id"
+          if [[ "$(jq -r '.draft' <<< "$release")" == "false" ]]; then
+            jq -e --arg name "$ASSET" --arg sha "$GITHUB_SHA" '
+              .assets[0] as $asset | (.assets | length == 1) and
+              ($asset | .name == $name and .state == "uploaded" and .size > 0 and
+              (.digest | test("^sha256:[0-9a-f]{64}$"))) and
+              (.body | contains("Source commit: " + $sha + "\nZIP SHA-256: " +
+              ($asset.digest | ltrimstr("sha256:")) + "\n"))' <<< "$release" >/dev/null
+            echo "Playtest $tag is already published with its original ZIP."
+            exit 0
+          fi
+
+          # Reuse an identical verified upload, or replace a partial asset only while it is a draft.
+          jq -e --arg name "$ASSET" '.assets | length <= 1 and all(.name == $name)' <<< "$release" >/dev/null
+          if ! jq -e --arg digest "sha256:$DIGEST" '.assets[0] | .state == "uploaded" and .digest == $digest' <<< "$release" >/dev/null; then
+            old_asset=$(jq -r '.assets[0].id // empty' <<< "$release")
+            if [[ -n "$old_asset" ]]; then
+              gh api --method DELETE "$repo/releases/assets/$old_asset"
+            fi
+            gh api "https://uploads.github.com/$repo/releases/$release_id/assets?name=$ASSET" \
+              --method POST --header "Content-Type: application/zip" --input "$ASSET" >/dev/null
+          fi
+          gh api "$release_api" | jq -e --arg name "$ASSET" --arg digest "sha256:$DIGEST" \
+            '.draft and .prerelease and (.assets | length == 1 and
+            (.[0] | .name == $name and .state == "uploaded" and .digest == $digest))' >/dev/null
+          gh api --method PATCH "$release_api" -F draft=false -F prerelease=true -f make_latest=false \
+            -f body="$notes" --jq .html_url

@@ -64,10 +64,12 @@ public final class Ocean {
         }
         for(Swimmer f:swimmers) if(f.activity==FishView.Activity.SWIMMING) {
             float phase=time*.38f+f.phase;
-            float homeX = f.school == null ? f.homeX : f.school.x + f.offsetX;
-            float homeZ = f.school == null ? f.homeZ : f.school.z + f.offsetZ;
+            boolean fixedHome=f.school==null || f.species==Fish.Species.UNIDENTIFIED
+                || (day==3 && f.species==Fish.Species.TUNA);
+            float homeX = fixedHome ? f.homeX : f.school.x + f.offsetX;
+            float homeZ = fixedHome ? f.homeZ : f.school.z + f.offsetZ;
             float x=homeX+(float)Math.cos(phase)*.65f,z=homeZ+(float)Math.sin(phase)*.45f;
-            if (f.school != null && Math.hypot(x-f.x,z-f.z)>3f) {
+            if (!fixedHome && Math.hypot(x-f.x,z-f.z)>3f) {
                 // A released fish rejoins along the outside of the hull, even after a long fight.
                 float angle=(float)Math.atan2(f.z/f.school.radiusZ,f.x/f.school.radiusX);
                 float radius=(float)Math.hypot(f.x/f.school.radiusX,f.z/f.school.radiusZ);
@@ -116,7 +118,13 @@ public final class Ocean {
             schools[group]=school;
             schoolPopulation += school.capacity;
             Fish.Species species = nextSpecies();
-            for (int slot = 0; slot < school.capacity; slot++) spawn(school, slot, species);
+            for (int slot = 0; slot < school.capacity; slot++) {
+                if(slot==0 && day==3 && group==1)
+                    swimmers.add(new Swimmer(nextId++, Fish.Species.TUNA, 8.6f, .4f, random.nextFloat()*FULL_TURN, school, slot));
+                else if(slot==0 && day==4 && group==0)
+                    swimmers.add(new Swimmer(nextId++, Fish.Species.UNIDENTIFIED, -8.6f, .4f, random.nextFloat()*FULL_TURN, school, slot));
+                else spawn(school, slot, species);
+            }
             angle+=.50f+(FULL_TURN-SCHOOL_COUNT*.50f)*gaps[group]/totalGap;
         }
         random=new Random(seed);
@@ -195,6 +203,7 @@ public final class Ocean {
         Swimmer nearest=null;float best=radius*radius;
         for(Swimmer f:swimmers)if(f.activity==FishView.Activity.SWIMMING) {
             float d=(f.x-x)*(f.x-x)+(f.z-z)*(f.z-z);
+            if(f.species==Fish.Species.UNIDENTIFIED&&d<1.21f)return f;
             if(d<best) {best=d;nearest=f;}
         }
         return nearest;

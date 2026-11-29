@@ -3,11 +3,13 @@ package com.mariana.model;
 public final class Boat {
     private final Hull hull = new Hull();
     private final BilgePump pump = new BilgePump();
+    private final CatchCrate crate = new CatchCrate();
     private final BoatRoof roof = new BoatRoof();
     private float flood;
 
     public Hull hull() { return hull; }
     public BilgePump pump() { return pump; }
+    public CatchCrate crate() { return crate; }
     public BoatRoof roof() { return roof; }
     public float flood() { return flood; }
     public float durability() { return hull.durability(); }

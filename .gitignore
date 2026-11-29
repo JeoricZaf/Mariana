@@ -38,3 +38,11 @@ __pycache__/
 
 # The Jar file
 /mariana.jar
+
+.lwjgl/
+
+# Blender backup files.
+*.blend1
+
+# Story drafts.
+docs/story/DRAFT

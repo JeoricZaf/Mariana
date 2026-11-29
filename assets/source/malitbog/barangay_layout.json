@@ -108,24 +108,6 @@
       "_collision_note": "Wall/post envelope from asset build.py; excludes roof. Closed interiors."
     },
     {
-      "id": "house_amakan_a",
-      "asset": "house_amakan",
-      "x": -23.5,
-      "y": -21,
-      "rot_deg": -92,
-      "pad": 5,
-      "sink": 0.08,
-      "collision_local": [
-        [
-          -2.62,
-          -2.8,
-          2.62,
-          2.8
-        ]
-      ],
-      "_collision_note": "Wall/post envelope from asset build.py; excludes roof. Closed interiors."
-    },
-    {
       "id": "barangay_hall",
       "asset": "barangay_hall",
       "x": -30,
@@ -301,7 +283,7 @@
       "id": "boat_moored_a",
       "asset": "bangka_small",
       "x": 22,
-      "y": 6,
+      "y": -7.5,
       "rot_deg": 40,
       "afloat": true
     },

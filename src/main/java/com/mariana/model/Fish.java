@@ -13,7 +13,8 @@ public record Fish(int id, Species species) {
         ROUND_SCAD("Round scad / Galunggong", "Common", 1, 50),
         FLYING_FISH("Flying fish", "Uncommon", 1, 100),
         TREVALLY("Trevally / Talakitok", "Rare", 1, 250),
-        TUNA("Tuna", "Rare", 1, 250);
+        TUNA("Tuna", "Rare", 1, 250),
+        UNIDENTIFIED("???", "Rare", 1, 250);
 
         public static java.util.List<Species> active() {
             return java.util.List.of(SARDINE, ROUND_SCAD, MACKEREL, FLYING_FISH, TREVALLY, TUNA);

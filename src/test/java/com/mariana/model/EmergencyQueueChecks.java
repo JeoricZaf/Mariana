@@ -17,6 +17,8 @@ public final class EmergencyQueueChecks {
             List<String> original=null;
             for(int retry=0;retry<2;retry++) {
                 ((Set<Hazard.Type>)introduced.get(game)).addAll(EnumSet.allOf(Hazard.Type.class));
+                if(day==5)field("elapsed").setFloat(game,DayConfig.DAY_FIVE_STORM+1);
+                ((List<Fish>)field("catches").get(game)).addAll(List.of(new Fish(1,Fish.Species.SARDINE),new Fish(2,Fish.Species.SARDINE)));
                 queued.setInt(game,game.day().maxHazards());
                 for(int step=0;step<8&&queued.getInt(game)>0;step++)dispatch.invoke(game,5f);
                 check(queued.getInt(game)==0,"Burst finishes or stops when eligible types run out");

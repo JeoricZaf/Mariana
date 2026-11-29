@@ -1,0 +1,102 @@
+[
+  {
+    "file": "model.glb",
+    "raw_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/model.glb",
+    "repository": "https://github.com/Mesh2Motion/mesh2motion-app",
+    "license": "CC0-1.0",
+    "attribution_requirement": "None",
+    "license_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/LICENSE-CC0.MD",
+    "format": "glb",
+    "sha256": "bce15f56f0ca4daf4e085337b2412116ab18d3165cb51ea672d1cb9f1194b37f"
+  },
+  {
+    "file": "idle-subtle.glb",
+    "raw_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/idle-subtle.glb",
+    "repository": "https://github.com/Mesh2Motion/mesh2motion-app",
+    "license": "CC0-1.0",
+    "attribution_requirement": "None",
+    "license_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/LICENSE-CC0.MD",
+    "format": "glb",
+    "sha256": "847e7940489504963800a04c5c25fdf29532b5f92064154c8a8cc87c74bdea30"
+  },
+  {
+    "file": "idle-talking.glb",
+    "raw_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/idle-talking.glb",
+    "repository": "https://github.com/Mesh2Motion/mesh2motion-app",
+    "license": "CC0-1.0",
+    "attribution_requirement": "None",
+    "license_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/LICENSE-CC0.MD",
+    "format": "glb",
+    "sha256": "d955f598b772c2de5832ed33178d7106e7f15251db1a0ca425626325fe6492c9"
+  },
+  {
+    "file": "walk.glb",
+    "raw_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/walk.glb",
+    "repository": "https://github.com/Mesh2Motion/mesh2motion-app",
+    "license": "CC0-1.0",
+    "attribution_requirement": "None",
+    "license_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/LICENSE-CC0.MD",
+    "format": "glb",
+    "sha256": "c961d6dd99856f597ef6f4d986260b5636fb55e8132ff6d0a3765cd8a34aeef1"
+  },
+  {
+    "file": "walk-carry.glb",
+    "raw_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/walk-carry.glb",
+    "repository": "https://github.com/Mesh2Motion/mesh2motion-app",
+    "license": "CC0-1.0",
+    "attribution_requirement": "None",
+    "license_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/LICENSE-CC0.MD",
+    "format": "glb",
+    "sha256": "6e1c3261d8655016d26abf746c7b8a4e5a052e8dafe65dee0be9b0ec12251678"
+  },
+  {
+    "file": "turn-right-90.glb",
+    "raw_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/turn-right-90.glb",
+    "repository": "https://github.com/Mesh2Motion/mesh2motion-app",
+    "license": "CC0-1.0",
+    "attribution_requirement": "None",
+    "license_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/LICENSE-CC0.MD",
+    "format": "glb",
+    "sha256": "3629a2f4257216e16d0d6d9ea720e46e6a5d60dbdd7ac94c2a6178d8ee5c77df"
+  },
+  {
+    "file": "sitting-idle.glb",
+    "raw_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/sitting-idle.glb",
+    "repository": "https://github.com/Mesh2Motion/mesh2motion-app",
+    "license": "CC0-1.0",
+    "attribution_requirement": "None",
+    "license_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/LICENSE-CC0.MD",
+    "format": "glb",
+    "sha256": "f727f07d89165bba6baf07eaf93ddb0e68606845c20feaa239f9dac08aa2dc6e"
+  },
+  {
+    "file": "sitting-enter.glb",
+    "raw_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/sitting-enter.glb",
+    "repository": "https://github.com/Mesh2Motion/mesh2motion-app",
+    "license": "CC0-1.0",
+    "attribution_requirement": "None",
+    "license_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/LICENSE-CC0.MD",
+    "format": "glb",
+    "sha256": "7a149a9b939b53e2dfa767542b1770cb848b52ee741e7a6ea784a9bec19e5e51"
+  },
+  {
+    "file": "sitting-talking.glb",
+    "raw_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/sitting-talking.glb",
+    "repository": "https://github.com/Mesh2Motion/mesh2motion-app",
+    "license": "CC0-1.0",
+    "attribution_requirement": "None",
+    "license_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/LICENSE-CC0.MD",
+    "format": "glb",
+    "sha256": "281c7bef4e56386282a771d475c642fb4ebf06662afbbc13832eff06871bdca3"
+  },
+  {
+    "file": "jog.glb",
+    "raw_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/jog.glb",
+    "repository": "https://github.com/Mesh2Motion/mesh2motion-app",
+    "license": "CC0-1.0",
+    "attribution_requirement": "None",
+    "license_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/LICENSE-CC0.MD",
+    "format": "glb",
+    "sha256": "8262507f43549549daedc4c660ee68d0aec56748140d4e81fd82b2315d37c70b"
+  }
+]

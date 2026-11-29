@@ -66,6 +66,7 @@ public final class FishingWeatherGpuChecks extends ApplicationAdapter {
                 ((AudioDirector)get("audio")).dispose();field(MarianaGame.class,"audio").set(game,new AudioDirector(false));
             } finally {Gdx.audio=originalAudio;}
             session=new GameSession(5234);session.startPracticeDay(5);session.startDay();
+            field(GameSession.class,"elapsed").setFloat(session,field(DayConfig.class,"DAY_FIVE_STORM").getFloat(null)+.1f);
             field(MarianaGame.class,"session").set(game,session);call("updateScene");
             var transition=(WeatherTransition)get("weatherTransition");transition.reset();transition.update(0,.3f,.5f,false);
             for(int i=0;i<30;i++) {

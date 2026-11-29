@@ -4,7 +4,6 @@ import com.badlogic.gdx.files.FileHandle;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Files;
 import com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader;
 import com.badlogic.gdx.graphics.g3d.model.data.ModelData;
-import com.badlogic.gdx.utils.JsonReader;
 
 import java.util.HashSet;
 import javax.imageio.ImageIO;
@@ -20,7 +19,7 @@ public final class BoatAssetChecks {
         var files = new Lwjgl3Files();
         FileHandle file = files.classpath(BoatAsset.PATH);
         if (!file.exists()) throw new AssertionError("Boat resource missing: " + file);
-        ModelData data = new G3dModelLoader(new JsonReader()).loadModelData(file);
+        ModelData data = new G3dModelLoader(new MeshUBJsonReader()).loadModelData(file);
         if (data.nodes.size != 158 || data.materials.size != 11) throw new AssertionError("Incomplete boat");
         int count = 0;
         var images = new HashSet<String>();
@@ -53,11 +52,11 @@ public final class BoatAssetChecks {
                 if(p.x<=com.mariana.model.VillageLayout.shoreX(p.z))throw new AssertionError("Moored float must stay seaward of the beach lip: "+p);
             }
         }
-        var departure=com.mariana.model.VillageLayout.DEPARTURE;
+        var departure=com.mariana.model.VillageLayout.LANDING;
         if(!com.mariana.model.VillageLayout.walkable(departure.x(),departure.z())
                 ||!departure.near(new com.mariana.model.VillageLayout.Point(departure.x()-.5f,departure.z()),com.mariana.model.VillageLayout.REACH))
-            throw new AssertionError("Departure interaction must remain reachable from land");
-        System.out.println("PASS moored floats clear sand and shed posts on open beach; departure remains reachable");
+            throw new AssertionError("Boat-side landing must remain reachable from land");
+        System.out.println("PASS moored floats clear sand and shed posts on open beach; boat-side landing remains reachable");
         var canopy=data.meshes.get(38);
         Ray shadeRay=new Ray();Vector3 shadeHit=new Vector3();
         for(float x=-1f;x<=1f;x+=.2f)for(float z=-3;z<=4.1f;z+=.1f)

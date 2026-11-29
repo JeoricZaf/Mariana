@@ -21,6 +21,8 @@ public final class FishingChallengeHud {
         FishingChallenge.View challenge = fish.challenge();
         if(challenge.mode() == FishingChallenge.Mode.NONE) return;
 
+
+        hud.fishingShade(352,64,576,156);
         String use = SettingsMenu.binding(settings, GameSettings.Action.USE);
         boolean click = settings.binding(GameSettings.Action.USE) == -1;
         String title = challenge.mode().label();
@@ -49,6 +51,7 @@ public final class FishingChallengeHud {
                 prompt = (click ? "Click" : "Press " + use) + " as the marker crosses each beat";
                 mousePrompt = click;
                 ruler(hud);
+
                 float tolerance = challenge.beatTolerance();
                 for(float center : challenge.beats()) {
                     band(hud, center - tolerance, center + tolerance);
@@ -57,6 +60,7 @@ public final class FishingChallengeHud {
                 marker(hud, challenge.marker(), TEXT);
             }
             case MASH -> {
+
                 prompt = "Left-click rapidly";mousePrompt = true;
                 countMarks(hud, challenge);
             }

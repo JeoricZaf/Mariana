@@ -2,4 +2,5 @@
 /assets/source/boat/originals/** -text whitespace=cr-at-eol
 /src/main/resources/models/boat/*.g3dj -text whitespace=cr-at-eol
 *.g3db filter=lfs diff=lfs merge=lfs -text
+assets/source/villages/malitbog/village_game.blend filter=lfs diff=lfs merge=lfs -text
 *.png filter=lfs diff=lfs merge=lfs -text

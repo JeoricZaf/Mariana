@@ -4,6 +4,9 @@ import com.badlogic.gdx.Gdx;
 import com.mariana.model.VillageLayout;
 import com.mariana.model.WaveHazard;
 import com.mariana.model.BoatDeck;
+import com.mariana.model.EndingDirector.Beat;
+import com.mariana.model.CapsizeMotion;
+import com.mariana.model.FatherVoice;
 import com.mariana.model.FishView;
 import com.mariana.model.Fish;
 import com.mariana.model.FishingLine;
@@ -25,7 +28,9 @@ import com.badlogic.gdx.graphics.g3d.model.Node;
 import com.badlogic.gdx.graphics.g3d.model.NodePart;
 import com.badlogic.gdx.math.collision.BoundingBox;
 import com.badlogic.gdx.graphics.g3d.Shader;
+import com.badlogic.gdx.graphics.g3d.shaders.DefaultShader;
 import com.badlogic.gdx.graphics.g3d.utils.DefaultShaderProvider;
+import com.badlogic.gdx.graphics.g3d.utils.DefaultTextureBinder;
 import com.badlogic.gdx.graphics.g3d.utils.RenderContext;
 import com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
@@ -71,33 +76,81 @@ public final class WorldRenderer implements Disposable {
     private float typhoonFog;
     private int retroStyle;
     private boolean skinnedWeather;
-    private final ModelBatch batch = new ModelBatch(new DefaultShaderProvider() {
-        @Override protected Shader createShader(Renderable renderable) {
-            return new RealisticAssets.AssetShader(renderable,config) {
-                @Override public void begin(Camera camera, RenderContext context) {
-                    super.begin(camera,context);
-                    // DefaultShader encodes fog range in this component. Override its
-                    // density without clipping geometry or changing gameplay targeting.
-                    float clearAir = camera==bayCamera ? 1.4e-9f : 1.1881f/(camera.far*camera.far);
-                    if(retroStyle>0)clearAir=camera==bayCamera ? clearAir*1.65f : clearAir+.000035f;
-                    float density = clearAir+typhoonFog*typhoonFog*.006f;
-                    set(u_cameraPosition,camera.position.x,camera.position.y,camera.position.z,density);
-                    if(program.hasUniform("u_retro"))program.setUniformi("u_retro",retroStyle);
-                }
-            };
+    /** Light/shadow elevation ashore, where the visible sun is pinned ~3 deg up and ground shadows would vanish. */
+    static final float ASHORE_LIGHT_DEGREES = 38f;
+    /** Ashore, shadows on: sun brightness gain and how much of the sunset orange the sun keeps (1 = all). */
+    static final float ASHORE_SUN_GAIN = 1.7f, ASHORE_SUN_WARMTH = .5f;
+    private final SunShadow shadows = new SunShadow();
+    private final Vector3 lightDirection = new Vector3();
+    private final java.util.Set<Material> boatMaterials = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    private final com.badlogic.gdx.utils.Pool<Renderable> shadowPool = new com.badlogic.gdx.utils.Pool<>() {
+        @Override protected Renderable newObject() { return new Renderable(); }
+    };
+    private final com.badlogic.gdx.utils.Array<Renderable> shadowCasters = new com.badlogic.gdx.utils.Array<>();
+    private BoundingBox villageBounds;
+    /** Set just before the main opaque pass at sea: its flush draws the map from the exact submitted transforms. */
+    private boolean seaShadowPending;
+    private boolean currentShore, wasShore, houseInterior;
+    private SceneState bayState;
+    private float bayStorm;
+    private int currentEffectsTier = 2;
+    private final RenderContext batchContext = new RenderContext(new DefaultTextureBinder(DefaultTextureBinder.LRU, 1, 13));
+    private final ModelBatch batch = new ModelBatch(
+        batchContext,
+        new DefaultShaderProvider() {
+            @Override protected Shader createShader(Renderable renderable) {
+                if(renderable.environment==bayEnvironment)return bayShader(renderable);
+                return new RealisticAssets.AssetShader(renderable,config) {
+                    @Override public boolean canRender(Renderable candidate) {
+                        return candidate.environment!=bayEnvironment&&super.canRender(candidate);
+                    }
+                    @Override public void begin(Camera camera, RenderContext context) {
+                        super.begin(camera,context);
+                        // DefaultShader encodes fog range in this component. Override its
+                        // density without clipping geometry or changing gameplay targeting.
+                        float clearAir = camera==bayCamera ? 1.4e-9f : 1.1881f/(camera.far*camera.far);
+                        if(retroStyle>0)clearAir=camera==bayCamera ? clearAir*1.65f : clearAir+.000035f;
+                        float density = clearAir+typhoonFog*typhoonFog*.006f;
+                        set(u_cameraPosition,camera.position.x,camera.position.y,camera.position.z,density);
+                        shadows.bindAsset(program,!houseInterior);
+                        if(program.hasUniform("u_retro"))program.setUniformi("u_retro",retroStyle);
+                        if(program.hasUniform("u_celShading"))program.setUniformf("u_celShading",celShading?1f:0f);
+                    }
+                    @Override protected void bindBeachTextures(Renderable renderable) {
+                        if(shoreSim!=null)shoreSim.bindBeach(program,currentShore,currentEffectsTier);
+                    }
+                };
+            }
+        }) {
+        @Override public void begin(Camera cam) {
+            super.begin(cam);
+            batchContext.begin();
         }
-    });
+        @Override public void flush() {
+            if(seaShadowPending) { seaShadowPending=false; drawSeaShadow(renderables); }
+            super.flush();
+        }
+        @Override public void end() {
+            super.end();
+            batchContext.end();
+        }
+    };
     private final Environment environment = new Environment();
     private final Environment bayEnvironment = new Environment();
     private final DirectionalLight sunlight = new DirectionalLight();
     private final PointLight porchLight = new PointLight();
     private final PointLight shedLight = new PointLight();
     private final ColorAttribute ambient = new ColorAttribute(ColorAttribute.AmbientLight, Color.WHITE);
-    private final ColorAttribute bayAmbient = new ColorAttribute(ColorAttribute.AmbientLight, Color.WHITE);
+    /** Current scene ambient light; HUD overlays tint by it so they sit in the scene's lighting. */
+    public Color ambientLight() { return ambient.color; }
     private final ColorAttribute fog = new ColorAttribute(ColorAttribute.Fog, Color.WHITE);
     private final Mesh skyMesh, horizonMesh, rainMesh;
-    private Mesh oceanMesh;
-    private final ShaderProgram skyShader, oceanShader, hullWaterShader, rainShader;
+    private Mesh oceanMesh, shoreOceanMesh;
+    private final ShaderProgram skyShader, oceanShader, openOceanShader, shoreOceanShader, shoreHullOceanShader, hullWaterShader, rainShader;
+    /** Rest-grid half-width of the ocean quads drawn with the hull cut-out; the rest skip its discard. */
+    private static final float HULL_BLOCK=16, HULL_REACH=7.5f;
+    private int hullBlockIndices;
+    private int shoreHullStart, shoreHullCount, shoreSurfStart, shoreSurfCount, shoreOuterStart, shoreOuterCount;
     private final SpectralOcean ocean;
     private final OceanMaterial waterMaterial;
     private final FishingSplashes fishingSplashes = new FishingSplashes();
@@ -108,10 +161,10 @@ public final class WorldRenderer implements Disposable {
     private final WorldTarget worldTarget=new WorldTarget();
     private int causticFrame;
     private final WaterCoast coast;
-    private final WaterBreakers breakers;
+    private final ShoreSim shoreSim;
     private final float[] rainVertices = new float[WEATHER_SEGMENTS * 6 * 7];
     private final float[] rainSeeds = new float[RAIN_LIMIT * 4];
-    private final Vector3 sunDirection = new Vector3();
+    private final Vector3 sunDirection = new Vector3(), skyLight = new Vector3();
     private final Vector3 rodTip = new Vector3();
     private final Vector3 lineStart = new Vector3(), lineEnd = new Vector3();
     private final Matrix4 rodTransform = new Matrix4();
@@ -133,6 +186,8 @@ public final class WorldRenderer implements Disposable {
     private float seaRoughness = -1, previousSeaTime, boatHeel;
     private float waterAge,waterActive;
     private int waterPortMask, waterCrestCount=WaveHazard.CREST_COUNT;
+    private final Vector3 arrivalSwell = new Vector3();
+    private boolean trackingArrivalSwell;
     private final Vector3 temporary = new Vector3();
 
     private final ModelInstance[] rods = new ModelInstance[3];
@@ -146,12 +201,19 @@ public final class WorldRenderer implements Disposable {
     private boolean hookVisible, balanceView;
     private final ModelInstance[] catchContents=new ModelInstance[12];
     private final Fish.Species[] catchContentSpecies=new Fish.Species[12];
+    private final ModelInstance[] crateContents=new ModelInstance[5];
+    private final Fish.Species[] crateContentSpecies=new Fish.Species[5];
     private final RodFlex[] rodFlex = new RodFlex[3];
     private float rodTension, rodBend, rodSway;
     private final ModelInstance hammer, spear, shark, sharkTail, retreatingShark, retreatingSharkTail;
     private final ModelInstance catchBucket, sharkBlood;
+    private final ModelInstance crate, radioHatch;
     private final ModelInstance warningRing, floodPlane, line, bobber, bait;
     private final ModelInstance alertSignal, bucket;
+    private FatherActor father; // ponytail: loaded on Day 1's first frame (behind the black title card), kept after.
+    private EndingActors endingActors;
+    private AshoreScene ashoreScene;
+    private final Vector3 fatherPoint=new Vector3();
 
     private final Map<Mesh,float[]> floodVertices=new java.util.IdentityHashMap<>();
     private final Map<Mesh,float[]> floodOriginalVertices=new java.util.IdentityHashMap<>();
@@ -216,16 +278,22 @@ public final class WorldRenderer implements Disposable {
         waterMaterial = new OceanMaterial();
         wake = new WaterWake();
         caustics = new WaterCaustics();
-        breakers = new WaterBreakers(coast);
+        shoreSim = new ShoreSim(coast, waterMaterial.lace());
+        currentEffectsTier = quality.get(com.mariana.model.GameSettings.Key.EFFECTS);
+        shoreSim.setQuality(currentEffectsTier);
         skyShader = shader("sky");
-        oceanShader = shader("ocean");
-        hullWaterShader = shader("hullwater");
+        oceanShader = shader("ocean","#define OPEN_WATER\n#define HULL_MASK\n");
+        openOceanShader = shader("ocean","#define OPEN_WATER\n");
+        shoreOceanShader = shader("ocean","#define SHORE_WATER\n");
+        shoreHullOceanShader = shader("ocean","#define SHORE_WATER\n#define SHORE_HULL_MASK\n");
+        hullWaterShader = shader("hullwater","#define HULL_WATER\n");
         rainShader = shader("rain");
         flows = new WaterFlows();
         skyMesh = new Mesh(true, 4, 6, new VertexAttribute(VertexAttributes.Usage.Position, 2, "a_position"));
         skyMesh.setVertices(new float[]{-1,-1, 1,-1, 1,1, -1,1});
         skyMesh.setIndices(new short[]{0,1,2, 2,3,0});
         oceanMesh = buildOceanMesh();
+        shoreOceanMesh = buildShoreOceanMesh();
         horizonMesh = buildHorizonMesh();
         rainMesh = new Mesh(false, WEATHER_SEGMENTS * 6, 0,
                 new VertexAttribute(VertexAttributes.Usage.Position, 3, "a_position"),
@@ -237,11 +305,8 @@ public final class WorldRenderer implements Disposable {
         environment.set(ambient);
         environment.set(fog);
         environment.add(sunlight);
-        bayEnvironment.set(bayAmbient);
-        bayEnvironment.set(fog);
         // The model shader owns depth state, so put the far band on the pass itself.
         bayEnvironment.set(new DepthTestAttribute(GL20.GL_LEQUAL,.99994f,.999995f,true));
-        bayEnvironment.add(sunlight);
         porchLight.set(1f,.65f,.28f,0,3.65f,2.9f,8f);
         environment.add(porchLight);
         var lampPosition=VillageLayout.SHED_LIGHT;
@@ -249,7 +314,8 @@ public final class WorldRenderer implements Disposable {
         environment.add(shedLight);
 
         boat = instance(keep(BoatAsset.load()));
-        bay=instance(keep(assets.loadPath("models/realistic/islands-sogod-bay.g3dj")));
+        for(Material material:boat.materials)boatMaterials.add(material);
+        bay=instance(keep(assets.loadPath("models/realistic/islands-sogod-bay.g3db")));
         String bundleOverride=System.getProperty("mariana.villageBundle");
         village=bundleOverride!=null&&!bundleOverride.isBlank()?
             new VillageScene(Gdx.files.absolute(new java.io.File(bundleOverride).getAbsolutePath())):
@@ -265,6 +331,13 @@ public final class WorldRenderer implements Disposable {
             BoundingBox bounds=model.calculateBoundingBox(new BoundingBox());
             fishSizes.put(species,new FishSize(-bounds.min.z,bounds.getDepth(),bounds.max.y));
         }
+        caughtFish.put(Fish.Species.UNIDENTIFIED,instance(caughtFish.get(Fish.Species.TREVALLY).model));
+        lowFish.put(Fish.Species.UNIDENTIFIED,instance(lowFish.get(Fish.Species.TREVALLY).model));
+        fishSizes.put(Fish.Species.UNIDENTIFIED,fishSizes.get(Fish.Species.TREVALLY));
+        Shapes hatch=new Shapes();
+        hatch.box(woodDark,.46f,.045f,.42f,0,BoatDeck.FLOOR_Y+.025f,BoatDeck.RADIO_HATCH_Z);
+        hatch.box(darkMetal,.15f,.025f,.035f,0,BoatDeck.FLOOR_Y+.06f,BoatDeck.RADIO_HATCH_Z-.12f);
+        radioHatch=instance(keep(hatch.end()));
         viewmodel=new Viewmodel(instance(keep(assets.load("tool-motion"))));
         hammer=instance(keep(assets.load("hammer")));
         spear=instance(keep(assets.load("spear")));
@@ -285,6 +358,7 @@ public final class WorldRenderer implements Disposable {
             mesh.setVertices(data);
         }
         catchBucket=new ModelInstance(bucket.model);
+        crate = instance(keep(assets.load("crate")));
         sharkBlood=instance(buildDisc(transparent("shark-blood", "ad1328", .66f)));
         warningRing = instance(buildRing(emissive("warning", "f6bc69", .60f), .80f, .91f));
         Material floodMaterial = transparent("deck-water", "598a96", .2f);
@@ -322,45 +396,102 @@ public final class WorldRenderer implements Disposable {
             caustics.dispose();int level=next.get(com.mariana.model.GameSettings.Key.CAUSTICS);
             caustics=level==2?new WaterCaustics():new WaterCaustics(80,40);
         }
+        int nextEffects=next.get(com.mariana.model.GameSettings.Key.EFFECTS);
+        if(nextEffects!=currentEffectsTier) {
+            currentEffectsTier=nextEffects;
+            shoreSim.setQuality(nextEffects);
+        }
+        village.setLodDistanceScale(next.lodDistanceScale());
+        shadows.configure(next.get(com.mariana.model.GameSettings.Key.SHADOWS));
         quality=next;setWaterLod(WaterLod.values()[next.get(com.mariana.model.GameSettings.Key.WATER)]);
         java.util.Set<com.badlogic.gdx.graphics.Texture> textures=java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
         for(Model model:ownedModels)for(Material material:model.materials)for(var attr:material)if(attr instanceof com.badlogic.gdx.graphics.g3d.attributes.TextureAttribute t)textures.add(t.textureDescription.texture);
         for(var texture:textures)texture.setAnisotropicFilter(next.get(com.mariana.model.GameSettings.Key.ANISOTROPY));
         flows.configure(next);
     }
+    private boolean celShading = true;
+    public void setCelShading(boolean enabled) { celShading=enabled; }
+    public boolean celShading() { return celShading; }
     public void render(PerspectiveCamera gameplayCamera, SceneState state, float dt) {
         if(disposed)return;
-        boolean scaled=worldTarget.begin(quality),rendered=false;
+        boolean capsize=state.endingBeat==com.mariana.model.EndingDirector.Beat.CAPSIZE;
+        float wetness=capsize?com.mariana.model.EndingDirector.capsizeWetness(state.endingProgress):0;
+        boolean scaled=worldTarget.begin(quality,celShading,wetness>0),rendered=false;
         retroStyle=scaled&&quality.pixelScale()>0 ? (quality.boldPixels()?2:1) : 0;
         try {renderWorld(gameplayCamera,state,dt);rendered=true;}
-        finally {if(scaled){if(rendered)worldTarget.end();else worldTarget.abort();}}
+        finally {if(scaled){if(rendered)worldTarget.end(state.submersion(),wetness,state.endingProgress,quality);else worldTarget.abort();}}
     }
     public boolean bucketScoopStarted() { return bucketCycle.scoopStarted(); }
     public boolean bucketPourStarted() { return bucketCycle.pourStarted(); }
 
+    private EndingActors endingActors() {
+        if (endingActors==null) endingActors=new EndingActors(path -> keep(assets.loadPath(path)));
+        return endingActors;
+    }
+
+    private AshoreScene shoreStory() {
+        if (ashoreScene==null) ashoreScene=new AshoreScene(endingActors(),assets);
+        return ashoreScene;
+    }
+
+    static boolean showsViewmodel(SceneState state, boolean firstPerson) {
+        return firstPerson && !state.cinematic && !state.shore && state.endingBeat == null
+            && (state.ashore == null || !state.ashore.filming()) && state.braceAmount < .5f;
+    }
     private void renderWorld(PerspectiveCamera gameplayCamera, SceneState state, float dt) {
         if (disposed) return;
+        if (state.indoors || state.ashore!=null && state.ashore.filming()) {
+            seaShadowPending=false;
+            houseInterior=true;
+            try { shoreStory().interior(batch,gameplayCamera,state,dt,village); }
+            finally { houseInterior=false; }
+            worldTarget.outline(gameplayCamera,0f,false);
+            return;
+        }
         typhoonFog=MathUtils.clamp(state.fogAmount,0,1);
+        currentShore=state.shore;
         coast.nearShore=state.shore;
+        boolean idleAshore=state.shore&&state.travelWake==0f;
         float storm = MathUtils.clamp(Math.max(state.storm,state.rain*.65f),0,1);
         skinnedWeather=state.rain>.03f||state.wind>.03f||state.storm>.7f;
         float targetRoughness = MathUtils.clamp(Math.max(storm,Math.max(state.balanceSide!=0?1f:0f,state.waveImpact)),0,1);
         float seaDt = MathUtils.clamp(state.time-previousSeaTime,0,.1f);
         previousSeaTime = state.time;
-        if(seaRoughness<0)seaRoughness=targetRoughness;
+        // Arriving ashore starts the village sea at its settled state instead of easing out of the open-sea weather.
+        if(seaRoughness<0||state.shore&&!wasShore)seaRoughness=targetRoughness;
         seaRoughness = MathUtils.lerp(seaRoughness,targetRoughness,1-(float)Math.exp(-seaDt*.65f));
+        coast.advanceSurf(seaDt,seaRoughness);
         ocean.update(state.time,seaDt,seaRoughness);
-        if(state.balanceSide!=0){waterAge=state.waveAge;waterPortMask=state.wavePortMask;waterCrestCount=state.waveCrestCount;}
-        else waterAge+=seaDt;
-        waterActive=MathUtils.lerp(waterActive,state.balanceSide!=0?1:0,1-(float)Math.exp(-seaDt*2));
-        float hullAverage=(ocean.height(-4,0)+ocean.height(4,0)+ocean.height(0,6.5f)+ocean.height(0,-6.5f))*.25f;
-        wake.update(state,seaDt,ocean.height(0,0)-hullAverage);
+        if(state.shore) {
+            if(!wasShore) {
+                shoreSim.warmStart(state.time,seaRoughness);
+                wasShore=true;
+            }
+            shoreSim.update(seaDt,state.time,seaRoughness);
+        } else if(wasShore) {
+            wasShore=false;
+        }
+        if(state.capsizeMotion!=null) {
+            waterAge=state.capsizeMotion.crestAge();
+            waterActive=state.capsizeMotion.crestStrength();
+            waterPortMask=0;
+            waterCrestCount=1;
+        } else {
+            if(state.balanceSide!=0){waterAge=state.waveAge;waterPortMask=state.wavePortMask;}
+            else waterAge+=seaDt;
+            waterActive=MathUtils.lerp(waterActive,state.balanceSide!=0?1:0,1-(float)Math.exp(-seaDt*2));
+            waterCrestCount=state.waveCrestCount;
+        }
+        if(!idleAshore) {
+            float hullAverage=(ocean.height(-4,0)+ocean.height(4,0)+ocean.height(0,6.5f)+ocean.height(0,-6.5f))*.25f;
+            wake.update(state,seaDt,ocean.height(0,0)-hullAverage);
+        }
         float heelTarget = -MathUtils.clamp(state.boatTilt,-1,1)*WaveHazard.CAPSIZE_DEGREES;
         // The player's weight lowers that rail, but the hull follows more slowly than the player.
         if (state.braceAmount>0) heelTarget -= state.counterbalanceLean*.30f;
         float heelRate = state.balanceSide!=0 ? 2.8f : 7f;
         boatHeel = MathUtils.lerp(boatHeel,heelTarget,1-(float)Math.exp(-seaDt*heelRate));
-        updateBoatPresentation(gameplayCamera,state);
+        updateBoatPresentation(gameplayCamera,state,seaDt);
         inverseBoatTransform.set(boatTransform).inv();
         float[] boatMatrix=boatTransform.val;
         hullWaterMotion.advance(seaDt,boatMatrix[Matrix4.M10]/Math.max(.1f,boatMatrix[Matrix4.M11]),
@@ -380,7 +511,7 @@ public final class WorldRenderer implements Disposable {
                 new Vector3(camera.position).mulAdd(camera.direction,.85f),.07f,null));
         ModelInstance rod=rods[MathUtils.clamp(state.rodLevel,0,2)];
         boolean firstPerson=freeCamera==null||!freeCamera.enabled();
-        boolean freeHands=firstPerson&&state.braceAmount<.5f&&!state.deathPose;
+        boolean freeHands=showsViewmodel(state,firstPerson);
         boolean showBucket=freeHands&&"BUCKET".equals(viewmodel.tool());
         boolean showSpear=freeHands&&"SPEAR".equals(viewmodel.tool());
         boolean showHammer=freeHands&&"HAMMER".equals(viewmodel.tool());
@@ -406,14 +537,28 @@ public final class WorldRenderer implements Disposable {
         float sunAngle=.055f+progress*(MathUtils.PI-.11f);
         sunDirection.set(MathUtils.cos(sunAngle),MathUtils.sin(sunAngle),-.35f).nor();
         float daylight=.40f+.60f*MathUtils.sin(sunAngle);
+        SkyLight.irradiance(sunDirection,storm,typhoonFog,presentationHeat(state),state.time,skyLight);
         float solarFade=MathUtils.clamp((sunDirection.y-.08f)/.57f,0,1);
         float warmth=1-solarFade*solarFade*(3-2*solarFade);
         ambient.color.set(.53f-storm*.30f+flash*.25f+heat*.07f,.58f-storm*.31f+flash*.25f+heat*.025f,.58f-storm*.25f+flash*.25f-heat*.035f,1);
+        // Ashore the light and shadow rise to a readable angle on the same azimuth; the sky, water
+        // and colour keep the real sun. Off keeps today's light exactly.
+        lightDirection.set(sunDirection);
+        boolean shoreLift=state.shore&&shadows.active();
+        if(shoreLift) {
+            float horizontal=(float)Math.sqrt(sunDirection.x*sunDirection.x+sunDirection.z*sunDirection.z);
+            float elevation=Math.max(MathUtils.atan2(sunDirection.y,horizontal),ASHORE_LIGHT_DEGREES*MathUtils.degreesToRadians);
+            float scale=MathUtils.cos(elevation)/Math.max(horizontal,1e-6f);
+            lightDirection.set(sunDirection.x*scale,MathUtils.sin(elevation),sunDirection.z*scale).nor();
+        }
         sunlight.set(1.02f-storm*.84f+flash*.55f+heat*.10f,.88f-storm*.66f+flash*.58f+heat*.035f,.66f-storm*.37f+flash*.65f-heat*.06f,
-                -sunDirection.x,-sunDirection.y,-sunDirection.z);
+                -lightDirection.x,-lightDirection.y,-lightDirection.z);
         ambient.color.mul(daylight,daylight,daylight,1);
-        sunlight.color.mul(1,.94f-warmth*.18f,.92f-warmth*.30f,1);
+        float sunWarmth=shoreLift?warmth*ASHORE_SUN_WARMTH:warmth;
+        sunlight.color.mul(1,.94f-sunWarmth*.18f,.92f-sunWarmth*.30f,1);
         sunlight.color.mul(daylight,daylight,daylight,1);
+        // Shadows only read if the light they remove is strong; sky and water keep the real sun.
+        if(shoreLift)sunlight.color.mul(ASHORE_SUN_GAIN,ASHORE_SUN_GAIN,ASHORE_SUN_GAIN,1);
         porchLight.intensity=.65f+storm*2.25f+warmth*.75f;
         shedLight.intensity=state.shore?13f:0;
         if(state.shore) {
@@ -423,7 +568,10 @@ public final class WorldRenderer implements Disposable {
         fog.color.set(.75f-storm*.41f,.79f-storm*.37f,.74f-storm*.28f,1);
         fog.color.lerp(new Color(.98f,.59f,.33f,1),warmth*(1-storm)*.45f);
         fog.color.lerp(new Color(.43f,.51f,.53f,1),typhoonFog);
-        if(storm<.995f&&quality.get(com.mariana.model.GameSettings.Key.CAUSTICS)>0&&(quality.get(com.mariana.model.GameSettings.Key.CAUSTICS)==2||causticFrame++%2==0))caustics.update(ocean,sunDirection);
+        if(storm<.995f&&quality.get(com.mariana.model.GameSettings.Key.CAUSTICS)>0) {
+            int causticCadence=idleAshore?4:(quality.get(com.mariana.model.GameSettings.Key.CAUSTICS)==2?1:2);
+            if(causticFrame++%causticCadence==0)caustics.update(ocean,sunDirection);
+        }
 
         // WorldTarget established the actual bound target's physical pixel viewport.
         Gdx.gl.glClearColor(.31f,.41f,.46f,1);
@@ -435,6 +583,7 @@ public final class WorldRenderer implements Disposable {
         Gdx.gl.glDisable(GL20.GL_CULL_FACE);
         skyShader.bind();
         skyShader.setUniformMatrix("u_invProjectionView",camera.invProjectionView);
+        skyShader.setUniformf("u_stormBolt",state.stormBolt?1f:0f);
         common(skyShader,camera,state,storm);
         skyMesh.render(skyShader,GL20.GL_TRIANGLES);
 
@@ -442,9 +591,13 @@ public final class WorldRenderer implements Disposable {
         Gdx.gl.glDepthMask(true);
         Gdx.gl.glDepthFunc(GL20.GL_LEQUAL);
 
-        bayAmbient.color.set(ambient.color).add(.13f,.17f,.20f,0);
-        drawBay(camera,state.shore);
+        if(state.shore) {
+            village.ride((x,z)->seaHeight(x,z,state.time));
+            drawShoreShadow(state);
+        }
+        drawBay(camera,state,storm);
         weatherObstacles.clear();
+        seaShadowPending=!state.shore&&shadows.active();
         batch.begin(camera);
         // The boat source's +Z bow faces -Z in the scene; the 180 turn is shared by every on-boat object.
         boat.transform.set(boatTransform).rotate(Vector3.Y,180);
@@ -452,8 +605,17 @@ public final class WorldRenderer implements Disposable {
         if(state.shore) {
             village.render(batch,environment,camera,lodPosition);
             collectSurface(village.instance());
+            // The family home stands every day; the endings keep their own staging.
+            if(state.endingBeat==null)shoreStory().village(batch,environment,state,dt);
         }
-        drawCatchBucket(state);
+        if(!state.crateLoose)drawCatchBucket(state);
+        if(state.endingBeat!=null||state.dayOneRideHome()) {
+            var actors = endingActors();
+            if(state.dayOneRideHome())actors.drawEngine(batch,environment,boatTransform,0,0);
+            else actors.draw(batch,environment,state,boatTransform,dt);
+        } else if(state.crateLoose)drawCrate(state);
+        if(state.radioHatch&&!state.shore)renderOnBoat(radioHatch);
+        drawFather(state,seaDt);
         castObstacles.clear();castObstacles.addAll(weatherObstacles);
         drawFish(state);
         drawLeaks(state);
@@ -504,44 +666,57 @@ public final class WorldRenderer implements Disposable {
         batch.end();
 
         worldTarget.occlude(camera);
+        float worldFogDensity=1.1881f/(camera.far*camera.far)+typhoonFog*typhoonFog*.006f;
+        worldTarget.outline(camera,worldFogDensity,false);
 
         flows.prepare(state,seaDt,bucketCycle.phase(),showBucket,bucket,boatTransform,hullWaterMotion,hullRipples,
             weatherObstacles,(x,z)->seaHeight(x,z,state.time),wake,camera);
 
         // The water sees the opaque hull / islands through depth and color, before weather and held tools.
-        oceanShader.bind();
-        waterMaterial.capture(oceanShader);
-        oceanShader.setUniformMatrix("u_projectionView",camera.combined);
-        oceanShader.setUniformMatrix("u_invProjectionView",camera.invProjectionView);
-        common(oceanShader,camera,state,storm);
         fishingSplashes.update(state);
-        fishingSplashes.bind(oceanShader);
-        flows.bindImpacts(oceanShader,false);
-        ocean.bind(oceanShader);
-        wake.bind(oceanShader);
-        caustics.bind(oceanShader);
-        coast.bind(oceanShader);
-        oceanShader.setUniformf("u_lodPosition",lodPosition);
-        oceanShader.setUniformf("u_waterLod",waterLod.near,waterLod.far);
-        oceanShader.setUniformf("u_roughness",seaRoughness);
-        oceanShader.setUniformf("u_windSpeed",OceanSpectrum.wind(seaRoughness));
-        oceanShader.setUniformf("u_wave",waterAge,waterActive,WaveHazard.FIRST_IMPACT,WaveHazard.IMPACT_SPACING);
-        oceanShader.setUniformi("u_wavePattern",waterPortMask,waterCrestCount);
-        oceanShader.setUniformi("u_hull",0);
-        oceanShader.setUniformf("u_travelWake",state.travelWake);
-        oceanShader.setUniformMatrix("u_hullTransform",boatTransform);
-        oceanShader.setUniformMatrix("u_inverseHullTransform",inverseBoatTransform);
         Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);Gdx.gl.glDepthMask(true);Gdx.gl.glDisable(GL20.GL_BLEND);Gdx.gl.glDisable(GL20.GL_CULL_FACE);
         // Extend only the sea to its horizon, retaining the gameplay/opaque camera's far plane.
         org.lwjgl.opengl.GL32.glEnable(org.lwjgl.opengl.GL32.GL_DEPTH_CLAMP);
-        // Per-sample record of where the sea is visible, for the sand decal; survives MSAA unlike a depth resolve.
-        Gdx.gl.glEnable(GL20.GL_STENCIL_TEST);Gdx.gl.glStencilFunc(GL20.GL_ALWAYS,1,255);Gdx.gl.glStencilOp(GL20.GL_KEEP,GL20.GL_KEEP,GL20.GL_REPLACE);
-        oceanMesh.render(oceanShader,GL20.GL_TRIANGLES);
-        horizonMesh.render(oceanShader,GL20.GL_TRIANGLES);
-        Gdx.gl.glDisable(GL20.GL_STENCIL_TEST);
+        if(state.shore) {
+            boolean boatAtMooring=Math.abs(state.boatX-VillageLayout.MOORING.x())<=3f
+                &&Math.abs(state.boatZ-VillageLayout.MOORING.z())<=3f;
+            shoreHullOceanShader.bind();
+            waterMaterial.capture(shoreHullOceanShader);
+            configureOcean(shoreHullOceanShader,camera,state,storm);
+            if(boatAtMooring) {
+                if(shoreHullCount>0)shoreOceanMesh.render(shoreHullOceanShader,GL20.GL_TRIANGLES,shoreHullStart,shoreHullCount);
+                if(shoreSurfCount>0) {
+                    shoreOceanShader.bind();waterMaterial.bindScene(shoreOceanShader);
+                    configureOcean(shoreOceanShader,camera,state,storm);
+                    shoreOceanMesh.render(shoreOceanShader,GL20.GL_TRIANGLES,shoreSurfStart,shoreSurfCount);
+                }
+            } else if(shoreHullCount+shoreSurfCount>0) {
+                shoreOceanMesh.render(shoreHullOceanShader,GL20.GL_TRIANGLES,shoreHullStart,shoreHullCount+shoreSurfCount);
+            }
+            ShaderProgram outerShader=boatAtMooring?openOceanShader:oceanShader;
+            outerShader.bind();waterMaterial.bindScene(outerShader);
+            configureOcean(outerShader,camera,state,storm);
+            if(shoreOuterCount>0)shoreOceanMesh.render(outerShader,GL20.GL_TRIANGLES,shoreOuterStart,shoreOuterCount);
+            horizonMesh.render(outerShader,GL20.GL_TRIANGLES);
+        } else {
+            // The cut-out describes an upright cockpit. An inverted boat keeps the sea outside its shell.
+            ShaderProgram nearOcean=state.endingRoll>90||state.submersion()>0?openOceanShader:oceanShader;
+            nearOcean.bind();
+            waterMaterial.capture(nearOcean);
+            configureOcean(nearOcean,camera,state,storm);
+            // The hull cut-out's discard disables early depth testing for the whole draw. At sea, only the
+            // quads near the hull can reach it, so the rest of the sea draws with an identical shader without it.
+            float boatOffset=Math.max(Math.abs(boatTransform.val[Matrix4.M03]),Math.abs(boatTransform.val[Matrix4.M23]));
+            boolean split=nearOcean!=openOceanShader&&boatOffset+HULL_REACH+ocean.maximumDrift<HULL_BLOCK;
+            oceanMesh.render(nearOcean,GL20.GL_TRIANGLES,0,split?hullBlockIndices:oceanMesh.getNumIndices());
+            ShaderProgram open=nearOcean;
+            if(split) {
+                open=openOceanShader;open.bind();waterMaterial.bindScene(open);configureOcean(open,camera,state,storm);
+                oceanMesh.render(open,GL20.GL_TRIANGLES,hullBlockIndices,oceanMesh.getNumIndices()-hullBlockIndices);
+            }
+            horizonMesh.render(open,GL20.GL_TRIANGLES);
+        }
         org.lwjgl.opengl.GL32.glDisable(org.lwjgl.opengl.GL32.GL_DEPTH_CLAMP);
-        if(state.shore&&quality.get(com.mariana.model.GameSettings.Key.EFFECTS)>0)breakers.draw(camera,state,sunDirection,seaRoughness,storm,ocean,waterMaterial,quality.get(com.mariana.model.GameSettings.Key.EFFECTS)==2);
-
         if(state.flood>.0001f) {
             // Resolve the opaque scene plus exterior sea: interior refraction must see the floor,
             // but must never sample the hull-water surface that is currently being drawn.
@@ -574,12 +749,13 @@ public final class WorldRenderer implements Disposable {
         flows.draw(camera,state,sunDirection,waterMaterial);
         if (!state.cinematic && !state.sharkStrikes.isEmpty()) {
             batch.begin(camera);
+            drawRetreatingSharks(state);
             drawSharkBlood(state);
             batch.end();
         }
 
         List<ModelInstance> foreground=new ArrayList<>();
-        if (firstPerson && !state.cinematic && (showRod || showBucket || showHammer || showSpear
+        if (freeHands && (showRod || showBucket || showHammer || showSpear
                 || state.workAmount>0 || state.catchAmount>0)) {
 
             if(showBucket&&!bucketAction) {
@@ -591,7 +767,7 @@ public final class WorldRenderer implements Disposable {
                 viewmodel.place(spear);
                 foreground.add(spear);
             } else if(showRod)foreground.add(rod);
-            if(state.catchAmount>0&&state.catchAmount<=SceneState.CATCH_DISPLAY_START&&!state.fishing) {
+            if(!state.cinematic&&state.catchAmount>0&&state.catchAmount<=SceneState.CATCH_DISPLAY_START&&!state.fishing) {
                 ModelInstance fish=caughtFish.get(state.catchSpecies);
                 fish.transform.set(fishPickupPose);
                 foreground.add(fish);
@@ -608,12 +784,15 @@ public final class WorldRenderer implements Disposable {
         if(bucketAction)collectSurface(bucket);
         weatherIndex=new WeatherSurfaces.Index(weatherObstacles);
         if (state.rain>.03f) drawRain(camera,state,state.rain);
+        if(state.endingBeat!=null)endingActors.lettering(camera,state);
+        if(state.shore&&state.ashore!=null&&!state.ashore.banner().isEmpty())shoreStory().banner(camera,state);
         if (!foreground.isEmpty()) {
             // Keep the existing comfortable held-tool depth layer after weather collision collection.
             Gdx.gl.glClear(GL20.GL_DEPTH_BUFFER_BIT);
             batch.begin(camera);
             for (ModelInstance object:foreground) batch.render(object,environment);
             batch.end();
+            worldTarget.outline(camera,0f,true);
         }
         Gdx.gl.glDepthMask(true);
         Gdx.gl.glDisable(GL20.GL_CULL_FACE);
@@ -632,11 +811,35 @@ public final class WorldRenderer implements Disposable {
         }
     }
 
+    private void configureOcean(ShaderProgram shader, PerspectiveCamera camera, SceneState state, float storm) {
+        shader.setUniformMatrix("u_projectionView",camera.combined);
+        shader.setUniformMatrix("u_invProjectionView",camera.invProjectionView);
+        common(shader,camera,state,storm);
+        fishingSplashes.bind(shader);
+        flows.bindImpacts(shader,false);
+        ocean.bind(shader);
+        wake.bind(shader);
+        caustics.bind(shader);
+        coast.bind(shader);
+        shader.setUniformf("u_lodPosition",lodPosition);
+        shader.setUniformf("u_waterLod",WaterLod.NEAR*quality.lodDistanceScale(),WaterLod.FAR*quality.lodDistanceScale());
+        shader.setUniformf("u_roughness",seaRoughness);
+        shader.setUniformf("u_windSpeed",OceanSpectrum.wind(seaRoughness));
+        shader.setUniformf("u_wave",waterAge,waterActive,WaveHazard.FIRST_IMPACT,WaveHazard.IMPACT_SPACING);
+        shader.setUniformi("u_wavePattern",waterPortMask,waterCrestCount);
+        shader.setUniformi("u_hull",0);
+        shader.setUniformf("u_travelWake",state.travelWake);
+        shader.setUniformf("u_capsize",MathUtils.clamp((state.endingRoll-70)/65,0,1));
+        shader.setUniformf("u_submersion",state.submersion());
+        if(shader.hasUniform("u_hullTransform"))shader.setUniformMatrix("u_hullTransform",boatTransform);
+        if(shader.hasUniform("u_inverseHullTransform"))shader.setUniformMatrix("u_inverseHullTransform",inverseBoatTransform.set(boatTransform).inv());
+    }
+
     private float seaHeight(float x, float z, float time) {
         return ocean.height(x,z)+wake.height(x,z)+(waterActive>.0001f?WaterHazard.height(x,z,waterAge,waterPortMask,waterCrestCount)*waterActive:0);
     }
 
-    private void updateBoatPresentation(PerspectiveCamera source, SceneState state) {
+    private void updateBoatPresentation(PerspectiveCamera source, SceneState state, float dt) {
         // Broad same-frame samples follow the swell without reacting to every short ripple.
         // Only this render camera moves: input, range checks, collision and saves use source.
         float t = state.time;
@@ -659,11 +862,33 @@ public final class WorldRenderer implements Disposable {
         // Imported floats span y=.13..67: their .40 centre is the model's physical waterline.
         // Shift the complete presentation (including feet/props), retaining deck-local domain coordinates.
         if(state.shore&&state.travelWake==0)motion*=.2f;
-        float draft = BoatDeck.DRAFT - BoatDeck.floodDraft(state.flood) - state.deathSink;
-        float bank=state.deathPose?state.deathRoll:
-            MathUtils.clamp(roll*motion*(state.balanceSide!=0?0:1-Math.abs(state.boatTilt))+boatHeel,-WaveHazard.CAPSIZE_DEGREES,WaveHazard.CAPSIZE_DEGREES);
-        boatTransform.idt().translate(x,draft+heave*motion,z).rotate(Vector3.Y,state.boatYaw)
-                .rotate(Vector3.Z,bank).rotate(Vector3.X,pitch*motion);
+        var beat = state.endingBeat;
+        boolean arriving = beat == Beat.ARRIVAL || beat == Beat.DOCKING;
+        boolean trackSwell = beat == Beat.CROSSING || arriving;
+        float settleView = beat == Beat.DOCKING ? 1
+            : beat == Beat.ARRIVAL ? HomecomingDirector.ease(state.endingProgress/.2f) : 0;
+        float heel = boatHeel;
+        if(trackSwell) {
+            if(!trackingArrivalSwell)arrivalSwell.set(heave,roll,pitch);
+            float follow = 1-(float)Math.exp(-dt/.35f);
+            arrivalSwell.x = MathUtils.lerp(arrivalSwell.x,heave,follow);
+            arrivalSwell.y = MathUtils.lerp(arrivalSwell.y,roll,follow);
+            arrivalSwell.z = MathUtils.lerp(arrivalSwell.z,pitch,follow);
+            if(arriving) {
+                heave = MathUtils.lerp(heave,arrivalSwell.x,settleView);
+                roll = MathUtils.lerp(roll,arrivalSwell.y,settleView);
+                pitch = MathUtils.lerp(pitch,arrivalSwell.z,settleView);
+                if(beat == Beat.DOCKING) {
+                    motion = 1-HomecomingDirector.ease(state.endingProgress/.8f);
+                    heel *= motion;
+                }
+            }
+        } else if(state.shore&&beat!=null) {
+            // The landed bangka keeps the docked pose through the final walk ashore.
+            motion = heel = 0;
+        }
+        trackingArrivalSwell = trackSwell;
+        poseBoat(boatTransform,state,heave*motion,roll*motion,pitch*motion,state.deathPose?state.deathRoll:heel);
         renderCamera.fieldOfView=source.fieldOfView;
         renderCamera.viewportWidth=source.viewportWidth;
         renderCamera.viewportHeight=source.viewportHeight;
@@ -686,19 +911,82 @@ public final class WorldRenderer implements Disposable {
         if(state.catchAmount>0&&!state.fishing) {
             float age=(1-state.catchAmount)*SceneState.CATCH_SECONDS;
             float travel=FishingMotion.ease(age/SceneState.CATCH_REEL_SECONDS);
+            float lift=MathUtils.sin(MathUtils.clamp((1-state.catchAmount)*3f,0,1)*MathUtils.PI)*.22f;
             fishPickupPose.setToLookAt(renderCamera.direction,renderCamera.up).inv().trn(renderCamera.position)
-                .translate(-.22f,-.18f,-1.05f)
+                .translate(-.22f,-.18f+lift,-1.05f)
                 .rotate(Vector3.Y,90+MathUtils.sin(state.time*15f)*12f)
                 .rotate(Vector3.Z,MathUtils.sin(state.time*19f)*9f);
             fishPickupPose.getTranslation(temporary);
             FishingMotion.landing(state.catchX,state.catchY,state.catchZ,temporary,age,fishBody);
             fishPickupPose.setTranslation(fishBody).scale(MathUtils.lerp(SWIMMING_FISH_SCALE,1,travel),
                 MathUtils.lerp(SWIMMING_FISH_SCALE,1,travel),MathUtils.lerp(SWIMMING_FISH_SCALE,1,travel));
+        if(!steadyView&&!balanceView&&state.strafeRoll!=0) {
+            renderCamera.up.rotate(renderCamera.direction,state.strafeRoll);
+        }
         }
         lodPosition.set(renderCamera.position);
         if(freeCamera!=null&&freeCamera.enabled()){renderCamera.position.set(freeCamera.position);renderCamera.direction.set(freeCamera.direction);renderCamera.up.set(Vector3.Y);}
+        else {
+            if (state.capsizeMotion == null && (state.aboardFilm || beat != null && HomecomingDirector.onDeck(beat))) {
+                renderCamera.position.sub(state.boatX,BoatDeck.DRAFT,state.boatZ)
+                    .rotate(Vector3.Y,-state.boatYaw).mul(boatTransform);
+                if (!steadyView) {
+                    renderCamera.direction.rotate(Vector3.Y,-state.boatYaw).rot(boatTransform).nor();
+                    renderCamera.up.rotate(Vector3.Y,-state.boatYaw).rot(boatTransform).nor();
+                }
+            }
+            if (state.cinematic && (!state.shore || renderCamera.position.x > VillageLayout.shoreX(renderCamera.position.z))) {
+                if(arriving) {
+                    // Ease out the independent crest lift so Carlo's eye settles with the deck.
+                    if(settleView<1)renderCamera.position.y += (1-settleView)*HomecomingDirector.waterLift(renderCamera,
+                        (wx,wz) -> seaHeight(wx,wz,t));
+                } else {
+                    floatFilmCamera(renderCamera,state,boatTransform,(wx,wz) -> seaHeight(wx,wz,t));
+                }
+            }
+            lodPosition.set(renderCamera.position);
+        }
         renderCamera.update();
         porchLight.position.set(0,3.65f,2.9f).mul(boatTransform);
+    }
+
+    static void poseBoat(Matrix4 boatTransform, SceneState state, float heave, float roll, float pitch, float heel) {
+        float draft = BoatDeck.DRAFT - BoatDeck.floodDraft(state.flood) - state.deathSink;
+        // As the flooded cockpit turns under, the bottom becomes the new buoyant surface.
+        draft += 1.31f*state.endingRoll/178;
+        var beat = state.endingBeat;
+        boolean capsize = beat == com.mariana.model.EndingDirector.Beat.CAPSIZE;
+        boatTransform.idt().translate(state.boatX,draft+heave,state.boatZ).rotate(Vector3.Y,state.boatYaw);
+        if (state.capsizeMotion != null) {
+            // Roll around the port bilge so the hull turns over in the sea, then restore the prayer placement under black.
+            float angle = state.endingRoll;
+            float settle = capsize ? 1-HomecomingDirector.ease((state.endingProgress-.98f)/.02f) : 1;
+            float sinRoll = MathUtils.sinDeg(angle), cosRoll = MathUtils.cosDeg(angle);
+            float pivotX = CapsizeMotion.PIVOT_X, pivotY = CapsizeMotion.PIVOT_Y;
+            boatTransform.translate(settle*(pivotX*(1-cosRoll)+pivotY*sinRoll),
+                settle*(pivotY*(1-cosRoll)-pivotX*sinRoll-1.31f*angle/178),0);
+        }
+        float swellDamp = state.capsizeMotion != null ? 1-HomecomingDirector.ease(state.endingRoll/45f) : 1;
+        boatTransform.rotate(Vector3.Z,state.endingRoll+MathUtils.clamp(roll*swellDamp*(state.balanceSide!=0?0:1-Math.abs(state.boatTilt))+heel,-WaveHazard.CAPSIZE_DEGREES,WaveHazard.CAPSIZE_DEGREES)).rotate(Vector3.X,pitch*swellDamp);
+    }
+
+    static void floatFilmCamera(PerspectiveCamera camera, SceneState state, Matrix4 boatTransform,
+                                WaterFlows.Surface surface) {
+        var beat = state.endingBeat;
+        float submerged = state.submersion();
+        if (state.capsizeMotion != null) {
+            var motion = state.capsizeMotion;
+            var eye = camera.position.set(motion.x(),motion.footY()+motion.eyeHeight(),motion.z()).mul(boatTransform);
+            float waterY = surface.height(eye.x,eye.z);
+            float dryY = Math.max(eye.y,waterY+.18f);
+            float wetY = Math.min(eye.y,waterY-.58f);
+            eye.y = MathUtils.lerp(dryY,wetY,submerged);
+            return;
+        }
+        if (beat == com.mariana.model.EndingDirector.Beat.PRAYER || beat == com.mariana.model.EndingDirector.Beat.CLIMB
+                || beat == com.mariana.model.EndingDirector.Beat.FADE && !state.shore)
+            camera.position.y += boatTransform.val[Matrix4.M13] - .78f;
+        camera.position.y = HomecomingDirector.waterEyeY(camera,surface,submerged);
     }
 
     private Vector3 worldEye(PerspectiveCamera source,Vector3 out) {
@@ -741,7 +1029,25 @@ public final class WorldRenderer implements Disposable {
         direction.scl(-1).add(x,seaHeight(x,z,previousSeaTime)+aboveSurface,z).nor();
     }
 
-    private void drawBay(PerspectiveCamera localCamera, boolean atLanding) {
+    private Shader bayShader(Renderable renderable) {
+        String vertex=Gdx.files.internal("shaders/asset.vert").readString();
+        String fragment=Gdx.files.internal("shaders/bay.frag").readString()
+            .replace("#include atmosphere.glsl",Gdx.files.internal("shaders/atmosphere.glsl").readString());
+        return new DefaultShader(renderable,new DefaultShader.Config(vertex,fragment)) {
+            @Override public boolean canRender(Renderable candidate) {
+                return candidate.environment==bayEnvironment&&super.canRender(candidate);
+            }
+
+            @Override public void begin(Camera camera, RenderContext context) {
+                super.begin(camera,context);
+                program.setUniformf("u_chartEye",camera.position);
+                program.setUniformf("u_bayExtinction",.105f+.22f*bayState.rain+.10f*bayStorm+1.1f*typhoonFog);
+                bindAtmosphere(program,bayState,bayStorm);
+            }
+        };
+    }
+
+    private void drawBay(PerspectiveCamera localCamera, SceneState state, float storm) {
         // Model coordinates retain the chart scale. Only the far pass sees the
         // chart origin and an extended far plane, leaving deck aiming unchanged.
         bayCamera.fieldOfView=localCamera.fieldOfView;
@@ -750,20 +1056,50 @@ public final class WorldRenderer implements Disposable {
         bayCamera.near=25;
         bayCamera.far=68000;
         bayCamera.position.set(localCamera.position);
-        if(!atLanding)bayCamera.position.add(FISHING_GROUND_X,0,FISHING_GROUND_Z);
+        // Ride-home shots already follow the local approach, even before the shore mesh appears.
+        boolean nearVillage=state.shore||state.aboardFilm||state.cinematic&&state.travelWake>0;
+        if(!nearVillage)bayCamera.position.add(FISHING_GROUND_X,0,FISHING_GROUND_Z);
         bayCamera.direction.set(localCamera.direction);
         bayCamera.up.set(localCamera.up);
         bayCamera.update();
+        bayState=state;
+        bayStorm=storm;
         try {
             batch.begin(bayCamera);
             batch.render(bay,bayEnvironment);
             batch.end();
         } finally {
+            bayState=null;
             org.lwjgl.opengl.GL11.glDepthRange(0,1);
         }
     }
 
     public VillageScene.Counters villageCounters() { return village.counters(); }
+
+    /** Ashore: one map over the whole static village, redrawn only when tier or light changes. */
+    private void drawShoreShadow(SceneState state) {
+        if(!shadows.active())return;
+        if(villageBounds==null)villageBounds=village.bounds(new BoundingBox());
+        Vector3 center=villageBounds.getCenter(new Vector3());
+        float radius=Math.max(villageBounds.getWidth(),villageBounds.getDepth())*.5f+2;
+        if(shadows.reusable(lightDirection,radius))return;
+        if(!shadows.begin(lightDirection,center,radius,true))return;
+        shadowCasters.clear();
+        village.shadowCasters(shadowPool,shadowCasters::add);
+        if(state.endingBeat==null)shoreStory().exterior(state).getRenderables(shadowCasters,shadowPool);
+        try { shadows.draw(shadowCasters); }
+        finally { shadowPool.freeAll(shadowCasters);shadowCasters.clear(); }
+    }
+
+    /** At sea: a tight box around the boat, redrawn every frame from the main pass's submissions. */
+    private void drawSeaShadow(com.badlogic.gdx.utils.Array<Renderable> submitted) {
+        temporary.set(boatTransform.val[Matrix4.M03],boatTransform.val[Matrix4.M13],boatTransform.val[Matrix4.M23]);
+        if(!shadows.begin(lightDirection,temporary,shadows.seaRadius(),false))return;
+        shadowCasters.clear();
+        // Low casts only the big static hull; Medium and High cast every opaque submission.
+        for(Renderable r:submitted)if(shadows.allCasters()||boatMaterials.contains(r.material))shadowCasters.add(r);
+        try { shadows.draw(shadowCasters); } finally { shadowCasters.clear(); }
+    }
 
     private void renderSurface(ModelInstance object) {
         batch.render(object,environment);
@@ -812,6 +1148,12 @@ public final class WorldRenderer implements Disposable {
         if(shader.hasUniform("u_reflectionSteps"))shader.setUniformi("u_reflectionSteps",new int[]{0,12,24}[quality.get(com.mariana.model.GameSettings.Key.REFLECTIONS)]);
         if(shader.hasUniform("u_causticsEnabled"))shader.setUniformi("u_causticsEnabled",quality.get(com.mariana.model.GameSettings.Key.CAUSTICS)>0?1:0);
         shader.setUniformf("u_cameraPosition",camera.position);
+        shadows.bindWater(shader);
+        bindAtmosphere(shader,s,storm);
+        if(shader.hasUniform("u_skyIrradiance"))shader.setUniformf("u_skyIrradiance",skyLight);
+    }
+
+    private void bindAtmosphere(ShaderProgram shader, SceneState s, float storm) {
         shader.setUniformf("u_sunDirection",sunDirection);
         shader.setUniformf("u_time",s.time);
         shader.setUniformf("u_storm",storm);
@@ -845,43 +1187,84 @@ public final class WorldRenderer implements Disposable {
         }
     }
 
+    /** Loads Tatay ahead of time (about half a second): call while the screen is black. */
+    public void warmFather() {if(father==null)father=new FatherActor(keep(assets.loadPath(FatherActor.PATH)));}
+
+    private void drawFather(SceneState s,float dt) {
+        if(!s.father||s.shore&&!s.aboardFilm)return;
+        warmFather();
+        if(s.dayOneRideHome()) {
+            father.placeAtEngine(boatTransform);
+            Vector3 ahead=temporary.set(.15f,1.7f,1f).mul(boatTransform);
+            father.update(dt,ahead,ahead,0,0,"sit-idle",-1,"",0);
+            batch.render(father.instance(),environment);
+            return;
+        }
+        father.place(boatTransform);
+        Vector3 look=switch(s.fatherGaze) {
+            case FLOAT -> temporary.set(s.baitX,seaHeight(s.baitX,s.baitZ,s.time),s.baitZ);
+            case LEAK -> s.leaks.isEmpty()?childEye(s):temporary.set(s.leaks.get(0).x,BoatDeck.FLOOR_Y,s.leaks.get(0).z).mul(boatTransform);
+            case SEA -> temporary.set(6,1.2f,3).mul(boatTransform);
+            case CHILD -> childEye(s);
+        };
+        if(s.fatherGaze==FatherVoice.Gaze.LEAK&&!s.leaks.isEmpty())fatherPoint.set(s.leaks.get(0).x,BoatDeck.FLOOR_Y,s.leaks.get(0).z).mul(boatTransform);
+        else if(s.fishing)fatherPoint.set(s.baitX,0,s.baitZ);
+        else fatherPoint.set(s.playerX,BoatDeck.CHILD_EYE_Y,s.playerZ).mul(boatTransform).mulAdd(renderCamera.direction,8);
+        father.update(dt,look,fatherPoint,s.fatherMouth,s.fatherSmile,s.fatherBase,s.fatherActs,s.fatherAct,s.fatherActTime);
+        batch.render(father.instance(),environment);
+    }
+
+    private Vector3 childEye(SceneState s) {return temporary.set(s.playerX,BoatDeck.CHILD_EYE_Y,s.playerZ).mul(boatTransform);}
+
+    private void drawCrate(SceneState s) {
+        float shake=s.crateLoose?MathUtils.sin(s.time*4.7f)*.025f:0;
+        crate.transform.setToTranslation(BoatDeck.CRATE_X+shake,BoatDeck.FLOOR_Y,BoatDeck.CRATE_Z).scale(.55f,.55f,.55f);
+        renderOnBoat(crate);
+        for(int i=0;i<Math.min(crateContents.length,s.catchFish.size());i++) {
+            Fish.Species species=s.catchFish.get(i);
+            if(crateContentSpecies[i]!=species) {
+                crateContents[i]=new ModelInstance(caughtFish.get(species).model);
+                crateContentSpecies[i]=species;
+            }
+            ModelInstance fish=crateContents[i];
+            float size=Math.min(.22f,.27f/fishSizes.get(species).length());
+            float angle=i*137.5f;
+            fish.transform.setToTranslation(BoatDeck.CRATE_X+shake+MathUtils.cosDeg(angle)*.075f,
+                BoatDeck.FLOOR_Y+.12f+i*.02f,BoatDeck.CRATE_Z+MathUtils.sinDeg(angle)*.075f)
+                .rotate(Vector3.Y,angle).scale(size,size,size);
+            renderOnBoat(fish,false);
+        }
+    }
+
     private void drawFishingLine(SceneState state) {
         float flight=MathUtils.clamp(state.castFlight,0,1);
-        float x=hookVisible?fishHook.x:state.baitX;
-        float z=hookVisible?fishHook.z:state.baitZ;
+        float x=hookVisible?fishHook.x:state.baitX,z=hookVisible?fishHook.z:state.baitZ;
         float biteDip=state.bite?.04f:0;
         Vector3 end=temporary.set(x,seaHeight(x,z,state.time)+.32f-biteDip,z);
-        end.lerp(rodTip,1-flight);
-        end.y+=MathUtils.sin(flight*MathUtils.PI)*2f;
-        // Loose while waiting; pulled straight as the fish loads the rod.
-        lineStart.set(rodTip);
+        end.lerp(rodTip,1-flight);end.y+=MathUtils.sin(flight*MathUtils.PI)*2f;
+        Vector3 eye=renderCamera.position;
+        float near=Math.min(1,.3f/Math.max(.001f,rodTip.dst(eye)));
+        lineStart.set(rodTip).sub(eye).scl(near).add(eye);
         for(int segment=1;segment<=5;segment++) {
-            float fraction=segment/5f;
+            float fraction=segment/5f,pull=MathUtils.lerp(near,1,fraction);
             lineEnd.set(rodTip).lerp(end,fraction);
             lineEnd.y-=MathUtils.sin(fraction*MathUtils.PI)*.20f*(1-MathUtils.clamp(rodTension,0,1));
+            lineEnd.sub(eye).scl(pull).add(eye);
             if(placeBeam(line,lineStart,lineEnd)) {
                 if(retroStyle==2) {
-                    // Boost visual coverage at low resolution, then restore the surface transform.
                     float distance=renderCamera.position.dst(lineStart);
-                    float lowHeight=quality.worldPixels(Gdx.graphics.getBackBufferHeight());
+                    float lowHeight=Math.max(1,quality.worldPixels(Gdx.graphics.getBackBufferHeight()));
                     float pixelWidth=2*distance*MathUtils.tan(renderCamera.fieldOfView*MathUtils.degreesToRadians*.5f)/lowHeight;
                     float thickness=MathUtils.clamp(pixelWidth*.72f/.016f,1,6);
-                    localTransform.set(line.transform);
-                    line.transform.scale(thickness,1,thickness);
-                    batch.render(line,environment);
-                    line.transform.set(localTransform);
-                    collectSurface(line);
+                    localTransform.set(line.transform);line.transform.scale(thickness,1,thickness);
+                    batch.render(line,environment);line.transform.set(localTransform);collectSurface(line);
                 } else renderSurface(line);
             }
             lineStart.set(lineEnd);
         }
-        bobber.transform.setToTranslation(end.x,end.y-.31f,end.z);
-        renderSurface(bobber);
-        if(hookVisible)lineEnd.set(fishHook);
-        else lineEnd.set(end.x,end.y-.32f+biteDip-FishingLine.BAIT_DEPTH,end.z);
-        bait.transform.setToTranslation(lineEnd);
-        batch.render(bait,environment);
-        // The short leader attaches the float to the bait or actual hooked mouth.
+        bobber.transform.setToTranslation(end.x,end.y-.31f,end.z);renderSurface(bobber);
+        if(hookVisible)lineEnd.set(fishHook);else lineEnd.set(end.x,end.y-.32f+biteDip-FishingLine.BAIT_DEPTH,end.z);
+        bait.transform.setToTranslation(lineEnd);batch.render(bait,environment);
         lineStart.set(end).add(0,-.31f,0);
         if(placeBeam(line,lineStart,lineEnd))batch.render(line,environment);
     }
@@ -1002,7 +1385,7 @@ public final class WorldRenderer implements Disposable {
         for (Material material : fading.materials) {
             material.id="real-shark-retreat";
             material.set(new BlendingAttribute(GL20.GL_SRC_ALPHA,GL20.GL_ONE_MINUS_SRC_ALPHA,1f),
-                new DepthTestAttribute(GL20.GL_LEQUAL,true),IntAttribute.createCullFace(GL20.GL_BACK));
+                new DepthTestAttribute(GL20.GL_LEQUAL,false),IntAttribute.createCullFace(GL20.GL_BACK));
         }
         return fading;
     }
@@ -1028,7 +1411,8 @@ public final class WorldRenderer implements Disposable {
 
     private void drawRain(PerspectiveCamera camera, SceneState s, float intensity) {
         int offset=0;
-        Vector3 start=new Vector3(),end=new Vector3(),upstream=new Vector3(),fall=new Vector3(-intensity*.58f,-1,.12f);
+        float wind=s.day==5?Math.max(intensity,s.wind):intensity;
+        Vector3 start=new Vector3(),end=new Vector3(),upstream=new Vector3(),fall=new Vector3(-wind*.58f,-1,.12f);
             int count=Math.min(RAIN_LIMIT,(int)(intensity*RAIN_LIMIT))*(quality.get(com.mariana.model.GameSettings.Key.WEATHER)+1)/3;
             for (int i=0;i<count;i++) {
                 int seed=i*4;
@@ -1456,11 +1840,20 @@ public final class WorldRenderer implements Disposable {
         if (waterLod == detail) return;
         WaterLod previous = waterLod;
         waterLod = detail;
-        Mesh replacement;
-        try { replacement = buildOceanMesh(); }
-        catch (RuntimeException e) { waterLod = previous; throw e; }
+        Mesh replacement = null, shoreReplacement = null;
+        try {
+            replacement = buildOceanMesh();
+            shoreReplacement = buildShoreOceanMesh();
+        } catch (RuntimeException e) {
+            if (replacement != null) replacement.dispose();
+            if (shoreReplacement != null) shoreReplacement.dispose();
+            waterLod = previous;
+            throw e;
+        }
         oceanMesh.dispose();
         oceanMesh = replacement;
+        shoreOceanMesh.dispose();
+        shoreOceanMesh = shoreReplacement;
     }
 
     private Mesh buildOceanMesh() {
@@ -1475,15 +1868,123 @@ public final class WorldRenderer implements Disposable {
             vertices[v++]=Math.max(.03f,700f*2.35f*(float)Math.pow(Math.max(Math.abs(u),Math.abs(w)),1.35f)*2/n);
             vertices[v++]=Math.signum(w)*(float)Math.pow(Math.abs(w),2.35f)*700f;
         }
-        int t=0;
-        for(int z=0;z<n;z++) for(int x=0;x<n;x++) {
-            short a=(short)(z*side+x),b=(short)(a+1),c=(short)(a+side),d=(short)(c+1);
-            indices[t++]=a;indices[t++]=c;indices[t++]=b;
-            indices[t++]=b;indices[t++]=c;indices[t++]=d;
+        int t=0,block=0;
+        // Quads inside the hull block come first so they can be drawn alone with the hull cut-out.
+        for(int pass=0;pass<2;pass++) {
+            for(int z=0;z<n;z++) for(int x=0;x<n;x++) {
+                short a=(short)(z*side+x),b=(short)(a+1),c=(short)(a+side),d=(short)(c+1);
+                // Any quad touching the block counts, so every outer fragment rests beyond HULL_BLOCK on some axis.
+                int first=(z*side+x)*3,last=first+(side+1)*3;
+                boolean inner=vertices[first]<=HULL_BLOCK&&vertices[last]>=-HULL_BLOCK
+                    &&vertices[first+2]<=HULL_BLOCK&&vertices[last+2]>=-HULL_BLOCK;
+                if(inner!=(pass==0))continue;
+                indices[t++]=a;indices[t++]=c;indices[t++]=b;
+                indices[t++]=b;indices[t++]=c;indices[t++]=d;
+            }
+            if(pass==0)block=t;
         }
         Mesh mesh=new Mesh(true,side*side,indices.length,new VertexAttribute(VertexAttributes.Usage.Position,3,"a_position"));
         mesh.setVertices(vertices);mesh.setIndices(indices);
+        hullBlockIndices=block;
         return mesh;
+    }
+
+    /**
+     * Single unified shore-following graded grid spanning +/-700 m to meet horizonMesh seamlessly.
+     * Strictly under 65,535 vertices (16-bit index safe), partitioned into 3 contiguous draw ranges:
+     * (0) moored-hull cutout block, (1) Early-Z surf/swash corridor, (2) open-water outer ocean.
+     */
+    private Mesh buildShoreOceanMesh() {
+        int outerZ, transZ, coreZ, backX, surfX, shoalX, farX;
+        switch (waterLod) {
+            case LOW ->    { outerZ = 8;  transZ = 10; coreZ = 114; backX = 4; surfX = 43; shoalX = 13; farX = 8; }
+            case HIGH ->   { outerZ = 14; transZ = 24; coreZ = 206; backX = 6; surfX = 81; shoalX = 17; farX = 10; }
+            default ->     { outerZ = 12; transZ = 14; coreZ = 168; backX = 5; surfX = 64; shoalX = 16; farX = 9; }
+        }
+        int nz = outerZ * 2 + transZ * 2 + coreZ;
+        int nx = backX + surfX + shoalX + farX;
+        int cols = nx + 1, rows = nz + 1;
+        int vertexCount = cols * rows;
+        if (vertexCount > 65535) throw new IllegalStateException("Shore ocean mesh exceeds 16-bit vertex limit: " + vertexCount);
+
+        float[] zCoords = new float[rows];
+        int k = 0;
+        for (int i = 0; i < outerZ; i++) zCoords[k++] = -76f - 624f * (float) Math.pow((outerZ - i) / (float) outerZ, 2.3f);
+        for (int i = 0; i < transZ; i++) zCoords[k++] = -46f - 30f * (float) Math.pow((transZ - i) / (float) transZ, 1.55f);
+        for (int i = 0; i <= coreZ; i++) zCoords[k++] = -46f + 92f * i / coreZ;
+        for (int i = 1; i <= transZ; i++) zCoords[k++] = 46f + 30f * (float) Math.pow(i / (float) transZ, 1.55f);
+        for (int i = 1; i <= outerZ; i++) zCoords[k++] = 76f + 624f * (float) Math.pow(i / (float) outerZ, 2.3f);
+        zCoords[0] = -700f;
+        zCoords[nz] = 700f;
+
+        float[] dCoords = new float[cols];
+        k = 0;
+        for (int i = 0; i < backX; i++) dCoords[k++] = -4f - 696f * (float) Math.pow((backX - i) / (float) backX, 2.5f);
+        for (int i = 0; i <= surfX; i++) dCoords[k++] = -4f + 26f * i / surfX;
+        for (int i = 1; i <= shoalX; i++) dCoords[k++] = 22f + 38f * (float) Math.pow(i / (float) shoalX, 1.65f);
+        for (int i = 1; i <= farX; i++) dCoords[k++] = 60f + 640f * (float) Math.pow(i / (float) farX, 2.3f);
+        dCoords[0] = -700f;
+        dCoords[nx] = 700f;
+
+        float[] vertices = new float[vertexCount * 3];
+        for (int iz = 0; iz <= nz; iz++) {
+            float z = zCoords[iz];
+            float dz = Math.max(iz > 0 ? z - zCoords[iz - 1] : 0f, iz < nz ? zCoords[iz + 1] - z : 0f);
+            float sx = VillageLayout.shoreX(z) * (1f - smoothstep(76f, 160f, Math.abs(z)));
+            for (int ix = 0; ix <= nx; ix++) {
+                float d = dCoords[ix];
+                float dx = Math.max(ix > 0 ? d - dCoords[ix - 1] : 0f, ix < nx ? dCoords[ix + 1] - d : 0f);
+                float x = (ix == 0 || ix == nx) ? d : d + sx * (1f - smoothstep(60f, 140f, Math.abs(d)));
+                int o = (iz * cols + ix) * 3;
+                vertices[o] = x;
+                vertices[o + 1] = Math.max(.03f, Math.max(dx, dz));
+                vertices[o + 2] = z;
+            }
+        }
+
+        short[] indices = new short[nx * nz * 6];
+        float mooringX = VillageLayout.MOORING.x(), mooringZ = VillageLayout.MOORING.z();
+        int t = 0;
+        int hullStart = 0, hullEnd = 0, surfEnd = 0;
+        for (int pass = 0; pass < 3; pass++) {
+            for (int iz = 0; iz < nz; iz++) {
+                for (int ix = 0; ix < nx; ix++) {
+                    // Inland vertices outside the terrain field sample deep water. Keep their waves off the village.
+                    if (dCoords[ix + 1] <= 0f && zCoords[iz] >= -WaterCoast.END_FADE_Z
+                        && zCoords[iz + 1] <= WaterCoast.END_FADE_Z) continue;
+                    int ia = iz * cols + ix, ib = ia + 1, ic = ia + cols, id = ic + 1;
+                    float ax = vertices[ia * 3], bx = vertices[ib * 3], cx = vertices[ic * 3], dx = vertices[id * 3];
+                    float az = vertices[ia * 3 + 2], cz = vertices[ic * 3 + 2];
+                    float minX = Math.min(Math.min(ax, bx), Math.min(cx, dx));
+                    float maxX = Math.max(Math.max(ax, bx), Math.max(cx, dx));
+                    boolean isHull = maxX >= mooringX - 10.5f && minX <= mooringX + 10.5f
+                        && cz >= mooringZ - 10.5f && az <= mooringZ + 10.5f;
+                    boolean isSurf = !isHull && maxX >= WaterCoast.FIELD_X0 && minX <= WaterCoast.FIELD_X0 + WaterCoast.FIELD_SX
+                        && cz >= WaterCoast.FIELD_Z0 && az <= WaterCoast.FIELD_Z0 + WaterCoast.FIELD_SZ;
+                    int bucket = isHull ? 0 : (isSurf ? 1 : 2);
+                    if (bucket != pass) continue;
+                    indices[t++] = (short) ia; indices[t++] = (short) ic; indices[t++] = (short) ib;
+                    indices[t++] = (short) ib; indices[t++] = (short) ic; indices[t++] = (short) id;
+                }
+            }
+            if (pass == 0) hullEnd = t;
+            else if (pass == 1) surfEnd = t;
+        }
+        Mesh mesh = new Mesh(true, vertexCount, indices.length, new VertexAttribute(VertexAttributes.Usage.Position, 3, "a_position"));
+        mesh.setVertices(vertices);
+        mesh.setIndices(indices);
+        shoreHullStart = hullStart;
+        shoreHullCount = hullEnd - hullStart;
+        shoreSurfStart = hullEnd;
+        shoreSurfCount = surfEnd - hullEnd;
+        shoreOuterStart = surfEnd;
+        shoreOuterCount = t - surfEnd;
+        return mesh;
+    }
+
+    private static float smoothstep(float a, float b, float x) {
+        float t = MathUtils.clamp((x - a) / (b - a), 0f, 1f);
+        return t * t * (3f - 2f * t);
     }
 
     private Mesh buildHorizonMesh() {
@@ -1508,7 +2009,8 @@ public final class WorldRenderer implements Disposable {
         return true;
     }
 
-    private static ShaderProgram shader(String name) {
+    private static ShaderProgram shader(String name) { return shader(name,""); }
+    private static ShaderProgram shader(String name, String defines) {
         String vertex=Gdx.files.internal("shaders/"+name+".vert").readString(),fragment=Gdx.files.internal("shaders/"+(name.equals("hullwater")?"ocean":name)+".frag").readString();
         if(name.equals("ocean")||name.equals("hullwater")){String shore=Gdx.files.internal("shaders/coast.glsl").readString();vertex=vertex.replace("#include coast.glsl",shore);fragment=fragment.replace("#include coast.glsl",shore);}
         if(name.equals("sky")||name.equals("ocean")||name.equals("hullwater"))
@@ -1518,7 +2020,17 @@ public final class WorldRenderer implements Disposable {
             vertex=vertex.replace("#include balance-waves.glsl",waves);
             fragment=fragment.replace("#include balance-waves.glsl",waves);
         }
-        fragment=fragment.replace("#include surf.glsl",Gdx.files.internal("shaders/surf.glsl").readString());
+        if(name.equals("ocean")||name.equals("hullwater")) {
+            String surf=Gdx.files.internal("shaders/owl_surf.glsl").readString();
+            vertex=vertex.replace("#include owl_surf.glsl",surf);
+            fragment=fragment.replace("#include owl_surf.glsl",surf);
+        }
+        if(!defines.isEmpty()) {
+            int vLine=vertex.indexOf('\n')+1;
+            if(vLine>0)vertex=vertex.substring(0,vLine)+defines+vertex.substring(vLine);
+            int fLine=fragment.indexOf('\n')+1;
+            if(fLine>0)fragment=fragment.substring(0,fLine)+defines+fragment.substring(fLine);
+        }
         ShaderProgram program=new ShaderProgram(vertex,fragment);
         if(!program.isCompiled()) {
             String log=program.getLog();program.dispose();
@@ -1549,10 +2061,12 @@ public final class WorldRenderer implements Disposable {
         if(disposed)return;
         disposed=true;
         if(debugOverlay!=null)debugOverlay.dispose();
+        if(ashoreScene!=null)ashoreScene.dispose();
+        if(endingActors!=null)endingActors.dispose();
         batch.dispose();
-        skyMesh.dispose();oceanMesh.dispose();horizonMesh.dispose();rainMesh.dispose();
-        skyShader.dispose();oceanShader.dispose();hullWaterShader.dispose();rainShader.dispose();
-        worldTarget.dispose();flows.dispose();ocean.dispose();waterMaterial.dispose();wake.dispose();caustics.dispose();breakers.dispose();coast.dispose();
+        skyMesh.dispose();oceanMesh.dispose();shoreOceanMesh.dispose();horizonMesh.dispose();rainMesh.dispose();
+        skyShader.dispose();oceanShader.dispose();openOceanShader.dispose();shoreOceanShader.dispose();shoreHullOceanShader.dispose();hullWaterShader.dispose();rainShader.dispose();
+        worldTarget.dispose();shadows.dispose();flows.dispose();ocean.dispose();waterMaterial.dispose();wake.dispose();caustics.dispose();shoreSim.dispose();coast.dispose();
         toolIcons.dispose();
         for(Model model:ownedModels)model.dispose();
         village.dispose();assets.dispose();

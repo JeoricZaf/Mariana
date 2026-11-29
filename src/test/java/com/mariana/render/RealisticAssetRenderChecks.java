@@ -62,10 +62,10 @@ public final class RealisticAssetRenderChecks extends ApplicationAdapter {
         if(pose==9){scene.braceAmount=1;scene.playerX=0;scene.playerZ=1.4f;camera.position.set(0,1.9f,1.4f);camera.lookAt(0,1.3f,-.6f);}
         if(pose>=10&&pose<=15){scene.catchAmount=.7f;scene.catchSpecies=com.mariana.model.Fish.Species.active().get(pose-10);}
         if(pose==16){scene.storm=1;scene.rain=.8f;scene.wind=.6f;scene.fish=java.util.List.of(new FishView(1,Fish.Species.TUNA,-6.8f,.4f,0,FishView.Activity.SWIMMING));}
-        if(pose==17){scene.catchFish=com.mariana.model.Fish.Species.active().subList(0,5);camera.position.set(.2f,BoatDeck.EYE_Y,2.2f);camera.lookAt(BoatDeck.CATCH_BUCKET_X,BoatDeck.FLOOR_Y,BoatDeck.CATCH_BUCKET_Z);}
+        if(pose==17){scene.catchFish=com.mariana.model.Fish.Species.active().subList(0,5);camera.position.set(.2f,BoatDeck.EYE_Y,2.2f);camera.lookAt(BoatDeck.CRATE_X,BoatDeck.FLOOR_Y,BoatDeck.CRATE_Z);}
         if(pose==18){scene.sharks.add(new SceneState.SharkVisual(-2.0f,.2f,0,5));camera.lookAt(-3,.1f,.2f);}
         if(pose>=19&&pose<=24){scene.fish=java.util.List.of(new FishView(1,Fish.Species.active().get(pose-19),-6.8f,.4f,0,FishView.Activity.SWIMMING));}
-        if(pose==25){scene.catchFish=Fish.Species.active().subList(1,6);camera.position.set(.2f,BoatDeck.EYE_Y,2.2f);camera.lookAt(BoatDeck.CATCH_BUCKET_X,BoatDeck.FLOOR_Y,BoatDeck.CATCH_BUCKET_Z);}
+        if(pose==25){scene.catchFish=Fish.Species.active().subList(1,6);camera.position.set(.2f,BoatDeck.EYE_Y,2.2f);camera.lookAt(BoatDeck.CRATE_X,BoatDeck.FLOOR_Y,BoatDeck.CRATE_Z);}
         if(pose==26){
             var crowd=new java.util.ArrayList<FishView>();
             for(int i=0;i<6;i++)crowd.add(new FishView(i+1,Fish.Species.active().get(i),-6.8f+(i%2)*.3f,-2.8f+i*1.3f,0,FishView.Activity.SWIMMING));

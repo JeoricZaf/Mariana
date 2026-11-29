@@ -155,6 +155,21 @@ def json_write(stream, value):
               default=lambda a: a.tolist() if isinstance(a, array) else None)
 
 
+def mesh_geometry_digest(mesh):
+    """Fingerprint editable geometry and normals before reusing baked normals."""
+    digest = hashlib.sha256()
+    for elements, prop, code, width in (
+        (mesh.vertices, 'co', 'f', 3),
+        (mesh.loops, 'vertex_index', 'i', 1),
+        (mesh.corner_normals, 'vector', 'f', 3),
+    ):
+        data = array(code, [0]) * (len(elements) * width)
+        elements.foreach_get(prop, data)
+        digest.update(struct.pack('<Q', len(data)))
+        digest.update(data)
+    return digest.hexdigest()
+
+
 def export_blender(args):
     import bpy
     from mathutils import Matrix, Vector
@@ -204,14 +219,19 @@ def export_blender(args):
         require(node.type == 'TEX_IMAGE' and node.image and link.from_socket.name == output,
                 'Expected image ' + output + ': ' + socket.name)
         image = node.image
+        image_path = image.filepath.replace('\\', '/')
+        resolved = Path(bpy.path.abspath(image.filepath, library=image.library)).resolve()
+        allowed = [args.source.parent.resolve() / 'textures']
+        if args.texture_source:
+            allowed.append(args.texture_source.resolve())
         require(image.source == 'FILE' and not image.packed_file and
-                image.filepath.replace('\\', '/').startswith('//textures/'),
-                'Use external //textures/*.png: ' + image.name)
+                image_path.startswith('//') and resolved.parent in allowed,
+                'Use a relative external PNG in the authorized texture directory: ' + image.name)
         require(node.projection == 'FLAT', 'Use flat UV projection')
         if node.inputs['Vector'].is_linked:
             coord = node.inputs['Vector'].links[0].from_node
             require(coord.type == 'UVMAP' and coord.uv_map == 'UVMap', 'Use UVMap coordinates')
-        return node, copy_png(bpy.path.abspath(image.filepath, library=image.library))
+        return node, copy_png(resolved)
 
     material_data, material_meta, material_ids = [], [], {}
     for i, (name, material) in enumerate(sorted(materials.items())):
@@ -221,6 +241,8 @@ def export_blender(args):
         outputs = [n for n in material.node_tree.nodes if n.type == 'OUTPUT_MATERIAL' and n.is_active_output]
         require(len(outputs) == 1 and len(outputs[0].inputs['Surface'].links) == 1, 'Missing material output')
         principled = outputs[0].inputs['Surface'].links[0].from_node
+        tree_images = {node.image.name: node.image for node in material.node_tree.nodes
+                       if node.type == 'TEX_IMAGE' and node.image}
         require(principled.type == 'BSDF_PRINCIPLED', 'Use direct Principled output')
         base_node, base_path = image_link(principled.inputs['Base Color'], 'Color')
         textures = {'DIFFUSE': base_path}
@@ -232,7 +254,17 @@ def export_blender(args):
             image_node, textures['NORMAL'] = image_link(normal_node.inputs['Color'], 'Color')
             require(image_node.image.colorspace_settings.name == 'Non-Color', 'Normal PNG must be Non-Color')
         orm = material.get('mariana_orm')
-        if orm:
+        orm_image = material.get('mariana_orm_image')
+        require(not (orm and orm_image), 'Use one surface texture reference: ' + name)
+        if orm_image:
+            require(orm_image in tree_images, 'Missing surface image node: ' + name)
+            image = tree_images[orm_image]
+            path = Path(bpy.path.abspath(image.filepath, library=image.library)).resolve()
+            require(args.texture_source and image.source == 'FILE' and not image.packed_file and
+                    image.filepath.startswith('//') and path.parent == args.texture_source.resolve() and
+                    image.colorspace_settings.name == 'Non-Color', 'Invalid external surface PNG: ' + name)
+            textures['SPECULAR'] = copy_png(path)
+        elif orm:
             require(isinstance(orm, str) and Path(orm).name == orm and '/' not in orm and '\\' not in orm,
                     'mariana_orm must be a PNG basename')
             textures['SPECULAR'] = copy_png(args.source.parent / 'textures' / orm)
@@ -313,6 +345,8 @@ def export_blender(args):
                 export_items.append((obj.name, obj, False, is_neg, None))
 
     chunk_seq = 0
+    chunks_by_digest = {}
+    chunks = []
     with binary:
         binary.write(b'{l\x00\x00\x00\x07version')
         ub_write(binary, [0, 1])
@@ -345,6 +379,19 @@ def export_blender(args):
                     normal_matrix = rotation @ world.to_3x3().inverted().transposed()
                     transform = rotation.to_4x4() @ world
                     neg_winding = determinant < 0
+                baked_normals = mesh.attributes.get('mariana_baked_normal')
+                baked_v = mesh.attributes.get('mariana_baked_v')
+                baked_digest = obj.data.get('mariana_baked_geometry_digest')
+                use_baked_normals = (baked_normals and baked_digest
+                                     and (is_local or world == Matrix.Identity(4))
+                                     and args.axes == 'sandbox'
+                                     and mesh_geometry_digest(mesh) == baked_digest)
+                if use_baked_normals:
+                    normal_data = array('f', [0]) * (3 * len(mesh.vertices))
+                    baked_normals.data.foreach_get('vector', normal_data)
+                if baked_v:
+                    v_data = array('f', [0]) * len(mesh.vertices)
+                    baked_v.data.foreach_get('value', v_data)
                 mid = material_ids[obj.material_slots[0].material.name]
                 parts = []
                 low, high = [math.inf] * 3, [-math.inf] * 3
@@ -358,16 +405,18 @@ def export_blender(args):
                     cid = 'chunk_%04d' % chunk_seq
                     chunk_seq += 1
                     part_id = cid + '_part'
-                    chunk = {'id': cid, 'attributes': ['POSITION', 'NORMAL', 'TEXCOORD0'],
-                             'vertices': weld.vertices, 'parts': [{'id': part_id, 'type': 'TRIANGLES', 'indices': weld.indices}]}
-                    ub_write(binary, chunk)
-                    if debug:
-                        if totals['meshes']:
-                            debug.write(',')
-                        json_write(debug, chunk)
+                    vertex_bytes = memoryview(weld.vertices).cast('B')
+                    matches = chunks_by_digest.setdefault(hashlib.sha256(vertex_bytes).digest(), [])
+                    chunk = next((candidate for candidate in matches
+                                  if memoryview(candidate['vertices']).cast('B') == vertex_bytes), None)
+                    if chunk is None:
+                        chunk = {'id': cid, 'attributes': ['POSITION', 'NORMAL', 'TEXCOORD0'],
+                                 'vertices': weld.vertices, 'parts': []}
+                        matches.append(chunk)
+                        chunks.append(chunk)
+                    chunk['parts'].append({'id': part_id, 'type': 'TRIANGLES', 'indices': weld.indices})
                     parts.append({'meshpartid': part_id, 'materialid': mid})
                     vertex_count += len(weld.vertices) // 8
-                    totals['meshes'] += 1
                     weld = Weld()
 
                 for triangle in mesh.loop_triangles:
@@ -378,10 +427,20 @@ def export_blender(args):
                     corners = []
                     for li in loops:
                         position = (transform @ mesh.vertices[mesh.loops[li].vertex_index].co) * scale
-                        normal = normal_matrix @ mesh.corner_normals[li].vector
-                        require(normal.length > 1e-12, 'Zero normal: ' + obj.name)
-                        normal.normalize()
-                        corner = (*position, *normal, float(uv[li].uv.x), 1 - float(uv[li].uv.y))
+                        vertex_index = mesh.loops[li].vertex_index
+                        if use_baked_normals:
+                            normal = normal_data[3 * vertex_index:3 * vertex_index + 3]
+                        else:
+                            normal = normal_matrix @ mesh.corner_normals[li].vector
+                            require(normal.length > 1e-12, 'Zero normal: ' + obj.name)
+                            normal.normalize()
+                        u, v = uv[li].uv
+                        exported_v = 1 - v
+                        if baked_v:
+                            original_v = v_data[vertex_index]
+                            if v == struct.unpack('<f', struct.pack('<f', 1 - original_v))[0]:
+                                exported_v = original_v
+                        corner = (*position, *normal, u, exported_v)
                         # Bounds use the same float32 positions that the runtime loads.
                         corner = struct.unpack('<8f', struct.pack('<8f', *corner))
                         for axis in range(3):
@@ -439,6 +498,13 @@ def export_blender(args):
                     M[0][3] *= scale
                     M[1][3] *= scale
                     M[2][3] *= scale
+                    obj = inst_objs[0]
+                    imported = obj.get('mariana_imported_transform')
+                    if (imported and obj.parent is None and not obj.constraints
+                            and tuple(imported) == (*obj.location, *obj.rotation_quaternion, *obj.scale)
+                            and args.axes == 'sandbox' and scale == 1):
+                        saved = tuple(obj['mariana_baked_instance'])
+                        M = Matrix([saved[row::4] for row in range(4)])
                     inst_low, inst_high = [math.inf] * 3, [-math.inf] * 3
                     for x in (p_low[0], p_high[0]):
                         for y in (p_low[1], p_high[1]):
@@ -464,6 +530,13 @@ def export_blender(args):
                         inst_meta['lod_distances'] = lod_dist
                     instances_meta.append(inst_meta)
 
+        totals['meshes'] = len(chunks)
+        for index, chunk in enumerate(chunks):
+            ub_write(binary, chunk)
+            if debug:
+                if index:
+                    debug.write(',')
+                json_write(debug, chunk)
         binary.write(b']')
         for key, value in [('materials', material_data), ('nodes', nodes)]:
             encoded = key.encode()
@@ -507,6 +580,7 @@ def parser():
     result = argparse.ArgumentParser(description=__doc__)
     result.add_argument('--blender', type=Path)
     result.add_argument('--source', required=True, type=Path)
+    result.add_argument('--texture-source', type=Path, help='Allow relative image links to this shared PNG directory')
     result.add_argument('--collection', required=True, action='append')
     result.add_argument('--output', required=True, type=Path)
     result.add_argument('--name', required=True)
@@ -533,6 +607,10 @@ def main():
     require(not args.output.exists() or args.force, 'Output exists; use --force to replace it')
     require(not args.output.exists() or args.output.is_dir(), 'Output must be a directory')
     require(not args.source.is_relative_to(args.output.resolve()), 'Output must not contain source')
+    if args.texture_source:
+        args.texture_source = args.texture_source.resolve()
+        require(args.texture_source.is_dir() and not args.texture_source.is_relative_to(args.output.resolve()),
+                'Shared textures must exist outside the output')
     args.output.parent.mkdir(parents=True, exist_ok=True)
     # Stage beside the destination; a failed export preserves the previous bundle.
     with tempfile.TemporaryDirectory(prefix='.' + args.name + '-', dir=args.output.parent) as stage:
@@ -543,6 +621,8 @@ def main():
             command.extend(['--collection', collection])
         if args.also_json:
             command.append('--also-json')
+        if args.texture_source:
+            command.extend(['--texture-source', str(args.texture_source)])
         start = time.perf_counter()
         result = subprocess.run(command)
         require(result.returncode == 0 and (Path(stage) / (args.name + '.manifest.json')).is_file(), 'Blender export failed')

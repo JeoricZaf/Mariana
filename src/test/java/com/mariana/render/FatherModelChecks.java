@@ -1,0 +1,33 @@
+package com.mariana.render;
+
+import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Files;
+import com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader;
+import com.mariana.model.FatherVoice;
+import java.util.HashSet;
+import java.util.List;
+
+/** Both fisherman exports load, and the Day 1 model carries the clips and live-acting tracks. */
+public final class FatherModelChecks {
+    public static void verify() {
+        var files = new Lwjgl3Files();
+        var loader = new G3dModelLoader(new MeshUBJsonReader());
+        var base = loader.loadModelData(files.classpath("models/characters/fisherman.g3db"));
+        var data = loader.loadModelData(files.classpath(FatherActor.PATH));
+        if (!base.animations.isEmpty()) throw new AssertionError("Expected a base model without clips");
+        var clips = new HashSet<String>();
+        for (var clip : data.animations) {
+            if (!clips.add(clip.id)) throw new AssertionError("Duplicate Day 1 clip " + clip.id);
+            var keyed = new HashSet<String>();
+            for (var track : clip.nodeAnimations) keyed.add(track.nodeId);
+            for (String bone : FatherActor.LAYERED)
+                if (!keyed.contains(bone)) throw new AssertionError(clip.id + " must key " + bone + " for gaze, blinks and the jaw");
+        }
+        // The shared export still includes the retired farewell animations.
+        clips.removeAll(List.of("shoulder", "shoulder-hold"));
+        if (!clips.equals(FatherVoice.clips()))
+            throw new AssertionError("Day 1 clips differ from the acting cues: " + clips);
+        for (var model : List.of(base, data))
+            for (var material : model.materials) for (var texture : material.textures)
+                if (!files.classpath(texture.fileName).exists()) throw new AssertionError("Missing map " + texture.fileName);
+    }
+}

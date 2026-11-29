@@ -25,7 +25,7 @@ float skyCloud(vec2 p) {
     p=p*2.01-8.2;n+=skyNoise(p)*.12;
     return n+skyNoise(p*2.04+13.1)*.06;
 }
-vec3 atmosphere(vec3 rd) {
+vec3 atmosphereDirection(vec3 rd, bool clouds) {
     float elevation=max(u_sunDirection.y,0.0);
     float warmth=1.0-smoothstep(.08,.65,elevation);
     vec3 zenith=mix(vec3(.16,.43,.72),vec3(.19,.27,.46),warmth);
@@ -38,20 +38,26 @@ vec3 atmosphere(vec3 rd) {
     color+=sunlight*(pow(sun,24.0)*.14+pow(sun,320.0)*.32)*(1.0-u_storm);
     color+=sunlight*smoothstep(.99988,.99995,sun)*1.8*(1.0-u_storm);
 
-    vec2 uv=rd.xz/(max(rd.y,0.0)+.18)*.85+vec2(u_time*.005,u_time*.002);
-    uv+=skyNoise(uv*.6)*.65;
-    float density=skyCloud(uv);
-    float cover=smoothstep(mix(.48,.22,u_storm),mix(.72,.57,u_storm),density);
-    cover*=smoothstep(.0,.09,rd.y);
-    float edge=smoothstep(.30,.72,density);
-    vec3 lit=mix(vec3(.98,.97,.93),vec3(.45,.49,.53),u_storm);
-    lit=mix(lit,vec3(1.0,.68,.45),warmth*(1.0-u_storm)*.55);
-    vec3 shade=mix(vec3(.64,.73,.81),vec3(.14,.20,.26),u_storm);
-    color=mix(color,mix(shade,lit,edge),cover*.97);
+    if (clouds && rd.y > 0.0) {
+        vec2 uv=rd.xz/(max(rd.y,0.0)+.18)*.85+vec2(u_time*.005,u_time*.002);
+        uv+=skyNoise(uv*.6)*.65;
+        float density=skyCloud(uv);
+        float cover=smoothstep(mix(.48,.22,u_storm),mix(.72,.57,u_storm),density);
+        cover*=smoothstep(.0,.09,rd.y);
+        float edge=smoothstep(.30,.72,density);
+        vec3 lit=mix(vec3(.98,.97,.93),vec3(.45,.49,.53),u_storm);
+        lit=mix(lit,vec3(1.0,.68,.45),warmth*(1.0-u_storm)*.55);
+        vec3 shade=mix(vec3(.64,.73,.81),vec3(.14,.20,.26),u_storm);
+        color=mix(color,mix(shade,lit,edge),cover*.97);
+    }
     color=mix(color,horizon,exp(-abs(rd.y)*22.0)*.30);
     float heatHaze=u_heat*(1.0-u_storm*.8);
     color=mix(color,color*vec3(1.10,1.035,.88)+vec3(.018,.008,0),heatHaze*.58);
     color=mix(color,vec3(.89,.78,.59),exp(-abs(rd.y)*13.0)*heatHaze*.21);
     color=mix(color,vec3(.43,.51,.53),u_fogAmount*(.42+exp(-abs(rd.y)*4.0)*.48));
     return color+vec3(.58,.67,.76)*u_lightning*.72;
+}
+
+vec3 atmosphere(vec3 rd) {
+    return atmosphereDirection(rd, true);
 }
