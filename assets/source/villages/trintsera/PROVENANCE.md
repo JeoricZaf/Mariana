@@ -1,6 +1,6 @@
 # Provenance
 
-`village_game.blend` is a project-authored recipe. It was rebuilt from the shipped Malitbog village runtime bundle with `tools/asset_pipeline/village_import.py`. No third-party files were added.
+`village_game.blend` is a project-authored recipe. It was rebuilt from the shipped Trintsera village runtime bundle with `tools/asset_pipeline/village_import.py`. No third-party files were added.
 
 - File: village_game.blend
 - Size: 76344195 bytes

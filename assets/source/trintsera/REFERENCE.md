@@ -1,4 +1,4 @@
-# Malitbog and Sogod Bay reference
+# Trintsera and Sogod Bay reference
 
 The village is a fictional fishing neighbourhood on the western shore of Sogod Bay, Southern Leyte. Use the real bay's orientation, shore separation and ridge character; landing, houses, store and shed are original designs. Geometry and textures are original; no traced shoreline or imported raster.
 
@@ -29,7 +29,7 @@ The home shore bears 282 degrees from the fishing ground. The approach cuts at X
 
 ## Sources
 
-- Southern Leyte Province, Malitbog location: https://southernleyte.gov.ph/malitbog/malitbog-location/
+- Southern Leyte Province, real-world reference location for Trintsera: https://southernleyte.gov.ph/malitbog/malitbog-location/
 - NGA Sailing Directions Pub. 162, sections 6.152-6.156: https://www.petersoncutter.org/ftp/SailingDirections/162%20Philippine%20Islands%20Pilot/Pub162bk.pdf
 - BFAR Southern Leyte fisheries profile: https://region8.bfar.da.gov.ph/provincial-fishery-office-southern-leyte/
 - OpenStreetMap contributors (nearby pier, used only to cross-check the anchor), ODbL: https://www.openstreetmap.org/copyright

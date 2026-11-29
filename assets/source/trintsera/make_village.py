@@ -1,4 +1,4 @@
-"""Author the original Malitbog scene in Blender from its runtime metre plan."""
+"""Author the original Trintsera scene in Blender from its runtime metre plan."""
 from collections import Counter, defaultdict
 import json
 import math
@@ -10,7 +10,7 @@ import bpy
 from mathutils import Vector
 
 SOURCE = Path(__file__).resolve().parent
-LAYOUT = SOURCE.parents[2] / "src/main/resources/models/malitbog/layout.properties"
+LAYOUT = SOURCE.parents[2] / "src/main/resources/models/trintsera/layout.properties"
 DESIGNS = ("Plank house", "Amakan house", "Masonry house", "Raised house",
            "General store", "Nipa service shelter")
 
@@ -599,7 +599,7 @@ def main():
     bpy.context.preferences.filepaths.save_version = 0
     scene.unit_settings.system = "METRIC"
     scene.unit_settings.scale_length = 1
-    collection = bpy.data.collections.new("Malitbog Village")
+    collection = bpy.data.collections.new("Trintsera Village")
     scene.collection.children.link(collection)
     mesh = VillageMeshes()
     terrain(mesh)
@@ -612,7 +612,7 @@ def main():
     mesh.compile(collection)
     output = SOURCE / "source" / "asset.blend"
     bpy.ops.wm.save_as_mainfile(filepath=str(output), compress=True, relative_remap=False)
-    print("MALITBOG_TRIANGLES " + json.dumps(mesh.triangles, sort_keys=True))
+    print("TRINTSERA_TRIANGLES " + json.dumps(mesh.triangles, sort_keys=True))
 
 
 if __name__ == "__main__":

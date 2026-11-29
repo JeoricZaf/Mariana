@@ -64,6 +64,14 @@ _Avoid_: Thought, bark
 A scene that takes control from the player. It is still seen through Carlo's eyes.
 _Avoid_: Film, cinematic
 
+**Ride home**:
+The cutscene of the bangka going back to the shore after at sea.
+_Avoid_: Boat-home film, homecoming
+
+**Loading screen**:
+The dark screen with moving waves that covers the game while it gets the next part ready.
+_Avoid_: Loader, splash, black screen
+
 **Trigger**:
 The moment in play that starts a scene, such as landing at the shore or catching a tuna.
 _Avoid_: Cue, hook

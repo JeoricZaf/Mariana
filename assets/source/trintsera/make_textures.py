@@ -1,4 +1,4 @@
-"""Make the original tileable diffuse maps for the Malitbog set."""
+"""Make the original tileable diffuse maps for the Trintsera set."""
 import math
 from pathlib import Path
 import random

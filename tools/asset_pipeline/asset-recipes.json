@@ -146,9 +146,9 @@
       "note": "Editable house source; texture sources and contract are colocated."
     },
     {
-      "runtime": "malitbog/**",
+      "runtime": "trintsera/**",
       "status": "recipe",
-      "source": "villages/malitbog/village_game.blend",
+      "source": "villages/trintsera/village_game.blend",
       "note": "Village game recipe target. Runtime textures are expected to reuse content-addressed PNGs from the shipped village runtime directory."
     },
     {

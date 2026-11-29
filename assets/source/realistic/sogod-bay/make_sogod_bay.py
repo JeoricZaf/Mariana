@@ -8,7 +8,7 @@ import bpy
 SOURCE = Path(__file__).resolve().parent
 ROOT = SOURCE.parents[3]
 DATA = json.loads((SOURCE / "SOGOD_BAY_LAYOUT.json").read_text(encoding="utf-8-sig"))
-PLAN = ROOT / "src/main/resources/models/malitbog/layout.properties"
+PLAN = ROOT / "src/main/resources/models/trintsera/layout.properties"
 
 MATERIALS = {
     "Coastal shelf": (.203, .239, .155),
@@ -34,7 +34,7 @@ def shore_points():
     for line in PLAN.read_text(encoding="utf-8-sig").splitlines():
         if line.startswith("shore="):
             return [tuple(map(float, point.split(","))) for point in line[6:].split(";")]
-    raise ValueError("Missing shore in shared Malitbog layout")
+    raise ValueError("Missing shore in shared Trintsera layout")
 
 
 def local_shore(shore, z):
