@@ -210,6 +210,12 @@ public final class GameHud implements Disposable {
         rect(x,y,w,h,INK,alpha);
         rect(x,y+h-1,w,1,PAPER,alpha*.16f);
     }
+    public void statusMetric(String label,String value,float x,float y,float width) {
+        panel(x,y,width,74,.85f);
+        rect(x,y,2,74,TEAL,.65f);
+        text("bold",label,x+18,y+61,15,TEAL);
+        text("bold",value,x+18,y+34,25,PAPER);
+    }
     public void frameStats(FrameStats stats, float y) {
         if(stats.size()==0)return;
         float x=28;

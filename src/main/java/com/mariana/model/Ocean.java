@@ -33,6 +33,8 @@ public final class Ocean {
     private static final Fish.Species[] ACTIVE=Fish.Species.active().toArray(Fish.Species[]::new);
     private static final int[] WEIGHTS={50,40,22,18,12,8};
     private int day=1;
+    private boolean storyFish;
+    private float renewalInterval;
     private float time,renewal;
     private Random movementRandom;
     private int nextId;
@@ -65,7 +67,7 @@ public final class Ocean {
         for(Swimmer f:swimmers) if(f.activity==FishView.Activity.SWIMMING) {
             float phase=time*.38f+f.phase;
             boolean fixedHome=f.school==null || f.species==Fish.Species.UNIDENTIFIED
-                || (day==3 && f.species==Fish.Species.TUNA);
+                || (storyFish && day==3 && f.species==Fish.Species.TUNA);
             float homeX = fixedHome ? f.homeX : f.school.x + f.offsetX;
             float homeZ = fixedHome ? f.homeZ : f.school.z + f.offsetZ;
             float x=homeX+(float)Math.cos(phase)*.65f,z=homeZ+(float)Math.sin(phase)*.45f;
@@ -87,7 +89,7 @@ public final class Ocean {
             float distance=(float)Math.hypot(x-f.x,z-f.z),step=Math.min(distance,SWIM_SPEED*dt);
             if(distance>0) {f.x+=(x-f.x)/distance*step;f.z+=(z-f.z)/distance*step;}
         }
-        if (renewal >= 4f && swimmers.size() < schoolPopulation) {
+        if (renewal >= renewalInterval && swimmers.size() < schoolPopulation) {
             renewSchool();
             renewal = 0f;
         }
@@ -96,8 +98,13 @@ public final class Ocean {
     Ocean(long seed) { reset(seed); }
     void reset(long seed) { reset(seed,1); }
     void reset(long seed,int day) {
-        if(day<1||day>5)throw new IllegalArgumentException("Invalid fishing day");
+        reset(seed, day, null);
+    }
+    void reset(long seed,int day,EndlessDifficulty difficulty) {
+        if(day<1||difficulty==null&&day>5)throw new IllegalArgumentException("Invalid fishing day");
         this.day=day;
+        storyFish = difficulty == null;
+        renewalInterval = difficulty == null ? 4f : difficulty.fishRespawnSeconds;
         random = new Random(seed);swimmers.clear();time=renewal=0;nextId=1;
         movementRandom = new Random(seed ^ 0x5C40015L);
         float angle = movementRandom.nextFloat() * FULL_TURN;
@@ -110,8 +117,10 @@ public final class Ocean {
         Random populationRandom = new Random(seed ^ 0x51A11F15L);
         schoolPopulation = 0;
         for (int group=0;group<SCHOOL_COUNT;group++) {
+            int capacity = schoolCapacity(populationRandom);
+            if (difficulty != null) capacity = Math.max(1, capacity + difficulty.fishPerSchoolAdjustment);
             School school = new School(angle,
-                6.2f+movementRandom.nextFloat()*3f,8.5f+movementRandom.nextFloat()*3f,schoolCapacity(populationRandom));
+                6.2f+movementRandom.nextFloat()*3f,8.5f+movementRandom.nextFloat()*3f,capacity);
             chooseCourse(school);
             school.speed=school.targetSpeed;
             school.position();
@@ -119,9 +128,9 @@ public final class Ocean {
             schoolPopulation += school.capacity;
             Fish.Species species = nextSpecies();
             for (int slot = 0; slot < school.capacity; slot++) {
-                if(slot==0 && day==3 && group==1)
+                if(storyFish && slot==0 && day==3 && group==1)
                     swimmers.add(new Swimmer(nextId++, Fish.Species.TUNA, 8.6f, .4f, random.nextFloat()*FULL_TURN, school, slot));
-                else if(slot==0 && day==4 && group==0)
+                else if(storyFish && slot==0 && day==4 && group==0)
                     swimmers.add(new Swimmer(nextId++, Fish.Species.UNIDENTIFIED, -8.6f, .4f, random.nextFloat()*FULL_TURN, school, slot));
                 else spawn(school, slot, species);
             }
@@ -225,7 +234,7 @@ public final class Ocean {
     }
 
     Fish.Species nextSpecies() {
-        int available=day==1?2:day==2?4:day==3?5:6;
+        int available=storyFish&&day<=3?(day==1?2:day==2?4:5):ACTIVE.length;
         int total=0;
         for(int i=0;i<available;i++)total+=WEIGHTS[i];
         int draw=random.nextInt(total);

@@ -71,6 +71,10 @@ public final class StoryRunner {
         }
     }
 
+    static StoryRunner empty() {
+        return new StoryRunner(List.of(), List.of(), List.of(), "");
+    }
+
     List<String> completedScenes() {
         return scenes.stream().filter(scene -> fired.contains(scene.id()) && !queue.contains(scene))
             .map(Scene::id).toList();

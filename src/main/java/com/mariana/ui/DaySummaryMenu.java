@@ -1,48 +1,62 @@
 package com.mariana.ui;
 
 import com.badlogic.gdx.graphics.Color;
+
 import static com.mariana.ui.GameHud.*;
 
-/** A single logbook sheet, leaving the boat at sunset visible around its edges. */
+/** The daily catch and sale record shown before the return trip. */
 public final class DaySummaryMenu {
-    private static final Color PEN=Color.valueOf("293D44"), FAINT=Color.valueOf("60716D");
     public boolean draw(GameHud h, DaySummary tally, int day, boolean practice, boolean inputReady) {
-        h.paper(75,55,1128,609);
-        h.text("hand","Day "+day+" / Today's haul",107,637,35,PEN);
-        h.text(practice?"Practice catch / separate from your voyage":"A day's work on the water",110,584,16,FAINT);
-        h.text("bold","Fish",220,550,15,PEN);
-        h.centered("bold","Caught",710,550,15,PEN);
+        h.sheet(72,55,1136,610);
+        h.text("bold","Day "+day,110,637,16,TEAL);
+        if(practice)h.centered("bold","Practice",1095,637,16,MUTED);
+        h.text("display","Daily catch report",110,608,42,PAPER);
 
-        h.centered("bold","Family share",885,550,15,PEN);
-        h.centered("bold","Surplus",1060,550,15,PEN);
-        h.inkRule(110,528,1045,PEN,.25f);
-        if(tally.rows().isEmpty())h.text("hand","No fish aboard today.",220,441,30,FAINT);
+        h.text("bold","Species",182,530,16,TEAL);
+        h.centered("bold","On board",706,530,16,TEAL);
+        h.centered("bold","Reserved",892,530,16,TEAL);
+        h.centered("bold","Sold",1078,530,16,TEAL);
+        h.rect(110,504,1060,1,TEAL,.42f);
+        drawRows(h,tally);
+        h.rect(110,222,1060,1,TEAL,.42f);
+
+        int income=tally.displayedIncome();
+        int required=tally.settlement().foodRequired();
+        int balance=tally.settlement().balance()-tally.settlement().saleIncome()+income;
+        float gap=14, width=practice?344:254.5f;
+        float step=width+gap;
+        h.statusMetric("Catch retained",Integer.toString(tally.displayedCaught()),110,128,width);
+        h.statusMetric(practice?"Fish reserved":"Family provision",tally.displayedHome()+" of "+required,110+step,128,width);
+        h.statusMetric("Sale proceeds","PHP "+income,110+2*step,128,width);
+        if(!practice)h.statusMetric("Balance after sale","PHP "+balance,110+3*step,128,width);
+
+        if(practice)h.text("Practice earnings apply to this session.",110,104,16,MUTED);
+        else if(tally.complete()&&!tally.settlement().success()) {
+            int missing=required-tally.settlement().foodReserved();
+            h.text("The family provision was "+missing+" fish below the target.",110,104,16,MUTED);
+        }
+        h.panel(902,69,268,46,.9f);
+        return h.button(tally.complete()?"Begin return trip":"Show totals","",902,69,268,46,inputReady,true);
+    }
+
+    private static void drawRows(GameHud h, DaySummary tally) {
+        if(tally.rows().isEmpty()) {
+            h.centered("body","No catch remained at the end of the day.",640,395,23,MUTED);
+            return;
+        }
+        float stride=Math.min(39f,272f/tally.rows().size());
+        float size=Math.min(19f,stride*.58f);
         for(int i=0;i<tally.rows().size();i++) {
             var row=tally.displayedRow(i);
-            float y=490-i*47;
-            Color ink=tally.rowProgress(i)>0?PEN:FAINT;
-            h.fishSketch(row.species(),112,y-8,86,ink);
-            h.text("hand",row.species().displayName(),220,y+9,23,ink);
-            h.centered("hand",Integer.toString(row.caught()),710,y+11,26,ink);
-            h.centered("hand",Integer.toString(row.home()),885,y+11,26,ink);
-            h.centered("hand",Integer.toString(row.surplus()),1060,y+11,26,ink);
+            float top=500-i*stride;
+            float labelTop=top-(stride-size)/2;
+            Color ink=tally.rowProgress(i)>0?PAPER:MUTED;
+            if(i%2==0)h.rect(110,top-stride,1060,stride,INK,.46f);
+            h.fishSketch(row.species(),118,top-stride/2,Math.min(51f,stride*1.4f),ink);
+            h.text("body",row.species().displayName(),182,labelTop,size,ink);
+            h.centered("bold",Integer.toString(row.caught()),706,labelTop,size,ink);
+            h.centered("bold",Integer.toString(row.home()),892,labelTop,size,ink);
+            h.centered("bold",Integer.toString(row.surplus()),1078,labelTop,size,ink);
         }
-        h.inkRule(110,215,1045,PEN,.25f);
-        h.text("bold","Total caught",110,190,14,PEN);
-        h.text("hand",Integer.toString(tally.displayedCaught()),110,164,28,PEN);
-
-        h.text("bold","Family share",350,190,14,PEN);
-        h.text("hand",tally.displayedHome()+" / "+tally.settlement().foodRequired(),350,164,28,PEN);
-        h.text("bold","Expected earnings",760,190,14,PEN);
-        h.text("hand","PHP "+tally.displayedIncome(),760,164,32,PEN);
-        if(!practice) {
-            h.text("bold","Savings",1000,190,14,PEN);
-            h.text("hand","PHP "+(tally.settlement().balance()-tally.settlement().saleIncome()+tally.displayedIncome()),1000,164,32,PEN);
-        }
-        String message=tally.settlement().saleIncome()>0?"Family fish set aside. The surplus will help prepare the boat."
-            :tally.settlement().success()?"All fish reserved for home. No surplus to sell today."
-            :"Tonight's meal is short. Every fish goes home; the voyage continues.";
-        h.wrap(message,110,107,715,15,FAINT);
-        return h.button(tally.complete()?"Head home":"Show totals","Enter / Space",928,78,230,54,inputReady,true);
     }
 }

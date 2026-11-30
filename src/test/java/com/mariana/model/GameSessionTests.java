@@ -44,6 +44,8 @@ public final class GameSessionTests {
     }
 
     public static void main(String[] args) throws Exception {
+        run("Endless settles every fish and continues beyond day five without touching campaign", GameSessionTests::endlessRun);
+        run("Endless difficulty scales fish supply and emergency timing", GameSessionTests::endlessDifficulty);
         run("save economy and malformed input edge probes", com.mariana.SaveEdgeProbeChecks::verify);
         run("FPS and frame time over a bounded rolling window", GameSessionTests::frameStats);
         run("end of day tally reconciliation, timing, skip and bounded sound", com.mariana.ui.DaySummaryChecks::verify);
@@ -1271,6 +1273,81 @@ public final class GameSessionTests {
             check(game.phase()==GameSession.Phase.FAILED&&game.failureCause()==cause,"Failure records its cause "+cause);
             game.retryDay();
             check(game.failureCause()==null&&game.phase()==GameSession.Phase.STORY,"Retry clears failure presentation state");
+        }
+    }
+
+    private static void endlessRun() throws IOException {
+        GameSession game = GameSession.startEndless(832, EndlessDifficulty.EASY);
+        check(game.phase() == GameSession.Phase.PLAYING && game.dayNumber() == 1, "Sail directly on day one");
+        check(!game.tutorialActive() && game.story().kind() == null, "No story scenes or tutorial");
+        catchOne(game);
+        Fish.Species landed = game.catches().get(0).species();
+        check(game.endlessStats().speciesCounts().get(landed) == 1, "Count the actual landed species");
+
+        Path save = Files.createTempFile("mariana-endless-campaign-guard", ".properties");
+        try {
+            new GameSession(194).save(save);
+            byte[] original = Files.readAllBytes(save);
+            expect(IOException.class, () -> game.save(save));
+            check(java.util.Arrays.equals(original, Files.readAllBytes(save)), "Endless cannot replace campaign save");
+        } finally { Files.deleteIfExists(save); }
+
+        int expectedIncome = 0;
+        for (int day = 1; day <= 6; day++) {
+            check(game.dayNumber() == day && game.phase() == GameSession.Phase.PLAYING, "Start next day directly");
+            check(game.ending() == GameSession.Ending.NONE && !game.radioHatchAvailable(), "No campaign finale");
+            if (day == 1) {
+                game.developerSpawn(Hazard.Type.LEAK);
+                game.patchLeak(game.hazards().get(0).id(), 60f);
+                check(game.endlessStats().disastersSurvived() == 1, "Patched leak counted once");
+            }
+            if (day <= 2) {
+                for (int i = 0; i < 4; i++) catchOne(game);
+                expectedIncome += game.catchValue();
+            }
+            check(game.finishDay() && game.phase() == GameSession.Phase.SHOP, "Finish at the shop");
+            game.reachShore();
+            Settlement settled = game.settle();
+            check(game.ashore() == null && game.family().history().isEmpty() && settled.reservedFish().isEmpty(),
+                "No ashore story or food reservation");
+            check(settled.soldFish().size() == game.catchCount(), "Sell the complete catch");
+            check(game.endlessStats().moneyEarned() == expectedIncome, "Repeated settlement preserves gross income");
+            if (day == 2) {
+                check(game.buyUpgrade(UpgradeId.CRATE), "Spend catch income at the shop");
+                check(game.endlessStats().upgradeCounts().get(UpgradeId.CRATE) == 1, "Record purchased upgrade");
+                check(game.coins() == expectedIncome - UpgradeId.CRATE.costAtLevel(0), "Keep earnings and wallet distinct");
+            }
+            check(game.beginNextDay(), "Endless shop advances the day");
+        }
+        check(game.upgradeLevel(UpgradeId.CRATE) == 1 && game.endlessStats().daysCompleted() == 6,
+            "Upgrades and run stats carry past day five");
+        check(game.endlessStats().totalFish() == 9, "Catches persist across day resets");
+        game.boat().addWater(200f);
+        game.tick(.1f, false);
+        check(game.phase() == GameSession.Phase.FAILED && !game.endEndlessRun(), "Death preserves failure for recap");
+        game.retryDay();
+        check(game.phase() == GameSession.Phase.FAILED, "Run cannot restart at dawn after death");
+        GameSession quit = GameSession.startEndless(832, EndlessDifficulty.MEDIUM);
+        check(quit.endEndlessRun() && !quit.endEndlessRun() && quit.phase() == GameSession.Phase.ENDED,
+            "Voluntary exit ends the run once");
+    }
+
+    private static void endlessDifficulty() {
+        int previousPopulation = Integer.MAX_VALUE;
+        int previousFirstEmergency = Integer.MAX_VALUE;
+        for (EndlessDifficulty difficulty : EndlessDifficulty.values()) {
+            GameSession game = GameSession.startEndless(832, difficulty);
+            int population = game.fish().size();
+            check(population < previousPopulation, "Higher difficulties start with fewer fish");
+            previousPopulation = population;
+            int seconds = 0;
+            while (seconds < 120 && game.hazards().isEmpty()) {
+                game.tick(1f, false);
+                seconds++;
+            }
+            check(!game.hazards().isEmpty() && seconds < previousFirstEmergency,
+                "Higher difficulties spawn emergencies sooner");
+            previousFirstEmergency = seconds;
         }
     }
 

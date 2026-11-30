@@ -32,6 +32,7 @@ import com.mariana.ui.SettingsMenu;
 import com.mariana.ui.CatchLogMenu;
 import com.mariana.ui.DaySummary;
 import com.mariana.ui.DaySummaryMenu;
+import com.mariana.ui.EndlessMenu;
 import static com.mariana.model.GameSettings.Key.*;
 import com.mariana.ui.GameHud;
 import com.mariana.ui.FishingChallengeHud;
@@ -114,6 +115,11 @@ public final class MarianaGame extends ApplicationAdapter {
     private Tool equippedTool = Tool.ROD;
     private int scrollSteps;
     private boolean chooseStage;
+    private boolean chooseEndless;
+    private static final float ENDLESS_DAY_CARD_SECONDS=1.6f, ENDLESS_DAY_CARD_FADE=.20f;
+    private float endlessDayCardRemaining;
+    private boolean endlessRecapInputReady;
+    private final EndlessMenu endlessMenu=new EndlessMenu();
     private GameSession campaignSession;
     private FishingButtons.CastFrame fishingButtons;
     private static final Color HULL_GREEN=Color.valueOf("A6DFA5");
@@ -220,7 +226,8 @@ public final class MarianaGame extends ApplicationAdapter {
             @Override public boolean keyTyped(char c){return console!=null&&console.typed(c);}
             @Override public boolean touchDown(int x,int y,int pointer,int button){return developerFocus()||help&&settingsMenu.mouse(button);}
             @Override public boolean scrolled(float amountX,float amountY) {
-                if(!developerFocus()&&!freeCamera.enabled()&&isPlaying()&&!title&&!paused&&!help&&!credits)scrollSteps+=Math.round(amountY);
+                if(!developerFocus()&&!freeCamera.enabled()&&isPlaying()&&!endlessDayCardActive()
+                    &&!title&&!paused&&!help&&!credits)scrollSteps+=Math.round(amountY);
                 return true;
             }
         });
@@ -284,6 +291,7 @@ public final class MarianaGame extends ApplicationAdapter {
             : cheats ? debugController.clock().liveDelta(Gdx.graphics.getDeltaTime(),!paused&&!help&&!credits)
             : Math.min(Gdx.graphics.getDeltaTime(),.05f);
         if(spawnMenu||agentMode&&(paused||help||credits))dt=0;
+        boolean showingEndlessDay=endlessDayCardActive();
         if(!paused&&!help&&!credits)visualTime+=dt;
         if(!paused&&!help&&!credits) {catchFlash=Math.max(0,catchFlash-dt);castKick=Math.max(0,castKick-dt*2.8f);reelKick=Math.max(0,reelKick-dt*2f);spearKick=Math.max(0,spearKick-dt*2.5f);swingKick=Math.max(0,swingKick-dt*2.1f);}
         if(!paused&&!help&&!credits) {
@@ -319,18 +327,20 @@ public final class MarianaGame extends ApplicationAdapter {
             scene.fish=List.of();scene.catchFish=List.of();scene.leaks.clear();scene.sharks.clear();scene.waveImpact=0;scene.crateLoose=false;scene.radioHatch=false;
         }
         advanceDaySummary(dt);
-        if(!title&&session!=null&&session.phase()==GameSession.Phase.FAILED&&deathDirector.started()) {
-            deathDirector.advance(paused||help||credits?0f:dt);
+        if(!title&&session!=null&&session.phase()==GameSession.Phase.FAILED) {
+            if(deathDirector.started())deathDirector.advance(paused||help||credits?0f:dt);
             if(!deathDirector.active()&&!summaryActivationHeld())failureInputReady=true;
         }
         boolean showingSummary=!title&&homecoming==HomecomingView.SUMMARY;
-        boolean inWorld=!title&&session!=null&&session.phase()==GameSession.Phase.PLAYING;
+        boolean inWorld=!title&&!showingEndlessDay&&session!=null&&session.phase()==GameSession.Phase.PLAYING;
         if(inWorld)screenFlood.update(scene.flood,paused||help||credits?0f:dt);
         else screenFlood.reset();
         boolean showingFilm=homecoming==HomecomingView.CINEMATIC;
         boolean showingEnding=!title&&endingCutscene();
         boolean showingAshoreFilm=homecoming==HomecomingView.ASHORE_FILM;
         boolean showingShore=ashore();
+        boolean showingPracticeResults=!title&&session!=null&&session.practiceMode()
+            &&session.phase()==GameSession.Phase.WON&&!showingFilm&&!showingSummary;
         scene.boatX=0;scene.boatZ=0;scene.boatYaw=0;scene.travelWake=0;scene.shore=false;scene.indoors=false;
         scene.capsizeMotion=null;scene.endingBeat=null;scene.endingRoll=0;scene.endingCredit="";
         scene.wind=inWorld?session.fishingWind():0;
@@ -345,7 +355,7 @@ public final class MarianaGame extends ApplicationAdapter {
         if(showingFilm)director.frame(camera,scene);
         else if(showingAshoreFilm)director.ashoreFrame(camera,scene,steadyCamera);
         else if(showingShore)shoreCamera();
-        else updateCamera(!inWorld&&!showingSummary&&!timeSkip.active());
+        else updateCamera(!inWorld&&!showingSummary&&!showingPracticeResults&&!timeSkip.active()&&(title||!session.endlessMode()));
         if(inWorld){findInteraction();interaction=bindingText(interaction);interactionDetail=bindingText(interactionDetail);}
         scene.toolTarget=false;
         if(inWorld&&targetAction==Action.PATCH) {
@@ -359,11 +369,15 @@ public final class MarianaGame extends ApplicationAdapter {
         scene.fatherGaze=father.gaze();scene.fatherMouth=father.mouth();
         scene.fatherSmile=father.smile();scene.fatherAct=father.act();scene.fatherActs=father.acts();scene.fatherActTime=father.actTime();
         scene.fatherBase=father.base();
-        scene.time=visualTime;scene.cinematic=!inWorld;scene.deckCamera=showingSummary;scene.rodVisible=inWorld;
+        scene.time=visualTime;scene.cinematic=!inWorld;
+        scene.deckCamera=showingSummary||showingPracticeResults||!title&&session.endlessMode()&&!showingFilm&&!inWorld;
+        scene.rodVisible=inWorld;
         scene.deathPose=false;scene.deathSink=0;scene.deathRoll=0;
         scene.equippedTool=equippedTool.name();
         scene.spearEquipped=inWorld&&equippedTool==Tool.SPEAR;
-        boolean typhoon=(inWorld||showingFilm||showingShore||showingSummary)&&(session.dayNumber()==5||session.hazards().stream().anyMatch(h->h.type()==Hazard.Type.TYPHOON));
+        boolean typhoon=(inWorld||showingFilm||showingShore||showingSummary)
+            &&(!session.endlessMode()&&session.dayNumber()==5
+                ||session.hazards().stream().anyMatch(h->h.type()==Hazard.Type.TYPHOON));
         scene.fogAmount=typhoon||weatherTransition.flash()>0f?MathUtils.clamp((scene.storm-.45f)/.5f,0,1):0;
         if(showingFilm||showingShore||showingSummary) {
             scene.fogAmount=Math.min(.52f,scene.fogAmount);
@@ -389,7 +403,8 @@ public final class MarianaGame extends ApplicationAdapter {
             inWorld&&debugController.overlay("water"),inWorld&&debugController.overlay("fishing"));
         if(developerEnabled()){updateFreeCamera();world.debugCamera(freeCamera);}
         // The years-later skip and the black morning card cover the screen: draw no world behind them.
-        boolean blackout=timeSkip.active()||!title&&session!=null&&session.phase()==GameSession.Phase.STORY&&!ashore()&&homecoming==HomecomingView.NONE;
+        boolean blackout=showingEndlessDay||timeSkip.active()
+            ||!title&&session!=null&&session.phase()==GameSession.Phase.STORY&&!ashore()&&homecoming==HomecomingView.NONE;
         if(blackout){Gdx.gl.glClearColor(0,0,0,1);Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT|GL20.GL_DEPTH_BUFFER_BIT);}
         else world.render(camera,scene,dt);
         if(world.bucketScoopStarted())audio.play("bail-scoop");
@@ -398,11 +413,13 @@ public final class MarianaGame extends ApplicationAdapter {
         if(smoke&&!verifySmokeViewport())return;
         Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
         hud.keyboard(spawnMenu||!freeCamera.enabled()&&!developerFocus()&&(help||title||paused||credits||!isPlaying()&&!walkingAshore())&&!settingsMenu.capturing()&&!bindingInputConsumed&&!villageModalOpened);
-        if(deathDirector.active()||!title&&session!=null&&session.phase()==GameSession.Phase.FAILED&&!failureInputReady)
+        if(showingEndlessDay||deathDirector.active()||!title&&session!=null&&(session.phase()==GameSession.Phase.FAILED&&!failureInputReady
+            ||session.phase()==GameSession.Phase.ENDED&&!endlessRecapInputReady))
             hud.keyboard(false);
         hud.begin();
         hud.setInteractive(!freeCamera.enabled()&&!paused&&!help&&!credits&&!villageModalOpened&&!developerFocus()&&!timeSkip.active());
-        if(!freeCamera.enabled()) {
+        if(showingEndlessDay)drawEndlessDayCard();
+        else if(!freeCamera.enabled()) {
             if(catchLogOpen) {hud.setInteractive(!developerFocus());if(catchLogMenu.draw(hud,session))closeCatchLog();}
             else if(showingFilm)drawLetterbox();
             else if(!paused&&!help&&!credits&&title)drawTitle();
@@ -426,11 +443,16 @@ public final class MarianaGame extends ApplicationAdapter {
                     }
                     case FAILED -> {
                         drawDeathOverlay();
-                        if(!deathDirector.active()) {hud.setInteractive(failureInputReady&&!developerFocus());drawFailed();}
+                        if(!deathDirector.active()) {
+                            hud.setInteractive(failureInputReady&&!developerFocus());
+                            if(session.endlessMode())drawEndlessRecap(failureInputReady&&!developerFocus());
+                            else drawFailed();
+                        }
                     }
                     case WON -> drawWon();
+                    case ENDED -> drawEndlessRecap(endlessRecapInputReady&&!developerFocus());
                 }
-                drawCinema();
+                if(!title)drawCinema();
             }
             if(paused&&!title&&!help&&!catchLogOpen) {hud.setInteractive(!developerFocus());drawPause();}
             if(help&&!catchLogOpen) {hud.setInteractive(!developerFocus());drawHelp();}
@@ -444,12 +466,12 @@ public final class MarianaGame extends ApplicationAdapter {
         if(black>0)hud.fill(Color.BLACK,black);
         if(fpsHud) {
             frameStats.record(Gdx.graphics.getDeltaTime());
-            if(!title&&(isPlaying()||walkingAshore())&&!paused&&!help&&!credits&&!catchLogOpen)
+            if(!title&&!showingEndlessDay&&(isPlaying()||walkingAshore())&&!paused&&!help&&!credits&&!catchLogOpen)
                 hud.frameStats(frameStats,developerEnabled()&&debugPanel?208:466);
         }
-        if(developerEnabled()&&((!showingFilm&&(session==null||session.endingDirector()==null))||freeCamera.enabled()))drawDebug();
-        if(developerEnabled()){drawSelection();drawConsole();}
-        if (spawnMenu) drawSpawnMenu();
+        if(!showingEndlessDay&&developerEnabled()&&((!showingFilm&&(session==null||session.endingDirector()==null))||freeCamera.enabled()))drawDebug();
+        if(!showingEndlessDay&&developerEnabled()){drawSelection();drawConsole();}
+        if(!showingEndlessDay&&spawnMenu)drawSpawnMenu();
         if(inWorld&&!paused&&!help&&!credits&&!preferences.on(FLASHING))
             hud.horizontalGradient(0,0,1280,720,Color.WHITE,weatherTransition.flash(),weatherTransition.flash());
         int cursorMode=cursorCaptured?GLFW.GLFW_CURSOR_DISABLED:Gdx.graphics.isFullscreen()?GLFW.GLFW_CURSOR_HIDDEN:GLFW.GLFW_CURSOR_NORMAL;
@@ -484,11 +506,13 @@ public final class MarianaGame extends ApplicationAdapter {
             float seconds=developerEnabled()?dt:Gdx.graphics.getDeltaTime();
             if(skip||director.advance(seconds))fadeTo(this::landAfterFilm);
         }
+        if(showingEndlessDay)endlessDayCardRemaining=Math.max(0f,endlessDayCardRemaining-dt);
         if(scriptedInput!=null)scriptedInput.endFrame();
         consoleInputConsumed=false;
     }
 
     private void updateGameplay(float dt) {
+        if(endlessDayCardActive())return;
         if(!title&&session!=null&&session.phase()==GameSession.Phase.PLAYING&&!paused&&!help&&!credits&&!smoke&&(!developerEnabled()||dt>0)) {
             bailing=false;
             if(macroForward)movePlayer(dt);
@@ -547,7 +571,8 @@ public final class MarianaGame extends ApplicationAdapter {
         recipe=debugController.recipe();
         selectedTarget="";macro="";macroForward=false;macroRemaining=0;
         setupChanges.clear();
-        setupChanges.add(session.practiceMode()?"Selected isolated practice day":"Normal sandbox campaign; reset reloads its saved checkpoint");
+        setupChanges.add(session.endlessMode()?"Started isolated Endless run":session.practiceMode()?"Selected isolated practice day"
+            :"Normal sandbox campaign; reset reloads its saved checkpoint");
         if(humanRecorder!=null)humanRecorder.attach(session,debugController.clock());
     }
     private String restartSandboxCheckpoint() {
@@ -690,7 +715,7 @@ public final class MarianaGame extends ApplicationAdapter {
     }
     private boolean developerFocus(){return spawnMenu||consoleInputConsumed||(console!=null&&console.open());}
     private void toggleSpawnMenu() {
-        if (!isPlaying() || title || help || freeCamera.enabled() || console.open()) return;
+        if (!isPlaying() || endlessDayCardActive() || title || help || freeCamera.enabled() || console.open()) return;
         spawnMenu = !spawnMenu;
         if (spawnMenu) paused = false;
         hud.resetFocus();actionBlocked=true;
@@ -908,7 +933,15 @@ public final class MarianaGame extends ApplicationAdapter {
         state.put("logicalSize",List.of(Gdx.graphics.getWidth(),Gdx.graphics.getHeight()));state.put("backbufferSize",List.of(Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight()));
         state.put("timingSource","CPU wall frame interval including vsync, not GPU time");state.put("inputTelemetryEnabled",telemetry.enabled());state.put("frameTimesMs",telemetry.frames());
         state.put("inputSamples",telemetry.inputs().stream().map(i->Map.of("timestampNanos",i.timestampNanos(),"x",i.x(),"y",i.y(),"virtualDx",i.rawDx(),"virtualDy",i.rawDy(),"appliedDx",i.appliedDx(),"appliedDy",i.appliedDy(),"captured",i.captured())).toList());state.put("buildIdentity",DebugEvidence.buildIdentity());
-        if(agentUi!=null) {state.put("ui",agentUi.snapshot());state.put("screen",catchLogOpen?"catch-log":AgentScreen.name(session.phase(),homecoming,title,chooseStage,confirmNew,paused,help,credits));}
+        if(agentUi!=null) {
+            state.put("ui",agentUi.snapshot());
+            if(session.endlessMode())state.put("endlessDifficulty",session.endlessDifficulty().name());
+            state.put("screen",catchLogOpen?"catch-log":title&&chooseEndless&&!help?"endless-menu"
+                :endlessDayCardActive()?"endless-day-card"
+                :session.endlessMode()&&(session.phase()==GameSession.Phase.ENDED
+                    ||session.phase()==GameSession.Phase.FAILED&&!deathDirector.active())?"endless-recap"
+                :AgentScreen.name(session.phase(),homecoming,title,chooseStage,confirmNew,paused,help,credits));
+        }
         return state;
     }
     private boolean held(GameSettings.Action a) {
@@ -969,6 +1002,7 @@ public final class MarianaGame extends ApplicationAdapter {
     private void closeSettings(){if(settingsEdit.trial())revertSettings();applyRuntime(settingsEdit.confirmed());settingsEdit.cancel();help=false;captureCursor(!title&&!paused&&(isPlaying()||walkingAshore()));}
     private void shortcut(GameSettings.Key k){var next=preferences.with(k,preferences.on(k)?0:1);applyRuntime(next);settingsEdit.draft(next);settingsEdit.confirm();try{settingsStore.save(next);}catch(IOException e){notifyPlayer("Settings changed, but could not be saved.");}}
     private void globalInput() {
+        if(endlessDayCardActive())return;
         if(deathDirector.active()||!title&&session!=null&&session.phase()==GameSession.Phase.FAILED
             &&previousPhase!=GameSession.Phase.FAILED)return;
         if(catchLogOpen){if(Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))closeCatchLog();return;}
@@ -998,9 +1032,12 @@ public final class MarianaGame extends ApplicationAdapter {
             else if(ashore()&&!paused&&!walkingAshore()) {
                 homecoming=HomecomingView.VILLAGE;captureCursor(true);
             }
-            else if(!title&&(isPlaying()||walkingAshore())){paused=!paused;captureCursor(!paused);if(paused){hud.resetFocus();saveCheckpoint();}}
+            else if(!title&&(isPlaying()||walkingAshore()||session.endlessMode()&&homecoming==HomecomingView.SHOP)){
+                paused=!paused;captureCursor(!paused&&(isPlaying()||walkingAshore()));if(paused){hud.resetFocus();saveCheckpoint();}
+            }
             else if(homecoming==HomecomingView.SUMMARY)return;
-            else if(!title)returnToTitle();else if(chooseStage)chooseStage=false;else if(confirmNew)confirmNew=false;
+            else if(!title&&session.endlessMode())return;
+            else if(!title)returnToTitle();else if(chooseStage)chooseStage=false;else if(chooseEndless){chooseEndless=false;hud.resetFocus();}else if(confirmNew)confirmNew=false;
             else requestExit();
         }
     }
@@ -1092,7 +1129,7 @@ public final class MarianaGame extends ApplicationAdapter {
     }
 
     private boolean ashore() {
-        return !title&&(homecoming==HomecomingView.VILLAGE||homecoming==HomecomingView.SHOP
+        return !title&&(homecoming==HomecomingView.VILLAGE||homecoming==HomecomingView.SHOP&&!session.endlessMode()
             ||homecoming==HomecomingView.APPROACH||homecoming==HomecomingView.RETURN);
     }
 
@@ -1527,19 +1564,21 @@ public final class MarianaGame extends ApplicationAdapter {
             previousPhase=session.phase();
             if(previousPhase!=GameSession.Phase.PLAYING) {captureCursor(false);saveCheckpoint();}
             if(justSettled) {
-                openDaySummary();
+                if(session.endlessMode())startHomecoming();
+                else openDaySummary();
                 if(smoke)smokeEvents.add("Settled day "+session.dayNumber()+" phase="+session.phase());
-            } else if(previousPhase==GameSession.Phase.SHOP)arriveAshore();
+            } else if(previousPhase==GameSession.Phase.SHOP&&!session.endlessMode())arriveAshore();
             else homecoming=HomecomingView.NONE;
             if(previousPhase==GameSession.Phase.FAILED) {
                 paused=false;help=false;credits=false;failureInputReady=false;
-                deathDirector.start(session.failureCause(),camera,world.debugEye(),session.boatTilt());
+                if(!session.endlessMode())
+                    deathDirector.start(session.failureCause(),camera,world.debugEye(),session.boatTilt());
                 hud.resetFocus();audio.play("fail");
             }
         }
     }
     private void updateScene() {
-        scene.day=session.dayNumber();
+        scene.day=session.endlessMode()?1:session.dayNumber();
         scene.dayProgress=session.phase()==GameSession.Phase.SHOP||session.phase()==GameSession.Phase.WON
             ?1:session.daylightProgress();
         scene.storm=session.storm();scene.flood=session.flood()/100;
@@ -1597,7 +1636,7 @@ public final class MarianaGame extends ApplicationAdapter {
         scene.storm=weatherTransition.storm();
         scene.rain=weatherTransition.rain();
         int thunderCycle;
-        if(session.dayNumber()==5) {
+        if(!session.endlessMode()&&session.dayNumber()==5) {
             thunderCycle=session.dayFiveLightningStrike();
             scene.lightning=thunderCycle==0?1:thunderCycle>0?.8f:0;
             if(!session.lightningEligible())lastThunderCycle=-1;
@@ -1626,6 +1665,13 @@ public final class MarianaGame extends ApplicationAdapter {
     private void drawTitle() {
         if(confirmExit) {drawExitPrompt();return;}
         if(chooseStage) {drawStagePicker();return;}
+        if(chooseEndless) {
+            var selection=endlessMenu.drawDifficulty(hud,!developerFocus());
+            if(selection.start())startEndless(selection.difficulty());
+            else if(selection.back()){chooseEndless=false;hud.resetFocus();}
+            hud.menuStyle(false);
+            return;
+        }
         hud.vignette(.22f);hud.horizontalGradient(0,0,850,720,INK,.78f,0);
         hud.logo(68,522,500);hud.menuStyle(true);
         hud.text("Five days on Sogod Bay",88,492,17,MUTED);
@@ -1650,6 +1696,9 @@ public final class MarianaGame extends ApplicationAdapter {
         hud.text("A family waiting ashore.",88,145,18,PAPER);
         if(!confirmNew) {
             if(hud.button("Exit","",88,68,190,50,true,false))requestExit();
+            if(hud.button("Endless","Fish, upgrade, and survive",954,138,258,62,true,false)) {
+                chooseEndless=true;hud.resetFocus();
+            }
             if(hud.button("Practice a day","Separate from your voyage",954,64,258,62,true,false))chooseStage=true;
         }
         hud.text("University of San Carlos  /  CIS 2103",68,28,11,MUTED);
@@ -1680,14 +1729,51 @@ public final class MarianaGame extends ApplicationAdapter {
         title=false;paused=false;help=false;chooseStage=false;confirmNew=false;previousPhase=null;
         resetPlayer();captureCursor(false);
     }
+    private void startEndless(EndlessDifficulty difficulty) {
+        campaignSession=session;
+        session=GameSession.startEndless(agentMode?DebugController.SEED:System.nanoTime(),difficulty);
+        title=false;paused=false;help=false;chooseEndless=false;homecoming=HomecomingView.NONE;
+        previousPhase=session.phase();
+        intro=0;bars=0;
+        beginEndlessDayCard();
+    }
+    private boolean endlessDayCardActive() {
+        return endlessDayCardRemaining>0f&&!title&&session!=null&&session.endlessMode()&&isPlaying();
+    }
+    private void beginEndlessDayCard() {
+        resetPlayer();hud.resetFocus();captureCursor(true);
+        endlessDayCardRemaining=ENDLESS_DAY_CARD_SECONDS;
+    }
+    private void drawEndlessDayCard() {
+        float fadeIn=ramp(ENDLESS_DAY_CARD_SECONDS-endlessDayCardRemaining,0,ENDLESS_DAY_CARD_FADE);
+        float fadeOut=ramp(endlessDayCardRemaining,0,ENDLESS_DAY_CARD_FADE);
+        hud.centered("display","Day "+session.dayNumber(),640,393,76,fade(PAPER,Math.min(fadeIn,fadeOut)));
+    }
+    private void endEndlessRun() {
+        if(!session.endEndlessRun())return;
+        endlessDayCardRemaining=0;
+        if(settingsEdit.trial())revertSettings();
+        homecoming=HomecomingView.NONE;fadeAction=null;ashoreReveal=0;
+        paused=false;help=false;credits=false;catchLogOpen=false;spawnMenu=false;
+        if(console!=null&&console.open())console.open(false);
+        freeCamera.enabled(false,camera.position,camera.direction);
+        endlessRecapInputReady=false;
+        hud.resetFocus();captureCursor(false);
+    }
+    boolean windowCloseRequested() {
+        if(title||session==null||!session.endlessMode())return true;
+        if(session.phase()==GameSession.Phase.ENDED||session.phase()==GameSession.Phase.FAILED&&failureInputReady)return true;
+        endEndlessRun();
+        return false;
+    }
     private void returnToTitle() {
-        if(debug&&!agentMode) {debugController.reset(debugController.scenario());resetDebugScenario();return;}
-        if(session!=null&&session.practiceMode()) {session=campaignSession;campaignSession=null;}
+        if(debug&&!agentMode&&(session==null||!session.endlessMode())) {debugController.reset(debugController.scenario());resetDebugScenario();return;}
+        if(session!=null&&(session.practiceMode()||session.endlessMode())) {session=campaignSession;campaignSession=null;}
         else if(session!=null) {
             if(!saveCheckpoint())return;
             try {session=GameSession.load(savePath);}catch(Exception e) {notifyPlayer("Could not reload the dawn checkpoint.");}
         }
-        title=true;paused=false;chooseStage=false;homecoming=HomecomingView.NONE;hud.resetFocus();captureCursor(false);
+        title=true;paused=false;chooseStage=false;chooseEndless=false;homecoming=HomecomingView.NONE;hud.resetFocus();captureCursor(false);
     }
     private void newGame() {
         session=new GameSession(agentMode?DebugController.SEED:System.nanoTime());title=false;paused=false;help=false;hasSave=true;confirmNew=false;
@@ -1713,7 +1799,7 @@ public final class MarianaGame extends ApplicationAdapter {
     }
     private void beginDay() {session.startDay();resetPlayer();paused=false;homecoming=HomecomingView.NONE;captureCursor(true);if(firstMorning())intro=1;}
     /** The campaign's Day 1, played as the child. Practice stages and debug scenarios stay as before. */
-    private boolean firstMorning() {return session!=null&&session.dayNumber()==1&&!session.practiceMode();}
+    private boolean firstMorning() {return session!=null&&session.dayNumber()==1&&!session.practiceMode()&&!session.endlessMode();}
     private float eyeY() {return firstMorning()?BoatDeck.CHILD_EYE_Y:BoatDeck.EYE_Y;}
     private void arriveAshore() {
         session.reachShore();
@@ -1734,14 +1820,15 @@ public final class MarianaGame extends ApplicationAdapter {
     }
     /** After the boat-home film, at full black: step ashore, or back to the end screen. */
     private void landAfterFilm() {
-        if(session.phase()==GameSession.Phase.SHOP)arriveAshore();
+        if(session.endlessMode()) {homecoming=HomecomingView.SHOP;hud.resetFocus();}
+        else if(session.phase()==GameSession.Phase.SHOP)arriveAshore();
         else {homecoming=HomecomingView.NONE;hud.resetFocus();}
     }
     private boolean storyVillage() {
         return session.ashore()!=null&&session.ashore().village();
     }
     private void updateStory(float dt) {
-        if(paused||help||credits)return;
+        if(paused||help||credits||session.endlessMode())return;
         if(endingCutscene()) {
             EndingDirector ending=session.endingDirector();
             ending.advance(dt);
@@ -1802,6 +1889,7 @@ public final class MarianaGame extends ApplicationAdapter {
     }
     /** Film layer over Day 1: letterbox, fades, the years-later card and Dad's subtitle on top. */
     private void drawCinema() {
+        if(session.endlessMode())return;
         if(bars>.002f)hud.letterbox(56*bars);
         float black=Math.max(timeSkip.black(),ramp(intro,.45f,.55f));
         if(black>0)hud.fill(Color.BLACK,black);
@@ -1836,14 +1924,17 @@ public final class MarianaGame extends ApplicationAdapter {
         hud.rainSplash(rainWetness,rainSplashTime/RAIN_SPLASH_LOOP,splashTint);
         hud.vignette(.24f+scene.storm*.24f);
         hud.logo(32,660,185);
-        hud.text((session.practiceMode()?"Practice / ":"")+"Day "+session.dayNumber(),246,685,18,PAPER);
+        String mode=session.endlessMode()?"Endless / ":session.practiceMode()?"Practice / ":"";
+        hud.text(mode+"Day "+session.dayNumber(),246,685,18,PAPER);
         int clockMinutes=300+(int)(session.dayProgress()*720);
         hud.inkIcon(session.rainIntensity()>.1f?"weather":session.storm()>.45f?"cloud":"sun",921,655,31,PAPER,1);
         hud.text(session.weatherLabel(),962,685,16,PAPER);
         hud.text("bold",String.format("%02d:%02d",clockMinutes/60,clockMinutes%60),1180,685,20,PAPER);
         float objectiveAlpha=.78f+.22f*Math.min(1,objectiveTime);
-        hud.text("Catch Goal  "+Math.min(session.foodUnits(),session.foodTarget())+" / "+session.foodTarget(),34,648,16,fade(PAPER,objectiveAlpha));
-        if(session.dayNumber()==3)hud.text(session.tunaCaughtOnDayThree()?"Tuna for Vincent / Caught":"Tuna for Vincent / Optional",
+        String catchStatus=session.endlessMode()?"Catch  "+session.catchCount()+"   /   PHP "+session.catchValue()
+            :"Catch Goal  "+Math.min(session.foodUnits(),session.foodTarget())+" / "+session.foodTarget();
+        hud.text(catchStatus,34,648,16,fade(PAPER,objectiveAlpha));
+        if(!session.endlessMode()&&session.dayNumber()==3)hud.text(session.tunaCaughtOnDayThree()?"Tuna for Vincent / Caught":"Tuna for Vincent / Optional",
             34,622,15,session.tunaCaughtOnDayThree()?TEAL:PAPER);
         hud.horizontalGradient(0,31,250,62,INK,.22f,0);
         hud.inkIcon("hull",34,53,35,PAPER,1);
@@ -2084,29 +2175,44 @@ public final class MarianaGame extends ApplicationAdapter {
     }
 
     private void drawShop() {
-        hud.sheet(48,40,1184,640);
-        hud.text("display","Prepare for tomorrow",88,640,38,PAPER);
-        hud.text("Day "+session.dayNumber()+" / Ashore",88,580,15,MUTED);
-        hud.text("Savings",984,642,15,MUTED);
-        hud.text("bold","PHP "+session.coins(),984,613,24,PAPER);
+        boolean endless=session.endlessMode();
+        if(endless&&ashoreReveal>0)hud.setInteractive(false);
+        hud.sheet(64,40,1152,640);
+        hud.text("bold","Day "+session.dayNumber(),102,651,16,TEAL);
+        if(endless)hud.centered("bold","Endless",1115,651,16,MUTED);
+        hud.text("display","Upgrade shop",102,621,42,PAPER);
         Settlement settled=session.settlement();
         if(settled!=null) {
-            hud.text("Surplus earned PHP "+settled.saleIncome(),590,548,17,PAPER);
+            int retained=settled.soldFish().size()+settled.reservedFish().size();
+            hud.statusMetric("Catch retained",Integer.toString(retained),102,476,348);
+            hud.statusMetric("Sale proceeds","PHP "+settled.saleIncome(),466,476,348);
         }
+        hud.statusMetric("Available funds","PHP "+session.coins(),830,476,348);
+
         List<UpgradeOffer> offers=session.upgrades();
         for(int i=0;i<offers.size();i++) {
-            UpgradeOffer o=offers.get(i);float y=444-i*65;
-            hud.hudPanel(88,y,1104,58,.75f);
-            hud.text("bold",o.title(),104,y+37,18,PAPER);
-            hud.wrap(o.description(),402,y+40,432,14,MUTED);
-            for(int level=0;level<o.maxLevel();level++)hud.rect(864+level*21,y+25,13,6,level<o.level()?TEAL:MUTED,level<o.level()?1:.3f);
+            UpgradeOffer o=offers.get(i);float y=399-i*64;
+            hud.panel(102,y,1076,56,.74f);
+            hud.text("bold",o.title(),120,y+37,18,PAPER);
+            hud.wrap(o.description(),408,y+38,440,15,MUTED);
+            for(int level=0;level<o.maxLevel();level++)hud.rect(877+level*20,y+25,13,6,level<o.level()?TEAL:MUTED,level<o.level()?1:.3f);
             boolean max=o.level()>=o.maxLevel();
-            if(hud.button(max?"Upgraded":"PHP "+o.cost(),"",962,y+6,216,46,!max&&o.affordable(),false)) {
+            if(hud.button(max?"Fully upgraded":"PHP "+o.cost(),"",958,y+5,193,46,!max&&o.affordable(),false)) {
                 if(session.buyUpgrade(o.id())) {audio.play("buy");saveCheckpoint();}
             }
         }
-        hud.text("Esc  Return to the village",88,110,14,MUTED);
-        if(hud.button("Back to the village","",824,77,368,64,true,true)) {
+        hud.rect(102,124,1076,1,TEAL,.42f);
+        hud.panel(846,60,332,52,.9f);
+        if(endless) {
+            if(hud.button("End run","View run results",102,60,272,52,true,false)){endEndlessRun();return;}
+            if(hud.button("Finish shopping","Start Day "+(session.dayNumber()+1),846,60,332,52,true,true)
+                &&session.beginNextDay()) {
+                homecoming=HomecomingView.NONE;
+                beginEndlessDayCard();
+            }
+            return;
+        }
+        if(hud.button("Return to the village","Esc",846,60,332,52,true,true)) {
             homecoming=HomecomingView.VILLAGE;
             captureCursor(true);
         }
@@ -2140,6 +2246,19 @@ public final class MarianaGame extends ApplicationAdapter {
         hud.wrap("Return to dawn with your equipment and savings. Earlier days stay completed.",322,391,636,21,PAPER);
         hud.wrap(session.heat()>=100?"Put the line away and rest beneath the canopy.":flooded?"Bail at a rail. Patch leaking seams with the hammer.":"Watch the hull. Brace against waves and repel sharks at the rail.",322,290,636,18,MUTED);
         if(hud.button("Retry Day "+session.dayNumber(),"Return to the dawn checkpoint",322,132,636,64,true,true)) {session.retryDay();saveCheckpoint();beginDay();} // a retry starts back on the boat at dawn
+    }
+    private void drawEndlessRecap(boolean ready) {
+        hud.setInteractive(ready);
+        var action=endlessMenu.drawSummary(hud,session.endlessStats(),session.coins(),session.endlessDifficulty(),
+            session.failureCause(),ready);
+        hud.menuStyle(false);
+        if(!ready&&!summaryActivationHeld())endlessRecapInputReady=true;
+        switch(action) {
+            case NEW_RUN -> {returnToTitle();chooseEndless=true;}
+            case MAIN_MENU -> returnToTitle();
+            case QUIT -> Gdx.app.exit();
+            case NONE -> { }
+        }
     }
     private boolean directedStoryView() {
         return !title&&(homecoming==HomecomingView.ASHORE_FILM||homecoming==HomecomingView.CINEMATIC
@@ -2182,10 +2301,19 @@ public final class MarianaGame extends ApplicationAdapter {
             return;
         }
         if(session.practiceMode()) {
-            backdrop("Practice complete","Day "+session.dayNumber()+" complete","Your campaign save is unchanged.");
-            hud.waves(598,344,84,TEAL);
-            if(hud.button("Practice another day","",322,222,636,58,true,true)) {returnToTitle();chooseStage=true;}
-            if(hud.button("Return to the harbor","",322,132,636,58,true,false))returnToTitle();
+            hud.sheet(278,142,724,436);
+            hud.text("bold","Practice",322,536,16,TEAL);
+            hud.text("display","Day "+session.dayNumber()+" complete",322,501,42,PAPER);
+            Settlement result=session.settlement();
+            if(result!=null) {
+                int retained=result.soldFish().size()+result.reservedFish().size();
+                hud.statusMetric("Catch retained",Integer.toString(retained),322,332,309);
+                hud.statusMetric("Sale proceeds","PHP "+result.saleIncome(),649,332,309);
+            }
+            hud.rect(322,300,636,1,TEAL,.42f);
+            hud.panel(322,230,636,52,.9f);
+            if(hud.button("Choose another practice day","",322,230,636,52,true,true)) {returnToTitle();chooseStage=true;}
+            if(hud.button("Return to main menu","",322,169,636,52,true,false))returnToTitle();
             return;
         }
         boolean fed=session.family().allDaysFed();
@@ -2215,7 +2343,17 @@ public final class MarianaGame extends ApplicationAdapter {
         hud.horizontalGradient(0,0,910,720,INK,.76f,0);hud.menuStyle(true);
         hud.logo(88,547,300);
         hud.text("display","At anchor",90,505,30,PAPER);
-        hud.text("The voyage is paused.",90,446,18,PAPER);
+        hud.text(session.endlessMode()?"Endless is paused.":"The voyage is paused.",90,446,18,PAPER);
+        if(session.endlessMode()) {
+            boolean atShop=homecoming==HomecomingView.SHOP;
+            if(hud.button(atShop?"Resume shopping":"Return to the deck","",90,335,420,60,true,true)) {
+                paused=false;captureCursor(!atShop);
+            }
+            if(hud.button("Settings","",90,271,420,48,true,false))openSettings();
+            if(hud.button("End run","View your run stats",90,190,420,62,true,false))endEndlessRun();
+            hud.menuStyle(false);
+            return;
+        }
         if(hud.button(walkingAshore()?"Return to the village":"Return to the deck","",90,335,420,60,true,true)) {paused=false;captureCursor(true);}
         if(hud.button("Settings","",90,271,420,48,true,false))openSettings();
         if(hud.button(unreadLog?"Carlo's notebook / new sketch":"Carlo's notebook",session.catchLog().entries().size()+" fish groups sketched",90,210,420,50,true,false))openCatchLog();
@@ -2243,7 +2381,7 @@ public final class MarianaGame extends ApplicationAdapter {
 
     private boolean saveCheckpoint() {
         if(session==null)return false;
-        if(debug||session.practiceMode())return true;
+        if(debug||session.practiceMode()||session.endlessMode())return true;
         if(cheats&&!hasSave)return true;
         try {Path parent=savePath.toAbsolutePath().getParent();if(parent!=null)Files.createDirectories(parent);session.save(savePath);hasSave=true;return true;}
         catch(Exception e) {notifyPlayer("Checkpoint could not be saved. Keep this window open to continue.");System.err.println("Save failed: "+e);return false;}
