@@ -22,6 +22,10 @@ public final class DeveloperToolkitChecks {
     }
 
     private static void sharedCommandsAndConsole() {
+        check(DeveloperCommands.HELP.get("spawn").contains("|bird"), "developer help names the active bird emergency");
+        check(!DeveloperCommands.HELP.get("spawn").contains("crate"), "developer help no longer offers the retired crate emergency");
+        check(AgentSession.help().contains("bird")&&!AgentSession.help().contains("spawn leak|wave|shark|heatwave|typhoon ("),
+            "agent CLI help shares the current emergency command list");
         List<String> calls=new ArrayList<>();
         DeveloperCommands commands=new DeveloperCommands((action,argument)->{
             calls.add(action+" "+argument);

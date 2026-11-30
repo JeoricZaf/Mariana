@@ -40,7 +40,7 @@ public final class SceneState {
     public float repairProgress;
     /** A hidden-tools deck view, such as the tally, still travels with the hull. */
     public boolean deckCamera;
-    public boolean crateLoose;
+    public List<com.mariana.model.BirdHazard.View> birds=List.of();
     public boolean cinematic, aboardFilm;
 
     public boolean dayOneRideHome() { return aboardFilm && father; }

@@ -42,10 +42,11 @@ final class HazardContext {
     GameSession.FailureCause hullFailureCause() { return hullFailureCause; }
     void biteHull(float damage) { damageHull(damage,GameSession.FailureCause.SHARK); sharkBites++; }
     int sharkBites() { return sharkBites; }
-    int loseCatch(float fraction) {
-        int lost = Math.min(catchFish.size(), (int) Math.ceil(catchFish.size() * fraction));
-        for (int i = 0; i < lost; i++) catchFish.remove(catchFish.size() - 1);
-        return lost;
+    List<Fish.Species> stealCatch(int count) {
+        int stolen = Math.min(catchFish.size(), Math.max(0, count));
+        List<Fish.Species> result = new java.util.ArrayList<>(stolen);
+        for (int i = 0; i < stolen; i++) result.add(catchFish.remove(catchFish.size() - 1).species());
+        return List.copyOf(result);
     }
     void fatal(String reason) { fatalReason = reason; }
     String fatalReason() { return fatalReason; }

@@ -142,7 +142,7 @@ public final class HomecomingDirector {
         scene.flood = 0;
         scene.lightning = 0;
         scene.boatTilt = 0;
-        scene.crateLoose = false;
+        scene.birds = java.util.List.of();
         scene.radioHatch = beat == REPORT || beat == TITLE;
         switch (beat) {
             case REPORT, TITLE -> DeckBeat.RADIO.frame(camera, scene, DeckBeat.RADIO, 0);

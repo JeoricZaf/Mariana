@@ -9,6 +9,7 @@ import com.mariana.model.CapsizeMotion;
 import com.mariana.model.FatherVoice;
 import com.mariana.model.FishView;
 import com.mariana.model.Fish;
+import com.mariana.model.BirdHazard;
 import com.mariana.model.FishingLine;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.Camera;
@@ -201,13 +202,13 @@ public final class WorldRenderer implements Disposable {
     private boolean hookVisible, balanceView;
     private final ModelInstance[] catchContents=new ModelInstance[12];
     private final Fish.Species[] catchContentSpecies=new Fish.Species[12];
-    private final ModelInstance[] crateContents=new ModelInstance[5];
-    private final Fish.Species[] crateContentSpecies=new Fish.Species[5];
+    private ModelInstance tern;
+    private final com.badlogic.gdx.math.Quaternion ternWingFold=new com.badlogic.gdx.math.Quaternion();
     private final RodFlex[] rodFlex = new RodFlex[3];
     private float rodTension, rodBend, rodSway;
     private final ModelInstance hammer, spear, shark, sharkTail, retreatingShark, retreatingSharkTail;
     private final ModelInstance catchBucket, sharkBlood;
-    private final ModelInstance crate, radioHatch;
+    private final ModelInstance radioHatch;
     private final ModelInstance warningRing, floodPlane, line, bobber, bait;
     private final ModelInstance alertSignal, bucket;
     private FatherActor father; // ponytail: loaded on Day 1's first frame (behind the black title card), kept after.
@@ -358,7 +359,6 @@ public final class WorldRenderer implements Disposable {
             mesh.setVertices(data);
         }
         catchBucket=new ModelInstance(bucket.model);
-        crate = instance(keep(assets.load("crate")));
         sharkBlood=instance(buildDisc(transparent("shark-blood", "ad1328", .66f)));
         warningRing = instance(buildRing(emissive("warning", "f6bc69", .60f), .80f, .91f));
         Material floodMaterial = transparent("deck-water", "598a96", .2f);
@@ -608,16 +608,17 @@ public final class WorldRenderer implements Disposable {
             // The family home stands every day; the endings keep their own staging.
             if(state.endingBeat==null)shoreStory().village(batch,environment,state,dt);
         }
-        if(!state.crateLoose)drawCatchBucket(state);
+        drawCatchBucket(state);
         if(state.endingBeat!=null||state.dayOneRideHome()) {
             var actors = endingActors();
             if(state.dayOneRideHome())actors.drawEngine(batch,environment,boatTransform,0,0);
             else actors.draw(batch,environment,state,boatTransform,dt);
-        } else if(state.crateLoose)drawCrate(state);
+        }
         if(state.radioHatch&&!state.shore)renderOnBoat(radioHatch);
         drawFather(state,seaDt);
         castObstacles.clear();castObstacles.addAll(weatherObstacles);
         drawFish(state);
+        drawBirds(state);
         drawLeaks(state);
         drawSharks(state);
         drawRetreatingSharks(state);
@@ -1216,23 +1217,33 @@ public final class WorldRenderer implements Disposable {
 
     private Vector3 childEye(SceneState s) {return temporary.set(s.playerX,BoatDeck.CHILD_EYE_Y,s.playerZ).mul(boatTransform);}
 
-    private void drawCrate(SceneState s) {
-        float shake=s.crateLoose?MathUtils.sin(s.time*4.7f)*.025f:0;
-        crate.transform.setToTranslation(BoatDeck.CRATE_X+shake,BoatDeck.FLOOR_Y,BoatDeck.CRATE_Z).scale(.55f,.55f,.55f);
-        renderOnBoat(crate);
-        for(int i=0;i<Math.min(crateContents.length,s.catchFish.size());i++) {
-            Fish.Species species=s.catchFish.get(i);
-            if(crateContentSpecies[i]!=species) {
-                crateContents[i]=new ModelInstance(caughtFish.get(species).model);
-                crateContentSpecies[i]=species;
+    private void drawBirds(SceneState state) {
+        if(state.birds.isEmpty())return;
+        if(tern==null)tern=instance(keep(assets.loadPath("models/birds/black-naped-tern.g3dj")));
+        for(BirdHazard.View bird:state.birds) {
+            boolean perched=bird.phase()==BirdHazard.Phase.LANDED;
+            float cycle=state.time*30f+bird.id()*1.73f;
+            float flap=perched?24f:MathUtils.sin(cycle)*51f;
+            float fold=perched?80f:0f;
+            tern.getNode("wing_left",true).rotation.setFromAxis(Vector3.Y,fold)
+                .mul(ternWingFold.setFromAxis(Vector3.Z,-flap));
+            tern.getNode("wing_right",true).rotation.setFromAxis(Vector3.Y,-fold)
+                .mul(ternWingFold.setFromAxis(Vector3.Z,flap));
+            tern.calculateTransforms();
+            float peck=perched?-12f*Math.max(0f,MathUtils.sin(state.time*9f+bird.id())):5f;
+            tern.transform.set(boatTransform).translate(bird.x(),bird.y(),bird.z())
+                .rotate(Vector3.Y,-bird.yaw()).rotate(Vector3.X,peck);
+            batch.render(tern,environment);
+            for(int i=0;i<bird.stolenFish().size();i++) {
+                Fish.Species species=bird.stolenFish().get(i);
+                if(!lowFish.containsKey(species))species=Fish.Species.SARDINE;
+                ModelInstance fish=lowFish.get(species);
+                float scale=.19f/fishSizes.get(species).length();
+                fish.transform.set(tern.transform).translate((i-.5f*(bird.stolenFish().size()-1))*.045f,-.07f,-.20f)
+                    .rotate(Vector3.X,74f+MathUtils.sin(cycle*.4f)*9f)
+                    .rotate(Vector3.Z,i==0?10f:-18f).scale(scale,scale,scale);
+                batch.render(fish,environment);
             }
-            ModelInstance fish=crateContents[i];
-            float size=Math.min(.22f,.27f/fishSizes.get(species).length());
-            float angle=i*137.5f;
-            fish.transform.setToTranslation(BoatDeck.CRATE_X+shake+MathUtils.cosDeg(angle)*.075f,
-                BoatDeck.FLOOR_Y+.12f+i*.02f,BoatDeck.CRATE_Z+MathUtils.sinDeg(angle)*.075f)
-                .rotate(Vector3.Y,angle).scale(size,size,size);
-            renderOnBoat(fish,false);
         }
     }
 

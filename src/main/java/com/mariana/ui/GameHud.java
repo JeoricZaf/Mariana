@@ -518,6 +518,14 @@ public final class GameHud implements Disposable {
     }
     /** Bitmap icon atlas, with transparent edges and consistent visual size. */
     public void inkIcon(String kind,float x,float y,float size,Color c,float alpha) {
+        if(kind.equals("alert-bird")) {
+            float middle=x+size*.5f, low=y+size*.32f, high=y+size*.62f, stroke=size*.09f;
+            line(x+size*.08f,y+size*.54f,x+size*.32f,high,stroke,c,alpha);
+            line(x+size*.32f,high,middle,low,stroke,c,alpha);
+            line(middle,low,x+size*.68f,high,stroke,c,alpha);
+            line(x+size*.68f,high,x+size*.92f,y+size*.54f,stroke,c,alpha);
+            return;
+        }
         TextureRegion region=art.icon(kind);
         float scale=size/Math.max(region.getRegionWidth(),region.getRegionHeight());
         float w=region.getRegionWidth()*scale,h=region.getRegionHeight()*scale;

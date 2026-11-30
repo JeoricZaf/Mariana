@@ -9,6 +9,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Set;
 import java.util.Properties;
+import java.util.Random;
 import java.io.InputStream;
 import java.io.OutputStream;
 import com.mariana.input.MouseLookFilter;
@@ -66,7 +67,7 @@ public final class GameSessionTests {
         run("swept walking slides and cannot tunnel through catch bucket or deck edge", GameSessionTests::sweptWalking);
         run("queued emergencies use distinct eligible types and retain seed/retry behavior", EmergencyQueueChecks::verify);
         run("sharks and waves overlap occasionally rather than routinely", GameSessionTests::sharkWaveOverlap);
-        run("crate response protects actual catches", GameSessionTests::crateBehavior);
+        run("hungry birds circle, linger, steal one-to-two fish each, and can be shooed", GameSessionTests::birdBehavior);
         run("slow bow hull repairs require free hands and a reachable bow", GameSessionTests::bowRepairs);
         run("living fish spawn in bounded deterministic groups beyond the hull", GameSessionTests::livingFish);
         run("held charge and water direction independently control cast endpoint", GameSessionTests::chargedCast);
@@ -1313,14 +1314,14 @@ public final class GameSessionTests {
             check(settled.soldFish().size() == game.catchCount(), "Sell the complete catch");
             check(game.endlessStats().moneyEarned() == expectedIncome, "Repeated settlement preserves gross income");
             if (day == 2) {
-                check(game.buyUpgrade(UpgradeId.CRATE), "Spend catch income at the shop");
-                check(game.endlessStats().upgradeCounts().get(UpgradeId.CRATE) == 1, "Record purchased upgrade");
-                check(game.coins() == expectedIncome - UpgradeId.CRATE.costAtLevel(0), "Keep earnings and wallet distinct");
+                check(game.upgrades().stream().noneMatch(o -> o.id() == UpgradeId.CRATE), "Retired crate upgrade is absent from offers");
+                check(!game.buyUpgrade(UpgradeId.CRATE), "Retired crate upgrade cannot be purchased");
+                check(game.coins() == expectedIncome, "Rejected retired upgrade does not spend earnings");
             }
             check(game.beginNextDay(), "Endless shop advances the day");
         }
-        check(game.upgradeLevel(UpgradeId.CRATE) == 1 && game.endlessStats().daysCompleted() == 6,
-            "Upgrades and run stats carry past day five");
+        check(game.upgradeLevel(UpgradeId.CRATE) == 0 && game.endlessStats().daysCompleted() == 6,
+            "Legacy crate upgrade stays at its restored level while run stats carry past day five");
         check(game.endlessStats().totalFish() == 9, "Catches persist across day resets");
         game.boat().addWater(200f);
         game.tick(.1f, false);
@@ -1385,21 +1386,63 @@ public final class GameSessionTests {
 
 
 
-    private static void crateBehavior() {
-        Boat boat = new Boat();
-        List<Fish> catchFish = fishList(10);
-        HazardContext context = new HazardContext(boat, catchFish, s -> {});
-        CrateHazard unattended = new CrateHazard(1, boat.crate());
-        unattended.update(13f, context, false);
-        check(catchFish.size() == 6, "Loose crate loses 40 percent of catches");
-        CrateHazard secured = new CrateHazard(2, boat.crate());
-        secured.secure(3f, context);
-        check(secured.resolved() && catchFish.size() == 6, "Securing protects existing fish");
-        boat.crate().restore(2);
-        CrateHazard upgraded = new CrateHazard(3, boat.crate());
-        check(upgraded.timeRemaining() == 18f, "Upgrade gives longer warning");
-        upgraded.update(19f, context, false);
-        check(catchFish.size() == 4, "Upgraded crate reduces fraction lost (rounded upward)");
+    private static void birdBehavior() {
+        List<Fish> fish = fishList(8);
+        Random random = new Random(431);
+        BirdHazard[] flock = {
+            new BirdHazard(1, random, 0),
+            new BirdHazard(2, random, 1),
+            new BirdHazard(3, random, 2)
+        };
+        List<String> messages = new ArrayList<>();
+        HazardContext context = new HazardContext(new Boat(), fish, messages::add);
+        for (BirdHazard bird : flock) check(bird.phase() == BirdHazard.Phase.CIRCLING && bird.birdView().y() > 3f,
+            "Bird starts high above the deck while circling");
+        for (int frame = 0; frame < 500; frame++) for (BirdHazard bird : flock) bird.update(.05f, context, false);
+        int stolen = java.util.Arrays.stream(flock).mapToInt(b -> b.stolenFish().size()).sum();
+        check(java.util.Arrays.stream(flock).allMatch(BirdHazard::resolved), "Flock departs after landing window");
+        check(stolen >= 3 && stolen <= 6 && fish.size() == 8 - stolen
+            && java.util.Arrays.stream(flock).allMatch(b -> b.stolenFish().size() >= 1 && b.stolenFish().size() <= 2),
+            "Each unshooed bird steals one or two fish independently");
+
+        boolean tookOne = false, tookTwo = false;
+        for (int seed = 1; seed <= 60 && !(tookOne && tookTwo); seed++) {
+            List<Fish> sample = fishList(8);
+            BirdHazard bird = new BirdHazard(seed, new Random(seed), 0);
+            HazardContext sampleContext = new HazardContext(new Boat(), sample, s -> {});
+            for (int frame = 0; frame < 250 && !bird.resolved(); frame++) bird.update(.1f, sampleContext, false);
+            tookOne |= bird.stolenFish().size() == 1;
+            tookTwo |= bird.stolenFish().size() == 2;
+        }
+        check(tookOne && tookTwo, "Seeded bird outcomes cover both independent theft amounts");
+
+        BirdHazard shooed = new BirdHazard(4, new Random(3), 0);
+        check(!shooed.pressShoo(), "Circling birds are out of shooing reach");
+        for (int frame = 0; frame < 100 && shooed.phase() == BirdHazard.Phase.CIRCLING; frame++)
+            shooed.update(.1f, context, false);
+        check(shooed.pressShoo() && shooed.phase() == BirdHazard.Phase.LANDED && shooed.birdView().shooPresses() == 1,
+            "First accepted press counts while bird remains landed");
+        check(shooed.pressShoo() && shooed.phase() == BirdHazard.Phase.DEPARTING && shooed.stolenFish().isEmpty(),
+            "Second accepted press starts safe departure without taking fish");
+        BirdHazard untouched = new BirdHazard(5, new Random(9), 1);
+        check(untouched.birdView().shooPresses() == 0, "Shoo press progress is independent per bird");
+
+        GameSession game = new GameSession(71);
+        game.startDay();
+        game.developerPreviewHazard(Hazard.Type.BIRD);
+        for (int i = 0; i < 100 && game.birds().stream().noneMatch(b -> b.phase() == BirdHazard.Phase.LANDED); i++)
+            game.tick(.1f, false);
+        BirdHazard.View landed = game.birds().stream().filter(b -> b.phase() == BirdHazard.Phase.LANDED).findFirst().orElseThrow();
+        float playerX = .35f, playerZ = 3f;
+        check(game.canReachBird(landed.id(), playerX, playerZ), "Reach check accepts a nearby deck stance");
+        check(game.shooBird(landed.id(), playerX, playerZ), "Player can shoo landed bird by id");
+        var firstPress = game.birds().stream().filter(b -> b.id() == landed.id()).findFirst().orElseThrow();
+        check(firstPress.phase() == BirdHazard.Phase.LANDED && firstPress.shooPresses() == 1,
+            "First press exposes per-bird progress to renderer");
+        check(game.shooBird(landed.id(), playerX, playerZ), "Second accepted press shooes the same bird");
+        check(game.birds().stream().filter(b -> b.id() == landed.id()).findFirst().orElseThrow().phase() == BirdHazard.Phase.DEPARTING,
+            "Second press exposes animated departure to renderer");
+        check(!game.shooBird(landed.id(), playerX, playerZ), "One bird cannot be shooed twice");
     }
 
     private static void sharkBehavior() {
@@ -1849,7 +1892,7 @@ public final class GameSessionTests {
         Path path = folder.resolve("save.properties");
         try {
             GameSession game = successfulFirstDay(12);
-            check(game.upgrades().stream().anyMatch(o->o.id()==UpgradeId.CRATE), "Crate upgrade is offered");
+            check(game.upgrades().stream().noneMatch(o->o.id()==UpgradeId.CRATE), "Legacy crate upgrade is hidden from shop offers");
             game.save(path);
             Files.writeString(path, Files.readString(path).replace("upgrade.CRATE=0", "upgrade.CRATE=1"));
             GameSession restored = GameSession.load(path);

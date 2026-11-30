@@ -24,6 +24,7 @@ import java.util.Random;
  */
 public final class GameSession {
     public static final float SPEAR_RANGE = 2.5f;
+    public static final float BIRD_SHOO_RANGE = 1.8f;
     public static final int MAX_SHARKS = 3;
     public static final int MAX_LEAKS = 4;
     public static final float TUTORIAL_SECONDS = 60f;
@@ -261,6 +262,38 @@ public final class GameSession {
         return activeHazards.stream().map(Hazard::view).toList();
     }
 
+    /** First-person render data for the circling and landed birds. */
+    public List<BirdHazard.View> birds() {
+        return activeHazards.stream().filter(BirdHazard.class::isInstance)
+            .map(BirdHazard.class::cast).map(BirdHazard::birdView).toList();
+    }
+
+    public boolean canReachBird(int id, float x, float z) {
+        if (phase != Phase.PLAYING || waveBraced() || fishing().state() != FishingState.NONE
+            || !Float.isFinite(x) || !Float.isFinite(z) || !BoatDeck.contains(x, z)) return false;
+        for (Hazard hazard : activeHazards) {
+            if (hazard.id() != id || !(hazard instanceof BirdHazard bird)
+                || bird.phase() != BirdHazard.Phase.LANDED) continue;
+            BirdHazard.View view = bird.birdView();
+            return Math.hypot(x - view.x(), z - view.z()) <= BIRD_SHOO_RANGE;
+        }
+        return false;
+    }
+
+    /** Shoo the bird from beside the catch bucket. */
+    public boolean shooBird(int id, float x, float z) {
+        if (!canReachBird(id, x, z)) return false;
+        for (Hazard hazard : activeHazards) {
+            if (hazard.id() != id || !(hazard instanceof BirdHazard bird) || !bird.pressShoo()) continue;
+            if (bird.phase() == BirdHazard.Phase.DEPARTING) {
+                announce("You shooed the bird away. Your catch is safe.");
+                removeResolvedHazards(true);
+            } else announce("The bird is startled.");
+            return true;
+        }
+        return false;
+    }
+
     public SharkStrike sharkStrike() { return sharkStrike; }
     public int sharkBiteCount() { return hazardContext.sharkBites(); }
 
@@ -269,6 +302,7 @@ public final class GameSession {
     public List<UpgradeOffer> upgrades() {
         List<UpgradeOffer> offers = new ArrayList<>();
         for (UpgradeId id : UpgradeId.values()) {
+            if (id == UpgradeId.CRATE) continue;
             int level = upgradeLevel(id);
             int cost = id.costAtLevel(level);
             offers.add(new UpgradeOffer(id, id.title(), id.description(), level, id.maxLevel(), cost,
@@ -480,12 +514,14 @@ public final class GameSession {
             int slots=Math.min(queuedHazards,day().maxHazards()-activeHazards.size());
             if(slots<=0) {queuedHazards=0;return;}
             int before=activeHazards.size();
-            // One slot is one distinct emergency; a pack must not consume the burst.
+            // Each selection is one emergency type; a bird flock remains one queued selection.
             spawnHazard(1,queuedTypes);
             int added=activeHazards.size()-before;
             if(added==0) {queuedHazards=0;return;}
             queuedTypes.add(activeHazards.get(activeHazards.size()-1).type());
-            queuedHazards-=added;
+            queuedHazards--;
+            // A flock creates multiple models; do not leave more pending emergencies than free active slots.
+            queuedHazards=Math.min(queuedHazards,day().maxHazards()-activeHazards.size());
             // Each follower can arrive in the same frame, or after a short random gap.
             queuedHazardDelay=eventRandom.nextInt(3)==0?0f:between(eventRandom,.75f,4.5f);
         }
@@ -602,13 +638,6 @@ public final class GameSession {
 
     public void bailWater(float dt) { pump(dt); }
 
-    public void secureCrate(float dt) {
-        if (!canWork(dt)) return;
-        for (Hazard hazard : activeHazards)
-            if (hazard instanceof CrateHazard crate) crate.secure(dt, hazardContext);
-        removeResolvedHazards(true);
-    }
-
     private void removeResolvedHazards(boolean survived) {
         if (endlessMode() && survived) {
             for (Hazard hazard : activeHazards)
@@ -687,7 +716,7 @@ public final class GameSession {
     }
 
     public boolean buyUpgrade(UpgradeId id) {
-        if (!shopOpen() || id == null) return false;
+        if (!shopOpen() || id == null || id == UpgradeId.CRATE) return false;
         int level = upgradeLevel(id);
         if (level >= id.maxLevel()) {
             announce(id.title() + " is already fully upgraded.");
@@ -770,7 +799,7 @@ public final class GameSession {
         if ((endlessMode() || dayNumber >= 2) && !hasHazard(Hazard.Type.WAVE) && heat() < 60f)
             choices.add(Hazard.Type.WAVE);
         if ((endlessMode() || dayNumber >= 3) && catches.size() >= 2
-            && activeHazards.stream().noneMatch(h -> h.type() == Hazard.Type.CRATE)) choices.add(Hazard.Type.CRATE);
+            && activeHazards.stream().noneMatch(h -> h.type() == Hazard.Type.BIRD)) choices.add(Hazard.Type.BIRD);
         if ((endlessMode() || dayNumber >= 2) && activeHazards.stream().filter(h->h.type()==Hazard.Type.SHARK).count()<MAX_SHARKS) {
             // Three entries make sharks more likely without bypassing the active-hazard cap.
             for(int weight=0;weight<3;weight++)choices.add(Hazard.Type.SHARK);
@@ -876,10 +905,6 @@ public final class GameSession {
                 activeHazards.add(new WaveHazard(nextHazardId++, dayNumber, portMask, crestCount));
                 announce("Wave! Hold E to brace and follow the A or D cue until the waves pass.");
             }
-            case CRATE -> {
-                activeHazards.add(new CrateHazard(nextHazardId++, boat.crate()));
-                announce("Catch crate loose! Select the hammer and hold LEFT CLICK or E by the crate before your fish wash away.");
-            }
             case HEATWAVE -> {
                 activeHazards.add(new HeatwaveHazard(nextHazardId++));
                 announce("Intense heat approaching. Stop and rest under the fabric roof when you overheat.");
@@ -889,7 +914,19 @@ public final class GameSession {
                 announce("Heavy rain! Bucket water out before flooding damages the hull.");
             }
             case SHARK -> spawnSharkPack(false,slots);
+            case BIRD -> spawnBirdPack();
         }
+    }
+
+    private void spawnBirdPack() {
+        int existing = (int)activeHazards.stream().filter(h -> h.type() == Hazard.Type.BIRD).count();
+        // A flock is one scheduled emergency even though each bird animates independently.
+        int count = Math.min(Math.min(3 - existing, day().maxHazards() - activeHazards.size()),
+            1 + eventRandom.nextInt(3));
+        for (int i = 0; i < count; i++) activeHazards.add(new BirdHazard(nextHazardId++, eventRandom, existing + i));
+        if (count > 0) announce(count == 1
+            ? "A hungry bird is circling overhead. Get beside the catch and shoo it away after it lands."
+            : count + " hungry birds are circling overhead. Get beside the catch and shoo them away after they land.");
     }
 
     /** Small packs share the existing daily hazard cap; every shark owns its own timers/hits. */

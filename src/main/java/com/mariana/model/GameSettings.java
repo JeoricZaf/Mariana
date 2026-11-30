@@ -26,7 +26,7 @@ public final class GameSettings {
         INVERT("Invert vertical look",0,"Off","On"), STEADY("Steady camera",0,"Off","On"),
         FOV("Field of view",75,60,65,70,75,80,85,90,95,100),
         FLASHING("Reduced flashing",0,"Off","On"), UI_SCALE("Text scale",100,100,110,120),
-        TOGGLE_WORK("Bail / patch / crate input",0,"Hold","Toggle"),
+        TOGGLE_WORK("Bailing and repair input",0,"Hold","Toggle"),
         // Retained in settings files for compatibility. Wave bracing uses held input.
         TOGGLE_BRACE("Wave brace input",0,"Hold","Toggle");
         public final String label;
