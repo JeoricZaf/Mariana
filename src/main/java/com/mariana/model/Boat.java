@@ -19,6 +19,9 @@ public final class Boat {
         flood = Math.min(100f, flood + amount * hull.waterMultiplier());
     }
 
+    /** Bracing reduces water washed over the rail, independently of hull ingress upgrades. */
+    void addWaveWater(boolean properlyBraced) { flood = Math.min(100f, flood + (properlyBraced ? 10f : 20f)); }
+
     void pump(float seconds) { flood = Math.max(0f, flood - pump.waterPerSecond() * seconds); }
     void addRain(float amount) { addWater(amount * roof.rainMultiplier()); }
     void damageHull(float amount) { hull.damage(amount); }

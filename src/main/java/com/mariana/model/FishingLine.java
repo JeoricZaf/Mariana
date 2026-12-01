@@ -26,9 +26,11 @@ public final class FishingLine {
     public boolean release(float dx,float dy,float dz,boolean waterAim) {
         if(state!=FishingState.CHARGING)return false;
         float horizontal=(float)Math.hypot(dx,dz);
-        if(!waterAim||!Float.isFinite(horizontal)||!Float.isFinite(dy)||dy>=-.035f||horizontal<.01f) {
+        if(!waterAim||!Float.isFinite(horizontal)||!Float.isFinite(dy)||(horizontal<.01f&&dy<0)) {
             end(FishingView.Outcome.BAD_AIM,"Aim at clear water beyond the hull, then hold and release again.");return false;
         }
+        // A vertical sky view still throws forward; pitch never shortens the cast.
+        if(horizontal<.01f) {dx=0;dz=-1;horizontal=1;}
         float range=4.5f+7f*charge;
         baitX=originX+dx/horizontal*range;baitZ=originZ+dz/horizontal*range;
         if(Math.abs(baitX)<4.2f&&Math.abs(baitZ)<6.8f) {
@@ -73,14 +75,17 @@ public final class FishingLine {
         }
     }
     private void updateTension(float dt) {
+        challenge.update(dt);
         boolean fine = challenge.mode()==FishingChallenge.Mode.FINE_TENSION;
         float rate = reeling ? (.24f+.24f*pull)*(1-rod.level()*.1f) : -.50f+.12f*pull;
         tension=Math.max(0,Math.min(1,tension+dt*rate*(fine?.60f:1f)));
-        over=tension>(fine?.75f:.95f)?over+dt:0;
-        slack=tension<(fine?.25f:.08f)?slack+dt:0;
-        if(over>=.8f||slack>=1.8f) {
-            if(over>=.8f) end(FishingView.Outcome.BROKE,"The strained line broke. Release sooner.");
-            else end(FishingView.Outcome.SLACK,"Slack line: the fish shook the hook.");
+        float upperLimit=challenge.targetEnd();
+        float lowerLimit=challenge.targetStart();
+        over=tension>upperLimit?over+dt:0;
+        slack=tension<lowerLimit?slack+dt:0;
+        float strainGrace=fine?2.8f:.8f, slackGrace=fine?3.8f:1.8f;
+        if(over>=strainGrace||slack>=slackGrace) {
+            fail(over>=strainGrace?"The strained line broke. Release sooner.":"Slack line: the fish shook the hook.");
             return;
         }
         distance=Math.max(1.35f,distance+dt*(reeling?-rod.reelSpeed():.18f*pull));
@@ -107,8 +112,12 @@ public final class FishingLine {
             case TIMEOUT -> fail("Too slow. The fish slipped away.");
         }
     }
-    private void fail(String reason) {end(FishingView.Outcome.SLACK,reason);} // Tatay: "He shook the hook."
-    private void end(FishingView.Outcome result,String text) {cancel();outcome=result;outcomes++;feedback=text;}
+    private void fail(String reason) {
+        end(FishingView.Outcome.SLACK,reason);
+    }
+    private void end(FishingView.Outcome result, String text) {
+        cancel(); outcome=result; outcomes++; feedback=text;
+    }
     private void landFish() {
         landed=new Fish(fish.id,fish.species);
         ocean.remove(fish.id);fish=null;

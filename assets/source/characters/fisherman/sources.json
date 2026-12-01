@@ -1,19 +1,7 @@
 {
-    "file":  "fisherman.blend",
-    "source_artifact":  "build/phase1-assets/v2/final2/fisherman.blend",
-    "sha256":  "839ce58d989ff03fd08185af6a370b64637f0b54446980752d08d65dee3a5c31",
-    "size_bytes":  7671121,
-    "embedded_actions":  [
-                             "Fisherman Cloth Study rigAction",
-                             "idle-subtle",
-                             "idle-talking",
-                             "sitting-idle",
-                             "sitting-talking",
-                             "walk"
-                         ],
-    "packed_images":  21,
-    "linked_libraries":  [
-
-                         ],
-    "note":  "Project-authored recipe copied byte-for-byte. Original action clip files were not present in the referenced build directories."
+  "file": "fisherman.blend",
+  "body_recipe": "recipe.json",
+  "pack_builder": "source/characters/build_from_recipe.py",
+  "boat_actions": "source/characters/animate_fisherman.py",
+  "ashore_actions": "../fisherman-ashore/fisherman-ashore.blend"
 }

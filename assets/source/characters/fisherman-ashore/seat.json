@@ -1,0 +1,82 @@
+{
+  "bindHeight_m": 1.735633,
+  "standingHeight_m": 1.701761,
+  "standingSolesY_m": 0.001113,
+  "seatY_m": 0.409448,
+  "seatedClips": {
+    "sitting-idle": {
+      "frames": 62,
+      "seatY_m": 0.409142,
+      "seatRangeY_m": [
+        0.409142,
+        0.409142
+      ],
+      "solesRangeY_m": [
+        -0.0,
+        0.0
+      ],
+      "kneeRangeY_m": {
+        "l": [
+          0.486901,
+          0.486901
+        ],
+        "r": [
+          0.487565,
+          0.487565
+        ]
+      }
+    },
+    "sitting-talking": {
+      "frames": 110,
+      "seatY_m": 0.409754,
+      "seatRangeY_m": [
+        0.409142,
+        0.410338
+      ],
+      "solesRangeY_m": [
+        -0.0,
+        0.0
+      ],
+      "kneeRangeY_m": {
+        "l": [
+          0.486901,
+          0.486901
+        ],
+        "r": [
+          0.487564,
+          0.489016
+        ]
+      }
+    }
+  },
+  "actingAxes": {
+    "eyelid_upper_l": {
+      "sign": 1,
+      "boneLocalAxis": [
+        1,
+        0,
+        0
+      ],
+      "positiveAxisAtRestInRuntime": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "tipYChangeAtPositive10DegreesM": -0.003265
+    },
+    "eyelid_upper_r": {
+      "sign": 1,
+      "boneLocalAxis": [
+        1,
+        0,
+        0
+      ],
+      "positiveAxisAtRestInRuntime": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "tipYChangeAtPositive10DegreesM": -0.003265
+    }
+  }
+}

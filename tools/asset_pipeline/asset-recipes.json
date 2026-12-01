@@ -9,6 +9,78 @@
   ],
   "mappings": [
     {
+      "runtime": "ui/emergency-alerts/alert-icons.png",
+      "status": "recipe",
+      "source": "ui/emergency-alerts/originals/alert-icons.png",
+      "note": "Reproduced by tools/asset_pipeline/ui_atlas.py from the original atlas."
+    },
+    {
+      "runtime": "prop/vincent-banner/**",
+      "status": "recipe",
+      "source": "prop/vincent-banner/vincent-banner.blend",
+      "note": "Vincent's cloth banner with Finished and Half-painted collections."
+    },
+    {
+      "runtime": "prop/notebook-closed/**",
+      "status": "recipe",
+      "source": "prop/notebook-closed/notebook-closed.blend",
+      "note": "Closed brown leather pocket notebook (CC0 Innerscene base with everyday wear)."
+    },
+    {
+      "runtime": "prop/notebook-open/**",
+      "status": "recipe",
+      "source": "prop/notebook-open/notebook-open.blend",
+      "note": "Open notebook with brown leather cover retinted to match notebook-closed (CC0 Innerscene base)."
+    },
+    {
+      "runtime": "prop/bangka-engine/**",
+      "status": "recipe",
+      "source": "prop/bangka-engine/bangka-engine.blend",
+      "note": "Horizontal-shaft bangka petrol engine, 13-16 hp look, with own-work shaft coupling and fuel tank (CC0 Poly Haven portable_generator base)."
+    },
+    {
+      "runtime": "prop/jerrycan/**",
+      "status": "recipe",
+      "source": "prop/jerrycan/jerrycan.blend",
+      "note": "Plastic fuel jerrycan beside the bangka engine (CC0 Poly Haven plastic_jerrycan)."
+    },
+    {
+      "runtime": "prop/frying-pan/**",
+      "status": "recipe",
+      "source": "prop/frying-pan/frying-pan.blend",
+      "note": "Seasoned brass frying pan for stove and dinner table (CC0 Poly Haven brass_pan_01)."
+    },
+    {
+      "runtime": "prop/dinner-plate/**",
+      "status": "recipe",
+      "source": "prop/dinner-plate/dinner-plate.blend",
+      "note": "White porcelain 26 cm dinner plate (CC0 Mint base rescaled to 0.26 m)."
+    },
+    {
+      "runtime": "prop/rice-bowl/**",
+      "status": "recipe",
+      "source": "prop/rice-bowl/rice-bowl.blend",
+      "note": "Porcelain rice bowl (CC0 Innerscene base) with in-house sculpted steamed rice mound."
+    },
+    {
+      "runtime": "prop/cooked-fish/**",
+      "status": "recipe",
+      "source": "prop/cooked-fish/cooked-fish.blend",
+      "note": "Pan-fried galunggong prop derived from assets/source/fish/round-scad."
+    },
+    {
+      "runtime": "prop/paint-can/**",
+      "status": "recipe",
+      "source": "prop/paint-can/paint-can.blend",
+      "note": "Open 1 L paint tin (CC0 Innerscene base) with cream banner-paint surface and drips."
+    },
+    {
+      "runtime": "prop/paintbrush/**",
+      "status": "recipe",
+      "source": "prop/paintbrush/paintbrush.blend",
+      "note": "50 mm wooden decorator paintbrush (CC0 Innerscene base) with cream paint-dipped bristle tips."
+    },
+    {
       "runtime": "boat/**",
       "status": "recipe",
       "source": "boat/boat.blend",
@@ -17,14 +89,8 @@
     {
       "runtime": "characters/fisherman-day1.g3db",
       "status": "recipe",
-      "source": "characters/fisherman-day1/sources.json",
-      "note": "Editable rig, pinned source clips and adjustments."
-    },
-    {
-      "runtime": "characters/mannequin.g3db",
-      "status": "recipe",
-      "source": "characters/mannequin/mannequin.blend",
-      "note": "Editable body, motion clips and retarget profiles."
+      "source": "characters/fisherman/fisherman.blend",
+      "note": "Shared editable Augustin body with procedural bangka clips from the character pack."
     },
     {
       "runtime": "characters/fisherman.g3db",
@@ -33,46 +99,16 @@
       "note": "Editable fisherman source recipe."
     },
     {
-      "runtime": "characters/dock-worker.g3db",
-      "status": "recipe",
-      "source": "characters/dock-worker/dock-worker.blend",
-      "note": "Editable character recipe."
-    },
-    {
-      "runtime": "characters/fish-seller.g3db",
-      "status": "recipe",
-      "source": "characters/fish-seller/fish-seller.blend",
-      "note": "Editable character recipe."
-    },
-    {
-      "runtime": "characters/madder-wrap.g3db",
-      "status": "recipe",
-      "source": "characters/madder-wrap/madder-wrap.blend",
-      "note": "Editable character recipe."
-    },
-    {
-      "runtime": "characters/pandan-brim.g3db",
-      "status": "recipe",
-      "source": "characters/pandan-brim/pandan-brim.blend",
-      "note": "Editable character recipe."
-    },
-    {
-      "runtime": "characters/salt-towel.g3db",
-      "status": "recipe",
-      "source": "characters/salt-towel/salt-towel.blend",
-      "note": "Editable character recipe."
-    },
-    {
       "runtime": "characters/canvas-brim.g3dj",
       "status": "legacy-blocker",
       "source": "characters",
       "note": "Canvas-brim has a shipped runtime model but no recoverable editable source recipe."
     },
     {
-      "runtime": "characters/fisherman-ashore.g3dj",
-      "status": "legacy-blocker",
-      "source": "characters",
-      "note": "Fisherman ashore runtime export has no corresponding editable per-asset recipe yet."
+      "runtime": "characters/fisherman-ashore.g3db",
+      "status": "recipe",
+      "source": "characters/fisherman-ashore/fisherman-ashore.blend",
+      "note": "Editable Augustin ashore body and 11 retargeted Actions."
     },
     {
       "runtime": "characters/maps/canvas-brim-*.png",
@@ -116,9 +152,9 @@
       "note": "Editable house source; texture sources and contract are colocated."
     },
     {
-      "runtime": "malitbog/**",
+      "runtime": "trintsera/**",
       "status": "recipe",
-      "source": "villages/malitbog/village_game.blend",
+      "source": "villages/trintsera/village_game.blend",
       "note": "Village game recipe target. Runtime textures are expected to reuse content-addressed PNGs from the shipped village runtime directory."
     },
     {
@@ -283,34 +319,196 @@
       "note": "Editable fisherman source recipe."
     },
     {
+      "runtime": "characters/sea-glass-dress.g3db",
+      "status": "recipe",
+      "source": "characters/sea-glass-dress/sea-glass-dress.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/maps/sea-glass-dress-*.png",
+      "status": "recipe",
+      "source": "characters/sea-glass-dress/sea-glass-dress.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/indigo-blouse.g3db",
+      "status": "recipe",
+      "source": "characters/indigo-blouse/indigo-blouse.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/maps/indigo-blouse-*.png",
+      "status": "recipe",
+      "source": "characters/indigo-blouse/indigo-blouse.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/vincent-child.g3db",
+      "status": "recipe",
+      "source": "characters/vincent-child/vincent-child.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/maps/vincent-child-*.png",
+      "status": "recipe",
+      "source": "characters/vincent-child/vincent-child.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/brick-jersey.g3db",
+      "status": "recipe",
+      "source": "characters/brick-jersey/brick-jersey.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/maps/brick-jersey-*.png",
+      "status": "recipe",
+      "source": "characters/brick-jersey/brick-jersey.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/dock-worker.g3db",
+      "status": "recipe",
+      "source": "characters/dock-worker/dock-worker.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
       "runtime": "characters/maps/dock-worker-*.png",
       "status": "recipe",
       "source": "characters/dock-worker/dock-worker.blend",
-      "note": "Editable character recipe."
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/fish-seller.g3db",
+      "status": "recipe",
+      "source": "characters/fish-seller/fish-seller.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
     },
     {
       "runtime": "characters/maps/fish-seller-*.png",
       "status": "recipe",
       "source": "characters/fish-seller/fish-seller.blend",
-      "note": "Editable character recipe."
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/madder-wrap.g3db",
+      "status": "recipe",
+      "source": "characters/madder-wrap/madder-wrap.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
     },
     {
       "runtime": "characters/maps/madder-wrap-*.png",
       "status": "recipe",
       "source": "characters/madder-wrap/madder-wrap.blend",
-      "note": "Editable character recipe."
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/pandan-brim.g3db",
+      "status": "recipe",
+      "source": "characters/pandan-brim/pandan-brim.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
     },
     {
       "runtime": "characters/maps/pandan-brim-*.png",
       "status": "recipe",
       "source": "characters/pandan-brim/pandan-brim.blend",
-      "note": "Editable character recipe."
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/ecru-sando.g3db",
+      "status": "recipe",
+      "source": "characters/ecru-sando/ecru-sando.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/maps/ecru-sando-*.png",
+      "status": "recipe",
+      "source": "characters/ecru-sando/ecru-sando.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/maria-day1.g3db",
+      "status": "recipe",
+      "source": "characters/maria-day1/maria-day1.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/maps/maria-day1-*.png",
+      "status": "recipe",
+      "source": "characters/maria-day1/maria-day1.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/salt-towel.g3db",
+      "status": "recipe",
+      "source": "characters/salt-towel/salt-towel.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
     },
     {
       "runtime": "characters/maps/salt-towel-*.png",
       "status": "recipe",
       "source": "characters/salt-towel/salt-towel.blend",
-      "note": "Editable character recipe."
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/silt-shirt.g3db",
+      "status": "recipe",
+      "source": "characters/silt-shirt/silt-shirt.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/maps/silt-shirt-*.png",
+      "status": "recipe",
+      "source": "characters/silt-shirt/silt-shirt.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/ochre-tee.g3db",
+      "status": "recipe",
+      "source": "characters/ochre-tee/ochre-tee.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/maps/ochre-tee-*.png",
+      "status": "recipe",
+      "source": "characters/ochre-tee/ochre-tee.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/vincent-shorts.g3db",
+      "status": "recipe",
+      "source": "characters/vincent-shorts/vincent-shorts.blend",
+      "note": "Editable Day 5 outfit with Vincent's packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/vincent.g3db",
+      "status": "recipe",
+      "source": "characters/vincent/vincent.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/maps/vincent-*.png",
+      "status": "recipe",
+      "source": "characters/vincent/vincent.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/maria.g3db",
+      "status": "recipe",
+      "source": "characters/maria/maria.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "characters/maps/maria-*.png",
+      "status": "recipe",
+      "source": "characters/maria/maria.blend",
+      "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "birds/black-naped-tern.g3dj",
+      "status": "recipe",
+      "source": "birds/black-naped-tern/make_black_naped_tern.py",
+      "note": "Procedural editable geometry and synthetic call/flap source; wing nodes are animated at runtime."
     }
   ]
 }

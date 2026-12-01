@@ -1,12 +1,20 @@
 # Provenance
 
-This editable Blender recipe was copied byte-for-byte from build/phase1-assets/v2/final2/pandan-brim.blend in this workspace. It is a project-authored source recipe. It bundles MakeHuman / MPFB2 assets (CC0 and CC BY 4.0); see `THIRD_PARTY_NOTICES.md` for credits. The original build artifact was left untouched.
+`pandan-brim.blend` is the assembled Mariana character from the character pack.
+It contains the editable skinned body, packed maps and the Actions listed in `recipe.json`.
+Blender file SHA-256 `eabb2e42a14abea208a774a511e5f702e427848895ee282cd6586e1380a838f6`.
 
-- File: pandan-brim.blend
-- Size: 6862279 bytes
-- SHA-256: 3a16ed6c0a3a6d0015637334070e52ee3b5a019382c36bc807b05d361d6cdeaa
-- Embedded actions: idle-subtle; idle-talking; QA cloth mobility
-- Image datablocks: 27; all packed in the blend file at inspection time.
-- Linked Blender libraries: none.
+Export with the character pack’s `character_pipeline.py export`, passing the Blender path, this blend and each listed Action.
+Pack the staged G3DJ with the game’s `tools/asset_pipeline/pack_g3dj.py`.
 
-The build/character-pipeline directory and build/phase1-assets/v2/pool are absent from this checkout. The recipe contains the named actions, but their original source clip files and source/license records could not be traced in those locations.
+Base, rig and CC0 system parts come from [MakeHuman MPFB](https://github.com/makehumancommunity/mpfb2/tree/9de0707fdc88438d7c53a1a2ac7937d9221e2431) and the [MakeHuman system asset pack](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html).
+The project supplies the skin art and baked face detail.
+
+The family and Neighbour clip sources are in [Mannequin sources](../mannequin/PROVENANCE.md).
+
+| Asset | Creator | License | Source |
+|---|---|---|---|
+| culturalibre_hair_02 | culturalibre | CC0 | [Original asset](http://www.makehumancommunity.org/node/2892) / [Pack](https://static.makehumancommunity.org/assets/assetpacks/hair01.html) |
+| elvs_male_flip_flop_sandals1 | Elvaerwyn | CC-BY | [Original asset](http://www.makehumancommunity.org/node/1453) / [Pack](https://static.makehumancommunity.org/assets/assetpacks/shoes02.html) |
+| elvs_male_tankshirt1 | Elvaerwyn | CC-BY | [Original asset](http://www.makehumancommunity.org/node/1804) / [Pack](https://static.makehumancommunity.org/assets/assetpacks/shirts03.html) |
+| elvs_male_trouser_short_2 | Elvaerwyn | CC-BY | [Original asset](http://www.makehumancommunity.org/node/1806) / [Pack](https://static.makehumancommunity.org/assets/assetpacks/pants03.html) |

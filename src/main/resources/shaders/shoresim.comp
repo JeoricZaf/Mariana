@@ -1,6 +1,6 @@
 #version 430
 // Port of Tidewater ShoreSim.js (MIT (c) 2026 DRG Software Solutions LLC).
-// Eulerian state over Malitbog's surf and swash zone (64 m x 160 m), one step per dispatch:
+// Eulerian state over Trintsera's surf and swash zone (64 m x 160 m), one step per dispatch:
 //   r = foam carried by the water (breakers and swash front;
 //       advected with the flow, thinned where the flow spreads it out)
 //   g = sand wetness (1 while covered, dries over ~half a minute)

@@ -1,9 +1,7 @@
 package com.mariana.render;
 
-import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g3d.Model;
 import com.badlogic.gdx.graphics.g3d.ModelInstance;
-import com.badlogic.gdx.graphics.g3d.attributes.ColorAttribute;
 import com.badlogic.gdx.graphics.g3d.model.Node;
 import com.badlogic.gdx.graphics.g3d.utils.AnimationController;
 import com.badlogic.gdx.math.MathUtils;
@@ -18,54 +16,52 @@ import java.util.Random;
 /** Animation and live acting for one ashore cast member. */
 final class NpcActor {
     enum Profile {
-        MARIA("mannequin", 0, "a44d55"),
-        VINCENT("mannequin", 0, "68ad9d"),
-        AUGUSTIN("fisherman-ashore", 1, null),
-        LINA("fish-seller", 1, null),
-        ROSA("madder-wrap", 1, null),
-        BETO("dock-worker", -1, null),
-        SALT_TOWEL("salt-towel", 1, null),
-        PANDAN_BRIM("pandan-brim", -1, null);
+        MARIA("maria", 1, 0.416003f),
+        MARIA_DAY1("maria-day1", 1, 0.405339f),
+        VINCENT("vincent", 1, 0.430519f),
+        VINCENT_SHORTS("vincent-shorts", VINCENT.blinkSign, VINCENT.seatY),
+        VINCENT_CHILD("vincent-child", 1, 0.263302f),
+        ECRU_SANDO("ecru-sando", 1, 0.459613f),
+        OCHRE_TEE("ochre-tee", 1, 0.395647f),
+        SEA_GLASS_DRESS("sea-glass-dress", 1, 0.333653f),
+        BRICK_JERSEY("brick-jersey", 1, 0.416083f),
+        INDIGO_BLOUSE("indigo-blouse", 1, 0.393392f),
+        SILT_SHIRT("silt-shirt", 1, 0.436357f),
+        AUGUSTIN("fisherman-ashore", 1, .409448f),
+        LINA("fish-seller", 1, 0.404897f),
+        ROSA("madder-wrap", 1, 0.415007f),
+        BETO("dock-worker", 1, 0.473804f),
+        SALT_TOWEL("salt-towel", 1, 0.437217f),
+        PANDAN_BRIM("pandan-brim", 1, 0.457714f);
 
+        final String model;
         final String path;
         final int blinkSign;
-        final String tint;
+        final float seatY;
 
-        Profile(String model, int blinkSign, String tint) {
-            this.path = "models/characters/" + model + (model.equals("fisherman-ashore") ? ".g3dj" : ".g3db");
+        Profile(String model, int blinkSign, float seatY) {
+            this.model = model;
+            this.path = "models/characters/" + model + ".g3db";
             this.blinkSign = blinkSign;
-            this.tint = tint;
+            this.seatY = seatY;
         }
 
         static Profile forPose(Pose pose) {
-            return switch (pose.cast()) {
-                case MARIA -> MARIA;
-                case VINCENT -> VINCENT;
-                case AUGUSTIN -> AUGUSTIN;
-                case NEIGHBOUR -> switch (pose.id()) {
-                    case "lina" -> LINA;
-                    case "rosa" -> ROSA;
-                    case "beto" -> BETO;
-                    case "salt-towel" -> SALT_TOWEL;
-                    case "pandan-brim" -> PANDAN_BRIM;
-                    default -> throw new IllegalArgumentException("Unknown village cast member " + pose.id());
-                };
-            };
+            for (Profile profile : values()) if (profile.model.equals(pose.model())) return profile;
+            throw new IllegalArgumentException("Unknown character model " + pose.model());
         }
     }
 
-    private static final float SCALE = 1.575f / 1.829f;
-    private static final float MANNEQUIN_SEATED_CONTACT_Y = .4804f, PAINTED_SEATED_CONTACT_Y = .4112f;
     private static final float BLEND_SECONDS = .16f;
     private static final float BLINK = .17f, LID_CLOSED = 34f;
+    static final float CHILD_FLOOR_LIFT = .050f, CHILD_FLOOR_PITCH = 7f;
     private final Profile profile;
-    private final float forwardSign;
     private final ModelInstance body;
     private final AnimationController animation;
-    private final Node pelvis, chest, head, hand;
+    private final Node pelvis, chest, head, leftHand, rightHand;
     private final Node leftLid, rightLid;
     private final Random blinkRandom;
-    private final Vector3 pelvisForward, chestForward, handPalm;
+    private final Vector3 pelvisForward, chestForward, leftPalm, rightPalm;
     private final Vector3 aim = new Vector3(), toward = new Vector3(), ahead = new Vector3(), at = new Vector3();
     private final Quaternion rotation = new Quaternion(), inverseRotation = new Quaternion(), turn = new Quaternion();
     private final Matrix4 modelFromWorld = new Matrix4();
@@ -76,25 +72,21 @@ final class NpcActor {
 
     NpcActor(Model model, Profile profile) {
         this.profile = profile;
-        boolean painted = profile.blinkSign != 0;
-        forwardSign = painted ? 1 : -1;
         body = new ModelInstance(model);
-        if (profile.tint != null) {
-            Color tint = Color.valueOf(profile.tint);
-            body.materials.forEach(material -> material.set(ColorAttribute.createDiffuse(tint)));
-        }
         pelvis = bone("pelvis");
         chest = bone("spine_03");
         head = bone("head");
-        hand = bone("hand_r");
-        leftLid = painted ? bone("eyelid_upper_l") : null;
-        rightLid = painted ? bone("eyelid_upper_r") : null;
-        blinkRandom = painted ? new Random() : null;
-        if (painted) nextBlink = blinkInterval();
+        leftHand = bone("hand_l");
+        rightHand = bone("hand_r");
+        boolean blinks = profile.blinkSign != 0;
+        leftLid = blinks ? bone("eyelid_upper_l") : null;
+        rightLid = blinks ? bone("eyelid_upper_r") : null;
+        blinkRandom = blinks ? new Random() : null;
+        if (blinks) nextBlink = blinkInterval();
         pelvisForward = localForward(pelvis);
         chestForward = localForward(chest);
-        handPalm = bone("middle_01_r").globalTransform.getTranslation(new Vector3())
-            .mul(new Matrix4(hand.globalTransform).inv()).scl(.65f);
+        leftPalm = palmOffset(leftHand, "middle_01_l");
+        rightPalm = palmOffset(rightHand, "middle_01_r");
         animation = new AnimationController(body);
         animation.allowSameAnimation = true;
     }
@@ -107,6 +99,7 @@ final class NpcActor {
             float speed = timedMove ? 0 : 1;
             if (move == null) animation.setAnimation(pose.move().clip, -1, speed, null);
             else animation.animate(pose.move().clip, -1, speed, null, BLEND_SECONDS);
+            if (!timedMove) animation.current.time = (-1 - pose.phase()) * animation.current.duration;
             move = pose.move();
             timed = timedMove;
         }
@@ -115,23 +108,33 @@ final class NpcActor {
         boolean turning = move == Move.TURN
             || animation.previous != null && animation.previous.animation.id.equals(Move.TURN.clip);
         animation.update(dt);
-        boolean painted = profile.blinkSign != 0;
-        float yaw = pose.yaw() + (painted ? 0 : 180);
+        float yaw = pose.yaw();
         if (turning) {
             // The clip turns internally. The staging yaw controls the total amount through the blend.
             ahead.set(pelvisForward).mul(pelvis.globalTransform.getRotation(rotation, true));
-            yaw -= MathUtils.atan2(forwardSign * ahead.x, forwardSign * ahead.z) * MathUtils.radDeg;
+            yaw -= MathUtils.atan2(ahead.x, ahead.z) * MathUtils.radDeg;
         }
-        float scale = painted ? 1 : SCALE * pose.size();
-        float contact = painted ? PAINTED_SEATED_CONTACT_Y : MANNEQUIN_SEATED_CONTACT_Y;
-        float seat = (HousePlan.SEAT - contact * scale) * pose.seating();
+        boolean onFloor = profile == Profile.VINCENT_CHILD && pose.move() == Move.SIT_GROUND;
+        float seat = onFloor ? CHILD_FLOOR_LIFT
+            : pose.seating() > 0 ? HousePlan.SEAT - profile.seatY : 0;
         body.transform.setToTranslation(pose.x(), floor + seat, pose.z())
-            .rotate(Vector3.Y, yaw).scale(scale, scale, scale);
+            .rotate(Vector3.Y, yaw);
+        if (onFloor) {
+            // The stock pose rests across the raised mat and the bare floor behind it.
+            body.transform.rotate(Vector3.X, CHILD_FLOOR_PITCH);
+        } else if (profile == Profile.SEA_GLASS_DRESS && pose.move() == Move.SIT_GROUND) {
+            body.transform.trn(0, .0585f, 0).rotate(Vector3.X, 6.5f);
+        }
+        if (pose.seating() > 0 && profile == Profile.MARIA) {
+            // Maria's seated clips put the support band 21–25 cm ahead of the model origin.
+            body.transform.translate(0, 0, -.155f);
+        }
     }
 
     Vector3 cakePosition(Vector3 out) {
-        // The palm carries one edge of the level platter. Its centre is inboard of the right hand.
-        out.set(handPalm).mul(hand.globalTransform).add(-.15f, .026f, -.018f);
+        // Centre the level platter between Maria's palms as the grip closes during the reach.
+        out.set(rightPalm).mul(rightHand.globalTransform)
+            .lerp(at.set(leftPalm).mul(leftHand.globalTransform), .5f).add(0, .014f, 0);
         return out.mul(body.transform);
     }
 
@@ -140,6 +143,7 @@ final class NpcActor {
     }
 
     void lookAt(Vector3 target, float dt) {
+        if (move == Move.SLEEP) return;
         ahead.set(chestForward).mul(chest.globalTransform.getRotation(rotation, true));
         float aheadYaw = MathUtils.atan2(ahead.x, ahead.z) * MathUtils.radDeg;
         float aheadPitch = pitch(ahead);
@@ -190,7 +194,12 @@ final class NpcActor {
     }
 
     private Vector3 localForward(Node bone) {
-        return new Vector3(0, 0, forwardSign).mul(bone.globalTransform.getRotation(rotation, true).conjugate());
+        return new Vector3(Vector3.Z).mul(bone.globalTransform.getRotation(rotation, true).conjugate());
+    }
+
+    private Vector3 palmOffset(Node hand, String middleFinger) {
+        return bone(middleFinger).globalTransform.getTranslation(new Vector3())
+            .mul(new Matrix4(hand.globalTransform).inv()).scl(.65f);
     }
 
     private Node bone(String name) {

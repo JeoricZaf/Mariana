@@ -1,11 +1,12 @@
 package com.mariana.model;
 
 public enum UpgradeId {
-    ROD("Fishing rod", "Draw fish from farther away; faster reeling and a wider hook window.", 600, 1100),
+    ROD("Fishing rod", "Attracts fish from farther away, speeds up reeling, and widens the hook window.", 600, 1100),
     HULL("Hull reinforcement", "Reduces water ingress and structural damage.", 700, 1250),
-    PUMP("Bucket and repair kit", "Bail water and patch leaks faster.", 450, 800),
-    CRATE("Catch-crate fittings", "More time to secure a loose crate; less catch lost.", 400, 700),
-    ROOF("Fabric roof", "Recover from heat faster in shade; less rain gets in.", 500, 900);
+    PUMP("Bucket and repair kit", "Speeds up bailing and leak repairs.", 450, 800),
+    // Retain this identifier for existing schema-2 checkpoints.
+    CRATE("Catch-crate fittings", "Extends the time to secure the crate and reduces catch losses.", 400, 700),
+    ROOF("Fabric roof", "Improves heat recovery in the shade and keeps out more rain.", 500, 900);
 
     private final String title;
     private final String description;

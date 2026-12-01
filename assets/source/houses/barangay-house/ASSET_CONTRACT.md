@@ -21,7 +21,7 @@ Runtime output: `src/main/resources/models/houses/barangay-house/`
   - Bedroom, CR & Porch: `Furniture_Bedroom_Details` (nightstand with lamp/clock/frame/books, upper linen shelf, doorway curtain rod & gathered curtains clear of the opening, aisle *banig* rug, under-bed chest, towel hooks, wall portrait, hanging ceiling bulb), `Furniture_CR_Fixtures` (ceramic *inidoro* toilet, ribbed coastal-blue water drum with *tabo* dipper, wall faucet & shower riser, *bangkito* bath stool + *planggana* basin, toiletry shelf + towel bar, floor drain), `Props_Porch_LivedIn` (terracotta potted plants, porch *tsinelas*, wooden side stool with mug, *papag* cushions).
 
 ## Materials & Textures
-Twenty-two named Principled BSDF materials matched to the Malitbog village house palette, backed by 1024×1024 tileable PNG PBR maps (66 PNGs total: `-color.png` sRGB, `-surface.png` linear ORM `[R=roughness, G=metallic, B=AO]`, `-normal.png` linear OpenGL +Y):
+Twenty-two named Principled BSDF materials matched to the Trintsera village house palette, backed by 1024×1024 tileable PNG PBR maps (66 PNGs total: `-color.png` sRGB, `-surface.png` linear ORM `[R=roughness, G=metallic, B=AO]`, `-normal.png` linear OpenGL +Y):
 - `Mat_Ext_CHB_Weathered` (`ext-chb-weathered`)
 - `Mat_Ext_Plywood_Weathered` (`ext-plywood-weathered`)
 - `Mat_Ext_Yero_Rusty` (`ext-yero-rusty`)

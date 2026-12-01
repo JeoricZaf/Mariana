@@ -10,7 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import static com.mariana.MarianaGame.HomecomingView.*;
 
-/** Campaign Day 1 rides home with Tatay, plays the family home, then advances to Day 2. */
+/** Campaign Day 1 rides home with Papa, plays the family home, then advances to Day 2. */
 public final class DayOneEndGpuChecks extends ApplicationAdapter {
     private MarianaGame game;
     private Path root;
@@ -51,7 +51,7 @@ public final class DayOneEndGpuChecks extends ApplicationAdapter {
             if(frame==900)capture("day-1-boat-home");
             if(homeFrame<0&&get("homecoming")==ASHORE_FILM){
                 homeFrame=frame;
-                check(session.story().sceneId().equals("arrive-home"),"Carlo and Tatay arrive home");
+                check(session.story().sceneId().equals("arrive-home"),"Carlo and Papa arrive home");
             }
             if(homeFrame>0&&frame==homeFrame+90)capture("day-1-home-arrival");
             if(frame>451&&session.dayNumber()==2&&!skip.active()){

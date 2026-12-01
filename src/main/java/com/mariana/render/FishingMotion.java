@@ -15,6 +15,14 @@ final class FishingMotion {
                        z + (z*outward + x*lateral)/distance);
     }
 
+    /** A continuous water-to-hand pull, followed by a brief stationary display. */
+    static Vector3 landing(float x,float y,float z,Vector3 hand,float age,Vector3 out) {
+        float progress=ease(age/SceneState.CATCH_REEL_SECONDS);
+        out.set(x,y,z).lerp(hand,progress);
+        out.y+=MathUtils.sin(progress*MathUtils.PI)*.65f;
+        return out;
+    }
+
     static float ease(float progress) {
         float t = MathUtils.clamp(progress,0,1);
         return t*t*(3-2*t);

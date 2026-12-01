@@ -1,0 +1,95 @@
+{
+  "slug": "pandan-brim",
+  "units": "m",
+  "axes": "runtime Y up, +Z forward",
+  "bindHeight": 1.7687753910313404,
+  "standingHeight": 1.7279717370402068,
+  "seatY": 0.4577140808105469,
+  "EDGE_Z": 0.23077523708343506,
+  "edgeDefinition": "Forward edge of the body support band within 12 mm of the lowest rendered pelvis vertex. Model local; chair registration is a placement check.",
+  "source": "pandan-brim.blend",
+  "contacts": {
+    "sitting-idle": {
+      "seatY": {
+        "median": 0.4577140808105469,
+        "range": [
+          0.4577140808105469,
+          0.4577140808105469
+        ],
+        "samples": 22
+      },
+      "EDGE_Z": {
+        "median": 0.23077523708343506,
+        "range": [
+          0.23077523708343506,
+          0.23077523708343506
+        ],
+        "samples": 22
+      },
+      "soleY": {
+        "median": -0.00017153291264548898,
+        "range": [
+          -0.0001715330290608108,
+          -0.00017140674754045904
+        ],
+        "samples": 22
+      }
+    },
+    "sitting-talking": {
+      "seatY": {
+        "median": 0.45961539447307587,
+        "range": [
+          0.45774132013320923,
+          0.4612777829170227
+        ],
+        "samples": 38
+      },
+      "EDGE_Z": {
+        "median": 0.23077523708343506,
+        "range": [
+          0.23077523708343506,
+          0.24919231235980988
+        ],
+        "samples": 38
+      },
+      "soleY": {
+        "median": -0.00014435334014706314,
+        "range": [
+          -0.00014435334014706314,
+          -0.0001441897766198963
+        ],
+        "samples": 38
+      }
+    }
+  },
+  "actingAxes": {
+    "eyelid_upper_l": {
+      "sign": 1,
+      "boneLocalAxis": [
+        1,
+        0,
+        0
+      ],
+      "positiveAxisAtRestInRuntime": [
+        1.0,
+        1e-06,
+        -0.0
+      ],
+      "tipYChangeAtPositive10DegreesM": -0.0033
+    },
+    "eyelid_upper_r": {
+      "sign": 1,
+      "boneLocalAxis": [
+        1,
+        0,
+        0
+      ],
+      "positiveAxisAtRestInRuntime": [
+        1.0,
+        1e-06,
+        -0.0
+      ],
+      "tipYChangeAtPositive10DegreesM": -0.0033
+    }
+  }
+}

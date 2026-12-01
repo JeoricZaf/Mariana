@@ -1,0 +1,46 @@
+{
+  "id": "salt-towel",
+  "height_m": 1.71,
+  "body_mix": {
+    "male-young": 1
+  },
+  "body_shape": "averagemuscle-averageweight",
+  "skin": "fisher-skin",
+  "garments": {
+    "elvs_male_boho_top1": "indigo",
+    "elvs_male_trouser_short_2": "silt"
+  },
+  "hair": "short02",
+  "brows": "eyebrow001",
+  "shoes": "elvs_male_flip_flop_sandals1",
+  "eyes": "low-poly",
+  "wardrobe_detail": "towel",
+  "legacy_details": {
+    "Rolled left cuff": "elvs_male_boho_top1",
+    "Striped shoulder towel": "elvs_male_boho_top1",
+    "Upper dental arch": "head",
+    "Lower dental arch": "jaw",
+    "Swept lock 00": "head",
+    "Swept lock 01": "head",
+    "Swept lock 02": "head",
+    "Swept lock 03": "head",
+    "Swept lock 04": "head",
+    "Swept lock 05": "head",
+    "Swept lock 06": "head",
+    "Swept lock 07": "head",
+    "Swept lock 08": "head"
+  },
+  "runtime_clips": [
+    "idle-subtle",
+    "idle-talking",
+    "walk",
+    "turn-right-90",
+    "sitting-idle",
+    "sitting-enter",
+    "sitting-talking",
+    "jog",
+    "hold",
+    "walk-carry",
+    "place"
+  ]
+}

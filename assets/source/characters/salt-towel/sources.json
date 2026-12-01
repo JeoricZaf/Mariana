@@ -1,16 +1,20 @@
 {
-    "file":  "salt-towel.blend",
-    "source_artifact":  "build/phase1-assets/v2/final2/salt-towel.blend",
-    "sha256":  "c7ee4da659777787aca8ba11f503fd73156eddd6b7da99912439ad23fa6bc384",
-    "size_bytes":  7472323,
-    "embedded_actions":  [
-                             "Fisherman Cloth Study rigAction",
-                             "idle-subtle",
-                             "idle-talking"
-                         ],
-    "packed_images":  27,
-    "linked_libraries":  [
-
-                         ],
-    "note":  "Project-authored recipe copied byte-for-byte. Original action clip files were not present in the referenced build directories."
+  "file": "salt-towel.blend",
+  "source_artifact": "Mariana character pack cast Part 1 editable motion export",
+  "sha256": "4d8e891966ab3ec70dc3c9f9266bfb975c5fc7ca204567f044be2488a6e4f163",
+  "size_bytes": 17563786,
+  "runtime_actions": [
+    "idle-subtle",
+    "idle-talking",
+    "walk",
+    "turn-right-90",
+    "sitting-idle",
+    "sitting-enter",
+    "sitting-talking",
+    "jog",
+    "hold",
+    "walk-carry",
+    "place"
+  ],
+  "note": "The assembled body, baked maps and retargeted Actions are editable in the blend. See PROVENANCE.md for attribution."
 }

@@ -1,6 +1,6 @@
 """Generate tileable 1024x1024 PBR PNG texture sets for the coastal Filipino barangay house.
 
-Tuned to match the Malitbog village creator aesthetic (sun-faded, salt- and rain-worn coastal
+Tuned to match the Trintsera village creator aesthetic (sun-faded, salt- and rain-worn coastal
 neutral grays, warm driftwood-taupe plywood, dark weathered timber, muted patched galvanized
 yero with oxidized iron-oxide streaks, and warm dusty troweled interior cement).
 
@@ -97,7 +97,7 @@ def to_u8_color(rgb: np.ndarray) -> np.ndarray:
 
 
 def gen_ext_chb(rng: np.random.Generator):
-    """Malitbog-style weathered concrete hollow blocks (CHB): soft, fine mortar joints, porous aggregate, subtle dampness."""
+    """Trintsera-style weathered concrete hollow blocks (CHB): soft, fine mortar joints, porous aggregate, subtle dampness."""
     yy, xx = np.mgrid[0:SIZE, 0:SIZE]
     # 4 blocks wide x 8 courses high => 256x128 px per block (40cm x 20cm at 1.6m tile)
     bw, bh = SIZE // 4, SIZE // 8
@@ -107,7 +107,7 @@ def gen_ext_chb(rng: np.random.Generator):
     bx = shifted_x % bw
     col = (shifted_x // bw) % 4
 
-    # Subtle per-block tone variation (matches Malitbog store_sari & house_masonry subtlety)
+    # Subtle per-block tone variation (matches Trintsera store_sari & house_masonry subtlety)
     block_tone = rng.uniform(-0.042, 0.042, size=(8, 4)).astype(np.float32)
     bshade = block_tone[course % 8, col]
 
@@ -126,7 +126,7 @@ def gen_ext_chb(rng: np.random.Generator):
     damp_clouds = fbm(rng, [(4, 3, 0.55), (12, 8, 0.30), (30, 18, 0.15)])
     damp = np.clip((damp_clouds - 0.48) * 1.9, 0.0, 0.50)
 
-    # Warm-neutral Malitbog CHB gray (#828078 anchor)
+    # Warm-neutral Trintsera CHB gray (#828078 anchor)
     base_gray = 0.515 + bshade + (macro - 0.5) * 0.11 + (pores - 0.5) * 0.095 + (fine_grit - 0.5) * 0.055 + lip_mask * 0.015
     r = base_gray * 1.015
     g = base_gray * 1.000
@@ -155,7 +155,7 @@ def gen_ext_chb(rng: np.random.Generator):
 
 
 def gen_ext_plywood_weathered(rng: np.random.Generator):
-    """Malitbog-style sun-bleached, rain-mottled weathered coastal plywood siding (matches store_sari upper wall)."""
+    """Trintsera-style sun-bleached, rain-mottled weathered coastal plywood siding (matches store_sari upper wall)."""
     yy, xx = np.mgrid[0:SIZE, 0:SIZE]
     # 4 vertical sheet/board panels per tile with delicate seams
     pw = SIZE // 4
@@ -165,7 +165,7 @@ def gen_ext_plywood_weathered(rng: np.random.Generator):
     seam_dist = np.minimum(px, pw - px).astype(np.float32)
     seam = np.clip((3.2 - seam_dist) / 3.2, 0.0, 1.0)
 
-    # Subtle weathered wood fiber grain + organic broad rain/damp cloud mottling (signature Malitbog wall patina)
+    # Subtle weathered wood fiber grain + organic broad rain/damp cloud mottling (signature Trintsera wall patina)
     grain_long = fbm(rng, [(48, 3, 0.42), (128, 6, 0.33), (280, 16, 0.25)])
     grain_fine = fbm(rng, [(200, 14, 0.55), (384, 32, 0.45)])
     clouds = fbm(rng, [(3, 3, 0.50), (7, 6, 0.30), (18, 14, 0.20)])
@@ -208,7 +208,7 @@ def gen_ext_plywood_weathered(rng: np.random.Generator):
 
 
 def gen_ext_yero_rusty(rng: np.random.Generator):
-    """Malitbog-style patched/mismatched weathered galvanized yero with oxidized zinc, umber-rust streaks & fasteners.
+    """Trintsera-style patched/mismatched weathered galvanized yero with oxidized zinc, umber-rust streaks & fasteners.
 
     4 distinct sheet-width bands across U so staggered roof panels naturally mix oxidized
     rust-streaked sheets with duller replacement galvanized zinc sheets (just like store_sari & house_raised_a).
@@ -297,7 +297,7 @@ def gen_ext_yero_rusty(rng: np.random.Generator):
 
 
 def gen_int_cement_bare(rng: np.random.Generator):
-    """Warm dusty coastal troweled interior cement floor & lower wall plaster (anchored to Malitbog concrete)."""
+    """Warm dusty coastal troweled interior cement floor & lower wall plaster (anchored to Trintsera concrete)."""
     broad = fbm(rng, [(3, 3, 0.50), (9, 9, 0.32), (24, 24, 0.18)])
     trowel = fbm(rng, [(14, 7, 0.48), (34, 16, 0.34), (80, 38, 0.18)])
     grit = fbm(rng, [(64, 64, 0.45), (180, 180, 0.35), (360, 360, 0.20)])
@@ -372,14 +372,14 @@ def gen_int_plywood_raw(rng: np.random.Generator):
 
 
 def gen_wood_framing(rng: np.random.Generator):
-    """Malitbog-signature rain-aged dark coastal timber for posts, framing, rafters, fascia & furniture."""
+    """Trintsera-signature rain-aged dark coastal timber for posts, framing, rafters, fascia & furniture."""
     grain = fbm(rng, [(64, 4, 0.46), (160, 8, 0.34), (320, 18, 0.20)])
     broad = fbm(rng, [(6, 3, 0.58), (18, 6, 0.42)])
     grit = fbm(rng, [(110, 24, 0.55), (260, 56, 0.45)])
     salt_age = fbm(rng, [(8, 4, 0.60), (22, 10, 0.40)])
 
     v = (grain - 0.5) * 0.145 + (broad - 0.5) * 0.085 + (grit - 0.5) * 0.045
-    # Grounded warm-dark weathered coastal timber (#614E3B — matches Malitbog store_sari & house_raised_a framing)
+    # Grounded warm-dark weathered coastal timber (#614E3B — matches Trintsera store_sari & house_raised_a framing)
     r = 0.382 + v
     g = 0.308 + v * 0.86
     b = 0.236 + v * 0.72
@@ -423,7 +423,7 @@ def gen_roof_weights(rng: np.random.Generator):
 
 
 def gen_roof_stone(rng: np.random.Generator):
-    """Malitbog-matched mottled coastal ballast rock (#63675F anchor with pale limestone speckles)."""
+    """Trintsera-matched mottled coastal ballast rock (#63675F anchor with pale limestone speckles)."""
     macro = fbm(rng, [(4, 4, 0.45), (12, 12, 0.35), (32, 32, 0.20)])
     crags = fbm(rng, [(24, 24, 0.45), (72, 72, 0.35), (180, 180, 0.20)])
     grit = fbm(rng, [(140, 140, 0.50), (340, 340, 0.50)])
@@ -486,7 +486,7 @@ def gen_bed_mattress(rng: np.random.Generator):
 
 
 def gen_bed_blanket_parents(rng: np.random.Generator):
-    """Faded coastal seafoam-teal cotton blanket (matches FamilyHome sheet & Malitbog coastal green)."""
+    """Faded coastal seafoam-teal cotton blanket (matches FamilyHome sheet & Trintsera coastal green)."""
     return gen_woven_fabric(rng, (0.37, 0.48, 0.45), weave_freq=112, stripe_color=(0.52, 0.59, 0.55))
 
 

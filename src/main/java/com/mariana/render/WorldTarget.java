@@ -13,7 +13,8 @@ import static org.lwjgl.opengl.GL43.*;
 /** World-only MSAA resolve and spatial presentation; the caller draws the native HUD afterwards. */
 final class WorldTarget implements Disposable {
     private int fbo,color,depth,resolve,texture,easuFbo,easuTexture,width,height,samples,outputWidth,outputHeight;
-    private int outputRead,outputDraw;
+    private int outputRead,outputDraw,pixelSize;
+    private boolean boldPixels;
     private final int[] viewport=new int[4];
     private ShaderProgram blit,easu,rcas,capsize;
     private Mesh mesh;
@@ -28,13 +29,18 @@ final class WorldTarget implements Disposable {
 
     boolean begin(GameSettings settings,boolean celShading,boolean wetLens){
         active=false;
+        int nextPixelSize=settings.pixelScale();
+        // An explicit switch to pixelation may recover from an unsupported FSR shader.
+        if(pixelSize==0&&nextPixelSize>0)failed=false;
+        pixelSize=nextPixelSize;
+        boldPixels=settings.boldPixels();
         boolean useAo=settings.on(GameSettings.Key.AMBIENT_OCCLUSION)&&!ao.failed();
         if(!useAo)ao.dispose();
         boolean useCel=celShading&&!celOutline.failed();
         if(!useCel)celOutline.dispose();
         int ow=Gdx.graphics.getBackBufferWidth(),oh=Gdx.graphics.getBackBufferHeight();
         if(ow<=0||oh<=0)return false;
-        if(failed||(!useAo&&!useCel&&!wetLens&&!settings.on(GameSettings.Key.FSR)&&settings.get(GameSettings.Key.SCALE)==100)){
+        if(failed||(pixelSize==0&&!useAo&&!useCel&&!wetLens&&!settings.on(GameSettings.Key.FSR)&&settings.get(GameSettings.Key.SCALE)==100)){
             if(fbo!=0)disposeResources();
             glViewport(0,0,ow,oh);return false;
         }
@@ -42,7 +48,7 @@ final class WorldTarget implements Disposable {
         glGetIntegerv(GL_VIEWPORT,viewport);
         outputRead=glGetInteger(GL_READ_FRAMEBUFFER_BINDING);outputDraw=glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);
         int w=settings.worldPixels(ow),h=settings.worldPixels(oh),n=glGetInteger(GL_SAMPLES);
-        boolean useFsr=settings.on(GameSettings.Key.FSR);
+        boolean useFsr=settings.on(GameSettings.Key.FSR)&&pixelSize==0;
         int renderbuffer=glGetInteger(GL_RENDERBUFFER_BINDING);
         FullscreenState setupState=new FullscreenState();
         try {
@@ -53,10 +59,10 @@ final class WorldTarget implements Disposable {
                 color=renderbuffer(GL_RGBA8);glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_RENDERBUFFER,color);
                 depth=renderbuffer(GL_DEPTH24_STENCIL8);glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_DEPTH_STENCIL_ATTACHMENT,GL_RENDERBUFFER,depth);check();
                 resolve=glGenFramebuffers();glBindFramebuffer(GL_FRAMEBUFFER,resolve);
-                texture=texture(w,h);glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,texture,0);check();
+                texture=texture(w,h,pixelSize>0);glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,texture,0);check();
                 if(useFsr){
                     easuFbo=glGenFramebuffers();glBindFramebuffer(GL_FRAMEBUFFER,easuFbo);
-                    easuTexture=texture(ow,oh);glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,easuTexture,0);check();
+                    easuTexture=texture(ow,oh,false);glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,easuTexture,0);check();
                 }
             }
             checkError("world target setup");
@@ -83,10 +89,11 @@ final class WorldTarget implements Disposable {
         else glRenderbufferStorage(GL_RENDERBUFFER,format,width,height);
         return id;
     }
-    private static int texture(int w,int h){
+    private static int texture(int w,int h,boolean nearest){
         int id=glGenTextures();glBindTexture(GL_TEXTURE_2D,id);
         glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,w,h,0,GL_RGBA,GL_UNSIGNED_BYTE,0L);
-        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
+        int filter=nearest?GL_NEAREST:GL_LINEAR;
+        glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,filter);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,filter);
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
         return id;
     }
@@ -106,7 +113,27 @@ final class WorldTarget implements Disposable {
     }
     private void preparePrograms(boolean useFsr,boolean wetLens){
         String vertex="#version 430\nin vec2 a_position;out vec2 uv;void main(){uv=a_position*.5+.5;gl_Position=vec4(a_position,0,1);}";
-        if(blit==null)blit=program(vertex,"#version 430\nin vec2 uv;uniform sampler2D image;out vec4 color;void main(){color=texture(image,uv);}");
+        if(blit==null)blit=program(vertex,"""
+            #version 430
+            in vec2 uv;
+            uniform sampler2D image;
+            uniform int pixelSize;
+            uniform int boldPixels;
+            out vec4 color;
+            const int bayer[16]=int[16](0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5);
+            void main(){
+                if(pixelSize>0){
+                    // Integer scaling keeps full blocks square; the last edge block may be partial.
+                    ivec2 texel=min(ivec2(gl_FragCoord.xy)/pixelSize,textureSize(image,0)-ivec2(1));
+                    color=texelFetch(image,texel,0);
+                    // Dither at the world resolution so each enlarged pixel has one color.
+                    int index=(texel.y%4)*4+texel.x%4;
+                    float threshold=(float(bayer[index])+.5)/16.0;
+                    // Bold already uses material color ramps and sky-only dithering.
+                    if(boldPixels==0)color.rgb=floor(clamp(color.rgb,0.0,1.0)*31.0+threshold)/31.0;
+                }else color=texture(image,uv);
+            }
+            """);
         if(wetLens&&capsize==null)
             capsize=program(vertex,Gdx.files.internal("shaders/capsize.frag").readString("UTF-8"));
         if(mesh==null){
@@ -169,7 +196,12 @@ final class WorldTarget implements Disposable {
         draw(capsize,image);
     }
     private void draw(ShaderProgram shader,int image){
-        glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,image);shader.bind();shader.setUniformi("image",0);mesh.render(shader,GL_TRIANGLES);
+        glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,image);shader.bind();shader.setUniformi("image",0);
+        if(shader==blit){
+            shader.setUniformi("pixelSize",pixelSize);
+            shader.setUniformi("boldPixels",boldPixels?1:0);
+        }
+        mesh.render(shader,GL_TRIANGLES);
     }
     void abort(){active=false;restoreFramebuffers();glViewport(viewport[0],viewport[1],viewport[2],viewport[3]);}
     private void restoreFramebuffers(){glBindFramebuffer(GL_READ_FRAMEBUFFER,outputRead);glBindFramebuffer(GL_DRAW_FRAMEBUFFER,outputDraw);}

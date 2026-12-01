@@ -6,12 +6,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class SceneState {
+    public static final float CATCH_REEL_SECONDS=.4f, CATCH_LINGER_SECONDS=2f;
+    public static final float CATCH_SECONDS=CATCH_REEL_SECONDS+CATCH_LINGER_SECONDS;
+    public static final float CATCH_DISPLAY_START=CATCH_LINGER_SECONDS/CATCH_SECONDS;
     public boolean radioHatch;
     public List<com.mariana.model.FishView> fish = List.of();
     public List<com.mariana.model.Fish.Species> catchFish = List.of();
     public float baitX,baitZ,castFlight=1,lineTension;
     public int hookedFishId = -1;
-    public float fightSeconds, catchX, catchZ;
+    public float fightSeconds, reelDistance, catchX, catchY, catchZ;
     public int catchSerial;
     public boolean bite;
     public float rain, wind, castKick, reelKick, workAmount, catchAmount;
@@ -19,6 +22,8 @@ public final class SceneState {
     public int rodLevel;
     public com.mariana.model.Fish.Species catchSpecies=com.mariana.model.Fish.Species.SARDINE;
     public float time, storm, dayProgress, flood, waveImpact, lightning;
+    /** Morning light before dawn: 1 dark blue with lamps lit, 0 the 05:00 light at sea. */
+    public float predawn;
     public boolean stormBolt;
     public int day = 1;
     public boolean fishing;
@@ -34,27 +39,34 @@ public final class SceneState {
     public boolean spearEquipped;
     public float spearKick;
     public float swingKick;
-    public boolean crateLoose;
     public float repairProgress;
+    /** A hidden-tools deck view, such as the tally, still travels with the hull. */
+    public boolean deckCamera;
+    public List<com.mariana.model.BirdHazard.View> birds=List.of();
     public boolean cinematic, aboardFilm;
 
     public boolean dayOneRideHome() { return aboardFilm && father; }
-    /** Day 1's father on the bow deck: where he looks, his mouth and smile, the clip he acts and the loop he rests in. */
+    /** Day 1's father on the bow deck: where he looks, the clip he acts and the loop he rests in. */
     public boolean father;
     public com.mariana.model.FatherVoice.Gaze fatherGaze = com.mariana.model.FatherVoice.Gaze.CHILD;
-    public float fatherMouth, fatherSmile, fatherActTime;
+    public float fatherActTime;
     public int fatherActs;
     public String fatherAct = "", fatherBase = "sit-idle";
     public boolean shore;
     /** Carlo is inside the family home; the camera is in house-local metres. */
     public boolean indoors;
     public com.mariana.model.HousePlan.Doors houseDoors;
+    public boolean cutsceneOpening;
     public com.mariana.model.AshoreDirector ashore;
     public com.mariana.model.VillageLayout.Point villagePosition = com.mariana.model.VillageLayout.LANDING;
-    public com.mariana.model.NpcStaging.Ending endingCast;
+    public com.mariana.model.MorningDirector morning;
+    /** The ending camera is in deck-local metres (Carlo's seat on the bangka). */
+    public boolean endingAboard;
     public com.mariana.model.EndingDirector.Beat endingBeat;
     public String endingCredit = "";
-    public float endingProgress, endingRoll, starterPull;
+    public float endingProgress, endingRoll;
+    /** 0 = engine off and still; drives its shake, the propeller and the engine sound together. */
+    public float engineThrottle;
     public CapsizeMotion capsizeMotion;
 
     public float submersion() {
@@ -62,17 +74,19 @@ public final class SceneState {
             ? com.mariana.model.EndingDirector.capsizeSubmersion(endingProgress) : 0;
     }
     public float boatX, boatZ, boatYaw, travelWake;
+    public boolean deathPose;
+    public float deathSink, deathRoll;
     public boolean steadyCamera;
     /** First-person strafe roll in degrees. */
     public float strafeRoll;
 
     public boolean rodVisible = true;
-    public float braceAmount, cameraBob, crateProgress;
+    public float braceAmount, cameraBob;
     public float heat, boatTilt;
     public float leakDanger, sharkDanger;
     public boolean bailing, heatwave;
     public float waveAge;
-    public int wavePortMask, waveImpactSide=1;
+    public int wavePortMask, waveCrestCount=com.mariana.model.WaveHazard.CREST_COUNT, waveImpactSide=1;
     public int balanceSide;
     /** Signed player-controlled lean about the bracing pivot, in degrees. */
     public float counterbalanceLean;

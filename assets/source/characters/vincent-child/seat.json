@@ -1,0 +1,124 @@
+{
+  "slug": "vincent-child",
+  "units": "m",
+  "axes": "runtime Y up, +Z forward",
+  "bindHeight": 1.083283708372619,
+  "standingHeight": 1.053710934938863,
+  "seatY": 0.2633020281791687,
+  "EDGE_Z": 0.1584496796131134,
+  "edgeDefinition": "Forward edge of the body support band within 12 mm of the lowest rendered pelvis vertex. Model local; chair registration is a placement check.",
+  "source": "vincent-child.blend",
+  "contacts": {
+    "sitting-idle": {
+      "seatY": {
+        "median": 0.2633020281791687,
+        "range": [
+          0.2633020281791687,
+          0.2633020281791687
+        ],
+        "samples": 22
+      },
+      "EDGE_Z": {
+        "median": 0.1584496796131134,
+        "range": [
+          0.1584496796131134,
+          0.15844976902008057
+        ],
+        "samples": 22
+      },
+      "soleY": {
+        "median": 0.00013622245751321316,
+        "range": [
+          0.00013619044329971075,
+          0.00013627042062580585
+        ],
+        "samples": 22
+      }
+    },
+    "sitting-talking": {
+      "seatY": {
+        "median": 0.26375770568847656,
+        "range": [
+          0.2632543444633484,
+          0.26423418521881104
+        ],
+        "samples": 38
+      },
+      "EDGE_Z": {
+        "median": 0.1588645726442337,
+        "range": [
+          0.15844976902008057,
+          0.15899328887462616
+        ],
+        "samples": 38
+      },
+      "soleY": {
+        "median": 1.8820399418473244e-05,
+        "range": [
+          -8.017104119062424e-05,
+          8.861790411174297e-05
+        ],
+        "samples": 38
+      }
+    }
+  },
+  "actingAxes": {
+    "eyelid_upper_l": {
+      "sign": 1,
+      "boneLocalAxis": [
+        1,
+        0,
+        0
+      ],
+      "positiveAxisAtRestInRuntime": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "tipYChangeAtPositive10DegreesM": -0.002395
+    },
+    "eyelid_upper_r": {
+      "sign": 1,
+      "boneLocalAxis": [
+        1,
+        0,
+        0
+      ],
+      "positiveAxisAtRestInRuntime": [
+        1.0,
+        0.0,
+        -0.0
+      ],
+      "tipYChangeAtPositive10DegreesM": -0.002395
+    }
+  },
+  "floorSit": {
+    "action": "sit-ground-idle",
+    "lift_m": 0.05,
+    "pitch_deg": 7.0,
+    "houseXZ_m": [
+      1.36,
+      -1.2
+    ],
+    "yaw_deg": 180,
+    "surface": "0.100 m slab with a 12 to 14 mm woven mat",
+    "samples": 31,
+    "surfaceClearance_m": {
+      "shorts": [
+        0.006147,
+        0.006147,
+        0.006147
+      ],
+      "soles": [
+        -0.002324,
+        -0.002324,
+        -0.002324
+      ],
+      "skin": [
+        -0.004582,
+        0.002264,
+        0.002893
+      ]
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "id": "sea-glass-dress",
+  "height_m": 1.35,
+  "body_mix": {
+    "female-child": 1.0
+  },
+  "body_shape": "averagemuscle-minweight",
+  "skin": "child-skin",
+  "garments": {
+    "toigo_shift_dress": "sea-glass"
+  },
+  "hair": "toigo_blunt_bob",
+  "brows": "eyebrow005",
+  "shoes": "elvs_male_flip_flop_sandals1",
+  "eyes": "low-poly",
+  "runtime_clips": [
+    "idle-subtle",
+    "idle-talking",
+    "walk",
+    "turn-right-90",
+    "sitting-idle",
+    "sitting-enter",
+    "sitting-talking",
+    "jog",
+    "hold",
+    "walk-carry",
+    "place",
+    "idle-foldarms",
+    "idle-listening",
+    "head-nod",
+    "greeting",
+    "crouch-idle",
+    "sit-ground-idle",
+    "fixing-kneeling",
+    "walk-relaxed"
+  ]
+}

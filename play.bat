@@ -25,14 +25,14 @@ if /i "%~1"=="agent" (
   exit /b 1
 )
 echo Python 3.9 or newer is required. Install Python and try again.
-pause
+if not defined MARIANA_PLAY_QUIET pause
 exit /b 1
 :done
 set "play_exit=%errorlevel%"
 if /i "%~1"=="agent" exit /b %play_exit%
 if not "%play_exit%"=="0" (
   echo Playtest failed. Check the messages above.
-  pause
+  if not defined MARIANA_PLAY_QUIET pause
   exit /b %play_exit%
 )
 exit /b 0

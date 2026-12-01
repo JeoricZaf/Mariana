@@ -15,10 +15,10 @@ public record DayConfig(int day, float durationSeconds, int foodTarget, String n
 
     private static final List<DayConfig> DAYS = List.of(
         load(1, 5, .12f, 52f, 66f, 1),
-        load(2, 10, .16f, 67f, 81f, 2),
-        load(3, 15, .14f, 61f, 75f, 2),
-        load(4, 20, .23f, 55f, 69f, 2),
-        load(5, 25, .90f, 12f, 18f, 3)
+        load(2, 10, .32f, 42f, 56f, 2),
+        load(3, 15, .28f, 39f, 51f, 2),
+        load(4, 20, .65f, 34f, 46f, 3),
+        load(5, 20, .90f, 24f, 30f, 4)
     );
 
     private static DayConfig load(int day, int target, float storm, float minDelay, float maxDelay, int hazards) {

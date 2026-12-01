@@ -11,6 +11,7 @@ import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.NinePatch;
 import com.mariana.model.Fish;
 import com.mariana.model.FrameStats;
+
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
@@ -40,12 +41,15 @@ public final class GameHud implements Disposable {
     private final ScreenViewport viewport = new ScreenViewport(camera);
     private final BitmapFont body, bold, display, hand;
     private final BitmapFont fishingBody, fishingBold;
-    private final Texture pixel, disk, cursor, fishingVeil, rainSplashTexture;
+
+    private final Texture pixel, disk, cursor, emergencyVeil, fishingVeil, rainSplashTexture;
     private final CoastalArt art=new CoastalArt();
     private final NinePatch menuSurface=new NinePatch(art.panel,64,64,64,64);
     private boolean paperMode, menuMode;
     private static final Color PEN=Color.valueOf("3A3833"), PENCIL=Color.valueOf("706B5D");
     private static final Color MENU_IVORY=Color.valueOf("FFF1D6"), JOURNAL_INK=Color.valueOf("315F62");
+
+    private static final Color FLOOD_BLUE=Color.valueOf("4F9DCE");
     private final GlyphLayout layout = new GlyphLayout();
     private final StringBuilder fpsText = new StringBuilder(20);
     private long heapSampleTime, heapUsedMb, heapMaxMb;
@@ -89,31 +93,45 @@ public final class GameHud implements Disposable {
         p.setColor(Color.BLACK);p.fillTriangle(1,1,1,24,18,17);p.fillTriangle(7,16,13,27,18,25);
         p.setColor(Color.WHITE);p.fillTriangle(3,5,3,21,14,16);p.fillTriangle(10,18,14,25,15,24);
         cursor=new Texture(p);p.dispose();
-        fishingVeil = createFishingVeil();
-    }
 
-    // A feathered contrast mask keeps text readable over whitecaps without a card behind it.
-    private static Texture createFishingVeil() {
-        Pixmap mask = new Pixmap(128, 48, Pixmap.Format.RGBA8888);
+        emergencyVeil=createEmergencyVeil();
+        fishingVeil=createFishingVeil();
+    }
+    private static Texture createEmergencyVeil() {
+        Pixmap mask=new Pixmap(48,24,Pixmap.Format.RGBA8888);
         mask.setBlending(Pixmap.Blending.None);
-        for(int y = 0; y < mask.getHeight(); y++) {
-            float vertical = veilOpacity(y, mask.getHeight(), .60f);
-            for(int x = 0; x < mask.getWidth(); x++) {
-                float horizontal = veilOpacity(x, mask.getWidth(), .56f);
-                mask.setColor(.025f, .045f, .064f, .84f * vertical * horizontal);
-                mask.drawPixel(x, y);
+        for(int y=0;y<mask.getHeight();y++) {
+            float vertical=MathUtils.clamp(Math.min(y,mask.getHeight()-1-y)/7f,0,1);
+            for(int x=0;x<mask.getWidth();x++) {
+                float horizontal=MathUtils.clamp(Math.min(x,mask.getWidth()-1-x)/9f,0,1);
+                mask.setColor(.025f,.042f,.055f,.77f*vertical*horizontal);
+                mask.drawPixel(x,y);
             }
         }
-        Texture result = new Texture(mask);
+        Texture texture=new Texture(mask);
         mask.dispose();
-        result.setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear);
+        texture.setFilter(Texture.TextureFilter.Linear,Texture.TextureFilter.Linear);
+        return texture;
+    }
+    private static Texture createFishingVeil() {
+        Pixmap mask=new Pixmap(128,48,Pixmap.Format.RGBA8888);
+        mask.setBlending(Pixmap.Blending.None);
+        for(int y=0;y<mask.getHeight();y++) {
+            float vertical=veilOpacity(y,mask.getHeight(),.60f);
+            for(int x=0;x<mask.getWidth();x++) {
+                float horizontal=veilOpacity(x,mask.getWidth(),.56f);
+                mask.setColor(.025f,.045f,.064f,.84f*vertical*horizontal);
+                mask.drawPixel(x,y);
+            }
+        }
+        Texture result=new Texture(mask);mask.dispose();
+        result.setFilter(Texture.TextureFilter.Linear,Texture.TextureFilter.Linear);
         return result;
     }
-
-    private static float veilOpacity(int pixel, int length, float flatCenter) {
-        float distance = Math.abs(2f * pixel / (length - 1) - 1);
-        float edge = MathUtils.clamp((1 - distance) / (1 - flatCenter), 0, 1);
-        return edge * edge * (3 - 2 * edge);
+    private static float veilOpacity(int pixel,int length,float flatCenter) {
+        float distance=Math.abs(2f*pixel/(length-1)-1);
+        float edge=MathUtils.clamp((1-distance)/(1-flatCenter),0,1);
+        return edge*edge*(3-2*edge);
     }
     public void resize(int width,int height) {
         if(width<=0||height<=0)return;
@@ -173,9 +191,30 @@ public final class GameHud implements Disposable {
         v[15]=x+w;v[16]=y;v[17]=right;v[18]=1;v[19]=1;
         batch.draw(pixel,v,0,v.length);
     }
+    /** Water follows the actual viewport bounds, including wide and tall displays. */
+    public void floodWater(float level,float time) {
+        level=MathUtils.clamp(level,0,1);
+        if(level<=0f)return;
+        float x=left(),y=bottom(),width=viewport.getWorldWidth(),halfHeight=viewport.getWorldHeight()*.5f;
+        float height=halfHeight*level,amplitude=16f*level*(1f-level),step=width/96f;
+        for(int i=0;i<96;i++) {
+            float from=x+i*step,to=from+step;
+            float surface=height+amplitude*(.65f*MathUtils.sin(from*.018f-time*1.3f)
+                +.35f*MathUtils.sin(from*.037f+time*.8f));
+            surface=MathUtils.clamp(surface,0,halfHeight);
+            rect(from,y,step+.1f,surface,FLOOD_BLUE,.24f+level*.12f);
+            rect(from,y+surface-1.5f,step+.1f,1.5f,PAPER,.35f*level);
+        }
+    }
     public void panel(float x,float y,float w,float h,float alpha) {
         rect(x,y,w,h,INK,alpha);
         rect(x,y+h-1,w,1,PAPER,alpha*.16f);
+    }
+    public void statusMetric(String label,String value,float x,float y,float width) {
+        panel(x,y,width,74,.85f);
+        rect(x,y,2,74,TEAL,.65f);
+        text("bold",label,x+18,y+61,15,TEAL);
+        text("bold",value,x+18,y+34,25,PAPER);
     }
     public void frameStats(FrameStats stats, float y) {
         if(stats.size()==0)return;
@@ -296,12 +335,59 @@ public final class GameHud implements Disposable {
         if(inventory!=null)inventory.text(text);
         BitmapFont f=font(type,size); f.setColor(color); layout.setText(f,text); f.draw(batch,layout,x-layout.width/2,top);
     }
-    void fishingShade(float x,float y,float width,float height) {
+
+    /** A compact, right-aligned alert with soft shading against bright sky and water. */
+    public void emergencyNotice(String icon,String label,String detail,float right,float top) {
+        float textRight=right-27;
+        layout.setText(font("bold",18),label);
+        float mainWidth=layout.width;
+        if(!detail.isEmpty())layout.setText(font("body",15),detail);
+        float shadeLeft=textRight-Math.max(mainWidth+33,layout.width)-36;
+        float shadeBottom=top-(detail.isEmpty()?31:54);
         batch.setColor(Color.WHITE);
-        batch.draw(fishingVeil,x,y,width,height);
+        batch.draw(emergencyVeil,shadeLeft,shadeBottom,right+32-shadeLeft,top+14-shadeBottom);
+        float left=emergencyLabel(label,"bold",textRight,top,18);
+        inkIcon(icon,left-33,top-20,24,Color.WHITE,1);
+        line(right-16,top-10,right,top-10,1.6f,RED,1);
+        if(!detail.isEmpty())emergencyLabel(detail,"body",textRight,top-24,15);
+    }
+    private float emergencyLabel(String label,String type,float right,float top,float size) {
+        if(inventory!=null)inventory.text(label);
+        BitmapFont font=font(type,size);
+        font.setColor(MENU_IVORY);
+        layout.setText(font,label);
+        float left=right-layout.width;
+        font.draw(batch,layout,left,top);
+        return left;
+    }
+    void fishingShade(float x,float y,float width,float height) {
+        batch.setColor(Color.WHITE);batch.draw(fishingVeil,x,y,width,height);
     }
     void fishingBand(float x,float y,float width,float height) {
         image(art.fishingBand,x,y,width,height,.7f);
+    }
+
+    void fishingKeyPrompt(String key,float center,float centerY,Color text,Color border) {
+        if(inventory!=null) {inventory.text("Press");inventory.text(key);}
+        fishingBody.getData().setScale(24f*textScale/28f);
+        fishingBold.getData().setScale(28f*textScale/30f);
+        layout.setText(fishingBody,"Press");
+        float promptWidth=layout.width,promptHeight=layout.height;
+        layout.setText(fishingBold,key);
+        float keyWidth=layout.width,keyHeight=layout.height;
+        float boxWidth=Math.max(44f*textScale,keyWidth+24f*textScale);
+        float boxHeight=Math.max(40f*textScale,keyHeight+16f*textScale);
+        float gap=12f*textScale;
+        float left=center-(promptWidth+gap+boxWidth)/2;
+        float boxX=left+promptWidth+gap,boxY=centerY-boxHeight/2;
+        float stroke=2f*textScale;
+        rect(boxX,boxY,boxWidth,stroke,border,1);
+        rect(boxX,boxY+boxHeight-stroke,boxWidth,stroke,border,1);
+        rect(boxX,boxY,stroke,boxHeight,border,1);
+        rect(boxX+boxWidth-stroke,boxY,stroke,boxHeight,border,1);
+        fishingBody.setColor(text);fishingBold.setColor(text);
+        fishingBody.draw(batch,"Press",left,centerY+promptHeight/2);
+        fishingBold.draw(batch,key,boxX+(boxWidth-keyWidth)/2,centerY+keyHeight/2);
     }
     void fishingLabel(String label,float center,float top,float size,Color color,boolean strong) {
         fishingLabel(label,center,top,size,color,strong,false);
@@ -376,7 +462,8 @@ public final class GameHud implements Disposable {
         if(!sub.isEmpty())text(sub,x+18,y+20,12,paperMode?PENCIL:MUTED);
         if(enabled && (selected || focused)) {
             Color ink = paperMode ? (selected ? JOURNAL_INK : PEN) : (selected ? TEAL : MENU_IVORY);
-            inkRule(x+labelInset,y+5,Math.min(labelWidth,selected?112:56),ink,1);
+
+            rect(x+labelInset,y+5,Math.min(labelWidth,selected?112:56),2,ink,1);
         }
         if(enabled&&interactive&&((hover&&clicked)||(focused&&activate))) {clicked=false;activate=false;focus=index;return true;}
         return false;
@@ -392,7 +479,7 @@ public final class GameHud implements Disposable {
         circle(x,y,size*.32f,color,1);circle(x+size*.3f,y+size*.14f,size*.38f,color,1);circle(x+size*.63f,y,size*.28f,color,1);
         for(int i=0;i<3;i++) line(x+i*size*.25f,y-size*.42f,x+i*size*.25f-size*.12f,y-size*.64f,2,color,.8f);
     }
-    /** Two tinted splash layers falling half a loop apart and crossfaded, so coverage never dips; alpha 0 skips the draw. */
+
     public void rainSplash(float alpha,float phase,Color tint) {
         if(alpha<=0f)return;
         batch.setShader(splashShader);
@@ -400,7 +487,6 @@ public final class GameHud implements Disposable {
         splashLayer(alpha,phase,tint,false);splashLayer(alpha,(phase+.5f)%1f,tint,true);
         batch.setShader(null);
     }
-    /** One 20%-zoomed layer sliding down through its overscan; triangle weights of the two layers always sum to 1. */
     private void splashLayer(float alpha,float phase,Color tint,boolean mirrored) {
         float w=viewport.getWorldWidth(),h=viewport.getWorldHeight(),zw=w*1.2f,zh=h*1.2f;
         batch.setColor(tint.r,tint.g,tint.b,Math.min(alpha,1f)*.75f*(1f-Math.abs(2f*phase-1f)));
@@ -432,6 +518,14 @@ public final class GameHud implements Disposable {
     }
     /** Bitmap icon atlas, with transparent edges and consistent visual size. */
     public void inkIcon(String kind,float x,float y,float size,Color c,float alpha) {
+        if(kind.equals("alert-bird")) {
+            float middle=x+size*.5f, low=y+size*.32f, high=y+size*.62f, stroke=size*.09f;
+            line(x+size*.08f,y+size*.54f,x+size*.32f,high,stroke,c,alpha);
+            line(x+size*.32f,high,middle,low,stroke,c,alpha);
+            line(middle,low,x+size*.68f,high,stroke,c,alpha);
+            line(x+size*.68f,high,x+size*.92f,y+size*.54f,stroke,c,alpha);
+            return;
+        }
         TextureRegion region=art.icon(kind);
         float scale=size/Math.max(region.getRegionWidth(),region.getRegionHeight());
         float w=region.getRegionWidth()*scale,h=region.getRegionHeight()*scale;
@@ -452,5 +546,6 @@ public final class GameHud implements Disposable {
             rect(x,y+i*5,w,5,INK,alpha*6);rect(x,y+h-5-i*5,w,5,INK,alpha*6);
         }
     }
-    public void dispose() { batch.dispose();body.dispose();bold.dispose();display.dispose();pixel.dispose();disk.dispose();art.dispose();hand.dispose();cursor.dispose();fishingBody.dispose();fishingBold.dispose();fishingVeil.dispose();rainSplashTexture.dispose();splashShader.dispose(); }
+
+    public void dispose() { batch.dispose();body.dispose();bold.dispose();display.dispose();pixel.dispose();disk.dispose();art.dispose();hand.dispose();cursor.dispose();fishingBody.dispose();fishingBold.dispose();emergencyVeil.dispose();fishingVeil.dispose();rainSplashTexture.dispose();splashShader.dispose(); }
 }

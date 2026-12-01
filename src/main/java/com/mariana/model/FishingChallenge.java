@@ -38,7 +38,8 @@ public final class FishingChallenge {
 
     public static final List<Control> REACTION_KEYS = List.of(Control.A, Control.S, Control.D, Control.F,
         Control.G, Control.H, Control.J, Control.K, Control.L, Control.SEMICOLON, Control.APOSTROPHE, Control.BACKSLASH);
-    private static final List<Float> RHYTHM_BEATS = List.of(.8f, 1.45f, 2.1f, 2.75f);
+    private static final List<Float> RHYTHM_BEATS = List.of(.2f, .4f, .6f, .8f);
+    private static final float RHYTHM_SWEEP_SECONDS = 1.15f;
     private static final View INACTIVE = new View(Mode.NONE, 0, 0, 0, 0, null, 0, 0, 0, List.of(), 0);
 
     public record View(Mode mode, float elapsed, float duration, int presses, int requiredPresses,
@@ -52,6 +53,7 @@ public final class FishingChallenge {
     private final float duration, targetStart, targetEnd, beatTolerance;
     private float elapsed;
     private int presses;
+    private final boolean[] completedBeats = new boolean[RHYTHM_BEATS.size()];
 
     FishingChallenge(Mode mode, int rodLevel, int reactionSeed) {
         this.mode = mode;
@@ -60,35 +62,49 @@ public final class FishingChallenge {
             case MASH, ALTERNATE -> 3f + rodLevel * .2f;
             case RANDOM_KEY, SINGLE_TAP -> 2f + rodLevel * .2f;
             case TIMING -> 2.8f + rodLevel * .2f;
-            case RHYTHM -> 3.1f;
+            case RHYTHM -> 4.2f;
             default -> 0;
         };
         targetStart = switch (mode) {
-            case TENSION -> .15f;
-            case FINE_TENSION -> .30f;
+            case TENSION -> .325f;
+            case FINE_TENSION -> .4125f;
             default -> .38f - rodLevel * .035f;
         };
         targetEnd = switch (mode) {
-            case TENSION -> .85f;
-            case FINE_TENSION -> .70f;
+            case TENSION -> .675f;
+            case FINE_TENSION -> .5875f;
             default -> .65f + rodLevel * .035f;
         };
-        beatTolerance = .16f + rodLevel * .035f;
+        beatTolerance = mode == Mode.RHYTHM ? .055f + rodLevel * .0125f : .16f + rodLevel * .035f;
     }
 
     static View inactive() { return INACTIVE; }
 
     Mode mode() { return mode; }
+    float targetStart() { return targetStart + movingBandOffset(); }
+    float targetEnd() { return targetEnd + movingBandOffset(); }
+
+    private float movingBandOffset() {
+        return mode == Mode.FINE_TENSION ? .18f * (float)Math.sin(elapsed * .65f - .9f) : 0f;
+    }
 
     View view() {
         return new View(mode, elapsed, duration, presses, requiredPresses(), nextInput(), marker(),
-            targetStart, targetEnd, mode == Mode.RHYTHM ? RHYTHM_BEATS : List.of(), beatTolerance);
+            targetStart(), targetEnd(), remainingBeats(), beatTolerance);
+    }
+
+    private List<Float> remainingBeats() {
+        if (mode != Mode.RHYTHM) return List.of();
+        var remaining = new java.util.ArrayList<Float>();
+        for (int i = 0; i < RHYTHM_BEATS.size(); i++)
+            if (!completedBeats[i]) remaining.add(RHYTHM_BEATS.get(i));
+        return List.copyOf(remaining);
     }
 
     String instruction() {
         return switch (mode) {
             case TENSION, FINE_TENSION -> "Hold to reel and keep the tension in the band.";
-            case MASH -> "Tap Space rapidly to tire the fish.";
+            case MASH -> "Left-click rapidly to tire the fish.";
             case SINGLE_TAP -> "Tap Space once before the fish escapes.";
             case RANDOM_KEY -> "Press the shown key before the fish escapes.";
             case TIMING -> "Press the hook control when the marker enters the band.";
@@ -104,20 +120,27 @@ public final class FishingChallenge {
         if (control != expected)
             return mode == Mode.RANDOM_KEY || mode == Mode.ALTERNATE ? Outcome.WRONG_KEY : Outcome.WAITING;
         if (mode == Mode.TIMING && (marker() < targetStart || marker() > targetEnd)) return Outcome.MISSED;
-        if (mode == Mode.RHYTHM && Math.abs(elapsed - RHYTHM_BEATS.get(presses)) > beatTolerance) return Outcome.MISSED;
+        if (mode == Mode.RHYTHM) {
+            int beat = -1;
+            for (int i = 0; i < RHYTHM_BEATS.size(); i++)
+                if (!completedBeats[i] && Math.abs(marker() - RHYTHM_BEATS.get(i)) <= beatTolerance) beat = i;
+            if (beat < 0) return Outcome.MISSED;
+            completedBeats[beat] = true;
+        }
         return ++presses == requiredPresses() ? Outcome.WON : Outcome.WAITING;
     }
 
     Outcome update(float dt) {
         elapsed += dt;
-        if (mode == Mode.RHYTHM && elapsed > RHYTHM_BEATS.get(presses) + beatTolerance) return Outcome.MISSED;
+        if (mode.usesTension()) return Outcome.WAITING;
         return elapsed >= duration ? Outcome.TIMEOUT : Outcome.WAITING;
     }
 
     private Control nextInput() {
         return switch (mode) {
             case NONE, TENSION, FINE_TENSION -> null;
-            case MASH, SINGLE_TAP -> Control.SPACE;
+            case SINGLE_TAP -> Control.SPACE;
+            case MASH -> Control.USE;
             case TIMING, RHYTHM -> Control.USE;
             case RANDOM_KEY -> reactionKey;
             case ALTERNATE -> presses % 2 == 0 ? Control.LEFT : Control.RIGHT;
@@ -135,9 +158,8 @@ public final class FishingChallenge {
     }
 
     private float marker() {
-        if (mode == Mode.RHYTHM) return Math.min(1, elapsed / duration);
-        if (mode != Mode.TIMING) return 0;
-        float cycle = elapsed % 2f;
+        if (mode != Mode.TIMING && mode != Mode.RHYTHM) return 0;
+        float cycle = mode == Mode.RHYTHM ? elapsed / RHYTHM_SWEEP_SECONDS % 2f : elapsed % 2f;
         return cycle <= 1f ? cycle : 2f - cycle;
     }
 }

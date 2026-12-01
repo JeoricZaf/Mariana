@@ -21,8 +21,8 @@ import java.nio.file.Path;
 public final class RealisticAssetRenderChecks extends ApplicationAdapter {
     private static final String[] POSES={"bamboo-rod","fiberglass-rod","carbon-rod","bucket","bailing",
         "hammer","repair","spear","thrust","bracing","sardine","round-scad","mackerel",
-        "flying-fish","trevally","tuna","storm-bucket","crate-and-bag","shark",
-        "sardine-water","round-scad-water","mackerel-water","flying-fish-water","trevally-water","tuna-water","crate-late","crowded-water"};
+        "flying-fish","trevally","tuna","storm-bucket","catch-bucket","shark",
+        "sardine-water","round-scad-water","mackerel-water","flying-fish-water","trevally-water","tuna-water","catch-bucket-late","crowded-water"};
     private final Path output=Path.of(System.getProperty("assets.output","build/verification/2026-11-02-photoreal-assets/game"));
     private WorldRenderer renderer;
     private PerspectiveCamera camera;

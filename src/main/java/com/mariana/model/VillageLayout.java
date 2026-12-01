@@ -9,7 +9,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
 
-/** Malitbog landing plan in metres. East (+X) is toward the bay, north is -Z. */
+/** Trintsera landing plan in metres. East (+X) is toward the bay, north is -Z. */
 public final class VillageLayout {
     private VillageLayout() {}
 
@@ -54,24 +54,24 @@ public final class VillageLayout {
     public static final List<Footprint> SHED_POSTS = footprints("shedPosts");
 
     private static Properties loadPlan() {
-        try (var input = VillageLayout.class.getResourceAsStream("/models/malitbog/layout.properties")) {
-            if (input == null) throw new IllegalStateException("Missing Malitbog layout");
+        try (var input = VillageLayout.class.getResourceAsStream("/models/trintsera/layout.properties")) {
+            if (input == null) throw new IllegalStateException("Missing Trintsera layout");
             Properties result = new Properties();
             result.load(input);
             return result;
         } catch (IOException e) {
-            throw new IllegalStateException("Cannot read Malitbog layout", e);
+            throw new IllegalStateException("Cannot read Trintsera layout", e);
         }
     }
 
     private static float[] numbers(String row, int length) {
-        if (row == null) throw new IllegalArgumentException("Missing Malitbog tuple");
+        if (row == null) throw new IllegalArgumentException("Missing Trintsera tuple");
         String[] values = row.split(",");
-        if (values.length != length) throw new IllegalArgumentException("Invalid Malitbog tuple: " + row);
+        if (values.length != length) throw new IllegalArgumentException("Invalid Trintsera tuple: " + row);
         float[] result = new float[length];
         for (int i = 0; i < length; i++) {
             result[i] = Float.parseFloat(values[i]);
-            if (!Float.isFinite(result[i])) throw new IllegalArgumentException("Nonfinite Malitbog tuple: " + row);
+            if (!Float.isFinite(result[i])) throw new IllegalArgumentException("Nonfinite Trintsera tuple: " + row);
         }
         return result;
     }
@@ -123,7 +123,7 @@ public final class VillageLayout {
     private static Ground loadGround() {
         String resource = PLAN.getProperty("heightGrid");
         if (resource == null) return new Ground(PLAN, null);
-        try (var input = VillageLayout.class.getResourceAsStream("/models/malitbog/" + resource)) {
+        try (var input = VillageLayout.class.getResourceAsStream("/models/trintsera/" + resource)) {
             if (input == null) throw new IllegalArgumentException("Missing height grid: " + resource);
             return new Ground(PLAN, input);
         } catch (IOException e) {

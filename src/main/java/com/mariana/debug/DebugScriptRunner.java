@@ -30,7 +30,7 @@ public final class DebugScriptRunner {
                 complete();
             }
             case RADIO -> {
-                if(!controller.session().turnOnRadio(0,com.mariana.model.BoatDeck.RADIO_HATCH_Z))
+                if(!controller.session().openRadioHatchForPractice())
                     throw new IllegalStateException("Radio requires an active Day 5 practice session");
                 complete();
             }

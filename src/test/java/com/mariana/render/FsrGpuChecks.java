@@ -17,6 +17,15 @@ public final class FsrGpuChecks extends ApplicationAdapter {
     private static void check(boolean value,String message){if(!value)throw new AssertionError(message);}
     @Override public void render(){
         int w=Gdx.graphics.getBackBufferWidth(),h=Gdx.graphics.getBackBufferHeight();
+        if(Boolean.getBoolean("pixel.only")){
+            pixelFilter();
+            pixelFilterRecovery();
+            check(!target.begin(new GameSettings().with(GameSettings.Key.AMBIENT_OCCLUSION,0)),"Off returns to native");
+            if(frame++==0){Gdx.graphics.setWindowedMode(803,451);return;}
+            target.dispose();check(glGetError()==GL_NO_ERROR,"Pixel filter leaves no GL errors");
+            System.out.println("PASS pixel filter: reduced resolution, 2/4/6/8 pixel blocks, FSR recovery, resize, Off and MSAA");
+            Gdx.app.exit();return;
+        }
         int read=glGenFramebuffers();
         for(int preset=0;preset<=4;preset++){
             GameSettings settings=new GameSettings().with(GameSettings.Key.AMBIENT_OCCLUSION,0).with(GameSettings.Key.FSR,preset).with(GameSettings.Key.SCALE,preset==0?67:50);
@@ -41,6 +50,8 @@ public final class FsrGpuChecks extends ApplicationAdapter {
             }
             reset();check(glGetError()==GL_NO_ERROR,"GPU error after preset "+preset);
         }
+        pixelFilter();
+        pixelFilterRecovery();
         glDeleteFramebuffers(read);
         check(!target.begin(new GameSettings().with(GameSettings.Key.AMBIENT_OCCLUSION,0)),"Off/native bypasses target");
         if(frame++==0){Gdx.graphics.setWindowedMode(803,451);return;}
@@ -49,9 +60,66 @@ public final class FsrGpuChecks extends ApplicationAdapter {
         System.out.println("FSR GPU PASS: EASU+RCAS, all presets, edges, state/FBO restoration, resize, native and setup/presentation fallback; MSAA "+glGetInteger(GL_SAMPLES));
         Gdx.app.exit();
     }
+    private void pixelFilter(){
+        int w=Gdx.graphics.getBackBufferWidth(),h=Gdx.graphics.getBackBufferHeight();
+        int[] blocks={0,2,4,6,8};
+        for(int level=1;level<blocks.length;level++){
+            int block=blocks[level];
+            GameSettings s=new GameSettings().with(GameSettings.Key.AMBIENT_OCCLUSION,0)
+                .with(GameSettings.Key.PIXEL_FILTER,level);
+            glViewport(3,5,w-7,h-9);
+            check(target.begin(s),"Filter creates a low resolution target");
+            int[] vp=new int[4];glGetIntegerv(GL_VIEWPORT,vp);
+            int lowW=(w+block-1)/block,lowH=(h+block-1)/block;
+            check(vp[0]==0&&vp[1]==0&&vp[2]==lowW&&vp[3]==lowH,"World renders at the reduced resolution");
+            reset();glClearColor(0,0,.25f,1);glClear(GL_COLOR_BUFFER_BIT);
+            glEnable(GL_SCISSOR_TEST);glClearColor(1,0,.25f,1);
+            for(int x=0;x<lowW;x+=2){glScissor(x,0,1,lowH);glClear(GL_COLOR_BUFFER_BIT);}
+            glColorMask(false,true,false,false);glClearColor(0,1,0,1);
+            for(int y=0;y<lowH;y+=2){glScissor(0,y,lowW,1);glClear(GL_COLOR_BUFFER_BIT);}
+            glColorMask(true,true,true,true);glDisable(GL_SCISSOR_TEST);target.end();
+            glGetIntegerv(GL_VIEWPORT,vp);
+            check(vp[0]==3&&vp[1]==5&&vp[2]==w-7&&vp[3]==h-9,"Pixel filter restores the caller viewport");
+            var pixels=BufferUtils.createByteBuffer(w*h*4);glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,pixels);
+            boolean darker=false,lighter=false;
+            for(int y=0;y<h;y++)for(int x=0;x<w;x++){
+                int offset=(y*w+x)*4;
+                int blue=pixels.get(offset+2)&255;
+                int blockStart=((y-y%block)*w+x-x%block)*4;
+                check((pixels.get(offset)&255)==((x/block)%2==0?255:0)
+                    &&(pixels.get(offset+1)&255)==((y/block)%2==0?255:0)
+                    &&blue==(pixels.get(blockStart+2)&255),"Dithering preserves square blocks including partial edges");
+                check(s.boldPixels()?Math.abs(blue-64)<=1:blue==58||blue==66,"Bold preserves shader colors; other modes dither to five bits");
+                darker|=blue==58;lighter|=blue==66;
+            }
+            check(s.boldPixels()||darker&&lighter,"Dither varies across world pixels on a solid source color");
+            check(!target.failed(),"Pixel filter GPU presentation");
+        }
+        check(target.begin(new GameSettings().with(GameSettings.Key.AMBIENT_OCCLUSION,0)
+            .with(GameSettings.Key.PIXEL_FILTER,2).with(GameSettings.Key.FSR,2)),"Filter takes precedence over FSR");
+        glClear(GL_COLOR_BUFFER_BIT);target.end();
+        check(!target.failed(),"Filter handles FSR preference");
+    }
     private static void reset(){
         glDisable(GL_SCISSOR_TEST);glDisable(GL_STENCIL_TEST);glColorMask(true,true,true,true);glDepthMask(true);
         glPolygonMode(GL_FRONT_AND_BACK,GL_FILL);glActiveTexture(GL_TEXTURE0);
+    }
+    private static void pixelFilterRecovery(){
+        Files original=Gdx.files;
+        WorldTarget broken=new WorldTarget();
+        Gdx.files=(Files)java.lang.reflect.Proxy.newProxyInstance(Files.class.getClassLoader(),new Class<?>[]{Files.class},(proxy,method,args)->{
+            if(method.getName().equals("internal")&&args[0].toString().startsWith("shaders/fsr/"))
+                throw new IllegalStateException("Deliberate FSR initialization failure");
+            try{return method.invoke(original,args);}catch(java.lang.reflect.InvocationTargetException e){throw e.getCause();}
+        });
+        try {
+            GameSettings settings=new GameSettings().with(GameSettings.Key.AMBIENT_OCCLUSION,0).with(GameSettings.Key.FSR,2);
+            check(!broken.begin(settings)&&broken.failed(),"FSR failure latches for the current mode");
+            check(!broken.begin(settings),"Same failed mode does not retry every frame");
+            check(broken.begin(settings.with(GameSettings.Key.PIXEL_FILTER,2)),"Enabling pixel filter recovers from a failed FSR mode");
+            glClearColor(.2f,.4f,.6f,1);glClear(GL_COLOR_BUFFER_BIT);broken.end();
+            check(!broken.failed()&&glGetError()==GL_NO_ERROR,"Recovered pixel presentation has no GPU errors");
+        }finally{Gdx.files=original;broken.dispose();}
     }
     private static void presentationFailure(){
         WorldTarget broken=new WorldTarget();

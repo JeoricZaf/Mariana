@@ -80,7 +80,7 @@ EAVE_FRONT_Y = -1.62
 EAVE_BACK_Y = 5.15
 
 # Material definitions: (Blender Name, texture slug, uv_tile_m, fallback_rgba, rough, metal)
-# Preserves all 7 core material names + adds cohesive Malitbog-palette slab, stone, bed, and hardware maps.
+# Preserves all 7 core material names + adds cohesive Trintsera-palette slab, stone, bed, and hardware maps.
 MATERIAL_SPECS = [
     ("Mat_Ext_CHB_Weathered", "ext-chb-weathered", 1.60, (0.51, 0.50, 0.47, 1.0), 0.91, 0.00),
     ("Mat_Ext_Plywood_Weathered", "ext-plywood-weathered", 1.50, (0.56, 0.52, 0.46, 1.0), 0.87, 0.00),
@@ -414,7 +414,7 @@ def add_tapered_footing(
     w_top: float,
     mat_idx: int = 0,
 ) -> None:
-    """Create a closed manifold tapered concrete pier footing (Malitbog village style)."""
+    """Create a closed manifold tapered concrete pier footing (Trintsera village style)."""
     hb, ht = w_bot * 0.5, w_top * 0.5
     b = [
         bm.verts.new((cx - hb, cy - hb, z0)),
@@ -1142,7 +1142,7 @@ def build_exterior_wall_along_y(
 # Section 1: Exterior Shell (Slab, Step, Walls, Exposed Wall Studs, Porch Posts)
 # ---------------------------------------------------------------------------
 def build_exterior_shell(col: bpy.types.Collection, mats: dict[str, bpy.types.Material]) -> None:
-    # 1. Floor Slab with subtle 2cm Malitbog weathered concrete foundation plinth lip (Z: 0.00..0.10)
+    # 1. Floor Slab with subtle 2cm Trintsera weathered concrete foundation plinth lip (Z: 0.00..0.10)
     bm_slab = bmesh.new()
     add_box(
         bm_slab,
@@ -1300,12 +1300,12 @@ def build_exterior_shell(col: bpy.types.Collection, mats: dict[str, bpy.types.Ma
 
     finalize_mesh_object("Exterior_Wall_Framing", bm_trim, col, mats, ["Mat_Wood_Framing"])
 
-    # 5. Porch Rough Timber Posts at Y = -1.4m (X = 0.15, 3.0, 5.85) seated in Malitbog concrete pier footings + knee braces
+    # 5. Porch Rough Timber Posts at Y = -1.4m (X = 0.15, 3.0, 5.85) seated in Trintsera concrete pier footings + knee braces
     bm_posts = bmesh.new()
     post_h = roof_z(-1.40) - 0.10  # stops cleanly right under porch header beam (Z ~= 2.422m)
     foot_h = 0.15
     for px in (0.15, 3.00, 5.85):
-        # Tapered rough-poured concrete pier footing (Malitbog signature coastal post base)
+        # Tapered rough-poured concrete pier footing (Trintsera signature coastal post base)
         add_tapered_footing(bm_posts, px, -1.40, 0.0, foot_h, 0.23, 0.17, mat_idx=1)
         # Rough weathered coastal timber post rising from concrete footing to porch header beam
         add_box(bm_posts, px - 0.055, px + 0.055, -1.40 - 0.055, -1.40 + 0.055, foot_h - 0.01, post_h, 0)
@@ -1558,7 +1558,7 @@ def build_roof_structure(col: bpy.types.Collection, mats: dict[str, bpy.types.Ma
         c1 = Vector((HOUSE_W + EAVE_SIDE - 0.02, py, roof_z(py))) + n_back * purlin_off
         add_beam(bm_frame, c0, c1, 0.048, purlin_h, 0, up_hint=n_back)
 
-    # Malitbog-style weathered dark-timber gable bargeboards along left & right roof edges
+    # Trintsera-style weathered dark-timber gable bargeboards along left & right roof edges
     barge_h = 0.115
     barge_w = 0.024
     barge_off = rafter_h + purlin_h - barge_h * 0.42
@@ -1572,7 +1572,7 @@ def build_roof_structure(col: bpy.types.Collection, mats: dict[str, bpy.types.Ma
 
     finalize_mesh_object("Roof_Framing", bm_frame, col, mats, ["Mat_Wood_Framing"])
 
-    # 2. Overlapping, Patched Malitbog-Style Corrugated Yero Sheets + Ridge Cap
+    # 2. Overlapping, Patched Trintsera-Style Corrugated Yero Sheets + Ridge Cap
     bm_yero = bmesh.new()
     u_shift_layer = bm_yero.faces.layers.float.new("u_shift")
     sheet_base_off = rafter_h + purlin_h + 0.011  # sits cleanly atop purlins
@@ -3152,7 +3152,7 @@ def render_verification_views(out_dir: Path) -> None:
     scene.view_settings.view_transform = "AgX" if "AgX" in [i.identifier for i in scene.view_settings.bl_rna.properties["view_transform"].enum_items] else "Standard"
     scene.view_settings.exposure = 0.0
 
-    # World sky (bright tropical coastal overcast-sun daylight matching Malitbog QA)
+    # World sky (bright tropical coastal overcast-sun daylight matching Trintsera QA)
     world = bpy.data.worlds.new("Coastal_Daylight")
     scene.world = world
     if world.node_tree is None:

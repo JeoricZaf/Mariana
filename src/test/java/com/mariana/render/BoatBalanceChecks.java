@@ -1,6 +1,7 @@
 package com.mariana.render;
 
 import com.badlogic.gdx.files.FileHandle;
+import com.badlogic.gdx.utils.JsonReader;
 import com.mariana.model.WaveHazard;
 import java.nio.file.Files;
 import java.nio.file.Path;

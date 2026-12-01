@@ -26,7 +26,7 @@ public final class FamilyState {
 
     void record(int day, int target, int provided) {
         if (day != history.size() + 1) throw new IllegalStateException("Family days must settle exactly once in order");
-        if (target != DayConfig.forDay(day).foodTarget())
+        if (target < 3 || target > 5)
             throw new IllegalArgumentException("New family days must use the current target");
         int reserved = Math.min(target, Math.max(0, provided));
         history.add(new FamilyDay(day, target, reserved, target - reserved));

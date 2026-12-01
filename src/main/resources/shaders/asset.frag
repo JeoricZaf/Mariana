@@ -41,6 +41,7 @@ uniform vec4 u_shadowParams;
 uniform mat4 u_shadowMatrix;
 uniform sampler2DShadow u_shadowMap;
 uniform float u_celShading;
+uniform int u_retro;
 #ifdef villageBeach
 uniform sampler2D u_shoreSim;
 uniform sampler2D u_laceTex;
@@ -134,10 +135,19 @@ vec3 celDirectLight(vec3 nDiff,vec3 nSpec,vec3 v,vec3 l,vec3 radiance,float lit,
 }
 
 void main() {
+    #ifdef depthFadeFlag
+        // The ocean refracts the opaque depth buffer. Remove matching color/depth
+        // samples during retreat so a transparent shark cannot leave a solid outline.
+        float coverage=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+        if(coverage>=u_opacity)discard;
+    #endif
     vec4 base=texture2D(u_diffuseTexture,v_uv);
     #ifdef alphaTestFlag
         if(base.a<u_alphaTest)discard;
     #endif
+    bool retro=u_retro!=0;
+    // Use coarser mip levels for color while keeping cutout silhouettes intact.
+    if(retro)base.rgb=texture2D(u_diffuseTexture,v_uv,u_retro==2?2.4:2.0).rgb;
     vec3 albedo=pow(base.rgb,vec3(2.2));
     // Packed channels are roughness, metalness, occlusion (linear data).
     vec3 surface=texture2D(u_specularTexture,v_uv).rgb;
@@ -290,6 +300,13 @@ void main() {
         color=mix(color,albedo,clamp(u_emissiveColor.rgb,0.0,1.0));
     #endif
     color=pow(max(color,vec3(0.0)),vec3(1.0/2.2));
+    if(u_retro==2) {
+        // Step brightness while keeping each material's own hue.
+        float value=max(color.r,max(color.g,color.b));
+        float stepValue=floor(value*11.0+.5)/11.0;
+        color*=stepValue/max(value,.001);
+        color+=vec3(.022,.020,.042)*(1.0-smoothstep(.18,.5,value));
+    }
     #ifdef fogFlag
         vec3 delta=u_cameraPosition.xyz-v_position;
         float fog=min(dot(delta,delta)*u_cameraPosition.w,1.0);

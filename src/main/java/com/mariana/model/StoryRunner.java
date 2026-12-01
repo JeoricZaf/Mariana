@@ -13,7 +13,7 @@ import static com.mariana.model.FatherVoice.required;
 
 /** One dawn's story state. Matching scenes queue once in file order for each event. */
 public final class StoryRunner {
-    public enum Kind { MONOLOGUE, CUTSCENE, CHECKPOINT }
+    public enum Kind { MONOLOGUE, CUTSCENE }
 
     private record Line(String speaker, String text) {}
     private record Scene(String id, Kind kind, String trigger, List<Line> lines) {}
@@ -21,17 +21,26 @@ public final class StoryRunner {
     private final List<Scene> scenes;
     private final List<AshoreDirector.Neighbour> neighbours;
     private final List<AshoreDirector.Spot> spots;
+    private final List<AshoreDirector.Spot> morningSpots;
+    private final AshoreDirector.Neighbour morningNeighbour;
+    private final Set<NpcStaging.Cast> morningHome;
+    private final int day;
     private final String banner;
     private final Set<String> fired = new HashSet<>();
     private final ArrayDeque<Scene> queue = new ArrayDeque<>();
     private int lineIndex;
     private float lineAge;
 
-    private StoryRunner(List<Scene> scenes, List<AshoreDirector.Neighbour> neighbours,
-                        List<AshoreDirector.Spot> spots, String banner) {
+    private StoryRunner(int day, List<Scene> scenes, List<AshoreDirector.Neighbour> neighbours,
+                        List<AshoreDirector.Spot> spots, List<AshoreDirector.Spot> morningSpots,
+                        AshoreDirector.Neighbour morningNeighbour, Set<NpcStaging.Cast> morningHome, String banner) {
+        this.day = day;
         this.scenes = scenes;
         this.neighbours = neighbours;
         this.spots = spots;
+        this.morningSpots = morningSpots;
+        this.morningNeighbour = morningNeighbour;
+        this.morningHome = morningHome;
         this.banner = banner;
     }
 
@@ -55,19 +64,65 @@ public final class StoryRunner {
                     String text = parts.length == 2 ? FatherVoice.plain(parts[1]) : "";
                     if (speaker.isEmpty() || text.isEmpty())
                         throw new IllegalArgumentException("Expected speaker | text at " + key);
-                    lines.add(new Line(speaker, text));
+                    for (String beat : text.split("\\|", -1)) {
+                        beat = beat.trim();
+                        if (beat.isEmpty()) throw new IllegalArgumentException("Empty beat at " + key);
+                        lines.add(new Line(speaker, beat));
+                    }
                 }
                 if (lines.isEmpty()) throw new IllegalArgumentException("Missing " + prefix + "line.1");
                 scenes.add(new Scene(id, kind, trigger, List.copyOf(lines)));
             }
             var neighbours = Arrays.stream(script.getProperty("shore.neighbours", "").split(","))
                 .map(String::trim).filter(id -> !id.isEmpty()).map(id -> AshoreDirector.neighbour(script, id)).toList();
-            // Add an ID to house.spots and a matching spot.<id> line; scenes with trigger spot-<id> play there.
-            var spots = Arrays.stream(script.getProperty("house.spots", "").split(","))
-                .map(String::trim).filter(id -> !id.isEmpty()).map(id -> AshoreDirector.spot(script, id)).toList();
-            return new StoryRunner(List.copyOf(scenes), neighbours, spots, script.getProperty("shore.banner", ""));
+            // Add IDs to house.spots / morning.spots and matching spot.<id> lines. Required lists define exit gates.
+            String greeter = script.getProperty("morning.neighbour", "").trim();
+            var home = java.util.EnumSet.of(NpcStaging.Cast.MARIA);
+            for (String name : script.getProperty("morning.home", "maria").split(","))
+                if (!name.isBlank()) home.add(NpcStaging.Cast.valueOf(name.trim().toUpperCase(java.util.Locale.ROOT)));
+            return new StoryRunner(day, List.copyOf(scenes), neighbours, spots(script, "house.spots", "house.required"),
+                spots(script, "morning.spots", "morning.required"), greeter.isEmpty() ? null : morningNeighbour(script, greeter),
+                java.util.Collections.unmodifiableSet(home), script.getProperty("shore.banner", ""));
         } catch (IOException | IllegalArgumentException e) {
             throw new IllegalStateException("Invalid story/day" + day + ".properties: " + e.getMessage(), e);
+        }
+    }
+
+    static StoryRunner empty() {
+        return new StoryRunner(0, List.of(), List.of(), List.of(), List.of(), null, Set.of(), "");
+    }
+
+    /** The Morning greeter: their neighbour.<id> line, standing on the lane at morning.neighbour.at = x | z if given. */
+    private static AshoreDirector.Neighbour morningNeighbour(Properties script, String id) {
+        var neighbour = AshoreDirector.neighbour(script, id);
+        String at = script.getProperty("morning.neighbour.at", "").trim();
+        if (at.isEmpty()) return neighbour;
+        String[] fields = at.split("\\|", -1);
+        if (fields.length != 2) throw new IllegalArgumentException("Expected x | z for morning.neighbour.at");
+        float x = Float.parseFloat(fields[0].trim()), z = Float.parseFloat(fields[1].trim());
+        if (!VillageLayout.walkable(x, z) || !AshoreDirector.allowsWalking(x, z))
+            throw new IllegalArgumentException("morning.neighbour.at must stand on a walkable path");
+        return new AshoreDirector.Neighbour(id, neighbour.name(), new VillageLayout.Point(x, z));
+    }
+
+    private static List<AshoreDirector.Spot> spots(Properties script, String key, String requiredKey) {
+        boolean configured = script.containsKey(requiredKey);
+        Set<String> required = Arrays.stream(script.getProperty(requiredKey, "").split(","))
+            .map(String::trim).filter(id -> !id.isEmpty()).collect(java.util.stream.Collectors.toUnmodifiableSet());
+        return Arrays.stream(script.getProperty(key, "").split(","))
+            .map(String::trim).filter(id -> !id.isEmpty())
+            .map(id -> AshoreDirector.spot(script, id, required, configured)).toList();
+    }
+
+    MorningDirector morning() { return new MorningDirector(day, this, morningSpots, morningNeighbour, morningHome); }
+
+    void repeatMonologue(String trigger) {
+        for (Scene scene : scenes) {
+            if (scene.kind() == Kind.MONOLOGUE && scene.trigger().equals(trigger) && !queue.contains(scene)) {
+                fired.remove(scene.id());
+                fire(trigger);
+                return;
+            }
         }
     }
 
@@ -95,6 +150,10 @@ public final class StoryRunner {
         return scenes.stream().anyMatch(s -> s.trigger().equals(trigger) && completed(s.id()));
     }
 
+    String sceneFor(String trigger) {
+        return scenes.stream().filter(s -> s.trigger().equals(trigger)).map(Scene::id).findFirst().orElse("");
+    }
+
     String nextCutscene(String trigger) {
         return scenes.stream().filter(s -> s.trigger().equals(trigger) && s.kind() == Kind.CUTSCENE
             && !fired.contains(s.id())).map(Scene::id).findFirst().orElse("");
@@ -103,6 +162,11 @@ public final class StoryRunner {
     List<String> cutscenesFor(List<String> triggers) {
         return scenes.stream().filter(s -> s.kind() == Kind.CUTSCENE && triggers.contains(s.trigger()))
             .map(Scene::id).toList();
+    }
+
+    /** Cast visible when Carlo first steps ashore, without advancing the active story. */
+    public List<NpcStaging.Pose> landingCast() {
+        return new AshoreDirector(day, this, neighbours, spots, banner).villageCast();
     }
 
     /** Clear offshore dialogue before handing control to ashore interactions. */
@@ -125,6 +189,9 @@ public final class StoryRunner {
     public String line() { return queue.isEmpty() ? "" : currentLine().text(); }
     public int lineIndex() { return lineIndex; }
     private Line currentLine() { return queue.element().lines().get(lineIndex); }
+
+    /** Seconds a cutscene line stays on screen before a click may skip it. */
+    public static final float SKIP_GUARD = .3f;
 
     public void advanceLine() {
         if (queue.isEmpty()) return;

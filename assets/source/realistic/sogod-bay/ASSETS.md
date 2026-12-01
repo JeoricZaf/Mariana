@@ -1,8 +1,8 @@
 # Sogod Bay skyline assets
 
-One far skyline model (Southern Leyte mainland, Panaon Island, Limasawa Island), three nodes, solid materials only, no textures. One unit per metre; origin is the fictional Malitbog shore anchor, +X east, +Y up, -Z north. No water surface or collision.
+One far skyline model (Southern Leyte mainland, Panaon Island, Limasawa Island), three nodes, solid materials only, no textures. One unit per metre; origin is the fictional Trintsera shore anchor, +X east, +Y up, -Z north. No water surface or collision.
 
-`SOGOD_BAY_LAYOUT.json` holds the authored coastline and ridge controls. Local shore points come from `src/main/resources/models/malitbog/layout.properties`; the backdrop joins the village inland edge for Z -82..82 and stays inland of the shared shoreline.
+`SOGOD_BAY_LAYOUT.json` holds the authored coastline and ridge controls. Local shore points come from `src/main/resources/models/trintsera/layout.properties`; the backdrop joins the village inland edge for Z -82..82 and stays inland of the shared shoreline.
 
 ## Rebuild and validate
 
