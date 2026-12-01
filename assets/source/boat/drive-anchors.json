@@ -1,0 +1,41 @@
+{
+  "frame": "boat-local runtime metres: +X port, +Y up, +Z aft (BoatDeck); hull g3dj = (-x, y, -z)",
+  "floor_y": 0.688,
+  "engine_bed_h": 0.06,
+  "engine": [
+    0.125,
+    0.748,
+    3.75
+  ],
+  "shaft_start": [
+    0.0,
+    1.0,
+    4.199999809265137
+  ],
+  "propeller_hub": [
+    0.0,
+    0.28,
+    6.15
+  ],
+  "propeller_axis": [
+    0.0,
+    -0.3463740646839142,
+    0.9380965232849121
+  ],
+  "shaft_tilt_deg": 20.265696366972332,
+  "jerrycan": [
+    0.05,
+    1.37,
+    5.6
+  ],
+  "crate": [
+    0.0,
+    1.31,
+    4.85
+  ],
+  "crate_pitch_deg": -3.5,
+  "triangles": {
+    "08 Engine bed and drive line": 1604,
+    "09 Propeller": 780
+  }
+}

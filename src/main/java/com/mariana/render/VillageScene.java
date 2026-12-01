@@ -38,7 +38,7 @@ import java.util.Map;
 
 /** Static, world-space village art. Collision continues to come from VillageLayout. */
 public final class VillageScene implements Disposable {
-    private static final String PATH="models/malitbog/village";
+    private static final String PATH="models/trintsera/village";
 
     /**
      * Screen-coverage LOD constants: coverage = radius / distance.

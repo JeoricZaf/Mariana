@@ -33,12 +33,43 @@ public final class StoryRunnerChecks {
         }
     }
 
+    /** A click skips a cutscene line only after the guard, and lands on the next line's start. */
+    static void skipLine() {
+        var game = new GameSession(17);
+        game.wakeForMorning();
+        var morning = game.morning();
+        String first = game.story().line();
+        check(!morning.skipLine() && game.story().line().equals(first), "A click in the guard keeps the Morning line");
+        morning.advance(StoryRunner.SKIP_GUARD);
+        check(morning.skipLine() && game.story().line().equals("I'll get the bangka ready."), "A click skips to Papa's next line");
+        check(!morning.skipLine(), "The guard restarts on the new line");
+
+        StoryRunner story = StoryRunner.load(1);
+        AshoreDirector home = story.land(1);
+        home.enterFirstHome();
+        check(home.filming(), "Day 1 arrival films");
+        String shot = home.shot(), line = story.line();
+        int index = story.lineIndex();
+        check(!home.skipLine() && story.line().equals(line), "A click in the guard keeps the Ashore line");
+        home.advance(StoryRunner.SKIP_GUARD);
+        check(home.skipLine() && (story.lineIndex() == index + 1 || !shot.equals(home.shot())), "A click skips the Ashore line");
+        check(home.lineTime() == 0, "The next Ashore line starts from its beginning");
+
+        StoryRunner thoughts = StoryRunner.load(1);
+        thoughts.fire("cast");
+        check(thoughts.kind() != StoryRunner.Kind.CUTSCENE, "Monologues are not cutscenes, so no director skips them");
+    }
+
     static void npcCues() {
         AshoreDirector home = StoryRunner.load(1).land(1);
         home.enterFirstHome();
         check(home.houseCast().cake() == NpcStaging.Cake.HELD, "Maria is holding the cake on arrival");
         check(pose(home, NpcStaging.Cast.AUGUSTIN).move() == NpcStaging.Move.WALK, "Augustin enters on foot");
-        check(pose(home, NpcStaging.Cast.VINCENT).size() == .60f, "Day 1 keeps kid Vincent's scale");
+        var child = pose(home, NpcStaging.Cast.VINCENT);
+        check(child.model().equals("vincent-child") && child.seating() > 0, "Small Vincent sits on the chair on Day 1");
+        check(pose(home, NpcStaging.Cast.MARIA).model().equals("maria-day1"), "Day 1 ashore uses the younger Maria");
+        check(pose(StoryRunner.load(2).land(2), NpcStaging.Cast.MARIA).model().equals("maria"),
+            "Day 2 dinner uses Maria's later model");
         while (home.shot().equals("arrive-home")) home.advance(home.lineDuration() - home.lineTime() + .001f);
         home.advance(1.69f);
         check(pose(home, NpcStaging.Cast.MARIA).move() == NpcStaging.Move.CARRY, "Maria takes the cake to the table");
@@ -58,7 +89,7 @@ public final class StoryRunnerChecks {
 
         AshoreDirector evening = StoryRunner.load(4).land(4);
         check(evening.use(evening.spots().get(0)), "Carlo starts the brothers' scene");
-        check(pose(evening, NpcStaging.Cast.VINCENT).size() == 1.09f, "Adult Vincent keeps his scale");
+        check(pose(evening, NpcStaging.Cast.VINCENT).model().equals("vincent"), "Day 4 ashore uses adult Vincent");
         evening.advance(evening.lineDuration() + .1f);
         check(pose(evening, NpcStaging.Cast.VINCENT).look() == NpcStaging.Look.NOTEBOOK, "Vincent looks down at the sketch");
         while (evening.lineIndex() < 3) evening.advance(evening.lineDuration() - evening.lineTime() + .001f);
@@ -67,39 +98,459 @@ public final class StoryRunnerChecks {
             && pose(evening, NpcStaging.Cast.VINCENT).look() == NpcStaging.Look.TELEVISION, "Vincent turns to the TV");
     }
 
+    static void firstMorning() throws java.io.IOException {
+        var spotPositions = java.util.Map.of(
+            "breakfast", AshoreDirector.toWorld(1.94f, -2.60f),
+            "vincent", AshoreDirector.toWorld(1.25f, -1.83f),
+            "bucket", AshoreDirector.toWorld(2.60f, -4.05f));
+        var door = AshoreDirector.toWorld(ENTRY_X, ENTRY_Z);
+        var wake = AshoreDirector.toWorld(WAKE_X, WAKE_Z);
+        var shore = VillageLayout.LANDING;
+        var pictureSpot = new AshoreDirector.Spot("family-picture", "Look at the family picture", 2.84f, -2.18f, false);
+        var gazeOrigin = AshoreDirector.toWorld(2.24f, -2.18f);
+        float gazePitch = (float)Math.toDegrees(Math.atan2(.83, .60));
+        check(AshoreDirector.lookingAt(gazeOrigin, pictureSpot, 0, gazePitch, .72f, 1)
+            && !AshoreDirector.lookingAt(gazeOrigin, pictureSpot, 0, 90, .72f, 1),
+            "Full 3D gaze selects the picture, while a straight-up look does not");
+        for (var order : java.util.List.of(
+                java.util.List.of("breakfast", "vincent", "bucket"),
+                java.util.List.of("breakfast", "bucket", "vincent"),
+                java.util.List.of("vincent", "breakfast", "bucket"),
+                java.util.List.of("vincent", "bucket", "breakfast"),
+                java.util.List.of("bucket", "breakfast", "vincent"),
+                java.util.List.of("bucket", "vincent", "breakfast"))) {
+            var game = new GameSession(17);
+            check(game.wakeForMorning(), "Campaign Day 1 starts its Morning");
+            var morning = game.morning();
+            check(!game.wakeForMorning() && morning.cutsceneActive(), "Wake starts once");
+            check(NpcStaging.house(morning).people().size() == 3, "Papa is in the doorway while Carlo wakes");
+            for (var person : NpcStaging.house(morning).people())
+                check(person.model().equals(switch (person.cast()) {
+                    case AUGUSTIN -> "fisherman-ashore";
+                    case MARIA -> "maria-day1";
+                    case VINCENT -> "vincent-child";
+                    case NEIGHBOUR -> throw new AssertionError("A Neighbour is in Carlo's house");
+                }) && (person.cast() != NpcStaging.Cast.VINCENT
+                    || (person.seating() < 0 && person.move() == NpcStaging.Move.SIT_GROUND)),
+                    "Day 1 Morning uses the Day 1 cast, with Small Vincent on the floor");
+            check(game.story().speaker().equals("Augustin") &&
+                game.story().line().equals("Bring the bucket from the kitchen, ha?"), "Papa's first beat");
+            game.startDay();
+            check(game.phase() == GameSession.Phase.STORY, "An active Morning cannot start the Day early");
+            morning.advance(7);
+            check(game.story().line().equals("I'll get the bangka ready."), "Papa's second beat");
+            morning.advance(60);
+            check(!morning.cutsceneActive() && NpcStaging.house(morning).people().size() == 2,
+                "Carlo gets control after Papa leaves");
+            var pending = new java.util.ArrayList<>(java.util.List.of("breakfast", "vincent", "bucket"));
+            for (String id : order) {
+                check(!morning.meetAtShore(shore), "The Shore waits for all required Spots");
+                check(morning.useFrontDoor(door) == null && game.story().sceneId().equals("door-" + pending.get(0)),
+                    "The first missing Spot supplies the call-back");
+                morning.advance(15);
+                check(morning.useFrontDoor(door) == null && game.story().sceneId().equals("door-" + pending.get(0)),
+                    "An early door attempt can repeat the call-back");
+                morning.advance(15);
+                var position = spotPositions.get(id);
+                check(!game.houseRoute(wake, AshoreDirector.houseX(position), AshoreDirector.houseZ(position)).isEmpty(),
+                    id + " is reachable on foot");
+                check(game.houseDoors().nearby(AshoreDirector.houseX(position), AshoreDirector.houseZ(position)) == null,
+                    "The " + id + " prompt is clear of the room doors");
+                check(morning.useSpot(position) && game.story().sceneId().equals(id), id + " can start in any order");
+                check(game.story().kind() == (id.equals("bucket") ? StoryRunner.Kind.MONOLOGUE : StoryRunner.Kind.CUTSCENE)
+                    && morning.useFrontDoor(door) == null
+                    && !morning.meetAtShore(shore), "An active required Spot scene blocks travel");
+                morning.advance(60);
+                pending.remove(id);
+            }
+            check(!morning.bucketInKitchen() && morning.nearbySpot(AshoreDirector.toWorld(2.84f, -2.18f)).id()
+                .equals("family-picture"), "The bucket is taken and the picture is still optional");
+            check(morning.useFrontDoor(door).equals(AshoreDirector.toWorld(ENTRY_X, PORCH_Z)), "The front door opens");
+            check(!morning.meetAtShore(door) && morning.meetAtShore(shore), "The Shore Cutscene starts only near Papa");
+            morning.advance(60);
+            check(morning.readyForSea() && !morning.meetAtShore(shore), "The Shore Cutscene finishes once");
+            game.startDay();
+            check(game.phase() == GameSession.Phase.PLAYING && game.morning() == null, "The Day starts at sea");
+            game.retryDay();
+            game.startDay();
+            check(game.phase() == GameSession.Phase.PLAYING && game.morning() == null, "Retry starts at sea");
+        }
+        var game = new GameSession(17);
+        game.wakeForMorning();
+        game.morning().advance(60);
+        var picture = AshoreDirector.toWorld(2.84f, -2.18f);
+        check(game.morning().useSpot(picture) && game.story().kind() == StoryRunner.Kind.MONOLOGUE
+            && !game.morning().cutsceneActive(), "The picture is an optional Monologue");
+        game.morning().advance(20);
+        check(game.morning().useSpot(spotPositions.get("bucket")), "Carlo reaches the bucket before saving");
+        game.morning().advance(30);
+        var checkpoint = java.nio.file.Files.createTempFile("morning", ".properties");
+        try {
+            game.save(checkpoint);
+            var loaded = GameSession.load(checkpoint);
+            check(loaded.phase() == GameSession.Phase.STORY && loaded.morningPlayed()
+                && loaded.morning() == null && !loaded.wakeForMorning(),
+                "Mid-Morning reload skips the Morning and starts on the boat");
+        } finally {
+            java.nio.file.Files.deleteIfExists(checkpoint);
+        }
+        for (int day = 1; day <= 5; day++) {
+            var practice = new GameSession(17);
+            practice.startPracticeDay(day);
+            check(!practice.wakeForMorning() && practice.morning() == null, "Practice Day " + day + " keeps its start");
+        }
+        var played = new GameSession(17);
+        check(played.wakeForMorning(), "Day 1 Morning starts");
+        finishMorning(played);
+        played.startDay();
+        check(played.morningPlayed() && !played.wakeForMorning(), "Day 1 Morning plays once");
+        played.retryDay();
+        check(played.phase() == GameSession.Phase.STORY && !played.wakeForMorning(), "A Day 1 retry skips the Morning");
+        var saved = java.nio.file.Files.createTempFile("morning-played", ".properties");
+        try {
+            played.save(saved);
+            var loaded = GameSession.load(saved);
+            check(loaded.morningPlayed() && !loaded.wakeForMorning() && loaded.morning() == null,
+                "A Day 1 reload after the Morning starts on the boat");
+        } finally {
+            java.nio.file.Files.deleteIfExists(saved);
+        }
+    }
+
+    /** Plays any day's Morning to the boat, required Spots in file order. */
+    static void finishMorning(GameSession game) {
+        var morning = game.morning();
+        morning.advance(60);
+        for (var spot : morning.spots()) {
+            if (!morning.useSpot(spot.world())) continue;
+            morning.advance(60);
+        }
+        if (morning.withPapa()) check(morning.meetAtShore(VillageLayout.LANDING), "Papa meets Carlo at the shore");
+        else check(morning.board(VillageLayout.LANDING), "Carlo boards the bangka");
+        morning.advance(60);
+        check(morning.readyForSea(), "Day " + morning.day() + " Morning is ready for sea");
+    }
+
+    private static GameSession campaignDay(int day) {
+        var campaign = new GameSession(17);
+        for (int d = 1; d < day; d++) {
+            campaign.startDay();
+            campaign.finishDay();
+            check(campaign.beginNextDay(), "The campaign advances to Day " + (d + 1));
+        }
+        check(campaign.dayNumber() == day && !campaign.morningPlayed(), "Day " + day + " starts with its Morning unplayed");
+        return campaign;
+    }
+
+    /** Days 2-5: wake alone, house Spots, call-backs, one Neighbour on the walk, the bangka, then sea. */
+    static void laterMornings() throws java.io.IOException {
+        var greetings = java.util.Map.of(
+            2, java.util.List.of("Out early, Carlo. Just like your papa."),
+            3, java.util.List.of("Early today! Chasing something special?", "Tuna. For Vincent."),
+            4, java.util.List.of("Is it true Vincent's an engineer now? Bring him by the stall!"),
+            5, java.util.List.of("Rain's gone! Good day for it, Carlo. Bring me back a big one."));
+        var door = AshoreDirector.toWorld(ENTRY_X, ENTRY_Z);
+        var porch = AshoreDirector.toWorld(ENTRY_X, PORCH_Z);
+        var wake = AshoreDirector.toWorld(WAKE_X, WAKE_Z);
+        for (int day = 2; day <= 5; day++) {
+            var game = campaignDay(day);
+            check(game.wakeForMorning(), "Campaign Day " + day + " starts its Morning");
+            var morning = game.morning();
+            check(morning.day() == day && !morning.withPapa() && !morning.home(NpcStaging.Cast.AUGUSTIN),
+                "Day " + day + ": Papa is gone");
+            check(morning.home(NpcStaging.Cast.MARIA) && morning.home(NpcStaging.Cast.VINCENT) == (day >= 4),
+                "Day " + day + ": Mama is home; Vincent is up only on Day 4");
+            var people = NpcStaging.house(morning).people();
+            var mama = people.get(0);
+            check(mama.model().equals("maria") && mama.x() == Fixture.CHAIR_BACK.x && mama.z() == Fixture.CHAIR_BACK.z
+                && mama.seating() > 0 && mama.move() == NpcStaging.Move.SIT,
+                "Day " + day + ": Mama sits in the dining chair");
+            if (day == 4) {
+                var vincent = people.get(1);
+                check(vincent.model().equals("vincent") && vincent.x() == NpcStaging.EARLY_VINCENT_X
+                    && vincent.z() == NpcStaging.EARLY_VINCENT_Z, "Day 4: Vincent is at his Morning mark");
+            }
+            if (day == 5) {
+                var sleeping = people.get(1);
+                check(people.size() == 2 && sleeping.model().equals("vincent-shorts") && sleeping.move() == NpcStaging.Move.SLEEP
+                    && sleeping.look() == NpcStaging.Look.AHEAD && Fixture.PARENTS_BED.contains(sleeping.x(), 0, sleeping.z()),
+                    "Day 5 stages Vincent asleep on the parents' bed");
+                check(!game.story().hasUnfiredSceneFor("spot-sleeping-vincent"), "Sleeping Vincent has no scene trigger");
+            }
+            check(game.houseDoors().angle(HousePlan.Door.BEDROOM) == 0, "Day " + day + ": Carlo wakes with the door shut");
+            check(game.story().kind() == StoryRunner.Kind.MONOLOGUE && game.story().speaker().equals("Carlo")
+                && !morning.cutsceneActive(), "Day " + day + ": the wake line keeps control with the player");
+            if (day == 2) check(game.story().line().equals("A year already. ...Get up, Carlo."), "Day 2 wake line");
+            check(morning.predawn() == 1, "Day " + day + " starts before dawn");
+            morning.advance(20);
+            check(game.story().kind() == null, "The wake line ends");
+            game.houseDoors().toggle(HousePlan.Door.BEDROOM); // Carlo opens his own door
+            for (int i = 0; i < 20; i++) game.houseDoors().update(.1f, WAKE_X, WAKE_Z);
+
+            for (var spot : morning.spots())
+                check(AshoreDirector.frontDoorDestination(spot.world()) == null
+                    && game.houseDoors().nearby(spot.x(), spot.z()) == null, "Day " + day + ": the " + spot.id() + " prompt is clear of the doors");
+            var required = morning.spots().stream().filter(AshoreDirector.Spot::required).toList();
+            check(required.size() == 2 && morning.spots().size() == (day == 5 ? 2 : 3),
+                "Day " + day + ": two required Spots, with one optional through Day 4");
+            for (var spot : required) {
+                check(morning.useFrontDoor(door) == null && game.story().sceneId().equals("door-" + spot.id())
+                    && game.story().kind() == StoryRunner.Kind.MONOLOGUE, "Day " + day + ": " + spot.id() + " calls Carlo back");
+                morning.advance(20);
+                check(!game.houseRoute(wake, spot.x(), spot.z()).isEmpty(), spot.id() + " is reachable on foot");
+                check(morning.nearbySpot(spot.world()) == spot, "Day " + day + ": " + spot.id() + " prompts at its place");
+                check(morning.useSpot(spot.world()) && game.story().kind() != null, spot.id() + " starts its Spot scene");
+                if (day == 2 && spot.id().equals("notebook"))
+                    check(game.story().kind() == StoryRunner.Kind.MONOLOGUE, "Day 2 notebook is a required monologue");
+                if (day == 5 && spot.id().equals("notebook"))
+                    check(game.story().kind() == StoryRunner.Kind.MONOLOGUE, "Day 5 notebook is a required monologue");
+                check(morning.useFrontDoor(door) == null && !morning.board(VillageLayout.LANDING), "A required Spot scene blocks travel");
+                morning.advance(60);
+                check(!morning.cutsceneActive(), spot.id() + " ends");
+            }
+            if (day < 5) {
+                var optional = morning.spots().stream().filter(s -> !required.contains(s)).findFirst().orElseThrow();
+                check(!game.houseRoute(wake, optional.x(), optional.z()).isEmpty(), optional.id() + " is reachable on foot");
+                if (day == 4) check(optional.id().equals("exam-result") && optional.z() == EXAM_RESULT_Z
+                    && EXAM_RESULT_X - optional.x() < AshoreDirector.SPOT_REACH && optional.x() != 2.84f,
+                    "The board exam result Spot is aligned with the wall sheet and reachable from the living room");
+                if (day != 2) {
+                    check(morning.useSpot(optional.world()) && game.story().kind() == StoryRunner.Kind.MONOLOGUE
+                        && !morning.cutsceneActive(), "Day " + day + ": " + optional.id() + " is an optional Monologue");
+                    morning.advance(20);
+                } else {
+                    check(optional.id().equals("bucket") && morning.useFrontDoor(door) != null,
+                        "Day 2 bucket is optional and does not block leaving");
+                }
+            }
+            check(morning.useFrontDoor(door) != null, "Day " + day + ": the front door opens");
+            check(!morning.board(porch), "The bangka is at the landing");
+
+            morning.follow(porch);
+            check(morning.predawn() > .9f, "The porch is still before dawn");
+            check(game.story().kind() == null, "Day " + day + ": nobody greets Carlo on his own doorstep");
+            var neighbour = morning.neighbour();
+            check(Math.abs(neighbour.position().x() + 16) < 1, "Day " + day + ": " + neighbour.name() + " stands by the lane Carlo walks");
+            var lane = new VillageLayout.Point(-16, neighbour.position().z());
+            morning.follow(new VillageLayout.Point(-16, lane.z() + 6));
+            check(game.story().kind() == null, "The greeting waits until Carlo is close");
+            morning.follow(lane);
+            check(game.story().kind() == StoryRunner.Kind.MONOLOGUE, "Walking the lane past " + neighbour.name() + " starts the greeting");
+            morning.follow(neighbour.position());
+            check(game.story().kind() == StoryRunner.Kind.MONOLOGUE && !morning.cutsceneActive(),
+                "Day " + day + ": " + neighbour.name() + " greets Carlo while he keeps walking");
+            check(morning.neighbourPose().move() == NpcStaging.Move.TALK, neighbour.name() + " talks");
+            var heard = new java.util.ArrayList<String>();
+            while (game.story().kind() != null) {
+                heard.add(game.story().line());
+                game.story().advanceLine();
+            }
+            check(heard.equals(greetings.get(day)), "Day " + day + " greeting: " + heard);
+            morning.follow(porch);
+            check(game.story().kind() == null, "The greeting plays once");
+
+            morning.follow(neighbour.position());
+            float midway = morning.predawn();
+            check(midway < .9f && midway > 0, "The sky brightens on the walk: " + midway);
+            check(morning.atBangka(VillageLayout.LANDING) && morning.board(VillageLayout.LANDING)
+                && morning.cutsceneActive() && game.story().line().equals("Okay. Let's go."), "Day " + day + ": Carlo boards");
+            morning.follow(VillageLayout.LANDING);
+            check(morning.predawn() == 0, "The 05:00 light at the bangka");
+            game.startDay();
+            check(game.phase() == GameSession.Phase.STORY, "The boarding line plays before sea");
+            morning.advance(20);
+            check(morning.readyForSea(), "Day " + day + " is ready for sea");
+            game.startDay();
+            check(game.phase() == GameSession.Phase.PLAYING && game.morning() == null && game.morningPlayed(),
+                "Day " + day + " starts at sea");
+
+            game.retryDay();
+            check(!game.wakeForMorning(), "Day " + day + ": a retry skips the Morning");
+            var checkpoint = java.nio.file.Files.createTempFile("morning-day" + day, ".properties");
+            try {
+                game.save(checkpoint);
+                var loaded = GameSession.load(checkpoint);
+                check(loaded.dayNumber() == day && loaded.phase() == GameSession.Phase.STORY && !loaded.wakeForMorning(),
+                    "Day " + day + ": a reload after the Morning starts on the boat");
+            } finally {
+                java.nio.file.Files.deleteIfExists(checkpoint);
+            }
+        }
+
+        // A reload in the middle of a later Morning skips it and lands on the boat at dawn.
+        var midway = campaignDay(3);
+        midway.wakeForMorning();
+        midway.morning().advance(20);
+        check(midway.morning().useSpot(midway.morning().spots().get(0).world()), "Day 3 breakfast starts");
+        var checkpoint = java.nio.file.Files.createTempFile("morning-midway", ".properties");
+        try {
+            midway.save(checkpoint);
+            var loaded = GameSession.load(checkpoint);
+            check(loaded.morningPlayed() && !loaded.wakeForMorning() && loaded.morning() == null,
+                "A mid-Morning reload skips the Morning and starts on the boat");
+        } finally {
+            java.nio.file.Files.deleteIfExists(checkpoint);
+        }
+
+        // The next day gets its own Morning, and a greeting still playing never follows Carlo out to sea.
+        var next = campaignDay(4);
+        next.wakeForMorning();
+        finishMorning(next);
+        next.startDay();
+        next.finishDay();
+        check(next.beginNextDay() && !next.morningPlayed() && next.wakeForMorning(), "Day 5 has its own Morning");
+        var last = next.morning();
+        last.advance(20);
+        for (var spot : last.spots()) if (last.useSpot(spot.world())) last.advance(60);
+        last.follow(last.neighbour().position());
+        check(next.story().kind() == StoryRunner.Kind.MONOLOGUE && last.board(VillageLayout.LANDING)
+            && next.story().sceneId().equals("morning-launch"), "Boarding cuts a greeting short");
+        last.advance(20);
+        next.startDay();
+        check(next.phase() == GameSession.Phase.PLAYING && next.story().kind() == null, "Nothing from the Morning plays at sea");
+    }
+
+    /** One StoryRunner serves a day's Morning and evening: their Spots and triggers must not collide. */
+    static void morningTriggersStayInTheMorning() throws java.io.IOException {
+        for (int day = 1; day <= 5; day++) {
+            var script = FatherVoice.loadScript(day);
+            var morning = java.util.Arrays.stream(script.getProperty("morning.spots", "").split(","))
+                .map(String::trim).filter(id -> !id.isEmpty()).toList();
+            var evening = java.util.Arrays.stream(script.getProperty("house.spots", "").split(","))
+                .map(String::trim).filter(id -> !id.isEmpty()).toList();
+            check(!morning.isEmpty(), "Day " + day + " has a Morning");
+            for (String id : morning) check(!evening.contains(id), "Day " + day + ": Morning Spot " + id + " reuses an evening Spot");
+            var story = StoryRunner.load(day);
+            for (String id : morning) {
+                if (!story.cutsceneFor("spot-" + id)) continue;
+                boolean callBack = script.stringPropertyNames().stream().anyMatch(key -> key.endsWith(".trigger")
+                    && script.getProperty(key).equals("door-" + id)
+                    && script.getProperty(key.replace(".trigger", ".kind")).equals("MONOLOGUE"));
+                check(callBack, "Day " + day + ": required Spot " + id + " has a door-" + id + " call-back");
+            }
+            boolean shore = story.cutsceneFor("morning-shore"), launch = story.cutsceneFor("morning-launch");
+            check(shore == (day == 1) && launch == (day > 1), "Day " + day + " leaves for sea the right way");
+            if (day > 1) check(script.getProperty("scene.morning-launch.line.1").equals("Carlo | Okay. Let's go."),
+                "Day " + day + " boarding line");
+            // Morning lines (wake, Spots, call-backs, greeting): no storm before the Day 5 radio, no Day 1 birthday.
+            var forbidden = java.util.regex.Pattern.compile(day == 1 ? "\\bbirthday\\b"
+                : "\\b(?:storm|typhoon|signal|bagyo)\\b", java.util.regex.Pattern.CASE_INSENSITIVE);
+            for (String key : script.stringPropertyNames()) {
+                if (!key.startsWith("scene.") || !key.contains(".line.")) continue;
+                String scene = key.substring("scene.".length(), key.indexOf(".line."));
+                String trigger = script.getProperty("scene." + scene + ".trigger");
+                boolean inMorning = trigger.startsWith("morning-") || trigger.startsWith("door-")
+                    || morning.stream().anyMatch(id -> trigger.equals("spot-" + id));
+                if (inMorning) check(!forbidden.matcher(script.getProperty(key)).find(),
+                    "Day " + day + " Morning line " + key + " gives away too much");
+            }
+        }
+    }
+
     static void bystanders() {
+        var shop = VillageLayout.SHOP;
         for (int day = 0; day <= 6; day++) {
             check(NpcStaging.bystanders(day, false).isEmpty(), "Bystanders stay inside when it rains");
-            check(NpcStaging.bystanders(day, true).size() == (day >= 1 && day <= 4 ? 2 : 0),
-                "Two dry-weather bystanders only on Days 1–4");
+            int count = day == 1 ? 2 : day >= 2 && day <= 4 ? 7 : 0;
+            check(NpcStaging.bystanders(day, true).size() == count, "Dry-weather Bystander count on Day " + day);
+            var mechanic = NpcStaging.boatMechanic(day, shop);
+            check((mechanic != null) == (day >= 1 && day <= 4), "Mechanic coverage on Day " + day);
+            if (mechanic != null) {
+                check(mechanic.id().equals("silt-shirt") && mechanic.x() == shop.x() && mechanic.z() == shop.z()
+                    && mechanic.move() == NpcStaging.Move.IDLE && mechanic.look() == NpcStaging.Look.CARLO,
+                    "The mechanic stays at the upgrade trigger and looks at Carlo at interaction range");
+                var distant = NpcStaging.boatMechanic(day, VillageLayout.LANDING);
+                check(distant.x() == mechanic.x() && distant.z() == mechanic.z() && distant.look() == NpcStaging.Look.AHEAD,
+                    "The mechanic stays put and looks ahead when Carlo is away");
+            }
+        }
+        check(VillageLayout.walkable(shop.x(), shop.z()) && shop.x() < -20.6f && Math.abs(shop.z()) < 9
+            && !new VillageLayout.Point(-19.7f, -14.5f).near(shop, VillageLayout.REACH),
+            "Boat upgrades are in the open boathouse and out of range from the tindahan");
+        var carlo = VillageLayout.LANDING;
+        for (var waypoint : java.util.List.of(new VillageLayout.Point(-16.5f, carlo.z()),
+            new VillageLayout.Point(-16.5f, shop.z()), shop)) {
+            carlo = VillageLayout.move(carlo, waypoint.x() - carlo.x(), waypoint.z() - carlo.z());
+            check(carlo.near(waypoint, .05f), "Carlo can walk from the landing to the boat mechanic");
         }
         var pair = NpcStaging.bystanders(1, true);
-        var speaker = pair.get(0);
-        var listener = pair.get(1);
-        check(speaker.move() == NpcStaging.Move.TALK && listener.move() == NpcStaging.Move.IDLE,
-            "One resident speaks and the other listens");
-        var house = new VillageLayout.Point(AshoreDirector.FRONT_X, AshoreDirector.HOUSE_Z);
+        check(pair.get(0).move() == NpcStaging.Move.TALK && pair.get(1).move() == NpcStaging.Move.IDLE,
+            "The Day 1 pair talks and listens");
         var neighbours = StoryRunner.load(3).land(3).neighbours();
-        for (var resident : pair) {
-            check(resident.look() == NpcStaging.Look.AHEAD && resident.phase() < 0,
-                "Bystanders loop the conversation without tracking Carlo");
-            // Sample the space occupied around each mark as well as the mark itself.
-            for (float dx : new float[]{-.4f, 0, .4f}) for (float dz : new float[]{-.4f, 0, .4f}) {
-                float x = resident.x() + dx, z = resident.z() + dz;
-                check(VillageLayout.walkable(x, z) && AshoreDirector.allowsWalking(x, z),
-                    "Bystanders keep clear of village and house obstacles");
-            }
-            check(laneDistance(resident, VillageLayout.LANDING, VillageLayout.SHOP) > 2
-                && laneDistance(resident, VillageLayout.SHOP, house) > 2
-                && laneDistance(resident, VillageLayout.LANDING, house) > 2, "Bystanders leave Carlo's routes clear");
-            for (var neighbour : neighbours)
-                check(resident.z() < neighbour.position().z() - 10, "Bystanders stage well south of the Day 3 dialogue");
+        for (var resident : pair) checkBystanderMark(resident, neighbours);
+        for (int day = 2; day <= 4; day++) {
+            var people = NpcStaging.bystanders(day, true);
+            check(people.stream().map(NpcStaging.Pose::phase).distinct().count() == people.size(),
+                "Each Bystander starts at a different clip phase");
+            checkGroup(people.subList(0, 2));
+            checkGroup(people.subList(2, 5));
+            checkGroup(people.subList(5, 7));
+            for (var resident : people) checkBystanderMark(resident, neighbours);
         }
-        float dx = listener.x() - speaker.x(), dz = listener.z() - speaker.z();
-        double distance = Math.hypot(dx, dz);
-        check(Math.abs(distance - 1.4) < .05, "Bystanders converse at about 1.4 metres apart");
-        check(facing(speaker, dx, dz) > distance * .99 && facing(listener, -dx, -dz) > distance * .99,
-            "Both bystanders face their conversation partner");
+    }
+
+    private static void checkBystanderMark(NpcStaging.Pose resident, java.util.List<AshoreDirector.Neighbour> neighbours) {
+        check(resident.look() == NpcStaging.Look.AHEAD && resident.phase() <= -1 && resident.phase() > -2,
+            "Bystanders loop their clips without tracking Carlo");
+        // Sample the space occupied around each mark as well as the mark itself.
+        for (float dx : new float[]{-.4f, 0, .4f}) for (float dz : new float[]{-.4f, 0, .4f}) {
+            float x = resident.x() + dx, z = resident.z() + dz;
+            check(VillageLayout.walkable(x, z) && AshoreDirector.allowsWalking(x, z),
+                resident.id() + " keeps clear of village and house obstacles");
+            check(Math.abs(VillageLayout.ground(x, z) - VillageLayout.ground(resident.x(), resident.z())) < .12f,
+                resident.id() + " stands on even ground");
+        }
+        var shoreLane = new VillageLayout.Point(-16.5f, VillageLayout.LANDING.z());
+        var houseLane = new VillageLayout.Point(-16.5f, AshoreDirector.HOUSE_Z - ENTRY_X);
+        check(laneDistance(resident, VillageLayout.LANDING, shoreLane) > 2
+            && laneDistance(resident, shoreLane, houseLane) > 2
+            && laneDistance(resident, houseLane, AshoreDirector.toWorld(ENTRY_X, PORCH_Z)) > 2,
+            resident.id() + " leaves Carlo's routes clear");
+        for (var neighbour : neighbours)
+            check(!new VillageLayout.Point(resident.x(), resident.z()).near(neighbour.position(), 3),
+                resident.id() + " stages well away from the Day 3 Neighbours");
+    }
+
+    static void dayThreeHome() {
+        var game = campaignDay(3);
+        game.startDay();
+        game.finishDay();
+        game.reachShore();
+        check(game.sleep(AshoreDirector.toWorld(WAKE_X, WAKE_Z)) && game.dayNumber() == 4,
+            "Carlo can skip talking to Mama and sleep until Day 4");
+
+        StoryRunner story = StoryRunner.load(3);
+        AshoreDirector home = story.land(3);
+        for (var neighbour : home.villageCast()) {
+            float dx = AshoreDirector.FRONT_X - neighbour.x(), dz = AshoreDirector.HOUSE_Z - ENTRY_X - neighbour.z();
+            check(facing(neighbour, dx, dz) > Math.hypot(dx, dz) * .999, neighbour.id() + " faces the banner");
+        }
+        var maria = pose(home, NpcStaging.Cast.MARIA);
+        check(maria.x() == Fixture.CHAIR_BACK.x && maria.z() == Fixture.CHAIR_BACK.z
+            && maria.move() == NpcStaging.Move.SIT && maria.look() == NpcStaging.Look.CARLO,
+            "Maria sits at the dining table and looks at Carlo");
+        var spot = home.nearbySpot(AshoreDirector.toWorld(1.94f, -3.81f));
+        check(spot != null && spot.prompt().equals("Talk to Mama") && home.openingShot(spot).isEmpty()
+            && home.use(spot) && story.kind() == StoryRunner.Kind.MONOLOGUE, "Talk to Mama is an optional Spot");
+        check(story.speaker().equals("Maria") && story.line().contains("banner's up")
+            && story.line().contains("Vincent will be home soon"), "Maria tells Carlo the banner is up");
+        story.advanceLine();
+        check(story.speaker().equals("Carlo"), "Carlo replies");
+        story.advanceLine();
+        check(story.kind() == null && home.bedReady() && home.nearbySpot(spot.world()) == null,
+            "The two-line exchange ends and bed remains available");
+    }
+
+    private static void checkGroup(java.util.List<NpcStaging.Pose> people) {
+        double x = people.stream().mapToDouble(NpcStaging.Pose::x).average().orElseThrow();
+        double z = people.stream().mapToDouble(NpcStaging.Pose::z).average().orElseThrow();
+        for (var first : people) {
+            float dx = (float)x - first.x(), dz = (float)z - first.z();
+            check(facing(first, dx, dz) > Math.hypot(dx, dz) * .99, "Bystanders face the centre of their group");
+            for (var second : people) if (first != second)
+                check(Math.abs(Math.hypot(first.x() - second.x(), first.z() - second.z()) - 1.4) < .05,
+                    "Bystanders stand about 1.4 metres apart");
+        }
     }
 
     private static double laneDistance(NpcStaging.Pose pose, VillageLayout.Point from, VillageLayout.Point to) {
@@ -128,7 +579,7 @@ public final class StoryRunnerChecks {
             var maria = STAGING.get(shot).stream().filter(mark -> mark.person() == Person.MARIA).findFirst().orElseThrow();
             var vincent = STAGING.get(shot).stream().filter(mark -> mark.person() == Person.VINCENT).findFirst().orElseThrow();
             check(maria.seated() && Fixture.BENCH.contains(maria.x(), .43f, maria.z())
-                && Math.abs(maria.z()-NEWS_SEAT_Z) > .60f && !vincent.seated(), "Nanay and Carlo share the bench while Vincent stands");
+                && Math.abs(maria.z()-NEWS_SEAT_Z) > .60f && !vincent.seated(), "Mama and Carlo share the bench while Vincent stands");
         }
         STAGING.forEach((shot, marks) -> {
             for (Mark mark : marks) {
@@ -144,11 +595,13 @@ public final class StoryRunnerChecks {
                 };
                 check(mark.room() == expected, shot + " stages " + mark.person() + " in " + expected);
                 for (int i = 0; i <= 20; i++) {
-                    float x = mark.x(i/20f), z = mark.z(i/20f), radius = .22f * mark.size();
+                    float x = mark.x(i/20f), z = mark.z(i/20f);
+                    boolean child = mark.person() == Person.VINCENT && (shot.equals("arrive-home") || shot.equals("birthday-at-home"));
+                    float radius = child ? .15f : .25f;
                     check(expected.area.contains(x, z), shot + " position for " + mark.person() + " stays in " + expected);
                     for (Wall wall : WALLS) {
                         var a = wall.area();
-                        if (wall.base() < 1.55f * mark.size()) {
+                        if (wall.base() < (child ? 1.05f : 1.73f)) {
                             check(x+radius <= a.left() || x-radius >= a.right() || z+radius <= a.back()
                                 || z-radius >= a.front(), shot + " gives " + mark.person() + " wall clearance");
                         }
@@ -194,12 +647,12 @@ public final class StoryRunnerChecks {
             "A fresh landing starts the escort and leaves the house films pending");
         var point = VillageLayout.LANDING;
         for (int i=0; i<40; i++) point = game.moveAshore(point,-.10f,0);
-        var tatay = first.villageCast().get(0);
-        check(tatay.move()==NpcStaging.Move.WALK && tatay.x()>point.x(), "Tatay follows Carlo along the route");
+        var papa = first.villageCast().get(0);
+        check(papa.move()==NpcStaging.Move.WALK && papa.x()>point.x(), "Papa follows Carlo along the route");
         game.moveAshore(point,0,0);
         var waiting = first.villageCast().get(0);
-        check(waiting.move()==NpcStaging.Move.IDLE && tatay.x()==waiting.x() && tatay.z()==waiting.z(),
-            "Tatay holds his position when Carlo stops");
+        check(waiting.move()==NpcStaging.Move.IDLE && papa.x()==waiting.x() && papa.z()==waiting.z(),
+            "Papa holds his position when Carlo stops");
         check(first.enterFirstHome() && !first.enterFirstHome(), "Only one front-door entry starts arrival");
         while (first.shot().equals("arrive-home")) first.advance(.2f);
         var save = java.nio.file.Files.createTempFile("arrival-checkpoint", ".properties");
@@ -299,7 +752,7 @@ public final class StoryRunnerChecks {
             again.advance(60f);
             check(!resumed.sleep(VillageLayout.LANDING), "Bed needs Carlo beside it");
             check(again.bedReady() && again.idleShot().equals("dinner-together"), "Bed opens after dinner");
-            check(again.use(picture) && resumed.story().line().equals("Rest in peace, pa."), "The picture prompts the line");
+            check(again.use(picture) && resumed.story().line().equals("Rest in peace, Pa."), "The picture prompts the line");
             check(!resumed.sleep(wake), "Bed waits for the spoken line");
             resumed.story().update(10f);
             check(beyond(wake, AshoreDirector.BED_REACH, p -> !Room.BEDROOM.area.contains(AshoreDirector.houseX(p), AshoreDirector.houseZ(p)))
@@ -389,22 +842,20 @@ public final class StoryRunnerChecks {
         }
     }
 
-    public static void presentDayTatayReferences() throws java.io.IOException {
-        var reference = java.util.regex.Pattern.compile("\\b(?:tatay|tay|augustin|father|dad)\\b",
-            java.util.regex.Pattern.CASE_INSENSITIVE);
-        var expected = java.util.Map.of(
-            "day.story", "A year after Tatay's death, eighteen-year-old Carlo takes the bangka out from Barangay Trintsera. He brings along the notebook Vincent gave him.",
-            "scene.dinner-news.line.1", "Maria | Come eat while it's hot. I fried the fish in Tatay's old pan.");
-        for (int day = 2; day <= 5; day++) {
+    /** Augustin is Papa (or Pa) and Maria is Mama (or Ma) in every line; he speaks only on Day 1. */
+    public static void papaAndMamaNames() throws java.io.IOException {
+        var oldNames = java.util.regex.Pattern.compile("\\b(?:tatay|tay|nanay|nay)\\b", java.util.regex.Pattern.CASE_INSENSITIVE);
+        var living = java.util.regex.Pattern.compile("\\b(?:augustin|father|dad)\\b", java.util.regex.Pattern.CASE_INSENSITIVE);
+        for (int day = 1; day <= 5; day++) {
             var script = FatherVoice.loadScript(day);
-            var references = new java.util.HashMap<String, String>();
             for (String key : script.stringPropertyNames()) {
                 String value = script.getProperty(key);
-                if (reference.matcher(value).find()) references.put(key, value);
+                check(!oldNames.matcher(value).find(), "Day " + day + " " + key + " still says Tatay or Nanay: " + value);
+                if (day > 1) check(!living.matcher(value).find(), "Papa speaks or is named after Day 1: " + key + "=" + value);
             }
-            check(references.equals(day == 2 ? expected : java.util.Map.of()),
-                "Unexpected present-day Tatay references in Day " + day + ": " + references);
         }
+        var day2 = FatherVoice.loadScript(2);
+        check(day2.getProperty("day.story").startsWith("A year after Papa's death"), "Day 2 marks Papa's death");
     }
 
     public static void weatherBeforeRadio() throws java.io.IOException {

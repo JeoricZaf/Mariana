@@ -8,6 +8,8 @@ import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g3d.Model;
 import com.badlogic.gdx.graphics.g3d.Renderable;
 import com.badlogic.gdx.graphics.g3d.attributes.IntAttribute;
+import com.badlogic.gdx.graphics.g3d.attributes.FloatAttribute;
+import com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute;
 import com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader;
 import com.badlogic.gdx.graphics.g3d.shaders.DefaultShader;
 import com.badlogic.gdx.utils.Disposable;
@@ -74,11 +76,29 @@ final class RealisticAssets implements Disposable {
                 texture.setAnisotropicFilter(4);
                 return texture;
             }));
+        if (file.path().startsWith("models/characters/")) {
+            // Legacy cast bundles can contain mouth tracks. Keep those bones in their bind pose.
+            for (var clip : model.animations) {
+                for (int i = clip.nodeAnimations.size - 1; i >= 0; i--) {
+                    String bone = clip.nodeAnimations.get(i).node.id;
+                    if (bone.equals("jaw") || bone.startsWith("mouth_")
+                        || bone.startsWith("lip_") || bone.startsWith("cheek_"))
+                        clip.nodeAnimations.removeIndex(i);
+                }
+            }
+        }
+        for (var material : model.materials) {
+            if (file.path().startsWith("models/characters/") && material.id.startsWith("cutout-")) {
+                // Character exporters reserve cutouts for hair and brows.
+                material.set(FloatAttribute.createAlphaTest(.42f));
+                material.set(new BlendingAttribute(false, GL20.GL_ONE, GL20.GL_ZERO, 1));
+            }
+        }
         // Models own their meshes. This cache owns maps shared by different tools.
         var owned=model.getManagedDisposables().iterator();
         while(owned.hasNext())if(owned.next() instanceof Texture)owned.remove();
         // Village sheets already have reverse faces; drawing both layers causes depth fighting.
-        int cullFace=file.path().equals("models/malitbog/village.g3dj")
+        int cullFace=file.path().equals("models/trintsera/village.g3dj")
             || file.path().startsWith("models/houses/") ? GL20.GL_BACK : GL20.GL_NONE;
         for(var material:model.materials)material.set(IntAttribute.createCullFace(cullFace));
         for(Pixmap p : preloadedPixmaps.values()) p.dispose();

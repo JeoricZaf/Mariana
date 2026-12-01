@@ -1,0 +1,40 @@
+{
+  "id": "dock-worker",
+  "height_m": 1.78,
+  "body_mix": {
+    "male-young": 0.53,
+    "male-old": 0.47
+  },
+  "body_shape": "averagemuscle-averageweight",
+  "skin": "dock-skin",
+  "garments": {
+    "elvs_male_tankshirt1": "ecru",
+    "elvs_male_trouser_short_2": "olive"
+  },
+  "hair": "culturalibre_hair_02",
+  "brows": "eyebrow001",
+  "shoes": "elvs_male_flip_flop_sandals1",
+  "eyes": "low-poly",
+  "muscle_mix": {
+    "male-young": 0.62
+  },
+  "headwear": {
+    "source": "legacy/Mariana-Character-Pack/source/dock-worker.blend",
+    "objects": [
+      "Work cap"
+    ]
+  },
+  "runtime_clips": [
+    "idle-subtle",
+    "idle-talking",
+    "walk",
+    "turn-right-90",
+    "sitting-idle",
+    "sitting-enter",
+    "sitting-talking",
+    "jog",
+    "hold",
+    "walk-carry",
+    "place"
+  ]
+}

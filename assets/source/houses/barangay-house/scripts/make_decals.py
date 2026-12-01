@@ -222,7 +222,7 @@ def _add_paper_grain(rng: np.random.Generator, c, h, strength=0.025):
 # 16 Individual 512x512 Decal Tiles
 # ---------------------------------------------------------------------------
 def _tile_family_portrait(rng, yy, xx):
-    """(0,0) Warm vintage coastal Filipino family portrait by a bangka and Malitbog bay."""
+    """(0,0) Warm vintage coastal Filipino family portrait by a bangka and Trintsera bay."""
     c, r, m, h, ao = _make_canvas(CELL, bg=(0.90, 0.87, 0.79), rough=0.45)
     # Archival cream mat border -> inner photo area (32..480)
     px0, py0, px1, py1 = 36, 36, 476, 476
@@ -286,7 +286,7 @@ def _tile_family_portrait(rng, yy, xx):
 
 
 def _tile_coastal_seascape(rng, yy, xx):
-    """(1,0) Painted Malitbog golden-dusk seascape with bangka & coconut palms."""
+    """(1,0) Painted Trintsera golden-dusk seascape with bangka & coconut palms."""
     c, r, m, h, ao = _make_canvas(CELL, bg=(0.88, 0.85, 0.78), rough=0.62)
     px0, py0, px1, py1 = 28, 28, 484, 484
     in_p = (xx >= px0) & (xx < px1) & (yy >= py0) & (yy < py1)
@@ -379,14 +379,14 @@ def _tile_last_supper_altar(rng, yy, xx):
 
 
 def _tile_calendar_nov(rng, yy, xx):
-    """(3,0) Authentic Filipino wall calendar: MALITBOG HARBOR SUPPLY - NOV 2026."""
+    """(3,0) Authentic Filipino wall calendar: TRINTSERA HARBOR SUPPLY - NOV 2026."""
     c, r, m, h, ao = _make_canvas(CELL, bg=(0.94, 0.91, 0.84), rough=0.78)
     # Top terracotta-red header banner
     _rect(c, 16, 16, 496, 146, (0.66, 0.23, 0.17), h=h, hv=0.53)
     _rect(c, 16, 142, 496, 152, (0.19, 0.31, 0.42))
     # Tiny cream hanging hole at top center
     _ellipse(c, yy, xx, 256, 30, 8, 8, (0.28, 0.24, 0.20), h=h, hv=0.30)
-    _draw_text(c, "MALITBOG HARBOR", 256, 52, 4, (0.96, 0.93, 0.85), center=True)
+    _draw_text(c, "TRINTSERA HARBOR", 256, 52, 4, (0.96, 0.93, 0.85), center=True)
     _draw_text(c, "BOAT & FISHING SUPPLY", 256, 94, 2, (0.94, 0.84, 0.66), center=True)
     # Month title bar
     _draw_text(c, "NOVEMBER 2026", 256, 166, 4, (0.16, 0.22, 0.28), center=True)
@@ -451,7 +451,7 @@ def _tile_wall_clock(rng, yy, xx):
         ny = cy + math.sin(ang) * nr - 14
         sc = 5 if hr in (12, 3, 6, 9) else 4
         _draw_text(c, str(hr), nx, ny, sc, (0.14, 0.14, 0.14), center=True)
-    _draw_text(c, "MALITBOG", cx, 168, 2, (0.42, 0.38, 0.33), center=True)
+    _draw_text(c, "TRINTSERA", cx, 168, 2, (0.42, 0.38, 0.33), center=True)
     # Clock hands set to 4:10 (warm late-afternoon homecoming!)
     _line(c, yy, xx, cx, cy, cx + 82, cy + 54, 11.0, (0.14, 0.13, 0.13), h=h, hv=0.62)   # hour hand
     _line(c, yy, xx, cx, cy, cx + 124, cy - 72, 7.5, (0.16, 0.15, 0.15), h=h, hv=0.64)   # minute hand
@@ -485,7 +485,7 @@ def _tile_tv_screen(rng, yy, xx):
     _rect(c, 36, 386, 134, 426, (0.74, 0.18, 0.16))
     _draw_text(c, "LIVE", 85, 396, 3, (0.96, 0.96, 0.94), center=True)
     _draw_text(c, "VISAYAS WEATHER", 152, 390, 3, (0.94, 0.94, 0.90))
-    _draw_text(c, "MALITBOG BAY 29C", 152, 420, 2, (0.82, 0.88, 0.92))
+    _draw_text(c, "TRINTSERA BAY 29C", 152, 420, 2, (0.82, 0.88, 0.92))
     # Gentle CRT/LCD scanlines
     scan = 0.93 + 0.07 * np.sin(yy * 1.6)
     c[24:444, 22:490] *= scan[24:444, 22:490, None]
@@ -593,7 +593,7 @@ def _tile_tide_chart_poster(rng, yy, xx):
     c, r, m, h, ao = _make_canvas(CELL, bg=(0.91, 0.87, 0.77), rough=0.80)
     _border(c, 16, 16, 496, 496, 6, (0.18, 0.29, 0.39))
     _rect(c, 22, 22, 490, 96, (0.18, 0.29, 0.39))
-    _draw_text(c, "MALITBOG TIDES", 232, 38, 3, (0.94, 0.90, 0.80), center=True)
+    _draw_text(c, "TRINTSERA TIDES", 232, 38, 3, (0.94, 0.90, 0.80), center=True)
     _draw_text(c, "HIGH / LOW SEA LEVEL", 232, 70, 2, (0.76, 0.84, 0.86), center=True)
     # Tiny compass rose top-right
     _ring(c, yy, xx, 448, 59, 20, 24, (0.86, 0.74, 0.46))
@@ -645,7 +645,7 @@ def _tile_rice_sack_print(rng, yy, xx):
     _border(c, 42, 62, 470, 462, 4, (0.70, 0.24, 0.18))
     # Bold header banner
     _rect(c, 52, 78, 460, 152, (0.16, 0.32, 0.50))
-    _draw_text(c, "MALITBOG", 256, 98, 5, (0.95, 0.92, 0.84), center=True)
+    _draw_text(c, "TRINTSERA", 256, 98, 5, (0.95, 0.92, 0.84), center=True)
     _draw_text(c, "DINORADO", 256, 174, 5, (0.72, 0.20, 0.16), center=True)
     # Central golden rice-stalk sheaf emblem
     _ellipse(c, yy, xx, 256, 294, 86, 62, (0.86, 0.72, 0.34), alpha=0.30)

@@ -8,6 +8,8 @@ vec3 boldHorizon() {
     vec3 overcast=mix(vec3(.64,.58,.56),vec3(.60,.66,.68),day);
     return mix(clear,overcast,boldCloudCover());
 }
+// u_predawn: the Morning before dawn (1 = dark blue sky, 0 = the 05:00 sky at sea). Unset is 0.
+uniform float u_predawn;
 float skyHash(vec2 p) {
     p=fract(p*vec2(.1031,.11369));
     p+=dot(p,p.yx+19.19);
@@ -55,6 +57,13 @@ vec3 atmosphereDirection(vec3 rd, bool clouds) {
     color=mix(color,color*vec3(1.10,1.035,.88)+vec3(.018,.008,0),heatHaze*.58);
     color=mix(color,vec3(.89,.78,.59),exp(-abs(rd.y)*13.0)*heatHaze*.21);
     color=mix(color,vec3(.43,.51,.53),u_fogAmount*(.42+exp(-abs(rd.y)*4.0)*.48));
+    if(u_predawn>0.0) {
+        vec3 night=mix(vec3(.075,.10,.18),vec3(.016,.028,.072),pow(max(rd.y,0.0),.5));
+        vec2 east=normalize(u_sunDirection.xz+vec2(1e-4));
+        float toward=max(dot(normalize(rd.xz+vec2(1e-4)),east),0.0);
+        night+=vec3(.15,.085,.055)*pow(toward,5.0)*exp(-max(rd.y,0.0)*8.0);
+        color=mix(color,night,u_predawn);
+    }
     return color+vec3(.58,.67,.76)*u_lightning*.72;
 }
 

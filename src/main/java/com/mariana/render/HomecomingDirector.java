@@ -9,7 +9,6 @@ import com.mariana.model.EndingDirector;
 import com.mariana.model.EndingDirector.Beat;
 import com.mariana.model.VillageLayout;
 
-import static com.mariana.model.NpcStaging.*;
 import static com.mariana.model.EndingDirector.Beat.*;
 
 public final class HomecomingDirector {
@@ -18,8 +17,8 @@ public final class HomecomingDirector {
     private static final float Z = VillageLayout.MOORING.z();
     private static final float CROSSING_START = 96f, ARRIVAL_START = 74f, DOCKING_START = M+20f;
     private static final Passage[] PASSAGES = {
-        new Passage(0, 2.8f, 97, 78, false, .85f),
-        new Passage(2.8f, 5.4f, 78, 58, false, 1),
+        new Passage(0, 2.8f, 97, 78, true, .85f),
+        new Passage(2.8f, 5.4f, 78, 58, true, 1),
         new Passage(5.4f, 8.1f, 58, 33, true, .86f),
         new Passage(8.1f, 10.8f, 33, M, true, .55f),
         new Passage(10.8f, 13, M, M, true, 0)
@@ -30,7 +29,6 @@ public final class HomecomingDirector {
     private static final float HOME_HEAD_TURN = 10.8f;
     private static final float PRAYER_Z = 1.4f;
     static final float ARRIVAL_CREDIT_X = 20f, ARRIVAL_CREDIT_Y = 4.6f, ARRIVAL_CREDIT_Z = -4.5f;
-    static final float EVAC_CREDIT_X = -23.9f, EVAC_CREDIT_Y = 5.06f, EVAC_CREDIT_Z = -10.45f;
 
     /** Deck-local eye, target, vertical FOV and seconds spent turning toward this pose. */
     private enum DeckBeat {
@@ -94,7 +92,7 @@ public final class HomecomingDirector {
 
     private void dayOneHomeFrame(PerspectiveCamera camera, SceneState scene) {
         Vector3 seat = new Vector3(.60f, CHILD_SEATED_DECK, 1.90f);
-        Vector3 atStern = new Vector3(-.18f, 1.65f, 3.75f).sub(seat).nor();
+        Vector3 atStern = new Vector3(FatherActor.ENGINE_SEAT_X + .25f, 1.65f, FatherActor.ENGINE_SEAT_Z - .19f).sub(seat).nor();
         Vector3 eye = seat.cpy().rotate(Vector3.Y, scene.boatYaw).add(scene.boatX, BoatDeck.DRAFT, scene.boatZ);
         Vector3 atVillage = new Vector3(-8f, 2.3f, -25f).sub(eye).rotate(Vector3.Y, -scene.boatYaw).nor();
         float t = ease(elapsed / HOME_HEAD_TURN);
@@ -123,11 +121,10 @@ public final class HomecomingDirector {
         Beat beat = ending.beat();
         float t = ending.progress();
         scene.endingBeat = beat;
-        scene.endingCast = ending.shoreCast();
+        scene.endingAboard = onDeck(beat) || good && (beat == FADE || beat == CREDITS);
         scene.endingProgress = t;
         scene.endingCredit = ending.credit();
         scene.capsizeMotion = null;
-        scene.starterPull = ending.starterPull();
         scene.dayProgress = good ? .57f : .75f;
         float wind = good ? switch (beat) {
             case REPORT, TITLE, ENGINE_START -> .22f;
@@ -165,21 +162,11 @@ public final class HomecomingDirector {
                 boatAt(scene, MathUtils.lerp(DOCKING_START, M, 1-(1-t)*(1-t)), true, .55f*(1-t));
                 DeckBeat.DRIVE.frame(camera, scene, DeckBeat.DRIVE, 1.37f);
             }
-            case REUNION -> {
-                boatAt(scene, M, true, 0);
-                float stride = ease(t/.76f);
-                float x = SHORE_X+2.35f*(1-stride), z = SHORE_Z;
-                look(camera, 55, x, walkingEye(x, z, stride), z, SHORE_X-2.05f, 2.22f, SHORE_Z-.02f);
-            }
-            case EVACUATION -> {
-                boatAt(scene, M, true, 0);
-                evacuation(camera,t);
-            }
-            case FADE -> {
+            case FADE, CREDITS -> {
                 if (good) {
+                    // Black over Carlo's seat at the mooring: the ride ends where it docked.
                     boatAt(scene, M, true, 0);
-                    scene.endingProgress = 1;
-                    evacuation(camera,1);
+                    DeckBeat.DRIVE.frame(camera, scene, DeckBeat.DRIVE, 1.37f);
                 } else prayer(camera, scene, 1);
             }
             case QUIET_PAUSE, CAPSIZE -> stormEye(camera, scene, ending);
@@ -200,17 +187,6 @@ public final class HomecomingDirector {
         float remaining = 1-t;
         return MathUtils.lerp(ARRIVAL_START,DOCKING_START,ease(t))
             + entry*t*remaining*remaining - exit*t*t*remaining;
-    }
-
-    private static void evacuation(PerspectiveCamera camera, float t) {
-        float x = MathUtils.lerp(SHORE_X,EVAC_X,t);
-        float z = MathUtils.lerp(SHORE_Z,EVAC_Z,t);
-        look(camera, 55, x, walkingEye(x,z,t), z, EVAC_CREDIT_X-.95f, MathUtils.lerp(2.49f,4.08f,t), EVAC_CREDIT_Z);
-    }
-
-    private static float walkingEye(float x, float z, float travel) {
-        return VillageLayout.ground(x,z)+EyeHeight.ADULT_STANDING
-            + .025f*MathUtils.sin(travel*68)*MathUtils.sin(travel*MathUtils.PI);
     }
 
     private static void stormEye(PerspectiveCamera camera, SceneState scene, EndingDirector ending) {

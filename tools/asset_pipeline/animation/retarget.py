@@ -242,25 +242,43 @@ def retarget(args, profile):
         height_delta = (axis @ (sample[source_pelvis].translation - samples[0][source_pelvis].translation)).z * scale
         pelvis.location = world_vertical * height_delta
         pelvis_local[frame] = pelvis.location.copy()
+        pelvis.keyframe_insert("location", frame=frame, group=pelvis_name)
         bpy.context.view_layer.update()
         ground_samples.append(min(sole_minima(scene, profile["sole_mesh"])))
-    # One offset for the whole clip keeps the source vertical motion intact.
-    lift = profile["ground_z_m"] - median(ground_samples)
-    for frame, location in pelvis_local.items():
-        pelvis.location = location + world_vertical * lift
-        pelvis.keyframe_insert("location", frame=frame, group=pelvis_name)
 
     action, slot = motion_action(rig)
     action.name = profile["clip_name"]
     for curve in action_curves(action, slot):
         for point in curve.keyframe_points:
             point.interpolation = "LINEAR"
+
+    # One offset for the whole clip keeps the source vertical motion intact.
+    ground = profile["ground_z_m"]
+    lift = ground - median(ground_samples)
+    if profile.get("calibrate_sole_range"):
+        limits = profile["thresholds"]
+        all_soles = []
+        for step in range(len(samples) * 2 - 1):
+            scene_frame(scene, step / 2)
+            all_soles.extend(sole_minima(scene, profile["sole_mesh"]))
+        lower = ground + limits["sole_min_z_m"] - min(all_soles)
+        upper = ground + limits["sole_max_z_m"] - max(all_soles)
+        if lower > upper:
+            raise ValueError("No single pelvis offset fits the clip's sole height limits")
+        # Leave room for the small pose change from the GLB round trip.
+        margin = min(.001, (upper - lower) / 2)
+        lift = max(lower + margin, min(lift, upper - margin))
+    for frame, location in pelvis_local.items():
+        pelvis.location = location + world_vertical * lift
+        pelvis.keyframe_insert("location", frame=frame, group=pelvis_name)
     scene.frame_start, scene.frame_end = 0, len(samples) - 1
     scene.frame_set(0)
 
-    if args.out.suffix.lower() == ".blend":
+    editable = args.out if args.out.suffix.lower() == ".blend" else args.editable_out
+    if editable:
         action.use_fake_user = True
-        bpy.ops.wm.save_as_mainfile(filepath=str(args.out.resolve()), copy=True)
+        bpy.ops.wm.save_as_mainfile(filepath=str(editable.resolve()), copy=True)
+    if args.out.suffix.lower() == ".blend":
         return
 
     for obj in meshes:
@@ -284,6 +302,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("target", "clip", "profile", "out"):
         parser.add_argument(f"--{name}", type=Path, required=True)
+    parser.add_argument("--editable-out", type=Path, help="Save the same Action to a .blend beside the GLB")
     parser.add_argument("--action", help="Select an exact action name for a multi-action clip")
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
     if args.out.suffix.lower() not in {".blend", ".glb"}:
@@ -291,6 +310,10 @@ def main():
     paths = {getattr(args, item).resolve() for item in ("target", "clip", "profile")}
     if args.out.resolve() in paths:
         parser.error("Output must not overwrite an input")
+    if args.editable_out and (args.out.suffix.lower() != ".glb" or
+                              args.editable_out.suffix.lower() != ".blend" or
+                              args.editable_out.resolve() in paths):
+        parser.error("--editable-out requires a GLB output and a separate .blend path")
     retarget(args, json.loads(args.profile.read_text(encoding="utf-8-sig")))
 
 

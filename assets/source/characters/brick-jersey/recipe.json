@@ -1,0 +1,39 @@
+{
+  "id": "brick-jersey",
+  "height_m": 1.62,
+  "body_mix": {
+    "male-young": 0.55,
+    "male-child": 0.45
+  },
+  "body_shape": "averagemuscle-minweight",
+  "skin": "fisher-skin",
+  "garments": {
+    "elvs_male_athletic_tank1": "brick",
+    "elvs_male_trouser_short_2": "olive"
+  },
+  "hair": "short02",
+  "brows": "eyebrow001",
+  "shoes": "elvs_male_flip_flop_sandals1",
+  "eyes": "low-poly",
+  "runtime_clips": [
+    "idle-subtle",
+    "idle-talking",
+    "walk",
+    "turn-right-90",
+    "sitting-idle",
+    "sitting-enter",
+    "sitting-talking",
+    "jog",
+    "hold",
+    "walk-carry",
+    "place",
+    "idle-foldarms",
+    "idle-listening",
+    "head-nod",
+    "greeting",
+    "crouch-idle",
+    "sit-ground-idle",
+    "fixing-kneeling",
+    "walk-relaxed"
+  ]
+}

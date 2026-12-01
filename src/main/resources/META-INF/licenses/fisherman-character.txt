@@ -1,11 +1,21 @@
-Fisherman character (models/characters/fisherman.g3dj, models/characters/fisherman-day1.g3dj, models/characters/fisherman-ashore.g3dj and models/characters/maps/fisherman-*.png)
+Augustin (fisherman.g3db, fisherman-day1.g3db, fisherman-ashore.g3db and maps/fisherman-*.png)
 
-Built in the project's MARIANA-CHARACTER-PACKS character pack.
+Built in the Mariana character pack.
 
-- Base mesh, shape targets, skeleton and low-poly eyes: MakeHuman / MPFB2 system assets, CC0 1.0.
-- Base garment topologies (shirt, shorts, sandals reference), stylized and re-textured:
-  "elvs_male_boho_top1", "elvs_male_trouser_short_2" and "elvs_male_flip_flop_sandals1"
-  by Elvaerwyn, MakeHuman community assets, licensed CC BY 4.0
-  (https://creativecommons.org/licenses/by/4.0/). Changes: refit, resculpted and repainted.
-- Hair, brows, sandals, cuffs, placket, buttons, pocket, all 27 painted maps, the rig and the
-  Day 1 animation clips: made for this project.
+MakeHuman / MPFB2, CC0 1.0. Base mesh, shape targets, rig and weights:
+https://github.com/makehumancommunity/mpfb2/tree/9de0707fdc88438d7c53a1a2ac7937d9221e2431
+System assets, CC0 1.0. Short02 hair, eyebrow001, skin and low-poly eyes:
+https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
+
+Elvaerwyn, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+The shirt, shorts and sandals were fitted, reweighted and retextured.
+- elvs_male_boho_top1: https://static.makehumancommunity.org/assets/assetpacks/shirts02.html
+- elvs_male_trouser_short_2: https://static.makehumancommunity.org/assets/assetpacks/pants03.html
+- elvs_male_flip_flop_sandals1: https://static.makehumancommunity.org/assets/assetpacks/shoes02.html
+
+The cuffs, placket, buttons, pocket, hairline detail, painted maps and procedural
+boat clips are Mariana work. The ashore clips came from Mesh2Motion CC0 1.0 at
+2609e0345371763c4c390f751d79021285da04b1, with the local Mariana hold and place
+Actions and the existing jog ground-contact edit.
+https://github.com/Mesh2Motion/mesh2motion-app/tree/2609e0345371763c4c390f751d79021285da04b1
+https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/LICENSE-CC0.MD

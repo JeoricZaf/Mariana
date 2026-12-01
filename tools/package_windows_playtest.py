@@ -27,6 +27,10 @@ REPRESENTATIVE_ASSETS = (
     "models/boat/boat.g3db",
     "shaders/ocean.vert",
 )
+WINDOWS_LAUNCHERS = {
+    "Play Mariana.vbs": ROOT / "tools/distribution/play-windows.vbs",
+    "play.bat": ROOT / "tools/distribution/play-windows.bat",
+}
 
 
 def git(*args):
@@ -54,8 +58,9 @@ def verify_archive(path, expected, jar, commit, libraries, lfs_objects):
         with archive.open("Mariana/mariana.jar") as packaged:
             require(hashlib.file_digest(packaged, "sha256").hexdigest() == sha256(jar),
                     "Packaged JAR differs from the fresh build")
-        require(archive.read("Mariana/play.bat") == (ROOT / "tools/distribution/play-windows.bat").read_bytes(),
-                "Packaged launcher mismatch")
+        for name, source in WINDOWS_LAUNCHERS.items():
+            require(archive.read("Mariana/" + name) == source.read_bytes(),
+                    f"Packaged launcher mismatch: {name}")
         require(archive.read("Mariana/" + RAIN_OVERLAY) == (ROOT / RAIN_OVERLAY).read_bytes(),
                 "Packaged rain splash overlay mismatch")
     # The embedded JAR matched byte for byte, so inspect the seekable build output.
@@ -97,7 +102,7 @@ def package(work, output, commit, runtime_zip):
     notices = git("ls-files", "-z", "--", "third-party-licenses", "third-party-sources").rstrip("\0").split("\0")
     files = {name: ROOT / name for name in
              [*libraries, *notices, "DEPENDENCIES.json", "THIRD_PARTY_NOTICES.md", RAIN_OVERLAY]}
-    files.update({"mariana.jar": jar, "play.bat": ROOT / "tools/distribution/play-windows.bat"})
+    files.update({"mariana.jar": jar, **WINDOWS_LAUNCHERS})
 
     staged = work / output.name
     with zipfile.ZipFile(runtime_zip) as runtime, zipfile.ZipFile(staged, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -107,7 +112,7 @@ def package(work, output, commit, runtime_zip):
                 continue
             require(info.filename.startswith(RUNTIME_ROOT), "Unexpected Temurin runtime directory")
             runtime_files["runtime/" + info.filename.removeprefix(RUNTIME_ROOT)] = info
-        for name in ("bin/java.exe", "bin/server/jvm.dll", "lib/modules", "legal/java.base/LICENSE",
+        for name in ("bin/java.exe", "bin/javaw.exe", "bin/server/jvm.dll", "lib/modules", "legal/java.base/LICENSE",
                      "legal/java.base/ASSEMBLY_EXCEPTION", "release"):
             require("runtime/" + name in runtime_files, f"Missing Temurin file: {name}")
         for name, path in files.items():

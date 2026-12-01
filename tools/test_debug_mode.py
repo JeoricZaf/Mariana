@@ -28,7 +28,7 @@ class DebugModeIntegration(unittest.TestCase):
             self.assertTrue(reply['ok'], reply)
             return reply
 
-        manifest = json.loads((ROOT / 'src/main/resources/models/malitbog/village.manifest.json').read_text())
+        manifest = json.loads((ROOT / 'src/main/resources/models/trintsera/village.manifest.json').read_text())
         def actual_bounds(group_id):
             entries = [entry for entry in manifest['nodes']
                        if entry.get('group_id') == group_id and 'prototype_id' not in entry]

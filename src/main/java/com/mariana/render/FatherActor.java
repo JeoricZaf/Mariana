@@ -17,35 +17,29 @@ import java.util.Random;
  * Day 1's father, sitting on the bow deck facing the child. Body clips come from Blender
  * (MARIANA-CHARACTER-PACKS/source/characters/animate_fisherman.py): loops he settles into and one-shot acting
  * clips that start and end on his resting pose. On top of them this class lays live acting: eyes lead and the head
- * follows the gaze target (the clip's own nods and tilts ride along), he blinks, his jaw mouths the subtitle and
- * his mouth corners lift with the warmth of the line.
+ * follows the gaze target, and the lids blink.
  */
 final class FatherActor {
     static final String PATH = "models/characters/fisherman-day1.g3db";
-    /** Seated pose in model space, measured in Blender (review/fisherman-day1-checks.json): seat contact height and deck edge. */
-    static final float SEAT_Y = .8269f, EDGE_Z = .3129f;
-    static final String[] LAYERED = {"neck_01", "head", "eye_l", "eye_r", "jaw", "eyelid_upper_l", "eyelid_upper_r",
-        "mouth_corner_l", "mouth_corner_r", "cheek_l", "cheek_r"};
-    private static final float HEAD_YAW = 62, HEAD_UP = 40, HEAD_DOWN = 32, EYE_REACH = 26; // up: leaning in, he still meets the child's eyes
-    /** Speech opens the jaw up to JAW_OPEN, but never past JAW_MOST counting what the clip already opened (no teeth). */
-    private static final float BLINK = .17f, LID_CLOSED = 34, JAW_OPEN = 7, JAW_MOST = 11;
-    /** A full smile in model space (+X his left, +Y up, +Z toward the child): corners up, out and back; cheeks up.
-     *  Same as the clips' face(smile=1) in animate_fisherman.py (SMILE_MM 3). */
-    private static final float[][] SMILE = {{.0072f, .0126f, -.0048f}, {-.0072f, .0126f, -.0048f}, {.0024f, .009f, .0036f}, {-.0024f, .009f, .0036f}};
+    /** Model-space contact measured in assets/source/characters/fisherman-day1/seat.json. */
+    static final float SEAT_Y = .8204f, EDGE_Z = .3129f;
+    static final int BLINK_SIGN = 1;
+    static final String[] LAYERED = {"neck_01", "head", "eye_l", "eye_r", "eyelid_upper_l", "eyelid_upper_r"};
+    private static final float HEAD_YAW = 62, HEAD_UP = 40, HEAD_DOWN = 32, EYE_REACH = 26;
+    private static final float BLINK = .17f, LID_CLOSED = 34;
 
     private final Model model;
     private final ModelInstance body;
     private final AnimationController animation;
-    private final Node chest, neck, head, jaw, lidL, lidR;
-    private final Node[] eyes, smileNodes;
-    private final Vector3[] smileOffsets = new Vector3[4];
+    private final Node chest, neck, head, lidL, lidR;
+    private final Node[] eyes;
     private final Vector3 headRest = new Vector3(), eyeRest = new Vector3(), chestHead = new Vector3();
     private final Vector3 headDir = new Vector3(0, 0, 1), eyeDir = new Vector3(0, 0, 1), aim = new Vector3(), ahead = new Vector3();
     private final Vector3 from = new Vector3(), to = new Vector3(), at = new Vector3();
     private final Quaternion q = new Quaternion(), g = new Quaternion(), delta = new Quaternion(), part = new Quaternion();
     private final Matrix4 inverse = new Matrix4();
     private final Random random = new Random(7);
-    private float blink = 1, nextBlink = 2.5f, jawAngle, smile, time;
+    private float blink = 1, nextBlink = 2.5f, time;
     private int acts = -1;
 
     FatherActor(Model model) {
@@ -56,10 +50,9 @@ final class FatherActor {
             for (NodeAnimation track : clip.nodeAnimations) keyed |= track.node.id.equals(name);
             if (!keyed) throw new IllegalStateException(clip.id + " must key " + name + " so live acting has a base pose");
         }
-        chest = node("spine_03"); neck = node("neck_01"); head = node("head"); jaw = node("jaw");
+        chest = node("spine_03"); neck = node("neck_01"); head = node("head");
         lidL = node("eyelid_upper_l"); lidR = node("eyelid_upper_r");
         eyes = new Node[] {node("eye_l"), node("eye_r")};
-        smileNodes = new Node[] {node("mouth_corner_l"), node("mouth_corner_r"), node("cheek_l"), node("cheek_r")};
         body.calculateTransforms();
         rest(head, headRest); rest(eyes[0], eyeRest);
         animation = new AnimationController(body);
@@ -68,27 +61,28 @@ final class FatherActor {
         animation.update(0);
         // Where "straight ahead" is for his head, held in the chest's frame: leaning or twisting carries it along.
         chestHead.set(forward(head, headRest)).mul(chest.globalTransform.getRotation(g, true).conjugate());
-        for (int i = 0; i < 4; i++)
-            smileOffsets[i] = new Vector3(SMILE[i][0], SMILE[i][1], SMILE[i][2]).mul(smileNodes[i].globalTransform.getRotation(g, true).conjugate());
     }
 
     ModelInstance instance() { return body; }
     boolean has(String clip) { return model.getAnimation(clip) != null; }
 
     /** Sits him on the raised bow deck of this boat, facing aft toward the child. */
+    static final float ENGINE_SEAT_X = -.43f, ENGINE_SEAT_Z = BoatDeck.ENGINE_Z - .35f;
+
     void place(Matrix4 boat) {
         body.transform.set(boat).translate(BoatDeck.FATHER_X, BoatDeck.FATHER_SEAT_Y - SEAT_Y, BoatDeck.FATHER_EDGE_Z - EDGE_Z);
     }
 
+    /** Day 1 ride home: on the starboard bench just ahead of the engine, within reach of its throttle. */
     void placeAtEngine(Matrix4 boat) {
-        body.transform.set(boat).translate(-.43f, 1.03f - SEAT_Y, 3.94f).rotate(Vector3.Y, 147);
+        body.transform.set(boat).translate(ENGINE_SEAT_X, 1.03f - SEAT_Y, ENGINE_SEAT_Z).rotate(Vector3.Y, 147);
     }
 
     /**
      * @param target world point he looks at; @param pointAt world point a point aims for (picks the arm);
-     * mouth and smile 0..1; base is the loop to settle into; a new actId plays act once (if it only just began).
+     * The base is the loop to settle into; a new actId plays act once (if it only just began).
      */
-    void update(float dt, Vector3 target, Vector3 pointAt, float mouth, float smileTarget, String base, int actId, String act, float actTime) {
+    void update(float dt, Vector3 target, Vector3 pointAt, String base, int actId, String act, float actTime) {
         time += dt;
         inverse.set(body.transform).inv();
         if (!has(base)) base = "sit-idle";
@@ -141,14 +135,8 @@ final class FatherActor {
         blink = Math.min(1, blink + dt / BLINK);
         float down = Math.max(0, -MathUtils.asin(MathUtils.clamp(to.y, -1, 1)) * MathUtils.radDeg) * .45f;
         float lid = Math.max(down, MathUtils.sin(blink * MathUtils.PI) * LID_CLOSED);
-        lidL.localTransform.rotate(Vector3.X, lid);
-        lidR.localTransform.rotate(Vector3.X, lid);
-        float clipJaw = delta.set(jaw.rotation).conjugate().mul(jaw.localTransform.getRotation(g, true)).getAngle();
-        if (clipJaw > 180) clipJaw = 360 - clipJaw;
-        jawAngle = MathUtils.lerp(jawAngle, mouth * MathUtils.clamp(JAW_MOST - clipJaw, 0, JAW_OPEN), 1 - (float) Math.exp(-dt * 24f));
-        jaw.localTransform.rotate(Vector3.X, jawAngle);
-        smile = MathUtils.lerp(smile, smileTarget, 1 - (float) Math.exp(-dt * 4f));
-        for (int i = 0; i < 4; i++) smileNodes[i].localTransform.translate(from.set(smileOffsets[i]).scl(smile));
+        lidL.localTransform.rotate(Vector3.X, BLINK_SIGN * lid);
+        lidR.localTransform.rotate(Vector3.X, BLINK_SIGN * lid);
         body.calculateTransforms();
     }
 

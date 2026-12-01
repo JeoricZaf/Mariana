@@ -66,7 +66,8 @@ public final class DesktopLauncher {
             while(true) {
                 try {
                     MarianaGame game = new MarianaGame((options.agent()||options.debug())?run.resolve("save.properties"):options.save(), options.debug()||options.agent()||options.cheats()?run:options.captures(),
-                        options.smoke(),options.muted()||options.smoke(),options.debug()||options.agent(),script,store,settings).agent(options.agent()).cheats(options.cheats());
+                        options.smoke(),options.muted()||options.smoke(),options.debug()||options.agent(),script,store,settings)
+                        .agent(options.agent()).cheats(options.cheats()).loadingScreens(!isolated && script == null);
                     config.setWindowListener(new Lwjgl3WindowAdapter() {
                         @Override public boolean closeRequested() { return game.windowCloseRequested(); }
                     });

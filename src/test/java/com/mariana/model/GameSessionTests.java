@@ -50,6 +50,7 @@ public final class GameSessionTests {
         run("save economy and malformed input edge probes", com.mariana.SaveEdgeProbeChecks::verify);
         run("FPS and frame time over a bounded rolling window", GameSessionTests::frameStats);
         run("end of day tally reconciliation, timing, skip and bounded sound", com.mariana.ui.DaySummaryChecks::verify);
+        run("loading screen startup, fast fade, hold and fade-out timing", com.mariana.ui.LoadingTransitionChecks::verify);
         run("catch log discoveries, checkpoint rollback, legacy migration and content", GameSessionTests::catchLogRules);
         run("binary mesh arrays match stock reader and preserve structure", com.mariana.render.MeshUBJsonChecks::verify);
         run("audio active loops voices categories mute and device failure", com.mariana.AudioDirectorChecks::verify);
@@ -64,11 +65,12 @@ public final class GameSessionTests {
         run("debug evidence", com.mariana.debug.DebugEvidenceChecks::verify);
         run("developer shared console, camera, recipes, clock, hazard factory and crops", com.mariana.debug.DeveloperToolkitChecks::verify);
         run("measured floor excludes benches outriggers and raised pointed ends", GameSessionTests::measuredFloor);
-        run("swept walking slides and cannot tunnel through catch bucket or deck edge", GameSessionTests::sweptWalking);
+        run("swept walking slides and cannot tunnel through engine or deck edge", GameSessionTests::sweptWalking);
         run("queued emergencies use distinct eligible types and retain seed/retry behavior", EmergencyQueueChecks::verify);
         run("sharks and waves overlap occasionally rather than routinely", GameSessionTests::sharkWaveOverlap);
         run("hungry birds circle, linger, steal one-to-two fish each, and can be shooed", GameSessionTests::birdBehavior);
         run("slow bow hull repairs require free hands and a reachable bow", GameSessionTests::bowRepairs);
+        run("boat deck matches the engine bed and drive line built into boat.blend", GameSessionTests::driveAnchors);
         run("living fish spawn in bounded deterministic groups beyond the hull", GameSessionTests::livingFish);
         run("held charge and water direction independently control cast endpoint", GameSessionTests::chargedCast);
         run("a living fish visibly approaches and contacts bait before a bite", GameSessionTests::fishContact);
@@ -110,7 +112,11 @@ public final class GameSessionTests {
         run("family fish reserved before surplus sale", GameSessionTests::familyReservation);
         run("day one father script, shipped lines and time skip", FatherVoiceChecks::verify);
         run("story triggers queue once and expose each line in order", StoryRunnerChecks::verify);
+        run("Day 1 Morning lets Carlo choose Spots and gates the front door and Shore", StoryRunnerChecks::firstMorning);
+        run("Days 2-5 Mornings: wake, Spots, one Neighbour, the bangka, retry and reload at sea", StoryRunnerChecks::laterMornings);
+        run("Morning Spots and triggers never collide with the evening", StoryRunnerChecks::morningTriggersStayInTheMorning);
         run("House door travel, waiting and Day 1 arrival checkpoints", StoryRunnerChecks::houseDoorsAndArrivalSave);
+        run("Left click skips cutscene lines after a guard", StoryRunnerChecks::skipLine);
         run("Day 1 comes home before celebrating", () -> StoryRunnerChecks.ashoreOrder(1, "arrive-home", "birthday-at-home"));
         run("NPC cues follow house films and village conversations", StoryRunnerChecks::npcCues);
         run("Family home rooms, furniture and stage paths fit the floor plan", StoryRunnerChecks::housePlan);
@@ -124,7 +130,7 @@ public final class GameSessionTests {
         run("Day 3 neighbours talk only when prompted", StoryRunnerChecks::neighbours);
         run("Day 3 dialogue reacts to a landed tuna", StoryRunnerChecks::tunaReaction);
         run("Day 4 cuts off the TV before any warning", StoryRunnerChecks::weatherHandoff);
-        run("present-day scripts reflect Tatay's death", StoryRunnerChecks::presentDayTatayReferences);
+        run("present-day scripts reflect Papa's death", StoryRunnerChecks::papaAndMamaNames);
         run("Day 5 HUD and forecast keep the storm unnamed before the radio", StoryRunnerChecks::weatherBeforeRadio);
         run("Carlo walks bed to door to boat; house spots, bed gate and resume points", StoryRunnerChecks::houseWalk);
         run("session routes day start, catch, and shore to story scenes", GameSessionTests::storyEvents);
@@ -132,12 +138,17 @@ public final class GameSessionTests {
         run("Day 4 unidentified fish is unique and survives a checkpoint", GameSessionTests::oddFish);
         run("Day 5 radio report leads to the good ending", GameSessionTests::radioEnding);
         run("Day 5 sunset without a radio leads to the bad ending", GameSessionTests::noRadioEnding);
-        run("Good ending shows the title, return voyage, credits and menu in order", GameSessionTests::goodFilm);
+        run("Good ending shows the report, title, ride home, epilogue, credits and menu in order", GameSessionTests::goodFilm);
         run("Bad ending shows the failed start, capsize, climb, prayer and fade in order", GameSessionTests::badFilm);
         run("Homecoming shows each existing credit exactly once", GameSessionTests::homecomingCredits);
+        run("Radio hatch stays shut until 60% of Day 5", GameSessionTests::radioHatchGate);
+        run("Radio hatch needs a steady 3.3 s look in reach", GameSessionTests::radioHatchDwell);
+        run("Radio hatch sight line hits only the flush lid", GameSessionTests::radioHatchSight);
+        run("Good ending text has no em dashes", GameSessionTests::goodEndingText);
         run("day one father model has its clips, acting bones and maps", com.mariana.render.FatherModelChecks::verify);
         run("painted village cast resolves its models, animation tracks, skin palettes and maps", com.mariana.render.NpcModelChecks::verify);
-        run("dry-weather bystanders face each other away from village routes and dialogue", StoryRunnerChecks::bystanders);
+        run("Bystanders keep village routes clear and the boat mechanic stays at the upgrade trigger", StoryRunnerChecks::bystanders);
+        run("Day 3 Neighbours face the banner and talking to Mama is optional", StoryRunnerChecks::dayThreeHome);
         run("whole-fish allocation preserves maximum surplus value", GameSessionTests::optimalFamilyReservation);
         run("insufficient physical food cannot be replaced by money", GameSessionTests::foodShortage);
         run("wallet and upgrades reject invalid transactions", GameSessionTests::walletRules);
@@ -193,13 +204,40 @@ public final class GameSessionTests {
         check(!BoatDeck.contains(Float.NaN,0), "Nonfinite position rejected");
     }
 
+    private static void driveAnchors() {
+        com.badlogic.gdx.utils.JsonValue a;
+        try {
+            a=new com.badlogic.gdx.utils.JsonReader().parse(java.nio.file.Files.readString(
+                java.nio.file.Path.of("assets/source/boat/drive-anchors.json")));
+        } catch(java.io.IOException e) { throw new AssertionError("drive anchors unreadable",e); }
+        float[] engine=a.get("engine").asFloatArray(), jerrycan=a.get("jerrycan").asFloatArray(),
+            crate=a.get("crate").asFloatArray(), hub=a.get("propeller_hub").asFloatArray();
+        equal(a.getFloat("floor_y"),BoatDeck.FLOOR_Y,1e-4f,"Drive line on the measured floor");
+        equal(engine[0],BoatDeck.ENGINE_X,1e-4f,"Engine x on its bed");
+        equal(engine[1],BoatDeck.ENGINE_Y,1e-4f,"Engine y on its bed");
+        equal(engine[2],BoatDeck.ENGINE_Z,1e-4f,"Engine z on its bed");
+        equal(jerrycan[0],BoatDeck.JERRYCAN_X,1e-4f,"Jerrycan x at the hose");
+        equal(jerrycan[1],BoatDeck.JERRYCAN_Y,1e-4f,"Jerrycan y at the hose");
+        equal(jerrycan[2],BoatDeck.JERRYCAN_Z,1e-4f,"Jerrycan z at the hose");
+        equal(crate[0],BoatDeck.CRATE_X,1e-4f,"Crate x beside the hose");
+        equal(crate[1],BoatDeck.CRATE_Y,1e-4f,"Crate y on the stern deck");
+        equal(crate[2],BoatDeck.CRATE_Z,1e-4f,"Crate z beside the hose");
+        equal(a.getFloat("crate_pitch_deg"),BoatDeck.CRATE_PITCH,1e-4f,"Crate follows the deck");
+        equal(hub[0],BoatDeck.PROPELLER_X,1e-4f,"Propeller x on the shaft");
+        equal(hub[1],BoatDeck.PROPELLER_Y,1e-4f,"Propeller y on the shaft");
+        equal(hub[2],BoatDeck.PROPELLER_Z,1e-4f,"Propeller z on the shaft");
+        equal(a.getFloat("shaft_tilt_deg"),BoatDeck.SHAFT_TILT,.01f,"Propeller spins about the shaft");
+        check(BoatDeck.PROPELLER_Y+.15f< -BoatDeck.DRAFT,"Propeller fully under the waterline");
+    }
+
     private static void sweptWalking() {
         var edge=BoatDeck.move(0,0,10,2);
         check(BoatDeck.contains(edge.x(),edge.z())&&edge.z()>1.9f,"Slide along rail");
-        var crate=BoatDeck.move(0,2.8f,0,8);
-        check(BoatDeck.contains(crate.x(),crate.z())&&crate.z()<3.3f,"Cannot tunnel through catch bucket");
+        var engine=BoatDeck.move(0,2.8f,0,8);
+        check(BoatDeck.contains(engine.x(),engine.z())&&engine.z()<3.15f,"Cannot tunnel through engine");
+        for(float x=BoatDeck.MIN_X;x<=BoatDeck.MAX_X;x+=.05f)check(!BoatDeck.contains(x,3.30f),"Engine is the walk's end wall");
         check(BoatDeck.contains(WaveHazard.BRACE_X,WaveHazard.BRACE_Z),"Brace on measured floor");
-        for(float z=-2.8f;z<=3.2f;z+=.1f) check(BoatDeck.contains(0,z),"Continuous station route");
+        for(float z=-2.8f;z<=3.1f;z+=.1f) check(BoatDeck.contains(0,z),"Continuous station route");
     }
 
     @SuppressWarnings("unchecked") private static void sharkWaveOverlap() throws Exception {
@@ -333,7 +371,7 @@ public final class GameSessionTests {
     }
     private static FishingLine castAtLivingFish(Ocean ocean) {
         FishView fish=ocean.fish().get(0);
-        float originZ=Math.max(BoatDeck.MIN_Z,Math.min(3.2f,fish.z()));
+        float originZ=Math.max(BoatDeck.MIN_Z,Math.min(BoatDeck.ENGINE_Z-BoatDeck.ENGINE_HALF_Z-.04f,fish.z()));
         float distance=(float)Math.hypot(fish.x(),fish.z()-originZ);
         FishingLine line=new FishingLine(ocean,new FishingRod());
         check(line.begin(0,originZ),"Cast fixture starts on the deck");
@@ -516,6 +554,10 @@ public final class GameSessionTests {
         equal(wave.severity(),.20f,.001f,"A failed crest adds twenty percent hidden tilt");
     }
     private static void stationReach() {
+        float sternReachZ = 3.1f;
+        check(BoatDeck.contains(0, sternReachZ), "The floor beside the engine remains walkable");
+        check(Math.hypot(BoatDeck.CATCH_BUCKET_X, BoatDeck.CATCH_BUCKET_Z - sternReachZ) < GameSession.BIRD_SHOO_RANGE,
+            "Raised-stern catch bucket stays within shoo reach from the end of the walk");
         check(BoatDeck.bailingPoint(.35f,0)&&BoatDeck.shade(0,1.4f),"Bailing and shade within corridor");
         check(!BoatDeck.shade(0,-1)&&!BoatDeck.shade(0,.12f)&&BoatDeck.shade(0,.4f)
             &&BoatDeck.shade(0,3.8f)&&!BoatDeck.shade(0,4.09f),"Shade follows shortened canopy after boat yaw");
@@ -623,7 +665,7 @@ public final class GameSessionTests {
     private static boolean castNear(GameSession game,int id) {
         FishView f=game.fish().stream().filter(v->v.id()==id).findFirst().orElse(null);
         if(f==null)return false;
-        float z=Math.max(BoatDeck.MIN_Z,Math.min(3.2f,f.z()));
+        float z=Math.max(BoatDeck.MIN_Z,Math.min(BoatDeck.ENGINE_Z-BoatDeck.ENGINE_HALF_Z-.04f,f.z()));
         if(!game.beginCast(0,z,BoatDeck.shade(0,z)))return false;
         float d=(float)Math.hypot(f.x(),f.z()-z);
         game.tick(Math.max(.001f,(d-4.5f)/7f*1.2f),0,z,BoatDeck.shade(0,z));
@@ -1018,7 +1060,7 @@ public final class GameSessionTests {
         GameSession game = new GameSession(5);
         game.startDay();
         game.boat().addWater(30f);
-        castNear(game, game.fish().get(0).id());
+        check(castNear(game, game.fish().get(0).id()), "Cast before attempting to pump");
         game.pump(1f);
         equal(game.flood(), 30f, .001f, "Cannot fish and pump simultaneously");
         game.cancelFishing();
@@ -1433,7 +1475,7 @@ public final class GameSessionTests {
         for (int i = 0; i < 100 && game.birds().stream().noneMatch(b -> b.phase() == BirdHazard.Phase.LANDED); i++)
             game.tick(.1f, false);
         BirdHazard.View landed = game.birds().stream().filter(b -> b.phase() == BirdHazard.Phase.LANDED).findFirst().orElseThrow();
-        float playerX = .35f, playerZ = 3f;
+        float playerX = 0f, playerZ = 3.1f;
         check(game.canReachBird(landed.id(), playerX, playerZ), "Reach check accepts a nearby deck stance");
         check(game.shooBird(landed.id(), playerX, playerZ), "Player can shoo landed bird by id");
         var firstPress = game.birds().stream().filter(b -> b.id() == landed.id()).findFirst().orElseThrow();
@@ -2061,9 +2103,19 @@ public final class GameSessionTests {
     /** Ideal-input simulation verifies domain reachability; it does not simulate walking or rendering. */
     private static void playDay(GameSession game, boolean fish) {
         game.startDay();
+        int ticks = autoplay(game, fish, () -> false);
+        check(ticks < 10000, "Day reaches a terminal phase");
+        GameSession.Phase settledPhase = game.practiceMode() || game.dayNumber() == 5
+            ? GameSession.Phase.WON : GameSession.Phase.SHOP;
+        check(game.phase() == settledPhase, "Autoplayer settled automatically on day " + game.dayNumber()
+            + ": " + game.message());
+    }
+
+    /** Survive the day's hazards until {@code stop} holds or the day ends. Returns the ticks used. */
+    private static int autoplay(GameSession game, boolean fish, java.util.function.BooleanSupplier stop) {
         int ticks = 0;
         boolean cooling = false;
-        while (game.phase() == GameSession.Phase.PLAYING && ticks++ < 10000) {
+        while (game.phase() == GameSession.Phase.PLAYING && !stop.getAsBoolean() && ticks++ < 10000) {
             check(game.hazards().size() <= game.day().maxHazards(), "Concurrent hazard cap");
             check(game.fish().size() <= 19, "Concurrent fishing spot cap");
             HazardView shark = game.hazards().stream().filter(h -> h.type() == Hazard.Type.SHARK).findFirst().orElse(null);
@@ -2105,11 +2157,106 @@ public final class GameSessionTests {
             check(BoatDeck.contains(x,z),"Driver remains on measured floor");
             game.tick(.05f, x, z, BoatDeck.shade(x,z), game.balanceSide());
         }
-        check(ticks < 10000, "Day reaches a terminal phase");
-        GameSession.Phase settledPhase = game.practiceMode() || game.dayNumber() == 5
-            ? GameSession.Phase.WON : GameSession.Phase.SHOP;
-        check(game.phase() == settledPhase, "Autoplayer settled automatically on day " + game.dayNumber()
-            + ": " + game.message());
+        return ticks;
+    }
+
+    /** Day 5 played past the 60% squall, Carlo free to stand over the hatch. */
+    private static GameSession atRadioWindow() {
+        GameSession game = atDay(5);
+        autoplay(game, false, () -> game.dayProgress() >= GameSession.RADIO_HATCH_UNLOCK_PROGRESS
+            && game.canReachRadioHatch(0, BoatDeck.RADIO_HATCH_Z));
+        check(game.phase() == GameSession.Phase.PLAYING && game.canReachRadioHatch(0, BoatDeck.RADIO_HATCH_Z),
+            "Day 5 reaches the radio window");
+        return game;
+    }
+
+    /** Look at the hatch, in reach, for {@code seconds} in small frames. */
+    private static boolean lookAtHatch(GameSession game, float seconds, float x, float z) {
+        boolean noticed = false;
+        for (int i = 0; i < Math.round(seconds / .05f); i++) noticed = game.watchRadioHatch(.05f, x, z, true);
+        return noticed;
+    }
+
+    /** The real path: wait for the squall, look at the hatch for 3.4 s, then open it. */
+    private static boolean findRadio(GameSession game) {
+        lookAtHatch(game, 3.4f, 0, BoatDeck.RADIO_HATCH_Z);
+        return game.turnOnRadio(0, BoatDeck.RADIO_HATCH_Z);
+    }
+
+    private static void radioHatchGate() throws Exception {
+        GameSession game = atDay(5);
+        check(!game.radioHatchAvailable(), "The hatch is shut at dawn");
+        check(!game.watchRadioHatch(5f, 0, BoatDeck.RADIO_HATCH_Z, true) && !game.turnOnRadio(0, BoatDeck.RADIO_HATCH_Z),
+            "A long look at dawn cannot open it");
+        autoplay(game, false, () -> game.dayProgress() >= .595f);
+        check(game.phase() == GameSession.Phase.PLAYING && game.dayProgress() < .6f && !game.radioHatchAvailable(),
+            "The hatch is still shut just before 60%: " + game.dayProgress());
+        check(!lookAtHatch(game, 3.4f, 0, BoatDeck.RADIO_HATCH_Z) && !game.turnOnRadio(0, BoatDeck.RADIO_HATCH_Z),
+            "Looking before the squall cannot open it");
+        autoplay(game, false, () -> game.dayProgress() >= .6f);
+        check(game.phase() == GameSession.Phase.PLAYING && game.radioHatchAvailable(),
+            "The hatch unlocks at 60%: " + game.dayProgress());
+        check(!atDay(4).radioHatchAvailable(), "The hatch is Day 5 only");
+    }
+
+    private static void radioHatchDwell() throws Exception {
+        GameSession game = atRadioWindow();
+        float x = 0, z = BoatDeck.RADIO_HATCH_Z;
+        check(GameSession.RADIO_HATCH_DWELL_SECONDS == 3.3f, "Dwell is 3.3 s");
+        check(!lookAtHatch(game, 3.2f, x, z) && !game.turnOnRadio(x, z), "3.2 s is not long enough");
+        check(lookAtHatch(game, .2f, x, z), "3.4 s of steady looking notices the hatch");
+        check(!game.watchRadioHatch(.05f, x, z, false) && !game.turnOnRadio(x, z), "Looking away resets the dwell");
+        check(!lookAtHatch(game, 3.2f, x, z), "After looking away the full 3.3 s starts again");
+        check(!game.watchRadioHatch(.05f, 0, -2f, true) && !game.turnOnRadio(0, -2f), "Out of reach resets the dwell");
+        check(!lookAtHatch(game, 3.2f, x, z), "After stepping away the full 3.3 s starts again");
+        check(lookAtHatch(game, .2f, x, z), "Steady look in reach notices the hatch again");
+        check(game.turnOnRadio(x, z), "The noticed hatch opens");
+        check(game.ending() == GameSession.Ending.GOOD, "The radio starts the good ending");
+    }
+
+    private static void radioHatchSight() throws Exception {
+        float eyeY = BoatDeck.FLOOR_Y + 1.4f, eyeZ = BoatDeck.RADIO_HATCH_Z - 1.1f;
+        float dy = BoatDeck.FLOOR_Y - eyeY, dz = BoatDeck.RADIO_HATCH_Z - eyeZ;
+        float n = (float)Math.sqrt(dy * dy + dz * dz);
+        check(BoatDeck.radioHatchInSight(0, eyeY, eyeZ, 0, dy / n, dz / n), "Crosshair on the lid centre");
+        check(!BoatDeck.radioHatchInSight(0, eyeY, eyeZ, 0, 0, 1), "Looking ahead misses the lid");
+        float far = BoatDeck.RADIO_HATCH_Z + BoatDeck.RADIO_HATCH_HALF_Z + .15f - eyeZ;
+        float m = (float)Math.sqrt(dy * dy + far * far);
+        check(!BoatDeck.radioHatchInSight(0, eyeY, eyeZ, 0, dy / m, far / m), "Planks past the lid are not the hatch");
+        float side = BoatDeck.RADIO_HATCH_HALF_X + .12f;
+        float k = (float)Math.sqrt(side * side + dy * dy + dz * dz);
+        check(!BoatDeck.radioHatchInSight(0, eyeY, eyeZ, side / k, dy / k, dz / k), "Planks beside the lid are not the hatch");
+    }
+
+    private static void goodEndingText() throws Exception {
+        String dash = "\u2014", doubleHyphen = "--";
+        List<String> text = new ArrayList<>(EndingDirector.credits());
+        text.add(EndingDirector.GOOD_EPILOGUE);
+        GameSession game = atRadioWindow();
+        check(findRadio(game), "Turn on the radio at the hatch");
+        boolean epilogue = false;
+        EndingDirector film = game.endingDirector();
+        for (int i = 0; i < 600 && film.beat() != EndingDirector.Beat.END; i++) {
+            if (!game.story().line().isEmpty()) text.add(game.story().line());
+            if (!film.epilogue().isEmpty()) {
+                check(film.beat() == EndingDirector.Beat.FADE, "The epilogue plays on the black fade");
+                epilogue = true;
+                text.add(film.epilogue());
+            }
+            film.advance(.1f);
+        }
+        check(epilogue, "The good ending shows its epilogue");
+        check(EndingDirector.GOOD_EPILOGUE.contains("Maria and Vincent") && EndingDirector.GOOD_EPILOGUE.contains("typhoon safely"),
+            "The epilogue says the family rode out the typhoon safely");
+        for (String line : text)
+            check(!line.contains(dash) && !line.contains(doubleHyphen), "No em dash in: " + line);
+        Properties day = new Properties();
+        try (InputStream in = GameSessionTests.class.getResourceAsStream("/story/day5.properties")) {
+            check(in != null, "Day 5 script exists");
+            day.load(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+        }
+        for (String key : day.stringPropertyNames())
+            check(!day.getProperty(key).contains(dash) && !day.getProperty(key).contains(doubleHyphen), "No em dash in " + key);
     }
 
     private static GameSession successfulFirstDay(long seed) {
@@ -2239,10 +2386,11 @@ public final class GameSessionTests {
     }
 
     private static void radioEnding() throws Exception {
-        GameSession game = atDay(5);
         check(!atDay(4).turnOnRadio(0f, BoatDeck.RADIO_HATCH_Z), "The hatch interaction is Day 5 only");
+        GameSession game = atRadioWindow();
         check(!game.turnOnRadio(0f, -2f), "The radio must be within reach");
-        check(game.turnOnRadio(0f, BoatDeck.RADIO_HATCH_Z), "The hatch opens and the radio switches on");
+        check(!game.turnOnRadio(0f, BoatDeck.RADIO_HATCH_Z), "An unnoticed hatch stays shut");
+        check(findRadio(game), "The hatch opens and the radio switches on");
         check(!game.turnOnRadio(0f, BoatDeck.RADIO_HATCH_Z), "The report plays once");
         check(game.story().cutsceneActive() && game.story().sceneId().equals("radio-found"), "Radio plays a cutscene");
         game.story().advanceLine();
@@ -2264,7 +2412,7 @@ public final class GameSessionTests {
         playDay(game, false);
         check(game.phase() == GameSession.Phase.WON && game.ending() == GameSession.Ending.BAD && game.story().cutsceneActive()
             && game.story().sceneId().equals("bad-ending"), "Sunset plays the bad ending cutscene");
-        while (game.story().cutsceneActive() && !game.story().line().contains("Lord, tabangi ko Lord"))
+        while (game.story().cutsceneActive() && !game.story().line().contains("I just need to make it through."))
             game.story().advanceLine();
         check(game.story().cutsceneActive(), "Carlo prays on the overturned hull");
         Path file = Files.createTempFile("bad-ending-", ".properties");
@@ -2276,15 +2424,21 @@ public final class GameSessionTests {
         } finally { Files.deleteIfExists(file); }
     }
     private static void goodFilm() throws Exception {
-        GameSession game = atDay(5);
-        check(game.turnOnRadio(0, BoatDeck.RADIO_HATCH_Z), "Turn on the radio at the hatch");
+        GameSession game = atRadioWindow();
+        check(findRadio(game), "Turn on the radio at the hatch");
         List<String> beats = new ArrayList<>();
         for (String frame : endingFrames(game)) {
             String beat = frame.split("\\|", 2)[0];
             if (beats.isEmpty() || !beats.get(beats.size() - 1).equals(beat)) beats.add(beat);
         }
-        check(beats.equals(List.of("REPORT", "TITLE", "ENGINE_START", "CROSSING", "ARRIVAL", "DOCKING", "REUNION",
-            "EVACUATION", "FADE", "END")), "Good ending beats: " + beats);
+        check(beats.equals(List.of("REPORT", "TITLE", "ENGINE_START", "CROSSING", "ARRIVAL", "DOCKING", "FADE",
+            "CREDITS", "END")), "Good ending beats: " + beats);
+        check(beats.stream().noneMatch(b -> b.equals("REUNION") || b.equals("EVACUATION")),
+            "No shore reunion or evacuation scene");
+        check(java.util.Arrays.stream(EndingDirector.Beat.values())
+            .noneMatch(b -> b.name().equals("REUNION") || b.name().equals("EVACUATION")), "The shore beats are gone");
+        check(EndingDirector.goodBeats().equals(beats.stream().map(EndingDirector.Beat::valueOf).toList()),
+            "The timeline plays every good beat");
         game.endingDirector().advance(10);
         check(game.endingDirector().beat() == EndingDirector.Beat.END, "The ending stays complete");
     }
@@ -2296,15 +2450,15 @@ public final class GameSessionTests {
             "Bad ending beats: " + beats);
     }
     private static void homecomingCredits() throws Exception {
-        GameSession game = atDay(5);
-        check(game.turnOnRadio(0, BoatDeck.RADIO_HATCH_Z), "Turn on the radio at the hatch");
+        GameSession game = atRadioWindow();
+        check(findRadio(game), "Turn on the radio at the hatch");
         List<String> credits = new ArrayList<>();
         String previous = "";
         for (String frame : endingFrames(game)) {
             String[] parts = frame.split("\\|", -1);
             String credit = parts[1];
             if (!credit.isEmpty()) {
-                check(parts[0].equals("ARRIVAL") || parts[0].equals("EVACUATION"), "Credit plays during homecoming");
+                check(parts[0].equals("ARRIVAL") || parts[0].equals("CREDITS"), "Credit plays during homecoming");
                 if (!credit.equals(previous)) credits.add(credit);
             }
             previous = credit;

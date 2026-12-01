@@ -14,8 +14,8 @@ public final class BirdHazard extends Hazard {
 
     private static final float CIRCLE_RADIUS = 2.85f;
     private static final float HEIGHT = 3.4f;
-    // The bucket rim is .565 m above deck and the feet sit below the model origin.
-    private static final float PERCH_HEIGHT = BoatDeck.FLOOR_Y + .64f;
+    // The bucket rim is .565 m above its base and the feet sit below the model origin.
+    private static final float PERCH_HEIGHT = BoatDeck.CATCH_BUCKET_Y + .64f;
     private final Random random;
     private final float circleStart;
     private final float circleDuration;

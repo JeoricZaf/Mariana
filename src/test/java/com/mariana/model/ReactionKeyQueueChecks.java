@@ -55,7 +55,7 @@ public final class ReactionKeyQueueChecks {
         // Keep this queue-focused fixture independent of sunset and unrelated disaster timing.
         field("elapsed").setFloat(game,0f);
         FishView fish=game.fish().get(0);
-        float originZ=Math.max(BoatDeck.MIN_Z,Math.min(3.2f,fish.z()));
+        float originZ=Math.max(BoatDeck.MIN_Z,Math.min(BoatDeck.ENGINE_Z-BoatDeck.ENGINE_HALF_Z-.04f,fish.z()));
         float distance=(float)Math.hypot(fish.x(),fish.z()-originZ);
         check(game.beginCast(0,originZ,BoatDeck.shade(0,originZ)),"Reaction fixture starts a cast");
         game.tick(Math.max(.001f,(distance-4.5f)/7f*1.2f),0,originZ,true);

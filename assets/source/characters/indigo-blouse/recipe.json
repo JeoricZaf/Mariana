@@ -1,0 +1,39 @@
+{
+  "id": "indigo-blouse",
+  "height_m": 1.55,
+  "body_mix": {
+    "female-young": 0.88,
+    "female-old": 0.12
+  },
+  "body_shape": "averagemuscle-averageweight",
+  "skin": "young_asian_female",
+  "garments": {
+    "elvs_ruffle_sleeve_peasant_blouse_1": "indigo",
+    "toigo_long_full_skirt": "canvas"
+  },
+  "hair": "rehmanpolanski_hair_bun_brown",
+  "brows": "eyebrow005",
+  "shoes": "elvs_male_flip_flop_sandals1",
+  "eyes": "low-poly",
+  "runtime_clips": [
+    "idle-subtle",
+    "idle-talking",
+    "walk",
+    "turn-right-90",
+    "sitting-idle",
+    "sitting-enter",
+    "sitting-talking",
+    "jog",
+    "hold",
+    "walk-carry",
+    "place",
+    "idle-foldarms",
+    "idle-listening",
+    "head-nod",
+    "greeting",
+    "crouch-idle",
+    "sit-ground-idle",
+    "fixing-kneeling",
+    "walk-relaxed"
+  ]
+}

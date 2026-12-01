@@ -1,0 +1,14 @@
+{
+  "slug": "vincent-shorts",
+  "units": "m",
+  "axes": "runtime Y up, +Z forward",
+  "source": "vincent-shorts.blend",
+  "bindHeight": 1.7002360774204135,
+  "standingHeight": 1.6717892242595553,
+  "seatY": 0.43051934242248535,
+  "inheritedMeasurements": "../vincent/seat.json",
+  "actingAxes": {
+    "eyelid_upper_l": { "sign": 1 },
+    "eyelid_upper_r": { "sign": 1 }
+  }
+}

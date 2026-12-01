@@ -88,6 +88,7 @@ public final class DaySummaryGpuChecks extends ApplicationAdapter {
                 catches.addAll(DaySummaryChecks.fixture().reservedFish());catches.addAll(DaySummaryChecks.fixture().soldFish());
                 call("finishDay");balance=campaign.coins();
             }
+            if(frame==9)set("filmTime",1f); // Allow the opening settle to finish before the fresh skip press.
             if(frame==12){
                 var loaded=GameSession.load(root.resolve("save.properties"));
                 check(loaded.coins()==balance,"Reload keeps exactly one income award");
@@ -124,7 +125,7 @@ public final class DaySummaryGpuChecks extends ApplicationAdapter {
                 case 4 -> {check(tally().complete()&&get("homecoming")==SUMMARY,"First activation only reveals totals");}
                 case 5 -> {check(get("homecoming")==SUMMARY,"Holding the reveal input cannot advance");capture("summary-complete");}
                 case 7 -> {check(get("homecoming")==CINEMATIC,"Fresh activation starts homecoming");check(((com.mariana.render.HomecomingDirector)get("director")).elapsed()==0,"Transition press cannot advance film");}
-                case 8 -> check(get("homecoming")==CINEMATIC,"Held transition key cannot skip film");
+                case 8 -> check(get("homecoming")==CINEMATIC&&get("fadeAction")==null,"Held transition key cannot skip the opening settle");
                 case 10 -> {check(get("fadeAction")!=null,"Fresh cinematic skip fades toward the shore");check(campaign.coins()==balance,"Sequence never credits twice");}
                 case 11 -> capture("homecoming-fade");
                 case 12 -> check(get("homecoming")==VILLAGE,"Completed save resumes village without replaying tally");

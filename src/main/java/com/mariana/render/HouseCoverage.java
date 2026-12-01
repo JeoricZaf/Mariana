@@ -13,8 +13,8 @@ enum HouseCoverage {
     WALK_IN(ENTRY_X, SLAB+EyeHeight.CHILD_STANDING, ENTRY_Z, 2.10f, 1.43f, -3.35f, 62, 0),
     HOME(2.18f, SLAB+EyeHeight.CHILD_STANDING, -1.44f, 1.92f, 1.43f, -3.66f, 62, 2.15f),
     CHAIR(DINNER_APPROACH_X, SLAB+EyeHeight.CHILD_STANDING, DINNER_APPROACH_Z, 1.64f, 1.39f, -3.78f, 62, 1.7f),
-    NANAY(CHAIR_RIGHT.x, SLAB+EyeHeight.CHILD_SEATED, CHAIR_RIGHT.z, 1.63f, 1.39f, -3.83f, 62, 1.0f),
-    PROUD_TATAY(CHAIR_RIGHT.x, SLAB+EyeHeight.CHILD_SEATED, CHAIR_RIGHT.z, 2.65f, 1.58f, -1.72f, 52, .9f),
+    MAMA(CHAIR_RIGHT.x, SLAB+EyeHeight.CHILD_SEATED, CHAIR_RIGHT.z, 1.63f, 1.39f, -3.83f, 62, 1.0f),
+    PROUD_PAPA(CHAIR_RIGHT.x, SLAB+EyeHeight.CHILD_SEATED, CHAIR_RIGHT.z, 2.65f, 1.58f, -1.72f, 52, .9f),
     CAKE_AND_VINCENT(CHAIR_RIGHT.x, SLAB+EyeHeight.CHILD_SEATED, CHAIR_RIGHT.z, 1.10f, .99f, -3.03f, 66, 1.1f),
     TOMORROW(CHAIR_RIGHT.x, SLAB+EyeHeight.CHILD_SEATED, CHAIR_RIGHT.z, 2.65f, 1.58f, -1.72f, 52, 1f),
 
@@ -53,10 +53,10 @@ enum HouseCoverage {
                 switch (line) {
                     case 0 -> {
                         if (time < CHAIR.turnSeconds) CHAIR.frame(camera, HOME, time, sway);
-                        else NANAY.frame(camera, CHAIR, time-CHAIR.turnSeconds, sway);
+                        else MAMA.frame(camera, CHAIR, time-CHAIR.turnSeconds, sway);
                     }
-                    case 1 -> PROUD_TATAY.frame(camera, NANAY, time, sway);
-                    case 2 -> CAKE_AND_VINCENT.frame(camera, PROUD_TATAY, time, sway);
+                    case 1 -> PROUD_PAPA.frame(camera, MAMA, time, sway);
+                    case 2 -> CAKE_AND_VINCENT.frame(camera, PROUD_PAPA, time, sway);
                     default -> TOMORROW.frame(camera, CAKE_AND_VINCENT, time, sway);
                 }
             }

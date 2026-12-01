@@ -24,7 +24,7 @@ import java.util.Random;
  */
 public final class GameSession {
     public static final float SPEAR_RANGE = 2.5f;
-    public static final float BIRD_SHOO_RANGE = 1.8f;
+    public static final float BIRD_SHOO_RANGE = 2.1f;
     public static final int MAX_SHARKS = 3;
     public static final int MAX_LEAKS = 4;
     public static final float TUTORIAL_SECONDS = 60f;
@@ -50,6 +50,9 @@ public final class GameSession {
     private final CatchLog catchLog = new CatchLog();
     private StoryRunner story;
     private AshoreDirector ashore;
+    private MorningDirector morning;
+    /** The current day's Morning has been played: retry and reload start back on the boat at dawn. */
+    private boolean morningPlayed;
     private HousePlan.Doors houseDoors = new HousePlan.Doors();
     private final Ocean ocean = new Ocean(0);
     private final List<Fish> catches = new ArrayList<>();
@@ -65,6 +68,7 @@ public final class GameSession {
     private boolean tunaCaughtOnDayThree;
     private int dayNumber = 1;
     private float elapsed;
+    private float radioHatchDwell;
     private float rainOffset;
     private static final int CURRENT_ECONOMY = 3;
     private int settlementEconomy = CURRENT_ECONOMY;
@@ -219,14 +223,33 @@ public final class GameSession {
     public boolean tunaCaughtOnDayThree() { return tunaCaughtOnDayThree; }
     public Ending ending() { return ending; }
     public EndingDirector endingDirector() { return endingDirector; }
-    public boolean radioHatchAvailable() { return !practiceMode && storyStormDay() && phase == Phase.PLAYING; }
+    /** The hatch stays shut until the Day 5 squall: this share of the day must have passed. */
+    public static final float RADIO_HATCH_UNLOCK_PROGRESS = .6f;
+    /** Seconds Carlo must keep the crosshair on the hatch, in reach, before it can be opened. */
+    public static final float RADIO_HATCH_DWELL_SECONDS = 3.3f;
+    public boolean radioHatchAvailable() {
+        return !practiceMode && storyStormDay() && phase == Phase.PLAYING
+            && dayProgress() >= RADIO_HATCH_UNLOCK_PROGRESS;
+    }
     public boolean canReachRadioHatch(float x, float z) {
         return radioHatchAvailable() && BoatDeck.contains(x, z) && balanceSide() == 0
             && fishing().state() == FishingState.NONE
             && Math.hypot(x, z - BoatDeck.RADIO_HATCH_Z) <= BoatDeck.RADIO_HATCH_REACH;
     }
+    /**
+     * One frame of Carlo's gaze. {@code aimed} means the crosshair is on the hatch. The dwell only
+     * grows while the hatch is open to him and in reach; looking away or stepping off resets it.
+     */
+    public boolean watchRadioHatch(float dt, float x, float z, boolean aimed) {
+        if (!aimed || !canReachRadioHatch(x, z)) radioHatchDwell = 0;
+        else if (dt > 0 && Float.isFinite(dt)) radioHatchDwell += dt;
+        return radioHatchNoticed();
+    }
+    /** Carlo has looked long enough to notice the hatch: only now may it be prompted or opened. */
+    public boolean radioHatchNoticed() { return radioHatchDwell >= RADIO_HATCH_DWELL_SECONDS - 1e-4f; }
+
     public boolean turnOnRadio(float x, float z) {
-        if (!canReachRadioHatch(x, z)) return false;
+        if (!canReachRadioHatch(x, z) || !radioHatchNoticed()) return false;
         ending = Ending.GOOD;
         finishFishingDay();
         return true;
@@ -322,7 +345,10 @@ public final class GameSession {
     }
 
     public void startDay() {
-        if (phase != Phase.STORY) return;
+        if (phase != Phase.STORY || morning != null && !morning.readyForSea()) return;
+        morning = null;
+        while (story.kind() != null) story.advanceLine(); // nothing from the Morning carries out to sea
+        if (!practiceMode) morningPlayed = true;
         phase = Phase.PLAYING;
         if (endlessMode()) {
             announce("Day " + dayNumber + " at sea.");
@@ -334,6 +360,22 @@ public final class GameSession {
 
     public StoryRunner story() { return story; }
     public AshoreDirector ashore() { return ashore; }
+    public MorningDirector morning() { return morning; }
+
+    public boolean morningPlayed() { return morningPlayed; }
+
+    /** Every campaign day opens on its Morning, once. Practice stages and replays start on the boat. */
+    public boolean wakeForMorning() {
+        if (practiceMode || morningPlayed || phase != Phase.STORY || morning != null) return false;
+        morning = story.morning();
+        morningPlayed = true;
+        if (morning.withPapa()) {
+            houseDoors.toggle(HousePlan.Door.BEDROOM);
+            // Papa opened the bedroom door before calling from the doorway.
+            houseDoors.update(1, HousePlan.WAKE_X, HousePlan.WAKE_Z);
+        }
+        return true;
+    }
 
     public void reachShore() {
         if (settlement == null || endlessMode()) return;
@@ -351,6 +393,7 @@ public final class GameSession {
             && houseDoors.allowsStep(AshoreDirector.houseX(fromZ), AshoreDirector.houseZ(fromX),
                 AshoreDirector.houseX(z), AshoreDirector.houseZ(x)));
         if (ashore != null) ashore.follow(from, next);
+        if (morning != null) morning.follow(next);
         return next;
     }
 
@@ -651,9 +694,13 @@ public final class GameSession {
     }
 
     private void finishFishingDay() {
+        finishFishingDay(false);
+    }
+
+    private void finishFishingDay(boolean previewEnding) {
         queuedHazards=0;queuedTypes.clear();
         clearFishing();
-        if (storyStormDay() && !practiceMode) {
+        if (storyStormDay() && (!practiceMode || previewEnding)) {
             if (ending == Ending.NONE) {
                 ending = Ending.BAD;
                 catches.clear();
@@ -665,6 +712,15 @@ public final class GameSession {
         }
         phase = Phase.DAY_END;
         settle();
+    }
+
+    /** Developer shortcut, practice only: skip to the squall, notice the hatch and switch the radio on. */
+    public boolean openRadioHatchForPractice() {
+        if (!practiceMode || dayNumber != 5 || phase != Phase.PLAYING) return false;
+        elapsed = Math.max(elapsed, RADIO_HATCH_UNLOCK_PROGRESS * day().durationSeconds());
+        ending = Ending.GOOD;
+        finishFishingDay(true);
+        return true;
     }
 
     /** Developer shortcut, available only in the isolated practice model. */
@@ -735,6 +791,7 @@ public final class GameSession {
     public boolean beginNextDay() {
         if (practiceMode || phase != Phase.SHOP || !endlessMode() && dayNumber >= 5) return false;
         dayNumber++;
+        morningPlayed = false;
         dawn = snapshotDawn();
         resetDay();
         if (endlessMode()) startDay();
@@ -768,8 +825,10 @@ public final class GameSession {
         if (dayNumber <= 3) tunaCaughtOnDayThree = false;
         story = endlessMode() ? StoryRunner.empty() : StoryRunner.load(dayNumber);
         ashore = null;
+        morning = null;
         houseDoors = new HousePlan.Doors();
         elapsed = 0f;
+        radioHatchDwell = 0f;
         failedBoatTilt = 0f;
         failureCause = null;
         queuedHazards=0;queuedHazardDelay=0f;queuedTypes.clear();
@@ -1011,6 +1070,7 @@ public final class GameSession {
         if (state.day > 3 || (state.day == 3 && completed))
             data.setProperty("tunaCaughtOnDayThree", Boolean.toString(tunaCaughtOnDayThree));
         if (completed) data.setProperty("completedScenes", String.join(",", story.completedScenes()));
+        else if (morningPlayed) data.setProperty("morningPlayed", "true");
         if (ending != Ending.NONE) data.setProperty("ending", ending.name());
         data.setProperty("economy", Integer.toString(settlementEconomy));
         data.setProperty("seed", Long.toString(seed));
@@ -1076,6 +1136,7 @@ public final class GameSession {
             session.dawn = session.snapshotDawn();
             session.resetDay();
             session.tunaCaughtOnDayThree = Boolean.parseBoolean(data.getProperty("tunaCaughtOnDayThree", "false"));
+            session.morningPlayed = savedPhase == Phase.STORY && Boolean.parseBoolean(data.getProperty("morningPlayed", "false"));
             if (savedPhase == Phase.SHOP || savedPhase == Phase.WON) {
                 session.story.restoreCompletedScenes(List.of(data.getProperty("completedScenes", "").split(",")));
                 List<Fish> reserved = decodeFish(required(data, "reserved"));

@@ -1,0 +1,36 @@
+Mariana family, Neighbours and Bystanders
+
+The MakeHuman and MPFB inputs were fitted, reshaped, recolored and reweighted for the Mariana bodies. The existing Mariana skin art and baked facial detail are project art.
+
+The CC0 1.0 MPFB base, targets, rig and weights are from revision 9de0707fdc88438d7c53a1a2ac7937d9221e2431.
+https://github.com/makehumancommunity/mpfb2/tree/9de0707fdc88438d7c53a1a2ac7937d9221e2431
+CC0 system assets (eyes, eyebrows, hair and applicable skins): https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
+
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
+
+Mesh2Motion stock motion was retargeted from the CC0 animation pool at commit 2609e0345371763c4c390f751d79021285da04b1. Hold and place are original Mariana actions and the jog includes local contact fixes.
+https://github.com/Mesh2Motion/mesh2motion-app/tree/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations
+https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/LICENSE-CC0.MD
+
+Asset | Creator | License | Source
+culturalibre_hair_02 | culturalibre | CC0 | http://www.makehumancommunity.org/node/2892 | https://static.makehumancommunity.org/assets/assetpacks/hair01.html
+elvs_crude_t-shirt_male | Elvaerwyn | CC0 | http://www.makehumancommunity.org/node/1416 | https://static.makehumancommunity.org/assets/assetpacks/shirts01.html
+elvs_male_athletic_tank1 | Elvaerwyn | CC-BY | https://static.makehumancommunity.org/assets/assetpacks/shirts03.html
+elvs_male_boho_top1 | Elvaerwyn | CC-BY | http://www.makehumancommunity.org/node/1808 | https://static.makehumancommunity.org/assets/assetpacks/shirts02.html
+elvs_male_flip_flop_sandals1 | Elvaerwyn | CC-BY | http://www.makehumancommunity.org/node/1453 | https://static.makehumancommunity.org/assets/assetpacks/shoes02.html
+elvs_male_shirt_untucked_bd1 | Elvaerwyn | CC-BY | https://static.makehumancommunity.org/assets/assetpacks/shirts02.html
+elvs_male_tankshirt1 | Elvaerwyn | CC-BY | http://www.makehumancommunity.org/node/1804 | https://static.makehumancommunity.org/assets/assetpacks/shirts03.html
+elvs_male_trouser | Elvaerwyn | CC-BY | https://static.makehumancommunity.org/assets/assetpacks/pants02.html
+elvs_male_trouser_short_2 | Elvaerwyn | CC-BY | http://www.makehumancommunity.org/node/1806 | https://static.makehumancommunity.org/assets/assetpacks/pants03.html
+elvs_ruffle_sleeve_peasant_blouse_1 | Elvaerwyn | CC-BY | https://static.makehumancommunity.org/assets/assetpacks/shirts03.html
+elvs_short_side_do | Elvaerwyn | CC-BY | https://static.makehumancommunity.org/assets/assetpacks/hair02.html
+joepal_crude_t-shirt_female | Joel Palmius | CC0 | http://www.makehumancommunity.org/node/894 | https://static.makehumancommunity.org/assets/assetpacks/shirts01.html
+middleage_asian_female | makehuman_system | CC0 | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
+namuhekam_male_polo_shirt | namuhekam | CC0 | https://static.makehumancommunity.org/assets/assetpacks/shirts01.html
+ponytail01 | makehuman_system | CC0 | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
+rehmanpolanski_hair_bun_brown | RehmanPolanski | CC0 | http://www.makehumancommunity.org/node/2477 | https://static.makehumancommunity.org/assets/assetpacks/hair01.html
+toigo_blunt_bob | MargaretToigo | CC0 | https://static.makehumancommunity.org/assets/assetpacks/hair01.html
+toigo_long_full_skirt | MargaretToigo | CC0 | http://www.makehumancommunity.org/node/1727 | https://static.makehumancommunity.org/assets/assetpacks/skirts01.html
+toigo_shift_dress | MargaretToigo | CC0 | https://static.makehumancommunity.org/assets/assetpacks/dress01.html
+young_asian_female | makehuman_system | CC0 | https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
