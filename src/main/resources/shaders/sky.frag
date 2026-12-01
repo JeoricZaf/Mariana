@@ -12,6 +12,7 @@ uniform float u_lightning;
 uniform float u_stormBolt;
 uniform float u_heat;
 uniform float u_fogAmount;
+uniform float u_deathSubmersion;
 uniform int u_retro;
 
 #include atmosphere.glsl
@@ -62,6 +63,9 @@ void main() {
             color+=vec3(.78,.88,1.0)*taper*(1.6*exp(-gap*420.0)+.20*exp(-gap*65.0));
         }
     }
+    // Below the surface, rays that miss the ocean mesh look into the water column.
+    vec3 waterFog=mix(vec3(.026,.11,.13),vec3(.07,.24,.27),smoothstep(-.45,.12,rd.y));
+    color=mix(color,waterFog,u_deathSubmersion);
     color+=(skyHash(gl_FragCoord.xy)-.5)/280.0;
     gl_FragColor=vec4(color,1.0);
 }

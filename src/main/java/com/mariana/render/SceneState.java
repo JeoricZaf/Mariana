@@ -70,12 +70,13 @@ public final class SceneState {
     public CapsizeMotion capsizeMotion;
 
     public float submersion() {
+        if(deathPose)return deathSubmersion;
         return endingBeat == com.mariana.model.EndingDirector.Beat.CAPSIZE
             ? com.mariana.model.EndingDirector.capsizeSubmersion(endingProgress) : 0;
     }
     public float boatX, boatZ, boatYaw, travelWake;
     public boolean deathPose;
-    public float deathSink, deathRoll;
+    public float deathSink, deathRoll, deathSubmersion;
     public boolean steadyCamera;
     /** First-person strafe roll in degrees. */
     public float strafeRoll;

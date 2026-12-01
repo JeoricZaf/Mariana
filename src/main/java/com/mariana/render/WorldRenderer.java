@@ -615,6 +615,7 @@ public final class WorldRenderer implements Disposable {
         skyShader.bind();
         skyShader.setUniformMatrix("u_invProjectionView",camera.invProjectionView);
         skyShader.setUniformf("u_stormBolt",state.stormBolt?1f:0f);
+        skyShader.setUniformf("u_deathSubmersion",state.deathPose?state.deathSubmersion:0f);
         common(skyShader,camera,state,storm);
         skyMesh.render(skyShader,GL20.GL_TRIANGLES);
 
@@ -729,7 +730,7 @@ public final class WorldRenderer implements Disposable {
             horizonMesh.render(outerShader,GL20.GL_TRIANGLES);
         } else {
             // The cut-out describes an upright cockpit. An inverted boat keeps the sea outside its shell.
-            ShaderProgram nearOcean=state.endingRoll>90||state.submersion()>0?openOceanShader:oceanShader;
+            ShaderProgram nearOcean=state.endingRoll>90||Math.abs(state.deathRoll)>70||state.submersion()>0?openOceanShader:oceanShader;
             nearOcean.bind();
             waterMaterial.capture(nearOcean);
             configureOcean(nearOcean,camera,state,storm);
@@ -964,7 +965,7 @@ public final class WorldRenderer implements Disposable {
                     renderCamera.up.rotate(Vector3.Y,-state.boatYaw).rot(boatTransform).nor();
                 }
             }
-            if (state.cinematic && (!state.shore || renderCamera.position.x > VillageLayout.shoreX(renderCamera.position.z))) {
+            if (!deckView && (!state.shore || renderCamera.position.x > VillageLayout.shoreX(renderCamera.position.z))) {
                 if(arriving) {
                     // Ease out the independent crest lift so Carlo's eye settles with the deck.
                     if(settleView<1)renderCamera.position.y += (1-settleView)*HomecomingDirector.waterLift(renderCamera,
@@ -974,6 +975,10 @@ public final class WorldRenderer implements Disposable {
                 }
             }
             lodPosition.set(renderCamera.position);
+        }
+        if(state.deathPose) {
+            float waterY=seaHeight(renderCamera.position.x,renderCamera.position.z,t);
+            state.deathSubmersion=MathUtils.clamp((waterY+.10f-renderCamera.position.y)/.28f,0,1);
         }
         renderCamera.update();
         porchLight.position.set(0,3.65f,2.9f).mul(boatTransform);
@@ -1247,7 +1252,7 @@ public final class WorldRenderer implements Disposable {
     private Vector3 childEye(SceneState s) {return temporary.set(s.playerX,BoatDeck.CHILD_EYE_Y,s.playerZ).mul(boatTransform);}
 
     private void drawBirds(SceneState state) {
-        if(state.birds.isEmpty())return;
+        if(state.birds.isEmpty()||state.deathPose&&state.deathSubmersion>0)return;
         if(tern==null)tern=instance(keep(assets.loadPath("models/birds/black-naped-tern.g3dj")));
         for(BirdHazard.View bird:state.birds) {
             boolean perched=bird.phase()==BirdHazard.Phase.LANDED;
