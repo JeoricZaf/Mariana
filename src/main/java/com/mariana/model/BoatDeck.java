@@ -30,8 +30,8 @@ public final class BoatDeck {
         return contains(x,z) && z<=-2.1f;
     }
     public static final float RADIO_HATCH_Z=2.55f, RADIO_HATCH_REACH=1.4f;
-    /** Half extents of the flush hatch lid on the floor, centred on the keel line. */
-    public static final float RADIO_HATCH_HALF_X=.23f, RADIO_HATCH_HALF_Z=.21f;
+    /** Half extents of the hatch lid on the floor, centred on the keel line: three planks, sawn along their seams. */
+    public static final float RADIO_HATCH_HALF_X=.174f, RADIO_HATCH_HALF_Z=.21f;
     /** The deck-local view ray from the eye hits the hatch lid: the crosshair is on it. */
     public static boolean radioHatchInSight(float eyeX,float eyeY,float eyeZ,float dirX,float dirY,float dirZ) {
         if(!(dirY<-1e-4f)||!Float.isFinite(eyeX+eyeY+eyeZ+dirX+dirZ)||eyeY<=FLOOR_Y)return false;

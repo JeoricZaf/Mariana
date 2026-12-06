@@ -336,7 +336,7 @@ public final class WorldRenderer implements Disposable {
         caughtFish.put(Fish.Species.UNIDENTIFIED,instance(caughtFish.get(Fish.Species.TREVALLY).model));
         lowFish.put(Fish.Species.UNIDENTIFIED,instance(lowFish.get(Fish.Species.TREVALLY).model));
         fishSizes.put(Fish.Species.UNIDENTIFIED,fishSizes.get(Fish.Species.TREVALLY));
-        // Cut from the deck planks themselves: same texture and colour, flush, no handle or hint.
+        // Cut from the deck planks themselves and knocked a little loose, so the misfit gives it away.
         radioHatch=instance(keep(RadioHatchLid.build(boat)));
         for(Material material:radioHatch.materials)boatMaterials.add(material);
         viewmodel=new Viewmodel(instance(keep(assets.load("tool-motion"))));
