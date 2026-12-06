@@ -46,12 +46,11 @@ public final class SceneState {
     public boolean cinematic, aboardFilm;
 
     public boolean dayOneRideHome() { return aboardFilm && father; }
-    /** Day 1's father on the bow deck: where he looks, the clip he acts and the loop he rests in. */
+    /** Day 1's father aboard: where he looks, where he stands and the clip he plays, and his winks at the child. */
     public boolean father;
     public com.mariana.model.FatherVoice.Gaze fatherGaze = com.mariana.model.FatherVoice.Gaze.CHILD;
-    public float fatherActTime;
-    public int fatherActs;
-    public String fatherAct = "", fatherBase = "sit-idle";
+    public com.mariana.model.FatherRoutine.Pose fatherPose = new com.mariana.model.FatherRoutine().pose();
+    public int fatherWinks;
     public boolean shore;
     /** Carlo is inside the family home; the camera is in house-local metres. */
     public boolean indoors;

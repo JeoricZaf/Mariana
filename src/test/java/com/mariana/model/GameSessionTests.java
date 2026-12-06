@@ -121,6 +121,10 @@ public final class GameSessionTests {
         run("Lines type out with a blip on every second letter", VoiceBlipsChecks::typingRules);
         run("Each voice keeps its own cadence", VoiceBlipsChecks::cadence);
         run("Every line stays up until it has typed out", VoiceBlipsChecks::linesOutlastTyping);
+        run("Papa keeps busy on the bangka and only slides while walking", FatherRoutineChecks::keepsBusy);
+        run("Papa gives way to the child on the narrow deck", FatherRoutineChecks::givesWay);
+        run("Papa turns to the child to talk and plays gesture cues", FatherRoutineChecks::facesWhoHeTalksTo);
+        run("Papa drops his chores to watch a fish", FatherRoutineChecks::watchesTheFish);
         run("Day 1 comes home before celebrating", () -> StoryRunnerChecks.ashoreOrder(1, "arrive-home", "birthday-at-home"));
         run("NPC cues follow house films and village conversations", StoryRunnerChecks::npcCues);
         run("Family home rooms, furniture and stage paths fit the floor plan", StoryRunnerChecks::housePlan);

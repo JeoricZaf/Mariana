@@ -173,6 +173,7 @@ public final class MarianaGame extends ApplicationAdapter {
     private final HomecomingDirector director=new HomecomingDirector();
     /** Day 1 film: the father's voice, the black title card, the fade onto the boat and the time skip. */
     private final FatherVoice father=FatherVoice.load();
+    private final FatherRoutine fatherRoutine=new FatherRoutine();
     private final TimeSkip timeSkip=new TimeSkip();
     private static final float ASHORE_FADE = .5f, WAKE = 2.4f, SETTLE = .9f;
     /** One fade to black at a time: the action runs at full black, then {@link #ashoreReveal} fades back in. */
@@ -447,8 +448,7 @@ public final class MarianaGame extends ApplicationAdapter {
             scene.toolTarget=true;scene.toolTargetX=BoatDeck.HULL_REPAIR_X;scene.toolTargetY=BoatDeck.FLOOR_Y+.12f;scene.toolTargetZ=BoatDeck.HULL_REPAIR_Z;
         }
         scene.fatherGaze=father.gaze();
-        scene.fatherAct=father.act();scene.fatherActs=father.acts();scene.fatherActTime=father.actTime();
-        scene.fatherBase=father.base();
+        scene.fatherPose=fatherRoutine.pose();scene.fatherWinks=father.winks();
         scene.time=visualTime;scene.cinematic=!inWorld;
         scene.deckCamera=!inWorld&&!showingFilm&&!showingShore&&!showingAshoreFilm&&!showingEnding;
         scene.rodVisible=inWorld;
@@ -751,7 +751,20 @@ public final class MarianaGame extends ApplicationAdapter {
                     setupChanges.add("Ashore visual check with empty fishing settlements");
                     return "Reached Day "+day+" ashore";
                 }
-                if(waypoint.startsWith("homecoming:shot-"))shot=Integer.parseInt(waypoint.substring(16));else if(!waypoint.equals("shop"))throw new IllegalArgumentException("goto practice:1..5 | homecoming:shot-1..5 | shop [day=1..5]");
+                if(waypoint.equals("sea")&&debug) {
+                    if(day<1||day>5)throw new IllegalArgumentException("goto sea day=1..5");
+                    session=new GameSession(DebugController.SEED);
+                    while(session.dayNumber()<day) {
+                        session.startDay();session.finishDay();session.beginNextDay();
+                    }
+                    syncDeveloperSession();
+                    title=false;paused=false;help=false;credits=false;
+                    beginDay();previousPhase=session.phase();
+                    recipe="goto "+argument;
+                    setupChanges.add("Campaign day at sea without its morning; earlier days settled empty");
+                    return "Reached Day "+day+" at sea";
+                }
+                if(waypoint.startsWith("homecoming:shot-"))shot=Integer.parseInt(waypoint.substring(16));else if(!waypoint.equals("shop"))throw new IllegalArgumentException("goto practice:1..5 | homecoming:shot-1..5 | shop [day=1..5] | sea day=1..5");
                 if(day<1||day>5||shot<0||shot>5||(waypoint.startsWith("homecoming:")&&shot==0))throw new IllegalArgumentException("Day and shot must be 1..5");
                 developerCommand("scenario","practice:"+day);developerCommand("skip","fishing");observeSession();
                 if(shot>0){beginHomecoming(false);director.debugSeekShot(shot);}else homecoming=HomecomingView.SHOP;
@@ -987,7 +1000,9 @@ public final class MarianaGame extends ApplicationAdapter {
             "seconds",session.ashore().shotTime(),"scene",session.story().sceneId(),"line",session.story().line(),
             "position",List.of(villagePosition.x(),villagePosition.z())));
         state.put("dialogue",Map.of("line",blipTyping.text(),"typed",blipShown,"voice",blipTyping.voice()==null?"":blipTyping.voice().name()));
-        state.put("father",Map.of("act",father.act(),"actTime",father.actTime(),"base",father.base(),"gaze",father.gaze().name(),"line",father.line()));
+        state.put("father",Map.of("act",father.act(),"actTime",father.actTime(),"clip",fatherRoutine.clip().id,"clipTime",fatherRoutine.clipTime(),
+            "position",List.of(fatherRoutine.x(),fatherRoutine.z()),"heading",fatherRoutine.heading(),"gaze",father.gaze().name(),"line",father.line(),
+            "feet",world==null?List.of():world.fatherFeet()));
         state.put("targets",targets());state.put("selectedTarget",selectedTarget);state.put("skipped",List.copyOf(setupChanges));
         state.put("schemaVersion",1);state.put("scenario",recipe);state.put("seed",session.seed());
         state.put("fixedStepCount",debugController.clock().steps());state.put("simulationTime",debugController.clock().time());
@@ -1211,7 +1226,7 @@ public final class MarianaGame extends ApplicationAdapter {
             float dz=(-MathUtils.cosDeg(yaw)*f+MathUtils.sinDeg(yaw)*s)*speed*dt;
             BoatDeck.Position next=BoatDeck.move(playerX,playerZ,dx,dz);
             trackStrafe(next.x()-playerX,next.z()-playerZ,s,speed*dt);
-            playerX=next.x();playerZ=firstMorning()?Math.max(next.z(),BoatDeck.FATHER_KEEP_Z):next.z();
+            playerX=next.x();playerZ=firstMorning()?Math.max(next.z(),fatherRoutine.childLimitZ()):next.z();
             walkTime+=dt*speed*2.8f;
         }
     }
@@ -2192,10 +2207,11 @@ public final class MarianaGame extends ApplicationAdapter {
         bars+=((film?1:0)-bars)*Math.min(1,dt*2.2f);
         if(isPlaying()&&firstMorning())watchFather(dt);
         father.update(dt,session);
+        if(firstMorning())fatherRoutine.update(dt,session,father,playerX,playerZ);
     }
     /** Looking straight at Papa's face for a while makes him wink. */
     private void watchFather(float dt) {
-        float dx=BoatDeck.FATHER_X-playerX,dy=BoatDeck.FATHER_EYE_Y-eyeY(),dz=BoatDeck.FATHER_EYE_Z-playerZ;
+        float dx=fatherRoutine.x()-playerX,dy=BoatDeck.FLOOR_Y+fatherRoutine.eyeHeight()-eyeY(),dz=fatherRoutine.z()-playerZ;
         float d=(float)Math.sqrt(dx*dx+dy*dy+dz*dz);
         float cos=(MathUtils.sinDeg(yaw)*MathUtils.cosDeg(pitch)*dx+MathUtils.sinDeg(pitch)*dy-MathUtils.cosDeg(yaw)*MathUtils.cosDeg(pitch)*dz)/d;
         watchingFather=cos>MathUtils.cosDeg(7)?watchingFather+dt:0;

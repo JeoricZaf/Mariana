@@ -1,4 +1,4 @@
-Augustin (fisherman.g3db, fisherman-day1.g3db, fisherman-ashore.g3db and maps/fisherman-*.png)
+Augustin (fisherman.g3db, fisherman-bangka.g3db, fisherman-ashore.g3db and maps/fisherman-*.png)
 
 Built in the Mariana character pack.
 
@@ -13,8 +13,8 @@ The shirt, shorts and sandals were fitted, reweighted and retextured.
 - elvs_male_trouser_short_2: https://static.makehumancommunity.org/assets/assetpacks/pants03.html
 - elvs_male_flip_flop_sandals1: https://static.makehumancommunity.org/assets/assetpacks/shoes02.html
 
-The cuffs, placket, buttons, pocket, hairline detail, painted maps and procedural
-boat clips are Mariana work. The ashore clips came from Mesh2Motion CC0 1.0 at
+The cuffs, placket, buttons, pocket, hairline detail and painted maps are Mariana work.
+The ashore and bangka clips came from Mesh2Motion CC0 1.0 at
 2609e0345371763c4c390f751d79021285da04b1, with the local Mariana hold and place
 Actions and the existing jog ground-contact edit.
 https://github.com/Mesh2Motion/mesh2motion-app/tree/2609e0345371763c4c390f751d79021285da04b1

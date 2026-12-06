@@ -215,7 +215,6 @@ public final class WorldRenderer implements Disposable {
     private FatherActor father; // ponytail: loaded on Day 1's first frame (behind the black title card), kept after.
     private EndingActors endingActors;
     private AshoreScene ashoreScene;
-    private final Vector3 fatherPoint=new Vector3();
 
     private final Map<Mesh,float[]> floodVertices=new java.util.IdentityHashMap<>();
     private final Map<Mesh,float[]> floodOriginalVertices=new java.util.IdentityHashMap<>();
@@ -251,6 +250,12 @@ public final class WorldRenderer implements Disposable {
         debugSpatial=spatial; debugWater=water; debugFishing=fishing;
     }
     public Diagnostics diagnostics() { return diagnostics; }
+    /** Papa's boat-space feet for debug state; empty before he loads. */
+    public java.util.List<Float> fatherFeet() {
+        java.util.List<Float> feet = new java.util.ArrayList<>();
+        if (father != null) for (float v : father.feet()) feet.add(v);
+        return feet;
+    }
     private static List<Float> vector(Vector3 v) { return List.of(v.x,v.y,v.z); }
 
     private final Material hullBlue = matte("hull", "284c56");
@@ -1199,22 +1204,25 @@ public final class WorldRenderer implements Disposable {
         warmFather();
         if(s.dayOneRideHome()) {
             father.placeAtEngine(boatTransform);
-            Vector3 ahead=temporary.set(.15f,1.7f,1f).mul(boatTransform);
-            father.update(dt,ahead,ahead,"sit-idle",-1,"",0);
+            father.sit(dt,temporary.set(.15f,1.7f,1f).mul(boatTransform));
             batch.render(father.instance(),environment);
             return;
         }
-        father.place(boatTransform);
-        Vector3 look=switch(s.fatherGaze) {
+        var pose=s.fatherPose;
+        Vector3 look;
+        if(pose.ownGaze()) {
+            // Where he walks, or out over the water he faces: eye height on the horizon, a little down on the move.
+            float reach=pose.clip()==com.mariana.model.FatherRoutine.Clip.WALK?3f:8f;
+            look=temporary.set(pose.x()+MathUtils.sinDeg(pose.heading())*reach,
+                BoatDeck.FLOOR_Y+(pose.clip()==com.mariana.model.FatherRoutine.Clip.WALK?.6f:1.5f),
+                pose.z()+MathUtils.cosDeg(pose.heading())*reach).mul(boatTransform);
+        } else look=switch(s.fatherGaze) {
             case FLOAT -> temporary.set(s.baitX,seaHeight(s.baitX,s.baitZ,s.time),s.baitZ);
             case LEAK -> s.leaks.isEmpty()?childEye(s):temporary.set(s.leaks.get(0).x,BoatDeck.FLOOR_Y,s.leaks.get(0).z).mul(boatTransform);
             case SEA -> temporary.set(6,1.2f,3).mul(boatTransform);
             case CHILD -> childEye(s);
         };
-        if(s.fatherGaze==FatherVoice.Gaze.LEAK&&!s.leaks.isEmpty())fatherPoint.set(s.leaks.get(0).x,BoatDeck.FLOOR_Y,s.leaks.get(0).z).mul(boatTransform);
-        else if(s.fishing)fatherPoint.set(s.baitX,0,s.baitZ);
-        else fatherPoint.set(s.playerX,BoatDeck.CHILD_EYE_Y,s.playerZ).mul(boatTransform).mulAdd(renderCamera.direction,8);
-        father.update(dt,look,fatherPoint,s.fatherBase,s.fatherActs,s.fatherAct,s.fatherActTime);
+        father.update(dt,boatTransform,pose,look,s.fatherWinks);
         batch.render(father.instance(),environment); // ponytail: no rain/cast collision; add a proxy if it shows.
     }
 

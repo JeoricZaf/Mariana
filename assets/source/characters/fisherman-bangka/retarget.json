@@ -1,0 +1,44 @@
+{
+  "turn-right-90": {
+    "extra_segment_alignment": [
+      "thigh_l",
+      "thigh_r",
+      "calf_l",
+      "calf_r"
+    ]
+  },
+  "sitting-enter": {
+    "extra_segment_alignment": [
+      "thigh_l",
+      "thigh_r",
+      "calf_l",
+      "calf_r"
+    ],
+    "calibrate_sole_range": true
+  },
+  "jog": {
+    "calibrate_sole_range": true
+  },
+  "walk": {
+    "calibrate_sole_range": true
+  },
+  "walk-carry": {
+    "calibrate_sole_range": true
+  },
+  "turn-left-90": {
+    "extra_segment_alignment": [
+      "thigh_l",
+      "thigh_r",
+      "calf_l",
+      "calf_r"
+    ]
+  },
+  "turn-left-180": {
+    "extra_segment_alignment": [
+      "thigh_l",
+      "thigh_r",
+      "calf_l",
+      "calf_r"
+    ]
+  }
+}

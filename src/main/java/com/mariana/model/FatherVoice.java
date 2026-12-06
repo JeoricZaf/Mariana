@@ -29,10 +29,9 @@ public final class FatherVoice {
     private final ArrayDeque<String> beats = new ArrayDeque<>();
     private String line = "", moment = "", act = "", pending = "", blocked = "";
     private float shown, length, actAge = 99, pendingAge;
-    private int priority = -1, speeches, beat, number, acts;
+    private int priority = -1, speeches, beat, number, acts, winks;
     private Gaze gaze = Gaze.CHILD;
     private VoiceBlips.Typing typing = VoiceBlips.Typing.NONE;
-    private boolean lean;
 
     private GameSession seen;
     private GameSession.Phase lastPhase;
@@ -84,10 +83,8 @@ public final class FatherVoice {
     public String act() { return act; }
     public int acts() { return acts; }
     public float actTime() { return actAge; }
-    /** The loop he settles back into between clips. */
-    public String base() {
-        return lean ? "lean" : "sit-idle";
-    }
+    /** Counts the winks he has given the child. */
+    public int winks() { return winks; }
     public float alpha() {
         if (shown < 0 || line.isEmpty()) return 0;
         return Math.max(0, Math.min(1, Math.min(shown / .3f, (length - shown) / .45f)));
@@ -128,13 +125,13 @@ public final class FatherVoice {
         return true;
     }
 
-    /** The child is hopping about: now and then that makes him chuckle. */
+    /** The child is hopping about: now and then that makes him nod along. */
     public void playful() {
-        if (calm && playing - playfulAt >= PLAYFUL_EVERY && !speaking()) { playfulAt = playing; cue("chuckle"); }
+        if (calm && playing - playfulAt >= PLAYFUL_EVERY && !speaking()) { playfulAt = playing; cue(NOD); }
     }
     /** The child has been looking right at him: once in a while he winks back. */
     public void noticed() {
-        if (calm && playing - winkAt >= WINK_EVERY && !speaking()) { winkAt = playing; cue("wink"); }
+        if (calm && playing - winkAt >= WINK_EVERY && !speaking()) { winkAt = playing; winks++; }
     }
 
     public void update(float dt, GameSession session) {
@@ -142,15 +139,12 @@ public final class FatherVoice {
         if (session != seen || phase == GameSession.Phase.STORY && lastPhase != GameSession.Phase.STORY) reset(session);
         lastPhase = phase;
         gaze = Gaze.CHILD;
-        lean = false;
         if (session.dayNumber() != 1 || session.practiceMode()) { silence(); return; }
         if (speaking()) { shown += dt; if (shown >= length) nextBeat(GAP); }
         acting(dt);
         if (phase == GameSession.Phase.PLAYING) {
             listen(dt, session);
-            FishingState state = session.fishing().state();
-            lean = state == FishingState.APPROACH || state == FishingState.BITE || state == FishingState.HOOKED;
-            gaze = look(state);
+            gaze = look(session.fishing().state());
         }
     }
 
@@ -207,7 +201,7 @@ public final class FatherVoice {
             default -> Gaze.CHILD;
         };
         if (state == FishingState.APPROACH || state == FishingState.BITE || state == FishingState.HOOKED) return Gaze.FLOAT;
-        if (actAge < 2.2f && TO_CHILD.contains(act)) return Gaze.CHILD; // a wink or a laugh is for the child
+        if (actAge < 2.2f && TO_CHILD.contains(act)) return Gaze.CHILD; // a nod or a clap is for the child
         if (playing % 7f > 5.4f) return Gaze.CHILD; // a glance now and then
         if (leak) return Gaze.LEAK;
         if (line) return Gaze.FLOAT;
@@ -223,33 +217,32 @@ public final class FatherVoice {
         String byLine = ACTS.get(moment + "." + number);
         return byLine != null ? byLine : ACTS.getOrDefault(moment, "");
     }
-    /** Every clip name this class can ask the body for (bases and reactions). */
+    /** Every clip name this class can ask the body for. */
     public static java.util.Set<String> clips() {
         java.util.Set<String> all = new java.util.TreeSet<>(ACTS.values());
-        all.addAll(List.of("sit-idle", "lean", "chuckle", "wink", "point-left"));
+        all.add(NOD);
+        all.remove("");
         return all;
     }
 
+    private static final String NOD = "head-nod", EASY = "reject", SHRUG = "confused", CLAP = "clapping",
+        THUMBS = "yes", CAST = "fishing-cast", REEL = "fishing-reel";
     /** Keys: moment, moment.line or moment.line.beat, matching the numbered lines in day1.properties. */
     private static final Map<String, String> ACTS = Map.ofEntries(
-        Map.entry("first_cast", "cast"), Map.entry("weak_cast", "cast"), Map.entry("weak_cast.2", "point"),
-        Map.entry("bad_aim", "point"), Map.entry("waiting", "nod"), Map.entry("waiting.2", "easy"), Map.entry("waiting.3", "easy"),
-        Map.entry("approach", "shh"), Map.entry("bite", "point"),
-        Map.entry("hooked", "reel"), Map.entry("hooked.1.1", "easy"), Map.entry("hooked.2", "easy"), Map.entry("hooked.3", "nod"),
-        Map.entry("too_tight", "easy"), Map.entry("too_loose", "reel"),
-        Map.entry("missed_bite", "shrug"), Map.entry("missed_bite.2", "chuckle"),
-        Map.entry("line_broke", "aww"), Map.entry("line_broke.2", "tease"),
-        Map.entry("got_away", "shrug"), Map.entry("got_away.2", "laugh"),
-        Map.entry("nothing_bit", "point"),
-        Map.entry("first_catch", "cheer"), Map.entry("first_catch.1.2", "laugh"), Map.entry("first_catch.1.3", "thumbs"),
-        Map.entry("catch", "nod"), Map.entry("catch.1", "thumbs"), Map.entry("catch.3", "chuckle"), Map.entry("catch.4", "clap"),
-        Map.entry("all_caught", "clap"), Map.entry("all_caught.1.1", "nod"),
-        Map.entry("leak", "point"), Map.entry("leak.1.1", "knock"),
-        Map.entry("leak_fixed", "nod"), Map.entry("leak_fixed.1", "bail"), Map.entry("water_rising", "bail"),
-        Map.entry("quiet.4.1", "chuckle"));
+        Map.entry("first_cast", CAST), Map.entry("weak_cast", CAST), Map.entry("weak_cast.2", ""),
+        Map.entry("bad_aim", EASY), Map.entry("bad_aim.2", ""), Map.entry("waiting", NOD), Map.entry("waiting.2", ""),
+        Map.entry("waiting.3", EASY), Map.entry("approach", EASY),
+        Map.entry("hooked", REEL), Map.entry("hooked.1.1", EASY), Map.entry("hooked.2", EASY), Map.entry("hooked.3", NOD),
+        Map.entry("too_tight", EASY), Map.entry("too_loose", REEL),
+        Map.entry("missed_bite", SHRUG), Map.entry("missed_bite.2", NOD),
+        Map.entry("line_broke", SHRUG), Map.entry("line_broke.2", ""),
+        Map.entry("got_away", SHRUG), Map.entry("got_away.2", ""),
+        Map.entry("first_catch", CLAP), Map.entry("first_catch.1.3", THUMBS),
+        Map.entry("catch", NOD), Map.entry("catch.1", THUMBS), Map.entry("catch.3", NOD), Map.entry("catch.4", CLAP),
+        Map.entry("all_caught", CLAP), Map.entry("all_caught.1.1", NOD),
+        Map.entry("leak_fixed", NOD));
 
-    private static final java.util.Set<String> TO_CHILD = java.util.Set.of("wink", "chuckle", "laugh", "thumbs", "clap", "cheer",
-        "tease", "shrug", "nod");
+    private static final java.util.Set<String> TO_CHILD = java.util.Set.of(NOD, CLAP, THUMBS, SHRUG);
 
     private void cue(String clip) { if (!clip.isEmpty()) { pending = clip; pendingAge = 0; } }
 
@@ -271,7 +264,7 @@ public final class FatherVoice {
         lastCatches = session.catchCount();
         lastLeaks = leaks(session);
         playing = quiet = slack = 0;
-        started = rodTried = tight = loose = fed = dusk = rising = calm = lean = false;
+        started = rodTried = tight = loose = fed = dusk = rising = calm = false;
         act = pending = "";
         actAge = 99;
         playfulAt = -PLAYFUL_EVERY; winkAt = -WINK_EVERY / 2;

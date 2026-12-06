@@ -24,8 +24,8 @@ public final class FatherVoiceChecks {
         int before = dad.speeches(), acts = dad.acts();
         dad.say("bad_aim");
         dad.update(.01f, game);
-        check(dad.speeches() == before + 1 && dad.moment().equals("bad_aim") && dad.acts() == acts + 1 && dad.act().equals("point"),
-            "A pointing tip starts a new speech and points");
+        check(dad.speeches() == before + 1 && dad.moment().equals("bad_aim") && dad.acts() == acts + 1 && dad.act().equals("reject"),
+            "A wave-off tip starts a new speech and waves it off");
         dad.update(2.5f / 14, game);
         dad.update(1 / 14f, game);
         dad.update(1.2f, game);
@@ -44,24 +44,25 @@ public final class FatherVoiceChecks {
         acts = dad.acts();
         dad.say("catch");
         dad.update(.01f, game);
-        check(!dad.speaking() && dad.acts() == acts + 1 && dad.act().equals("nod"), "Out of lines, he still reacts to a catch");
+        check(!dad.speaking() && dad.acts() == acts + 1 && dad.act().equals("head-nod"), "Out of lines, he still reacts to a catch");
         play(dad, game, 4);
         dad.say("first_catch");
         dad.update(.01f, game);
-        check(dad.act().equals("cheer"), "The first fish triggers a cheer");
+        check(dad.act().equals("clapping"), "The first fish gets a round of applause");
+        acts = dad.acts();
         play(dad, game, 3.4f);
         play(dad, game, 3.6f);
-        check(dad.line().startsWith("Lolo laughed") && dad.act().equals("laugh"), "The third beat of the first catch is a laugh");
+        check(dad.line().startsWith("Lolo laughed") && dad.acts() == acts, "The story beats of the first catch are told, not acted");
 
-        FatherVoice burst = new FatherVoice(script("bite.1=Now!", "hooked.1=Slowly."));
+        FatherVoice burst = new FatherVoice(script("missed_bite.1=Too slow.", "hooked.1=Slowly."));
         burst.update(.01f, game);
-        burst.say("bite");
+        burst.say("missed_bite");
         burst.update(.2f, game);
         burst.say("hooked");
         burst.update(.2f, game);
-        check(burst.act().equals("point"), "A gesture is not cut off the moment it starts");
+        check(burst.act().equals("confused"), "A gesture is not cut off the moment it starts");
         burst.update(.9f, game);
-        check(burst.act().equals("reel"), "...the newer one follows once it has had its second");
+        check(burst.act().equals("fishing-reel"), "...the newer one follows once it has had its second");
         FatherVoice talking = new FatherVoice(script("start.1=A long morning greeting.", "first_cast.1=Draw it back."));
         talking.update(.01f, game);
         talking.say("start");
@@ -69,15 +70,15 @@ public final class FatherVoiceChecks {
         talking.update(.01f, game);
         int once = talking.acts();
         for (int i = 0; i < 30; i++) { talking.say("first_cast"); talking.update(.1f, game); }
-        check(talking.acts() == once && talking.act().equals("cast"), "Waiting to speak a tip, he coaches with his hands once, not over and over");
-                check(FatherVoice.act("catch", 0, 0).equals("nod") && FatherVoice.act("leak", 1, 1).equals("knock")
+        check(talking.acts() == once && talking.act().equals("fishing-cast"), "Waiting to speak a tip, he coaches with his hands once, not over and over");
+                check(FatherVoice.act("catch", 0, 0).equals("head-nod") && FatherVoice.act("first_catch", 1, 3).equals("yes")
             && FatherVoice.act("quiet", 1, 0).isEmpty(), "Acts by moment, line and beat");
 
         FatherVoice resting = new FatherVoice(script("start.1=Morning."));
         GameSession day = new GameSession(7);
         day.startDay();
         play(resting, day, 78);
-        check(resting.base().equals("sit-idle") && resting.acts() == 0, "After his greeting Dad stays seated on a quiet day");
+        check(resting.acts() == 0, "After his greeting Dad keeps his hands still on a quiet day");
     }
 
     private static void plainText() {
