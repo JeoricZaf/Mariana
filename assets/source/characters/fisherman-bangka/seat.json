@@ -1,14 +1,10 @@
 {
   "bindHeight_m": 1.735633,
-  "standingHeight_m": 1.658461,
-  "standingSolesY_m": -0.001529,
+  "standingHeight_m": 1.682101,
+  "standingSolesY_m": 0.000246,
   "seatY_m": 0.409142,
   "walkSpeed_mps": 0.7287,
   "clips": {
-    "idle-talking": {
-      "seconds": 3.6333,
-      "pelvisTurnDegrees": 0.0
-    },
     "walk": {
       "seconds": 1.6333,
       "pelvisTurnDegrees": -0.04
@@ -21,8 +17,8 @@
       "seconds": 2.0333,
       "pelvisTurnDegrees": 0.0
     },
-    "idle-a": {
-      "seconds": 3.0667,
+    "idle-listening": {
+      "seconds": 1.6333,
       "pelvisTurnDegrees": 0.0
     },
     "turn-left-90": {

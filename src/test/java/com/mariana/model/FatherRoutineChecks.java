@@ -66,10 +66,10 @@ final class FatherRoutineChecks {
         // Get him facing the bow first.
         for (int i = 0; i < 30 * 240 && Math.abs(dad.heading()) != 180; i++) dad.update(DT, .4f, .4f, .4f, false, false, false, "", 0);
         check(Math.abs(dad.heading()) == 180, "Some chore faces him toward the bow");
-        while (dad.clip() != Clip.STAND && dad.clip() != Clip.TALK && dad.clip() != Clip.WALK)
+        while (dad.clip() != Clip.STAND && dad.clip() != Clip.WALK)
             dad.update(DT, .4f, 0, .4f, false, false, false, "", 0);
         for (int i = 0; i < 30 * 4; i++) dad.update(DT, .4f, 0, .4f, true, false, true, "", 0);
-        check(dad.heading() == 0 && dad.clip() == Clip.TALK, "He turns around to talk to the child: " + dad.heading() + " " + dad.clip());
+        check(dad.heading() == 0 && dad.clip() == Clip.STAND, "He turns around to talk to the child: " + dad.heading() + " " + dad.clip());
         dad.update(DT, .4f, 0, .4f, true, false, true, "", 0);
         dad.update(DT, .4f, 0, .4f, true, false, true, "clapping", 1);
         check(dad.clip() == Clip.CLAP, "A cue for a gesture plays it");

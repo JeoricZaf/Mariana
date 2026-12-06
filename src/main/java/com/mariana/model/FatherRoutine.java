@@ -13,9 +13,13 @@ import java.util.Random;
  * Headings are degrees about +Y in boat space; 0 faces +Z (aft, toward the engine), 180 faces the bow.
  */
 public final class FatherRoutine {
-    /** Every body clip he plays. Lengths are the retargeted Mesh2Motion clips, checked against the model by tests. */
+    /**
+     * Every body clip he plays. Lengths are the retargeted Mesh2Motion clips, checked against the model by tests.
+     * He stands and talks in one clip whose narrow stance matches the turns and gestures, so blends barely move his
+     * feet; his lines get their life from gaze, blinks and the gestures they cue.
+     */
     public enum Clip {
-        STAND("idle-a", 3.0667f, true, 0), TALK("idle-talking", 3.6333f, true, 0), WALK("walk", 1.6333f, true, 0),
+        STAND("idle-listening", 1.6333f, true, 0), WALK("walk", 1.6333f, true, 0),
         TURN_LEFT("turn-left-90", 2f, false, 90), TURN_RIGHT("turn-right-90", 2f, false, -90),
         TURN_AROUND("turn-left-180", 2.4667f, false, 180),
         CROUCH("farm-plantseed", 2.7333f, false, 0), KNEEL("fixing-kneeling", 6.4667f, false, 0),
@@ -44,10 +48,10 @@ public final class FatherRoutine {
     /**
      * Where his feet may stand. The boarding plank overhangs the floor from z -2.78 at .71-.89 m, and the bamboo
      * crossbeam spans the cockpit at z -1.26..-1.14 at .47-.59 m (boat.blend's spar 3). Measured on the skinned mesh
-     * through every clip: standing, walking and turning clear the plank from BOW_Z, a stride's knee clears the beam
-     * up to AFT_Z, and bending over to crouch or kneel toward the bow clears the plank from CHORE_Z.
+     * through every clip: standing, walking and turning clear the plank by 4 cm from BOW_Z, a stride's knee clears
+     * the beam up to AFT_Z, and bending over to crouch or kneel toward the bow clears the plank from CHORE_Z.
      */
-    public static final float BOW_Z = -2.32f, AFT_Z = -1.62f, START_Z = AFT_Z, CHORE_Z = -2.10f;
+    public static final float BOW_Z = -2.28f, AFT_Z = -1.62f, START_Z = AFT_Z, CHORE_Z = -2.10f;
     /** He keeps about this far forward of the child, and the child can't come closer than CONTACT. */
     public static final float GAP = 1.05f, CONTACT = .62f;
     /** Floor speed that matches the walk clip's stride, so his planted foot stays put. */
@@ -58,7 +62,7 @@ public final class FatherRoutine {
      * Seconds into the walk cycle a walk starts, so it steps off from the end of a turn and, over the bow bay's
      * length, lands close to the standing stance: measured from the clip's ball-of-foot positions.
      */
-    public static final float WALK_FROM = .4f;
+    public static final float WALK_FROM = 1 / 3f;
     /** Shorter moves are skipped rather than shuffled. */
     static final float SHORTEST_WALK = .45f;
     /** A turn starts only when the one he faces is this far off his heading: his head covers the rest. */
@@ -108,7 +112,7 @@ public final class FatherRoutine {
     /** How much his head follows the gaze target: a chore or a turn leaves the head to the clip. */
     public float gazeWeight() {
         return switch (clip) {
-            case STAND, TALK, SIT -> 1f;
+            case STAND, SIT -> 1f;
             case WALK -> .45f;
             case THUMBS, NOD, EASY, SHRUG, CLAP, REEL -> .8f;
             default -> 0f;
@@ -183,16 +187,10 @@ public final class FatherRoutine {
             }
         }
         z = Math.min(z, Math.min(AFT_Z, Math.max(BOW_Z, limit))); // never in the beam or the child
-        if (clip == Clip.STAND || clip == Clip.TALK || clip == Clip.WALK) react(childZ, targetX, targetZ, face);
-        if (clip == Clip.STAND || clip == Clip.TALK) {
+        if (clip == Clip.STAND || clip == Clip.WALK) react(childZ, targetX, targetZ, face);
+        if (clip == Clip.STAND) {
             boolean free = !speaking && !attentive && pendingGesture == null;
             if (free && plan.isEmpty() && holdLeft <= 0 && (idle -= dt) <= 0) errand(childZ);
-            Clip rest = speaking ? Clip.TALK : Clip.STAND;
-            if ((clip == Clip.STAND || clip == Clip.TALK) && clip != rest) {
-                float left = holdLeft;
-                play(rest);
-                holdLeft = left;
-            }
         }
     }
 
@@ -283,8 +281,7 @@ public final class FatherRoutine {
     private void stand() {
         walkStep = null;
         holdLeft = 0;
-        Clip rest = speaking ? Clip.TALK : Clip.STAND;
-        if (clip != rest) play(rest);
+        if (clip != Clip.STAND) play(Clip.STAND);
     }
 
     private void walk(float dt, float limit) {

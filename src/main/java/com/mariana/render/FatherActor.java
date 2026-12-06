@@ -161,7 +161,6 @@ final class FatherActor {
         if (to == Clip.WALK) return .3f;
         if (from == Clip.WALK) return .35f;
         if (to.turn != 0 || from.turn != 0) return .3f;
-        if ((from == Clip.STAND || from == Clip.TALK) && (to == Clip.STAND || to == Clip.TALK)) return .6f;
         return .4f;
     }
 

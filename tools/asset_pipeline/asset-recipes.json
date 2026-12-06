@@ -96,7 +96,7 @@
       "runtime": "characters/fisherman-bangka.g3db",
       "status": "recipe",
       "source": "characters/fisherman-bangka/fisherman-bangka.blend",
-      "note": "Editable Augustin bangka body and 16 retargeted Mesh2Motion Actions."
+      "note": "Editable Augustin bangka body and 15 retargeted Mesh2Motion Actions."
     },
     {
       "runtime": "characters/fisherman.g3db",
