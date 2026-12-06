@@ -12,6 +12,7 @@ Use the words in `CONTEXT.md` when you talk to the owner and when you name thing
 - Don't overwrite the JAR of a running game.
 - Commit or push only when asked. Never discard uncommitted work.
 - Before pushing, use descriptive commit subjects and add a body when it can explain why the change was made.
+- Commit subjects use Conventional Commits: `type(scope): subject`, with `type` one of `feat`, `fix`, `refactor`, `docs`, `test`, `build`, `chore`, `perf`, or `style`. Use `!` or a `BREAKING CHANGE:` footer for breaking changes. Keep the subject short, in lowercase imperative mood, with no full stop. Example: `feat(cutscenes): add guarded click-to-skip`.
 - Gameplay and persistence live in the pure-Java model; render, input and HUD call into it.
 - Logs, screenshots and reports go under `build/`. Don't add docs unless asked.
 - Actively offload support, helper, grunt, and high-volume tasks to subagents running either GPT 6 Luna or Haiku 5.5 (both on medium effort).
