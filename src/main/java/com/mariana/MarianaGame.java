@@ -417,7 +417,7 @@ public final class MarianaGame extends ApplicationAdapter {
         boolean showingAshoreFilm=homecoming==HomecomingView.ASHORE_FILM;
         boolean showingShore=ashore();
         scene.boatX=0;scene.boatZ=0;scene.boatYaw=0;scene.travelWake=0;scene.shore=false;scene.indoors=false;
-        scene.capsizeMotion=null;scene.endingBeat=null;scene.endingRoll=0;scene.endingCredit="";
+        scene.capsizeMotion=null;scene.endingBeat=null;scene.endingRoll=0;
         scene.wind=inWorld?session.fishingWind():0;
         scene.aboardFilm=showingFilm;
         scene.cutsceneOpening=showingAshoreFilm&&(filmTime<SETTLE||wakeTime>0||ashoreReveal>0);
@@ -572,9 +572,10 @@ public final class MarianaGame extends ApplicationAdapter {
         }
         if(scriptRunner!=null)scriptRunner.afterFrame();
         float filmSound=showingEnding ? switch(session.endingDirector().beat()) {
-            case TITLE, CREDITS -> 0;
+            case TITLE -> 0;
             case CAPSIZE -> (1-.80f*scene.submersion())*(1-EndingDirector.capsizeBlack(scene.endingProgress));
-            case FADE -> 1-session.endingDirector().progress();
+            // The good ending stays silent from the title card through the epilogue.
+            case FADE -> session.endingDirector().good() ? 0 : 1-session.endingDirector().progress();
             default -> 1;
         } : 1;
         audio.update(scene.storm,(inWorld||showingFilm||showingEnding||showingAshoreFilm&&scene.day==4)&&!paused&&!help,
@@ -979,7 +980,7 @@ public final class MarianaGame extends ApplicationAdapter {
         state.put("macro",Map.of("active",macro,"result",macroResult,"remaining",macroRemaining));
         state.put("cutscene",Map.of("shot",director.shotNumber(),"seconds",director.elapsed(),"shots",5));
         if(session.endingDirector()!=null)state.put("endingFilm",Map.of("beat",session.endingDirector().beat().name(),
-            "progress",session.endingDirector().progress(),"credit",session.endingDirector().credit(),"line",session.story().line()));
+            "progress",session.endingDirector().progress(),"line",session.story().line()));
         if(session.ashore()!=null)state.put("shoreStory",Map.of("shot",session.ashore().shot(),
             "seconds",session.ashore().shotTime(),"scene",session.story().sceneId(),"line",session.story().line(),
             "position",List.of(villagePosition.x(),villagePosition.z())));
@@ -2649,7 +2650,6 @@ public final class MarianaGame extends ApplicationAdapter {
         }
         switch(ending.beat()) {
             case REPORT, ENGINE_FAIL, PRAYER -> drawDialogue(session.story().speaker(),session.story().line(),1f,-105);
-            case DOCKING -> hud.fill(Color.BLACK,ramp(ending.progress(),.83f,.17f));
             case FADE -> {
                 if (session.ending() == GameSession.Ending.GOOD) {
                     // Hold on black: the family's epilogue fades in, then out before the credits.
@@ -2658,10 +2658,6 @@ public final class MarianaGame extends ApplicationAdapter {
                     float alpha=Math.min(ramp(seconds,.4f,1.2f),1-ramp(seconds,ending.duration()-.8f,.8f));
                     hud.centeredWrap("body",ending.epilogue(),640,400,820,26,new Color(PAPER.r,PAPER.g,PAPER.b,PAPER.a*alpha));
                 }
-            }
-            case CREDITS -> {
-                hud.fill(Color.BLACK,1);
-                hud.centered("display",ending.credit(),640,380,40,PAPER);
             }
             default -> { }
         }

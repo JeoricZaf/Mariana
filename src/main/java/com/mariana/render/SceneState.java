@@ -63,7 +63,6 @@ public final class SceneState {
     /** The ending camera is in deck-local metres (Carlo's seat on the bangka). */
     public boolean endingAboard;
     public com.mariana.model.EndingDirector.Beat endingBeat;
-    public String endingCredit = "";
     public float endingProgress, endingRoll;
     /** 0 = engine off and still; drives its shake, the propeller and the engine sound together. */
     public float engineThrottle;

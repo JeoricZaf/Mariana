@@ -138,9 +138,8 @@ public final class GameSessionTests {
         run("Day 4 unidentified fish is unique and survives a checkpoint", GameSessionTests::oddFish);
         run("Day 5 radio report leads to the good ending", GameSessionTests::radioEnding);
         run("Day 5 sunset without a radio leads to the bad ending", GameSessionTests::noRadioEnding);
-        run("Good ending shows the report, title, ride home, epilogue, credits and menu in order", GameSessionTests::goodFilm);
+        run("Good ending shows the report, title, then the epilogue on black", GameSessionTests::goodFilm);
         run("Bad ending shows the failed start, capsize, climb, prayer and fade in order", GameSessionTests::badFilm);
-        run("Homecoming shows each existing credit exactly once", GameSessionTests::homecomingCredits);
         run("Radio hatch stays shut until 60% of Day 5", GameSessionTests::radioHatchGate);
         run("Radio hatch needs a steady 3.3 s look in reach", GameSessionTests::radioHatchDwell);
         run("Radio hatch sight line hits only the flush lid", GameSessionTests::radioHatchSight);
@@ -2431,8 +2430,7 @@ public final class GameSessionTests {
             String beat = frame.split("\\|", 2)[0];
             if (beats.isEmpty() || !beats.get(beats.size() - 1).equals(beat)) beats.add(beat);
         }
-        check(beats.equals(List.of("REPORT", "TITLE", "ENGINE_START", "CROSSING", "ARRIVAL", "DOCKING", "FADE",
-            "CREDITS", "END")), "Good ending beats: " + beats);
+        check(beats.equals(List.of("REPORT", "TITLE", "FADE", "END")), "Good ending beats: " + beats);
         check(beats.stream().noneMatch(b -> b.equals("REUNION") || b.equals("EVACUATION")),
             "No shore reunion or evacuation scene");
         check(java.util.Arrays.stream(EndingDirector.Beat.values())
@@ -2449,27 +2447,11 @@ public final class GameSessionTests {
         check(beats.equals(List.of("ENGINE_FAIL|", "QUIET_PAUSE|", "CAPSIZE|", "CLIMB|", "PRAYER|", "FADE|", "END|")),
             "Bad ending beats: " + beats);
     }
-    private static void homecomingCredits() throws Exception {
-        GameSession game = atRadioWindow();
-        check(findRadio(game), "Turn on the radio at the hatch");
-        List<String> credits = new ArrayList<>();
-        String previous = "";
-        for (String frame : endingFrames(game)) {
-            String[] parts = frame.split("\\|", -1);
-            String credit = parts[1];
-            if (!credit.isEmpty()) {
-                check(parts[0].equals("ARRIVAL") || parts[0].equals("CREDITS"), "Credit plays during homecoming");
-                if (!credit.equals(previous)) credits.add(credit);
-            }
-            previous = credit;
-        }
-        check(credits.equals(List.of("Nathaniel Ryan Ponce", "Jeoric Iden Zafra")), "Credits shown: " + credits);
-    }
     private static List<String> endingFrames(GameSession game) {
         EndingDirector film = game.endingDirector();
         List<String> frames = new ArrayList<>();
         for (int i = 0; i < 600; i++) {
-            frames.add(film.beat() + "|" + film.credit());
+            frames.add(film.beat() + "|");
             if (film.beat() == EndingDirector.Beat.END) return frames;
             film.advance(.1f);
         }

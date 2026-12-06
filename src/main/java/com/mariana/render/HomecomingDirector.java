@@ -15,7 +15,6 @@ public final class HomecomingDirector {
     private record Passage(float start, float end, float fromX, float toX, boolean nearShore, float wake) {}
     private static final float M = VillageLayout.MOORING.x();
     private static final float Z = VillageLayout.MOORING.z();
-    private static final float CROSSING_START = 96f, ARRIVAL_START = 74f, DOCKING_START = M+20f;
     private static final Passage[] PASSAGES = {
         new Passage(0, 2.8f, 97, 78, true, .85f),
         new Passage(2.8f, 5.4f, 78, 58, true, 1),
@@ -28,13 +27,10 @@ public final class HomecomingDirector {
     private static final float CHILD_SEATED_DECK = BoatDeck.FLOOR_Y + EyeHeight.CHILD_SEATED;
     private static final float HOME_HEAD_TURN = 10.8f;
     private static final float PRAYER_Z = 1.4f;
-    static final float ARRIVAL_CREDIT_X = 20f, ARRIVAL_CREDIT_Y = 4.6f, ARRIVAL_CREDIT_Z = -4.5f;
 
     /** Deck-local eye, target, vertical FOV and seconds spent turning toward this pose. */
     private enum DeckBeat {
         RADIO(.22f, SEATED_DECK, 1.58f, 0, .88f, 2.46f, 44, 0),
-        STARTER(.30f, SEATED_DECK, 2.49f, 0, 1.28f, 3.53f, 53, 0),
-        DRIVE(.30f, SEATED_DECK, 2.49f, 0, 1.90f, -10f, 57, 1.37f),
         HOME(.30f, SEATED_DECK, 2.49f, .25f, 2.05f, -15f, 56, 0);
 
         final float x, y, z, aimX, aimY, aimZ, fov, turn;
@@ -121,17 +117,11 @@ public final class HomecomingDirector {
         Beat beat = ending.beat();
         float t = ending.progress();
         scene.endingBeat = beat;
-        scene.endingAboard = onDeck(beat) || good && (beat == FADE || beat == CREDITS);
+        scene.endingAboard = onDeck(beat) || good && beat == FADE;
         scene.endingProgress = t;
-        scene.endingCredit = ending.credit();
         scene.capsizeMotion = null;
         scene.dayProgress = good ? .57f : .75f;
-        float wind = good ? switch (beat) {
-            case REPORT, TITLE, ENGINE_START -> .22f;
-            case CROSSING -> .28f+.19f*t;
-            case ARRIVAL -> .47f+.23f*t;
-            default -> .7f;
-        } : .86f;
+        float wind = good ? beat == REPORT || beat == TITLE ? .22f : .7f : .86f;
         scene.wind = wind;
         scene.storm = wind;
         scene.rain = wind*.62f;
@@ -143,33 +133,12 @@ public final class HomecomingDirector {
         scene.radioHatch = beat == REPORT || beat == TITLE;
         switch (beat) {
             case REPORT, TITLE -> DeckBeat.RADIO.frame(camera, scene, DeckBeat.RADIO, 0);
-            case ENGINE_START, ENGINE_FAIL -> {
-                if (good) {
-                    float travel = ease((t-.50f)/.50f);
-                    boatAt(scene, MathUtils.lerp(102, CROSSING_START, travel), false, .62f*travel);
-                    DeckBeat.DRIVE.frame(camera, scene, DeckBeat.STARTER, Math.max(0, t-.49f)*ending.duration());
-                } else stormEye(camera, scene, ending);
+            case FADE -> {
+                // The good ending cuts from the title card to black where Carlo found the radio.
+                if (good) DeckBeat.RADIO.frame(camera, scene, DeckBeat.RADIO, 0);
+                else prayer(camera, scene, 1);
             }
-            case CROSSING -> {
-                boatAt(scene, MathUtils.lerp(CROSSING_START, ARRIVAL_START, t), false, .88f);
-                DeckBeat.DRIVE.frame(camera, scene, DeckBeat.DRIVE, 1.37f);
-            }
-            case ARRIVAL -> {
-                boatAt(scene, arrivalX(t, ending.duration()), true, MathUtils.lerp(.88f,.55f,ease(t)));
-                DeckBeat.DRIVE.frame(camera, scene, DeckBeat.DRIVE, 1.37f);
-            }
-            case DOCKING -> {
-                boatAt(scene, MathUtils.lerp(DOCKING_START, M, 1-(1-t)*(1-t)), true, .55f*(1-t));
-                DeckBeat.DRIVE.frame(camera, scene, DeckBeat.DRIVE, 1.37f);
-            }
-            case FADE, CREDITS -> {
-                if (good) {
-                    // Black over Carlo's seat at the mooring: the ride ends where it docked.
-                    boatAt(scene, M, true, 0);
-                    DeckBeat.DRIVE.frame(camera, scene, DeckBeat.DRIVE, 1.37f);
-                } else prayer(camera, scene, 1);
-            }
-            case QUIET_PAUSE, CAPSIZE -> stormEye(camera, scene, ending);
+            case ENGINE_FAIL, QUIET_PAUSE, CAPSIZE -> stormEye(camera, scene, ending);
             case CLIMB -> prayer(camera, scene, ease(t));
             case PRAYER -> prayer(camera, scene, 1);
             default -> { }
@@ -178,15 +147,6 @@ public final class HomecomingDirector {
             camera.fieldOfView = gameplayFov;
             camera.update();
         }
-    }
-
-    private static float arrivalX(float t, float duration) {
-        // Match the speed of the crossing at entry and the docking glide at exit.
-        float entry = (ARRIVAL_START-CROSSING_START)/EndingDirector.GOOD_CROSSING_SECONDS * duration;
-        float exit = 2f*(M-DOCKING_START)/EndingDirector.GOOD_DOCKING_SECONDS * duration;
-        float remaining = 1-t;
-        return MathUtils.lerp(ARRIVAL_START,DOCKING_START,ease(t))
-            + entry*t*remaining*remaining - exit*t*t*remaining;
     }
 
     private static void stormEye(PerspectiveCamera camera, SceneState scene, EndingDirector ending) {
@@ -221,7 +181,7 @@ public final class HomecomingDirector {
 
     static boolean onDeck(Beat beat) {
         return switch (beat) {
-            case REPORT, TITLE, ENGINE_START, ENGINE_FAIL, CROSSING, ARRIVAL, DOCKING -> true;
+            case REPORT, TITLE, ENGINE_FAIL -> true;
             default -> false;
         };
     }

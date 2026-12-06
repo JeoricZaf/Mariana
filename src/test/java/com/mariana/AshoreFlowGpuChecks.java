@@ -521,12 +521,8 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
             // The title card masks the deck. Capture that beat's world at the report eye for comparison.
             captureWorld("34-day5-deck-under-title",radioView);
         });
-        // The ride home from Carlo's seat, then black with the epilogue and the credits.
-        endingFrames(EndingDirector.Beat.CROSSING, .50f);
-        endingFrames(EndingDirector.Beat.ARRIVAL, .30f, .80f);
-        endingFrames(EndingDirector.Beat.DOCKING, .50f);
+        // Straight from the title card to the epilogue on black.
         endingFrames(EndingDirector.Beat.FADE, .50f);
-        endingFrames(EndingDirector.Beat.CREDITS, .50f);
     }
 
     /** Every Spot of the day's Morning, so the front door and the bangka open. */

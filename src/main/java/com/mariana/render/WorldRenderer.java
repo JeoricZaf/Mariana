@@ -4,7 +4,6 @@ import com.badlogic.gdx.Gdx;
 import com.mariana.model.VillageLayout;
 import com.mariana.model.WaveHazard;
 import com.mariana.model.BoatDeck;
-import com.mariana.model.EndingDirector.Beat;
 import com.mariana.model.CapsizeMotion;
 import com.mariana.model.FatherVoice;
 import com.mariana.model.FishView;
@@ -191,8 +190,6 @@ public final class WorldRenderer implements Disposable {
     private float seaRoughness = -1, previousSeaTime, boatHeel;
     private float waterAge,waterActive;
     private int waterPortMask, waterCrestCount=WaveHazard.CREST_COUNT;
-    private final Vector3 arrivalSwell = new Vector3();
-    private boolean trackingArrivalSwell;
     private final Vector3 temporary = new Vector3();
 
     private final ModelInstance[] rods = new ModelInstance[3];
@@ -814,7 +811,6 @@ public final class WorldRenderer implements Disposable {
         if(bucketAction)collectSurface(bucket);
         weatherIndex=new WeatherSurfaces.Index(weatherObstacles);
         if (state.rain>.03f) drawRain(camera,state,state.rain);
-        if(state.endingBeat!=null)endingActors.lettering(camera,state);
         if(state.shore&&state.ashore!=null&&!state.ashore.banner().isEmpty())shoreStory().banner(camera,state);
         if (!foreground.isEmpty()) {
             // Keep the existing comfortable held-tool depth layer after weather collision collection.
@@ -892,32 +888,11 @@ public final class WorldRenderer implements Disposable {
         // Imported floats span y=.13..67: their .40 centre is the model's physical waterline.
         // Shift the complete presentation (including feet/props), retaining deck-local domain coordinates.
         if(state.shore&&state.travelWake==0)motion*=.2f;
-        var beat = state.endingBeat;
-        boolean arriving = beat == Beat.ARRIVAL || beat == Beat.DOCKING;
-        boolean trackSwell = beat == Beat.CROSSING || arriving;
-        float settleView = beat == Beat.DOCKING ? 1
-            : beat == Beat.ARRIVAL ? HomecomingDirector.ease(state.endingProgress/.2f) : 0;
         float heel = boatHeel;
-        if(trackSwell) {
-            if(!trackingArrivalSwell)arrivalSwell.set(heave,roll,pitch);
-            float follow = 1-(float)Math.exp(-dt/.35f);
-            arrivalSwell.x = MathUtils.lerp(arrivalSwell.x,heave,follow);
-            arrivalSwell.y = MathUtils.lerp(arrivalSwell.y,roll,follow);
-            arrivalSwell.z = MathUtils.lerp(arrivalSwell.z,pitch,follow);
-            if(arriving) {
-                heave = MathUtils.lerp(heave,arrivalSwell.x,settleView);
-                roll = MathUtils.lerp(roll,arrivalSwell.y,settleView);
-                pitch = MathUtils.lerp(pitch,arrivalSwell.z,settleView);
-                if(beat == Beat.DOCKING) {
-                    motion = 1-HomecomingDirector.ease(state.endingProgress/.8f);
-                    heel *= motion;
-                }
-            }
-        } else if(state.shore&&beat!=null) {
+        if(state.shore&&state.endingBeat!=null) {
             // The landed bangka keeps the docked pose through the final walk ashore.
             motion = heel = 0;
         }
-        trackingArrivalSwell = trackSwell;
         poseBoat(boatTransform,state,heave*motion,roll*motion,pitch*motion,state.deathPose?state.deathRoll:heel);
         renderCamera.fieldOfView=source.fieldOfView;
         renderCamera.viewportWidth=source.viewportWidth;
@@ -957,7 +932,7 @@ public final class WorldRenderer implements Disposable {
         lodPosition.set(renderCamera.position);
         if(freeCamera!=null&&freeCamera.enabled()){renderCamera.position.set(freeCamera.position);renderCamera.direction.set(freeCamera.direction);renderCamera.up.set(Vector3.Y);}
         else {
-            if (state.capsizeMotion == null && (state.aboardFilm || beat != null && state.endingAboard)) {
+            if (state.capsizeMotion == null && (state.aboardFilm || state.endingBeat != null && state.endingAboard)) {
                 renderCamera.position.sub(state.boatX,BoatDeck.DRAFT,state.boatZ)
                     .rotate(Vector3.Y,-state.boatYaw).mul(boatTransform);
                 if (!steadyView) {
@@ -966,13 +941,7 @@ public final class WorldRenderer implements Disposable {
                 }
             }
             if (!deckView && (!state.shore || renderCamera.position.x > VillageLayout.shoreX(renderCamera.position.z))) {
-                if(arriving) {
-                    // Ease out the independent crest lift so Carlo's eye settles with the deck.
-                    if(settleView<1)renderCamera.position.y += (1-settleView)*HomecomingDirector.waterLift(renderCamera,
-                        (wx,wz) -> seaHeight(wx,wz,t));
-                } else {
-                    floatFilmCamera(renderCamera,state,boatTransform,(wx,wz) -> seaHeight(wx,wz,t));
-                }
+                floatFilmCamera(renderCamera,state,boatTransform,(wx,wz) -> seaHeight(wx,wz,t));
             }
             lodPosition.set(renderCamera.position);
         }
