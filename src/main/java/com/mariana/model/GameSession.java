@@ -226,7 +226,7 @@ public final class GameSession {
     /** The hatch stays shut until the Day 5 squall: this share of the day must have passed. */
     public static final float RADIO_HATCH_UNLOCK_PROGRESS = .6f;
     /** Seconds Carlo must keep the crosshair on the hatch, in reach, before it can be opened. */
-    public static final float RADIO_HATCH_DWELL_SECONDS = 3.3f;
+    public static final float RADIO_HATCH_DWELL_SECONDS = 1.5f;
     public boolean radioHatchAvailable() {
         return !practiceMode && storyStormDay() && phase == Phase.PLAYING
             && dayProgress() >= RADIO_HATCH_UNLOCK_PROGRESS;

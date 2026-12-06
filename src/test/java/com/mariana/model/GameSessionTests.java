@@ -141,7 +141,7 @@ public final class GameSessionTests {
         run("Good ending shows the report, title, then the epilogue on black", GameSessionTests::goodFilm);
         run("Bad ending shows the failed start, capsize, climb, prayer and fade in order", GameSessionTests::badFilm);
         run("Radio hatch stays shut until 60% of Day 5", GameSessionTests::radioHatchGate);
-        run("Radio hatch needs a steady 3.3 s look in reach", GameSessionTests::radioHatchDwell);
+        run("Radio hatch needs a steady 1.5 s look in reach", GameSessionTests::radioHatchDwell);
         run("Radio hatch sight line hits only the flush lid", GameSessionTests::radioHatchSight);
         run("Good ending text has no em dashes", GameSessionTests::goodEndingText);
         run("day one father model has its clips, acting bones and maps", com.mariana.render.FatherModelChecks::verify);
@@ -2176,9 +2176,9 @@ public final class GameSessionTests {
         return noticed;
     }
 
-    /** The real path: wait for the squall, look at the hatch for 3.4 s, then open it. */
+    /** The real path: wait for the squall, look at the hatch for 1.6 s, then open it. */
     private static boolean findRadio(GameSession game) {
-        lookAtHatch(game, 3.4f, 0, BoatDeck.RADIO_HATCH_Z);
+        lookAtHatch(game, 1.6f, 0, BoatDeck.RADIO_HATCH_Z);
         return game.turnOnRadio(0, BoatDeck.RADIO_HATCH_Z);
     }
 
@@ -2201,13 +2201,13 @@ public final class GameSessionTests {
     private static void radioHatchDwell() throws Exception {
         GameSession game = atRadioWindow();
         float x = 0, z = BoatDeck.RADIO_HATCH_Z;
-        check(GameSession.RADIO_HATCH_DWELL_SECONDS == 3.3f, "Dwell is 3.3 s");
-        check(!lookAtHatch(game, 3.2f, x, z) && !game.turnOnRadio(x, z), "3.2 s is not long enough");
-        check(lookAtHatch(game, .2f, x, z), "3.4 s of steady looking notices the hatch");
+        check(GameSession.RADIO_HATCH_DWELL_SECONDS == 1.5f, "Dwell is 1.5 s");
+        check(!lookAtHatch(game, 1.4f, x, z) && !game.turnOnRadio(x, z), "1.4 s is not long enough");
+        check(lookAtHatch(game, .2f, x, z), "1.6 s of steady looking notices the hatch");
         check(!game.watchRadioHatch(.05f, x, z, false) && !game.turnOnRadio(x, z), "Looking away resets the dwell");
-        check(!lookAtHatch(game, 3.2f, x, z), "After looking away the full 3.3 s starts again");
+        check(!lookAtHatch(game, 1.4f, x, z), "After looking away the full 1.5 s starts again");
         check(!game.watchRadioHatch(.05f, 0, -2f, true) && !game.turnOnRadio(0, -2f), "Out of reach resets the dwell");
-        check(!lookAtHatch(game, 3.2f, x, z), "After stepping away the full 3.3 s starts again");
+        check(!lookAtHatch(game, 1.4f, x, z), "After stepping away the full 1.5 s starts again");
         check(lookAtHatch(game, .2f, x, z), "Steady look in reach notices the hatch again");
         check(game.turnOnRadio(x, z), "The noticed hatch opens");
         check(game.ending() == GameSession.Ending.GOOD, "The radio starts the good ending");
