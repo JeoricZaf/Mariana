@@ -1,0 +1,9 @@
+Portable radio model (models/prop/portable-radio/)
+
+"Portable FM Radio" by Ilya Maksimov (https://sketchfab.com/MiViz).
+Source: https://sketchfab.com/3d-models/portable-fm-radio-8e89c26da9c2429395661957314e86f5
+Licence: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Changes: decimated from 3,560 to 1,780 triangles, rotated and centred,
+base color map downscaled to 1024 px, normal and metal-roughness maps removed.

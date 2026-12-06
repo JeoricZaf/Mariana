@@ -45,6 +45,12 @@
       "note": "Plastic fuel jerrycan beside the bangka engine (CC0 Poly Haven plastic_jerrycan)."
     },
     {
+      "runtime": "prop/portable-radio/**",
+      "status": "recipe",
+      "source": "prop/portable-radio/portable-radio.blend",
+      "note": "Portable FM radio Carlo finds in the Day 5 hatch (CC-BY 4.0 Sketchfab Portable FM Radio by Ilya Maksimov)."
+    },
+    {
       "runtime": "prop/frying-pan/**",
       "status": "recipe",
       "source": "prop/frying-pan/frying-pan.blend",
