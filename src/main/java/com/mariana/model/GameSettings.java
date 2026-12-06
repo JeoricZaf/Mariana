@@ -9,6 +9,7 @@ public final class GameSettings {
         VSYNC("VSync",1,"Off","On"), FPS("Frame limit",60,0,30,60,90,120,144,240),
         MSAA("Anti-aliasing *",4,0,2,4,8), SCALE("World render scale",100,50,67,75,100),
         FSR("AMD FSR 1",0,"Off","Ultra Quality","Quality","Balanced","Performance"),
+        PIXEL_FILTER("Pixel filter",0,"Off","Fine","Medium","Coarse","Bold"),
         AMBIENT_OCCLUSION("Ambient occlusion",2,"Off","Low","High"),
         SHADOWS("Sun shadows",3,"Off","Low","Medium","High"),
         ANISOTROPY("Anisotropy",4,1,2,4,8,16), TEXTURES("Texture quality *",2,"Quarter","Half","Full"),
@@ -25,7 +26,7 @@ public final class GameSettings {
         INVERT("Invert vertical look",0,"Off","On"), STEADY("Steady camera",0,"Off","On"),
         FOV("Field of view",75,60,65,70,75,80,85,90,95,100),
         FLASHING("Reduced flashing",0,"Off","On"), UI_SCALE("Text scale",100,100,110,120),
-        TOGGLE_WORK("Bail / patch / crate input",0,"Hold","Toggle"),
+        TOGGLE_WORK("Bailing and repair input",0,"Hold","Toggle"),
         // Retained in settings files for compatibility. Wave bracing uses held input.
         TOGGLE_BRACE("Wave brace input",0,"Hold","Toggle");
         public final String label;
@@ -69,8 +70,11 @@ public final class GameSettings {
     public boolean hasBinding(int code){return bindings.containsValue(code);}
     public float lodDistanceScale(){return get(Key.LOD_DISTANCE)/100f;}
     public FsrPreset fsrPreset(){return FsrPreset.values()[get(Key.FSR)];}
-    /** FSR selects its input size independently of the world scale. */
-    public int worldPixels(int output){return on(Key.FSR)?fsrPreset().pixels(output):Math.max(1,Math.max(1,output)*get(Key.SCALE)/100);}
+    /** Integer output pixels per world pixel; zero keeps the normal scaling path. */
+    public boolean boldPixels(){return get(Key.PIXEL_FILTER)==4;}
+    public int pixelScale(){return switch(get(Key.PIXEL_FILTER)){case 1->2;case 2->4;case 3->6;case 4->8;default->0;};}
+    /** Pixelation owns the world resolution; otherwise FSR takes precedence over world scale. */
+    public int worldPixels(int output){int scale=pixelScale();return scale>0?1+(Math.max(1,output)-1)/scale:on(Key.FSR)?fsrPreset().pixels(output):Math.max(1,Math.max(1,output)*get(Key.SCALE)/100);}
     public GameSettings with(Key k,int v){if(!k.accepts(v))throw new IllegalArgumentException("Unsupported "+k.label);if(k==Key.FULLSCREEN)return withDisplay(new Display(v!=0,v==0?display.windowWidth:display.width,v==0?display.windowHeight:display.height,display.monitor,display.hz));var m=new EnumMap<>(values);m.put(k,v);return new GameSettings(m,new EnumMap<>(bindings),k==Key.FULLSCREEN?new Display(v!=0,display.width,display.height,display.monitor,display.hz):display);}
     public GameSettings withDisplay(Display d){if(d.fullscreen)d=new Display(true,d.width,d.height,d.monitor,d.hz,display.windowWidth,display.windowHeight);var m=new EnumMap<>(values);m.put(Key.FULLSCREEN,d.fullscreen?1:0);return new GameSettings(m,new EnumMap<>(bindings),d);}
     public static boolean bindable(int code){return code>=-5&&code<=255&&code!=0&&code!=66&&code!=61&&code!=111&&code!=19&&code!=20&&code!=21&&code!=22&&!(code>=132&&code<=140);}

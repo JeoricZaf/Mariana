@@ -141,12 +141,14 @@ final class RealisticAssets implements Disposable {
     static class AssetShader extends DefaultShader {
         private final boolean packed;
         private final boolean village;
+        private final boolean depthFade;
         private final boolean beach;
 
         AssetShader(Renderable renderable, Config fallback) {
             super(renderable,config(renderable,fallback));
             packed=isPacked(renderable);
             village=isVillage(renderable);
+            depthFade=isDepthFade(renderable);
             beach=isBeach(renderable);
         }
 
@@ -156,6 +158,10 @@ final class RealisticAssets implements Disposable {
 
         private static boolean isVillage(Renderable renderable) {
             return renderable.material.id.startsWith("real-village-");
+        }
+
+        private static boolean isDepthFade(Renderable renderable) {
+            return renderable.material.id.equals("real-shark-retreat");
         }
 
         private static boolean isBeach(Renderable renderable) {
@@ -169,13 +175,14 @@ final class RealisticAssets implements Disposable {
                 config.vertexShader="#define villageCentroidUV\n"+config.vertexShader;
                 config.fragmentShader="#define villageCentroidUV\n"+config.fragmentShader;
             }
+            if(isDepthFade(renderable))config.fragmentShader="#define depthFadeFlag\n"+config.fragmentShader;
             if(isBeach(renderable))config.fragmentShader="#define villageBeach\n"+config.fragmentShader;
             return config;
         }
 
         @Override public boolean canRender(Renderable renderable) {
             // DefaultShader's material mask does not distinguish shader variants by ID.
-            return packed==isPacked(renderable)&&village==isVillage(renderable)&&beach==isBeach(renderable)&&super.canRender(renderable);
+            return packed==isPacked(renderable)&&village==isVillage(renderable)&&depthFade==isDepthFade(renderable)&&beach==isBeach(renderable)&&super.canRender(renderable);
         }
 
         protected void bindBeachTextures(Renderable renderable) {}

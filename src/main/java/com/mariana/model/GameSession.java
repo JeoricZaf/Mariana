@@ -8,6 +8,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.ArrayDeque;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
@@ -22,15 +24,14 @@ import java.util.Random;
  */
 public final class GameSession {
     public static final float SPEAR_RANGE = 2.5f;
+    public static final float BIRD_SHOO_RANGE = 2.1f;
     public static final int MAX_SHARKS = 3;
+    public static final int MAX_LEAKS = 4;
     public static final float TUTORIAL_SECONDS = 60f;
 
-    public enum Phase { STORY, PLAYING, DAY_END, SHOP, FAILED, WON }
+    public enum Phase { STORY, PLAYING, DAY_END, SHOP, FAILED, WON, ENDED }
     public enum Ending { NONE, GOOD, BAD }
-
-    private static final float[][] LEAK_POSITIONS = {
-        {-BoatDeck.LEAK_X, -2f}, {BoatDeck.LEAK_X, -2f}, {-BoatDeck.LEAK_X, 2.5f}, {BoatDeck.LEAK_X, 2.5f}
-    };
+    public enum FailureCause { FLOODING, SHARK, WAVE, HEATSTROKE, HULL }
 
     private static final float[][] SHARK_POSITIONS = {
         {-1.95f,-2.5f}, {-1.95f,0f}, {-1.95f,2.5f},
@@ -38,6 +39,9 @@ public final class GameSession {
     };
 
     private final long seed;
+    private final EndlessDifficulty endlessDifficulty;
+    private final EndlessRunStats endlessStats;
+    private DayConfig endlessDay;
     private final Wallet wallet = new Wallet(0);
     private final FishingRod rod = new FishingRod();
     private final Boat boat = new Boat();
@@ -52,6 +56,7 @@ public final class GameSession {
     private HousePlan.Doors houseDoors = new HousePlan.Doors();
     private final Ocean ocean = new Ocean(0);
     private final List<Fish> catches = new ArrayList<>();
+    private int legacyCrateLevel;
     public record SharkStrike(float x, float z, boolean repelled) { }
     private SharkStrike sharkStrike;
     private final List<Hazard> activeHazards = new ArrayList<>();
@@ -68,9 +73,15 @@ public final class GameSession {
     private static final int CURRENT_ECONOMY = 3;
     private int settlementEconomy = CURRENT_ECONOMY;
     private float hazardCountdown;
+    private int queuedHazards;
+    private final EnumSet<Hazard.Type> queuedTypes = EnumSet.noneOf(Hazard.Type.class);
+    private float queuedHazardDelay;
     private int nextHazardId;
     private Random eventRandom;
     private Random fishingRandom;
+    private Random reactionRandom;
+    private final ArrayDeque<FishingChallenge.Control> reactionKeys = new ArrayDeque<>();
+    private FishingChallenge.Control lastReactionKey;
     private final FishingLine fishingLine = new FishingLine(ocean, rod);
     private boolean heatWarned;
     private String message = "";
@@ -80,9 +91,14 @@ public final class GameSession {
     private Settlement settlement;
     private boolean practiceMode;
     private float failedBoatTilt;
+    private FailureCause failureCause;
 
-    public GameSession(long seed) {
+    public GameSession(long seed) { this(seed, null); }
+
+    private GameSession(long seed, EndlessDifficulty difficulty) {
         this.seed = seed;
+        endlessDifficulty = difficulty;
+        endlessStats = difficulty == null ? null : new EndlessRunStats();
         dawn = snapshotDawn();
         resetDay();
     }
@@ -91,11 +107,27 @@ public final class GameSession {
 
     public long seed() { return seed; }
     public boolean practiceMode() { return practiceMode; }
+    public boolean endlessMode() { return endlessDifficulty != null; }
+    public EndlessDifficulty endlessDifficulty() { return endlessDifficulty; }
+    public EndlessRunStats.Snapshot endlessStats() { return endlessStats.snapshot(); }
+
+    public static GameSession startEndless(long seed, EndlessDifficulty difficulty) {
+        GameSession session = new GameSession(seed, java.util.Objects.requireNonNull(difficulty));
+        session.startDay();
+        return session;
+    }
+
+    public boolean endEndlessRun() {
+        if (!endlessMode() || phase == Phase.ENDED || phase == Phase.FAILED) return false;
+        clearFishing();
+        phase = Phase.ENDED;
+        return true;
+    }
 
     /** Select one isolated stage without inventing earlier family deliveries or achievements. */
     public void startPracticeDay(int day) {
         DayConfig.forDay(day);
-        if (phase != Phase.STORY || dayNumber != 1 || elapsed != 0f || practiceMode
+        if (phase != Phase.STORY || dayNumber != 1 || elapsed != 0f || practiceMode || endlessMode()
             || !family.history().isEmpty() || coins() != 0)
             throw new IllegalStateException("Choose a stage on a fresh session");
         practiceMode = true;
@@ -105,49 +137,51 @@ public final class GameSession {
         announce("Practice Day " + day + ": an isolated stage with stock equipment. Campaign progress is safe.");
     }
     public Phase phase() { return phase; }
+    public FailureCause failureCause() { return failureCause; }
     public int dayNumber() { return dayNumber; }
-    public DayConfig day() { return DayConfig.forDay(dayNumber); }
+    public DayConfig day() { return endlessMode() ? endlessDay : DayConfig.forDay(dayNumber); }
     public float timeRemaining() { return Math.max(0f, day().durationSeconds() - elapsed); }
     public float dayProgress() { return Math.min(1f, elapsed / day().durationSeconds()); }
+    private boolean storyStormDay() { return !endlessMode() && dayNumber == 5; }
+    private boolean dayFiveStorm() { return storyStormDay() && elapsed >= DayConfig.DAY_FIVE_STORM; }
+    private float dayFiveBuildup() {
+        return clamp((elapsed - DayConfig.DAY_FIVE_DRIZZLE)
+            / (DayConfig.DAY_FIVE_STORM - DayConfig.DAY_FIVE_DRIZZLE), 0f, 1f);
+    }
     public float daylightProgress() {
-        if (dayNumber != 5 || dayFiveStorm()) return dayProgress();
+        if (!storyStormDay() || dayFiveStorm()) return dayProgress();
         if (elapsed < DayConfig.DAY_FIVE_DRIZZLE) return Math.min(.12f, dayProgress());
         return .12f + (dayProgress() - .12f) * dayFiveBuildup();
     }
-    public boolean tutorialActive() { return dayNumber == 1 && elapsed < TUTORIAL_SECONDS && catchCount() == 0; }
-    private boolean dayFiveStorm() { return dayNumber == 5 && elapsed >= DayConfig.DAY_FIVE_STORM; }
-    private float dayFiveBuildup() {
-        return clamp((elapsed - DayConfig.DAY_FIVE_DRIZZLE) / (DayConfig.DAY_FIVE_STORM - DayConfig.DAY_FIVE_DRIZZLE), 0f, 1f);
-    }
-
-    /** Seeded passing showers affect visibility only. */
+    public boolean tutorialActive() { return !endlessMode() && dayNumber == 1 && elapsed < TUTORIAL_SECONDS && catchCount() == 0; }
+    /** Seeded rain intensity drives both presentation and background water ingress. */
     public float rainIntensity() {
-        if (dayNumber == 5) return dayFiveStorm() ? .95f
+        if (storyStormDay()) return dayFiveStorm() ? .95f
             : elapsed < DayConfig.DAY_FIVE_DRIZZLE ? 0f : .12f + .16f * dayFiveBuildup();
-        if (hasHazard(Hazard.Type.TYPHOON)) return .95f;
         if (hasHazard(Hazard.Type.HEATWAVE)) return 0f;
+        if (hasHazard(Hazard.Type.TYPHOON)) return .95f;
         float cycle = (elapsed + rainOffset) % 60f;
         float envelope = clamp(Math.min((cycle - 16f) / 6f, (44f - cycle) / 7f), 0f, 1f);
-        return envelope * (.42f + dayNumber * .08f);
+        return envelope * (endlessMode() ? .58f : .42f + dayNumber * .08f);
     }
     public float storm() {
-        if (dayNumber == 5 && !dayFiveStorm()) return .08f + .51f * dayFiveBuildup();
-        if (hasHazard(Hazard.Type.TYPHOON)) return .98f;
+        if (storyStormDay() && !dayFiveStorm()) return .08f + .51f * dayFiveBuildup();
         if (hasHazard(Hazard.Type.HEATWAVE)) return .06f;
+        if (hasHazard(Hazard.Type.TYPHOON)) return .98f;
         return clamp(day().baseStorm() * (.76f + .34f * dayProgress())
             + (float) Math.sin(elapsed * .075f) * .085f + rainIntensity() * .25f, 0f, 1f);
     }
     public boolean lightningEligible() {
-        return dayNumber == 5 ? phase == Phase.PLAYING && dayFiveStorm() : storm() > .7f;
+        return storyStormDay() ? phase == Phase.PLAYING && dayFiveStorm() : storm() > .7f;
     }
     public float fishingWind() {
-        if (dayNumber != 5) return 0f;
+        if (!storyStormDay()) return 0f;
         return dayFiveStorm() ? .95f : .08f + .49f * dayFiveBuildup();
     }
 
     /** Day 5 strikes use the fishing clock. Strike zero marks the storm's arrival. */
     public int dayFiveLightningStrike() {
-        if (dayNumber != 5 || !lightningEligible()) return -1;
+        if (!storyStormDay() || !lightningEligible()) return -1;
         float sinceOnset = elapsed - DayConfig.DAY_FIVE_STORM;
         int strike = (int) (sinceOnset / DayConfig.LIGHTNING_INTERVAL);
         return sinceOnset - strike * DayConfig.LIGHTNING_INTERVAL < DayConfig.LIGHTNING_DURATION ? strike : -1;
@@ -172,6 +206,10 @@ public final class GameSession {
             return wave.elapsed();
         return 0;
     }
+    public int waveCrestCount() {
+        for (Hazard hazard : activeHazards) if (hazard instanceof WaveHazard wave) return wave.crestCount();
+        return 0;
+    }
     public int wavePortMask() {
         for (Hazard hazard : activeHazards) if (hazard instanceof WaveHazard wave) return wave.portMask();
         return 0;
@@ -190,14 +228,14 @@ public final class GameSession {
     /** Seconds Carlo must keep the crosshair on the hatch, in reach, before it can be opened. */
     public static final float RADIO_HATCH_DWELL_SECONDS = 3.3f;
     public boolean radioHatchAvailable() {
-        return dayNumber == 5 && phase == Phase.PLAYING && dayProgress() >= RADIO_HATCH_UNLOCK_PROGRESS;
+        return !practiceMode && storyStormDay() && phase == Phase.PLAYING
+            && dayProgress() >= RADIO_HATCH_UNLOCK_PROGRESS;
     }
     public boolean canReachRadioHatch(float x, float z) {
         return radioHatchAvailable() && BoatDeck.contains(x, z) && balanceSide() == 0
             && fishing().state() == FishingState.NONE
             && Math.hypot(x, z - BoatDeck.RADIO_HATCH_Z) <= BoatDeck.RADIO_HATCH_REACH;
     }
-
     /**
      * One frame of Carlo's gaze. {@code aimed} means the crosshair is on the hatch. The dwell only
      * grows while the hatch is open to him and in reach; looking away or stepping off resets it.
@@ -216,8 +254,9 @@ public final class GameSession {
         finishFishingDay();
         return true;
     }
+    public boolean typhoonRain() { return dayFiveStorm() || !hasHazard(Hazard.Type.HEATWAVE) && hasHazard(Hazard.Type.TYPHOON); }
     public String weatherLabel() {
-        if (dayNumber == 5) return dayFiveStorm() ? "Heavy rain"
+        if (storyStormDay()) return dayFiveStorm() ? "Heavy rain"
             : elapsed < DayConfig.DAY_FIVE_DRIZZLE ? "Calm and dry" : "Light drizzle";
         if (hasHazard(Hazard.Type.TYPHOON)) return "Heavy rain";
         if (hasHazard(Hazard.Type.HEATWAVE)) return "Hot and clear";
@@ -246,6 +285,38 @@ public final class GameSession {
         return activeHazards.stream().map(Hazard::view).toList();
     }
 
+    /** First-person render data for the circling and landed birds. */
+    public List<BirdHazard.View> birds() {
+        return activeHazards.stream().filter(BirdHazard.class::isInstance)
+            .map(BirdHazard.class::cast).map(BirdHazard::birdView).toList();
+    }
+
+    public boolean canReachBird(int id, float x, float z) {
+        if (phase != Phase.PLAYING || waveBraced() || fishing().state() != FishingState.NONE
+            || !Float.isFinite(x) || !Float.isFinite(z) || !BoatDeck.contains(x, z)) return false;
+        for (Hazard hazard : activeHazards) {
+            if (hazard.id() != id || !(hazard instanceof BirdHazard bird)
+                || bird.phase() != BirdHazard.Phase.LANDED) continue;
+            BirdHazard.View view = bird.birdView();
+            return Math.hypot(x - view.x(), z - view.z()) <= BIRD_SHOO_RANGE;
+        }
+        return false;
+    }
+
+    /** Shoo the bird from beside the catch bucket. */
+    public boolean shooBird(int id, float x, float z) {
+        if (!canReachBird(id, x, z)) return false;
+        for (Hazard hazard : activeHazards) {
+            if (hazard.id() != id || !(hazard instanceof BirdHazard bird) || !bird.pressShoo()) continue;
+            if (bird.phase() == BirdHazard.Phase.DEPARTING) {
+                announce("You shooed the bird away. Your catch is safe.");
+                removeResolvedHazards(true);
+            } else announce("The bird is startled.");
+            return true;
+        }
+        return false;
+    }
+
     public SharkStrike sharkStrike() { return sharkStrike; }
     public int sharkBiteCount() { return hazardContext.sharkBites(); }
 
@@ -254,6 +325,7 @@ public final class GameSession {
     public List<UpgradeOffer> upgrades() {
         List<UpgradeOffer> offers = new ArrayList<>();
         for (UpgradeId id : UpgradeId.values()) {
+            if (id == UpgradeId.CRATE) continue;
             int level = upgradeLevel(id);
             int cost = id.costAtLevel(level);
             offers.add(new UpgradeOffer(id, id.title(), id.description(), level, id.maxLevel(), cost,
@@ -278,8 +350,12 @@ public final class GameSession {
         while (story.kind() != null) story.advanceLine(); // nothing from the Morning carries out to sea
         if (!practiceMode) morningPlayed = true;
         phase = Phase.PLAYING;
+        if (endlessMode()) {
+            announce("Day " + dayNumber + " at sea.");
+            return;
+        }
         story.fire("day-start");
-        announce("Day " + dayNumber + ": bring home " + foodTarget() + " fish. Cheapest fish go home first; rarer surplus earns more.");
+        announce("Day " + dayNumber + ": catch goal " + foodTarget() + " fish.");
     }
 
     public StoryRunner story() { return story; }
@@ -302,7 +378,7 @@ public final class GameSession {
     }
 
     public void reachShore() {
-        if (settlement == null) return;
+        if (settlement == null || endlessMode()) return;
         if (practiceMode) story.fire("shore");
         else if (phase == Phase.SHOP && ashore == null) ashore = story.land(dayNumber);
     }
@@ -403,27 +479,32 @@ public final class GameSession {
         if (fishing().state()==FishingState.BITE) hookBitingFish();
         if(!collectLandedFish()&&!fishing().feedback().equals(oldFeedback)) announce(fishing().feedback());
 
+        // Typhoon hazards account for their own stronger ingress after the warning.
+        if (!hasHazard(Hazard.Type.TYPHOON)) boat.addRain(.35f * rainIntensity() * dt);
         for (Hazard hazard : activeHazards) hazard.update(dt, hazardContext, braced);
         if (hazardContext.fatalReason() != null) failedBoatTilt = boatTilt();
-        activeHazards.removeIf(Hazard::resolved);
+        boolean survivedStep = hazardContext.fatalReason() == null && !fisherman.heatStatus().fatal()
+            && boat.durability() > 0f && boat.flood() < 100f;
+        removeResolvedHazards(survivedStep);
         if (balanceSide() == 0) braceWave(false);
         if (boat.flood() > 50f) boat.damageHull((boat.flood() - 50f) / 50f * 1.2f * dt);
         if (heat() > 70f && !heatWarned) { announce("Heat stress: put the line away and rest under the canopy."); heatWarned = true; }
         if (heat() < 35f) heatWarned = false;
         if (hazardContext.fatalReason() != null) {
-            fail(hazardContext.fatalReason());
+            fail(FailureCause.WAVE,hazardContext.fatalReason());
             return;
         }
         if (fisherman.heatStatus().fatal()) {
-            fail("Heat exposure became fatal. Reach the fabric roof's shade before the heat meter fills.");
+            fail(FailureCause.HEATSTROKE,"Heat exposure became fatal. Reach the fabric roof's shade before the heat meter fills.");
             return;
         }
         if (boat.durability() <= 0f) {
-            fail("The hull broke apart. Bail flooding, repair leaks and fend off sharks to protect the boat.");
+            fail(hazardContext.hullFailureCause(),"The hull broke apart. Bail flooding, repair leaks and fend off sharks to protect the boat.");
             return;
         }
         if (boat.flood() >= 100f) {
-            fail("The boat sank. Your completed days are safe; retry this morning.");
+            fail(FailureCause.FLOODING, endlessMode() ? "The boat sank."
+                : "The boat sank. Your completed days are safe; retry this morning.");
             return;
         }
 
@@ -432,18 +513,60 @@ public final class GameSession {
             return;
         }
 
+        if (endlessMode()) {
+            hazardCountdown -= dt;
+            if (hazardCountdown <= 0f && timeRemaining() > 60f && activeHazards.size() < day().maxHazards()) {
+                spawnHazard(1);
+                hazardCountdown = between(eventRandom, day().minEventDelay(), day().maxEventDelay());
+            }
+            return;
+        }
+
+        if (!stormBeforeStep && dayFiveStorm()) {
+            if (activeHazards.size() < day().maxHazards() && !hasHazard(Hazard.Type.TYPHOON))
+                createHazard(Hazard.Type.TYPHOON);
+            hazardCountdown=day().minEventDelay();
+            return;
+        }
+        if(queuedHazards>0) {
+            dispatchQueuedHazards(dt);
+            return;
+        }
         hazardCountdown -= dt;
-        if ((!stormBeforeStep && dayFiveStorm()) || hazardCountdown <= 0f) {
-            // Leave recovery time after the final possible event.
-            if (timeRemaining() > (dayNumber == 5 ? 30f : 60f) && activeHazards.size() < day().maxHazards()) {
-                spawnHazard();
-                if (dayNumber == 5 && !dayFiveStorm()) hazardCountdown = day().durationSeconds();
-                else if (!introduced.contains(Hazard.Type.LEAK))
-                    hazardCountdown = between(eventRandom, 12f, 18f);
-                else hazardCountdown = between(eventRandom, day().minEventDelay(), day().maxEventDelay());
+        if (hazardCountdown <= 0f) {
+            // A fresh threat never starts in the last seconds of a day or above the difficulty cap.
+            if (timeRemaining() > (dayNumber==5?30f:60f) && activeHazards.size() < day().maxHazards()) {
+                int limit=dayNumber>=3 && (dayNumber!=5 || dayFiveStorm())?dayNumber-1:1;
+                queuedTypes.clear();
+                queuedHazards=Math.min(1+eventRandom.nextInt(limit),day().maxHazards()-activeHazards.size());
+                queuedHazardDelay=0f;
+                dispatchQueuedHazards(0f);
+                // Give the carried-over leak a slot before the late-day cutoff.
+                hazardCountdown = dayNumber==5&&!dayFiveStorm()?day().durationSeconds():introduced.contains(Hazard.Type.LEAK)
+                    ? between(eventRandom, day().minEventDelay(), day().maxEventDelay())
+                    : between(eventRandom, 12f, 18f);
             } else {
                 hazardCountdown = 3f;
             }
+        }
+    }
+
+    private void dispatchQueuedHazards(float dt) {
+        queuedHazardDelay-=dt;
+        while(queuedHazards>0&&queuedHazardDelay<=0f) {
+            int slots=Math.min(queuedHazards,day().maxHazards()-activeHazards.size());
+            if(slots<=0) {queuedHazards=0;return;}
+            int before=activeHazards.size();
+            // Each selection is one emergency type; a bird flock remains one queued selection.
+            spawnHazard(1,queuedTypes);
+            int added=activeHazards.size()-before;
+            if(added==0) {queuedHazards=0;return;}
+            queuedTypes.add(activeHazards.get(activeHazards.size()-1).type());
+            queuedHazards--;
+            // A flock creates multiple models; do not leave more pending emergencies than free active slots.
+            queuedHazards=Math.min(queuedHazards,day().maxHazards()-activeHazards.size());
+            // Each follower can arrive in the same frame, or after a short random gap.
+            queuedHazardDelay=eventRandom.nextInt(3)==0?0f:between(eventRandom,.75f,4.5f);
         }
     }
 
@@ -458,12 +581,30 @@ public final class GameSession {
         announce(fishing().feedback());return result;
     }
     private void hookBitingFish() {
-        fishingLine.hook(FishingChallenge.Mode.roll(fishingRandom), fishingRandom.nextInt());
+        FishingChallenge.Mode mode=FishingChallenge.Mode.roll(fishingRandom);
+        int reactionSeed=fishingRandom.nextInt();
+        if(mode==FishingChallenge.Mode.RANDOM_KEY)
+            reactionSeed=FishingChallenge.REACTION_KEYS.indexOf(nextReactionKey());
+        fishingLine.hook(mode,reactionSeed);
+    }
+
+    private FishingChallenge.Control nextReactionKey() {
+        if(reactionKeys.isEmpty()) {
+            var keys=new ArrayList<>(FishingChallenge.REACTION_KEYS);
+            Collections.shuffle(keys,reactionRandom);
+            if(keys.get(0)==lastReactionKey)Collections.swap(keys,0,1);
+            reactionKeys.addAll(keys);
+        }
+        return reactionKeys.getFirst();
     }
     public boolean pressFishingControl(FishingChallenge.Control control) {
         if(phase!=Phase.PLAYING||fishing().state()!=FishingState.HOOKED)return false;
+        FishingChallenge.Mode mode=fishing().challenge().mode();
         boolean won=fishingLine.press(control);
-        if (won) collectLandedFish();
+        if (won) {
+            if(mode==FishingChallenge.Mode.RANDOM_KEY)lastReactionKey=reactionKeys.removeFirst();
+            collectLandedFish();
+        }
         else if (fishing().state()!=FishingState.HOOKED) announce(fishing().feedback());
         return won;
     }
@@ -471,21 +612,25 @@ public final class GameSession {
         Fish landed = fishingLine.takeCatch();
         if (landed == null) return false;
         catches.add(landed);
-        boolean discovered = catchLog.record(landed.species(), dayNumber);
-        List<String> triggers = new ArrayList<>(4);
-        triggers.add("catch");
-        if (catches.size() == 1) triggers.add("first-catch");
-        if (discovered) triggers.add("new-species");
-        if (dayNumber == 3 && landed.species() == Fish.Species.TUNA && !tunaCaughtOnDayThree) {
+        if (endlessMode()) endlessStats.recordCatch(landed.species());
+        else fireCatchStory(landed);
+        if (!endlessMode() && catchLog.record(landed.species(), dayNumber) && eventObserver != null)
+            eventObserver.accept("discovery", landed.species().name());
+        if (eventObserver != null) eventObserver.accept("catch", landed.name());
+        announce(landed.name()+" caught! "+landed.species().rarity()+"; PHP "+landed.saleValue()
+            +(endlessMode() ? " at market." : " if surplus."));
+        return true;
+    }
+
+    private void fireCatchStory(Fish landed) {
+        List<String> triggers = new ArrayList<>();
+        if(catches.size()==1)triggers.add("first-catch");
+        if (dayNumber == 3 && landed.species() == Fish.Species.TUNA) {
             tunaCaughtOnDayThree = true;
             triggers.add("tuna-caught");
         }
         if (landed.species() == Fish.Species.UNIDENTIFIED) triggers.add("odd-fish-caught");
         story.fire(triggers.toArray(String[]::new));
-        if (discovered && eventObserver != null) eventObserver.accept("discovery", landed.species().name());
-        if (eventObserver != null) eventObserver.accept("catch", landed.name());
-        announce(landed.name()+" caught! "+landed.species().rarity()+"; PHP "+landed.saleValue()+" if surplus.");
-        return true;
     }
     public void setFishingHeld(boolean held) {fishingLine.reel(held);}
     public void cancelFishing() {
@@ -493,6 +638,13 @@ public final class GameSession {
         clearFishing();announce("Line put away. Hands free for the boat.");
     }
     private void clearFishing() {fishingLine.cancel();}
+
+    /** Slow bow-plank maintenance: a quarter of the hull takes twenty seconds. */
+    public boolean repairHull(float dt, float x, float z) {
+        if (!canWork(dt) || !BoatDeck.hullRepairPoint(x,z) || durability()>=100f) return false;
+        boat.hull().repair(2.5f * dt);
+        return true;
+    }
 
     public void patchLeak(int id, float dt) {
         if (!canWork(dt)) return;
@@ -502,7 +654,7 @@ public final class GameSession {
                 break;
             }
         }
-        activeHazards.removeIf(Hazard::resolved);
+        removeResolvedHazards(true);
     }
 
     /** Attacking needs the available spear, free hands and a nearby rail. */
@@ -516,7 +668,7 @@ public final class GameSession {
             sharkStrike = new SharkStrike(shark.x(), shark.z(), shark.resolved());
             announce(shark.resolved() ? "The shark retreats. The boat is safe from its bites."
                 : "Spear hit! Let it recover, then strike once more.");
-            activeHazards.removeIf(Hazard::resolved);
+            removeResolvedHazards(true);
             return true;
         }
         return false;
@@ -529,10 +681,11 @@ public final class GameSession {
 
     public void bailWater(float dt) { pump(dt); }
 
-    public void secureCrate(float dt) {
-        if (!canWork(dt)) return;
-        for (Hazard hazard : activeHazards)
-            if (hazard instanceof CrateHazard crate) crate.secure(dt, hazardContext);
+    private void removeResolvedHazards(boolean survived) {
+        if (endlessMode() && survived) {
+            for (Hazard hazard : activeHazards)
+                if (hazard.resolved()) endlessStats.recordDisasterSurvived(hazard.type());
+        }
         activeHazards.removeIf(Hazard::resolved);
     }
 
@@ -541,8 +694,13 @@ public final class GameSession {
     }
 
     private void finishFishingDay() {
+        finishFishingDay(false);
+    }
+
+    private void finishFishingDay(boolean previewEnding) {
+        queuedHazards=0;queuedTypes.clear();
         clearFishing();
-        if (dayNumber == 5) {
+        if (storyStormDay() && (!practiceMode || previewEnding)) {
             if (ending == Ending.NONE) {
                 ending = Ending.BAD;
                 catches.clear();
@@ -560,8 +718,9 @@ public final class GameSession {
     public boolean openRadioHatchForPractice() {
         if (!practiceMode || dayNumber != 5 || phase != Phase.PLAYING) return false;
         elapsed = Math.max(elapsed, RADIO_HATCH_UNLOCK_PROGRESS * day().durationSeconds());
-        radioHatchDwell = RADIO_HATCH_DWELL_SECONDS;
-        return turnOnRadio(0, BoatDeck.RADIO_HATCH_Z);
+        ending = Ending.GOOD;
+        finishFishingDay(true);
+        return true;
     }
 
     /** Developer shortcut, available only in the isolated practice model. */
@@ -580,10 +739,20 @@ public final class GameSession {
     /** Idempotent: repeated calls cannot sell the same fish twice. */
     public Settlement settle() {
         if (phase != Phase.DAY_END) return settlement;
-        settlement = SettlementPlanner.plan(catches, foodTarget(), coins());
+        int familyTarget = endlessMode() ? 0 : 3 + new Random(seed ^ (dayNumber * 0x9E3779B97F4A7C15L)).nextInt(3);
+        settlement = SettlementPlanner.plan(catches, familyTarget, coins());
         settlementEconomy = CURRENT_ECONOMY;
-        if (!practiceMode) family.record(dayNumber, foodTarget(), settlement.foodReserved());
+        if (!practiceMode && !endlessMode()) family.record(dayNumber, familyTarget, settlement.foodReserved());
         wallet.credit(settlement.saleIncome());
+        if (endlessMode()) {
+            endlessStats.recordDayCompleted();
+            if (settlement.saleIncome() > 0) endlessStats.addMoney(settlement.saleIncome());
+            for (Hazard hazard : activeHazards) endlessStats.recordDisasterSurvived(hazard.type());
+            activeHazards.clear();
+            phase = Phase.SHOP;
+            announce("Catch sold for PHP " + settlement.saleIncome() + ".");
+            return settlement;
+        }
         phase = practiceMode || dayNumber == 5 ? Phase.WON : Phase.SHOP;
         if (ending == Ending.BAD) {
             announce("The bangka capsized.");
@@ -593,11 +762,8 @@ public final class GameSession {
             announce("Practice Day " + dayNumber + " complete. Choose another stage from the main menu.");
             return settlement;
         }
-        announce(!settlement.success()
-            ? "The family received " + settlement.foodReserved() + " of " + foodTarget()
-                + " fish. The shortfall is recorded; your voyage continues."
-            : dayNumber == 5 ? "Five tides survived. You brought the boat and the catch home."
-                : "Family fish reserved. Surplus sold for PHP " + settlement.saleIncome() + ".");
+        announce(dayNumber == 5 ? "Five tides survived."
+            : "Surplus sold for PHP " + settlement.saleIncome() + ".");
         return settlement;
     }
 
@@ -606,7 +772,7 @@ public final class GameSession {
     }
 
     public boolean buyUpgrade(UpgradeId id) {
-        if (!shopOpen() || id == null) return false;
+        if (!shopOpen() || id == null || id == UpgradeId.CRATE) return false;
         int level = upgradeLevel(id);
         if (level >= id.maxLevel()) {
             announce(id.title() + " is already fully upgraded.");
@@ -617,22 +783,24 @@ public final class GameSession {
             return false;
         }
         restoreUpgrade(id, level + 1);
+        if (endlessMode()) endlessStats.recordUpgrade(id, 1);
         announce(id.title() + " upgraded to level " + (level + 1) + ".");
         return true;
     }
 
     public boolean beginNextDay() {
-        if (practiceMode || phase != Phase.SHOP || dayNumber >= 5) return false;
+        if (practiceMode || phase != Phase.SHOP || !endlessMode() && dayNumber >= 5) return false;
         dayNumber++;
         morningPlayed = false;
         dawn = snapshotDawn();
         resetDay();
+        if (endlessMode()) startDay();
         return true;
     }
 
     /** Completed days cannot be replayed through the retry action. */
     public void retryDay() {
-        if (phase == Phase.SHOP || phase == Phase.WON) return;
+        if (endlessMode() || phase == Phase.SHOP || phase == Phase.WON) return;
         dayNumber = dawn.day;
         wallet.restore(dawn.coins);
         for (UpgradeId id : UpgradeId.values()) restoreUpgrade(id, dawn.levels.get(id));
@@ -646,19 +814,24 @@ public final class GameSession {
         long dailySeed = seed ^ ((long) dayNumber * 0x9E3779B97F4A7C15L);
         eventRandom = new Random(dailySeed ^ 0xE7E47123L);
         fishingRandom = new Random(dailySeed ^ 0xC47C4L);
-        ocean.reset(dailySeed ^ 0xF15A2026L,dayNumber);
+        reactionRandom = new Random(dailySeed ^ 0xA5DF1234L);
+        reactionKeys.clear();lastReactionKey=null;
+        if (endlessMode()) endlessDay = endlessDifficulty.day(dayNumber);
+        ocean.reset(dailySeed ^ 0xF15A2026L, dayNumber, endlessDifficulty);
         rainOffset = new Random(dailySeed ^ 0x2A1700L).nextFloat() * 60f;
         phase = Phase.STORY;
         ending = Ending.NONE;
         endingDirector = null;
         if (dayNumber <= 3) tunaCaughtOnDayThree = false;
-        story = StoryRunner.load(dayNumber);
+        story = endlessMode() ? StoryRunner.empty() : StoryRunner.load(dayNumber);
         ashore = null;
         morning = null;
         houseDoors = new HousePlan.Doors();
         elapsed = 0f;
         radioHatchDwell = 0f;
         failedBoatTilt = 0f;
+        failureCause = null;
+        queuedHazards=0;queuedHazardDelay=0f;queuedTypes.clear();
         boat.repairOvernight();
         fisherman.reset();
         hazardContext.reset();
@@ -669,7 +842,7 @@ public final class GameSession {
         activeHazards.clear();
         clearFishing();fishingLine.takeCatch();
         nextHazardId = 1;
-        hazardCountdown = switch (dayNumber) {
+        hazardCountdown = endlessMode() ? between(eventRandom, day().minEventDelay(), day().maxEventDelay()) : switch (dayNumber) {
             case 1 -> 48f;
             case 5 -> DayConfig.DAY_FIVE_FIRST_LEAK;
             default -> day().minEventDelay();
@@ -681,19 +854,18 @@ public final class GameSession {
     private List<Hazard.Type> hazardChoices() {
         List<Hazard.Type> choices = new ArrayList<>();
         long leakCount = activeHazards.stream().filter(h -> h.type() == Hazard.Type.LEAK).count();
-        if (leakCount < 2) choices.add(Hazard.Type.LEAK);
-        if (dayNumber == 5 && !dayFiveStorm()) return choices;
-        if (dayNumber >= 2 && !hasHazard(Hazard.Type.WAVE) && heat() < 60f)
+        if (leakCount < MAX_LEAKS) choices.add(Hazard.Type.LEAK);
+        if ((endlessMode() || dayNumber >= 2) && !hasHazard(Hazard.Type.WAVE) && heat() < 60f)
             choices.add(Hazard.Type.WAVE);
-        if (dayNumber >= 3 && catches.size() >= 2
-            && activeHazards.stream().noneMatch(h -> h.type() == Hazard.Type.CRATE)) choices.add(Hazard.Type.CRATE);
-        if (dayNumber >= 2 && activeHazards.stream().filter(h->h.type()==Hazard.Type.SHARK).count()<MAX_SHARKS) {
+        if ((endlessMode() || dayNumber >= 3) && catches.size() >= 2
+            && activeHazards.stream().noneMatch(h -> h.type() == Hazard.Type.BIRD)) choices.add(Hazard.Type.BIRD);
+        if ((endlessMode() || dayNumber >= 2) && activeHazards.stream().filter(h->h.type()==Hazard.Type.SHARK).count()<MAX_SHARKS) {
             // Three entries make sharks more likely without bypassing the active-hazard cap.
             for(int weight=0;weight<3;weight++)choices.add(Hazard.Type.SHARK);
         }
-        if (dayNumber >= 3 && dayNumber <= 4 && !hasHazard(Hazard.Type.HEATWAVE) && !hasHazard(Hazard.Type.TYPHOON)
+        if ((endlessMode() || dayNumber <= 4) && !hasHazard(Hazard.Type.HEATWAVE) && !hasHazard(Hazard.Type.TYPHOON)
             && !hasHazard(Hazard.Type.WAVE) && heat() < 20f) choices.add(Hazard.Type.HEATWAVE);
-        if (dayNumber == 5 && !hasHazard(Hazard.Type.TYPHOON) && !hasHazard(Hazard.Type.HEATWAVE)
+        if ((endlessMode() || dayNumber == 5) && !hasHazard(Hazard.Type.TYPHOON) && !hasHazard(Hazard.Type.HEATWAVE)
             && flood() < 35f) choices.add(Hazard.Type.TYPHOON);
         return choices;
     }
@@ -709,8 +881,8 @@ public final class GameSession {
         if (phase != Phase.PLAYING) throw new IllegalArgumentException("Begin a day to spawn hazards");
         if (activeHazards.size() >= day().maxHazards()) throw new IllegalArgumentException("Active hazard limit reached. Resolve one first.");
         if (type != Hazard.Type.LEAK && hasHazard(type)) throw new IllegalArgumentException("That hazard is already active");
-        if (type == Hazard.Type.LEAK && activeHazards.stream().filter(h -> h.type() == type).count() >= 2)
-            throw new IllegalArgumentException("Two leaks are already active");
+        if (type == Hazard.Type.LEAK && activeHazards.stream().filter(h -> h.type() == type).count() >= MAX_LEAKS)
+            throw new IllegalArgumentException("Four leaks are already active");
         if (type == Hazard.Type.SHARK) spawnSharkPack(true);
         else createHazard(type);
     }
@@ -722,18 +894,33 @@ public final class GameSession {
         announce(species.displayName()+" spawned off the right rail.");
     }
 
-    private void spawnHazard() {
+    private void spawnHazard(int slots) {
+        spawnHazard(slots,java.util.Set.of());
+    }
+
+    private void spawnHazard(int slots,java.util.Set<Hazard.Type> excluded) {
         List<Hazard.Type> choices=hazardChoices();
+        choices.removeIf(excluded::contains);
+        if(storyStormDay()&&!dayFiveStorm())choices.removeIf(type->type!=Hazard.Type.LEAK);
+        // Combined threats remain possible, but most selections give each response room.
+        if (hasHazard(Hazard.Type.WAVE)) {
+            if(eventRandom.nextFloat()>=.25f) choices.removeIf(type->type==Hazard.Type.SHARK);
+            else {
+                choices.removeIf(type->type==Hazard.Type.SHARK);
+                if(!excluded.contains(Hazard.Type.SHARK)&&hazardChoices().contains(Hazard.Type.SHARK))choices.add(Hazard.Type.SHARK);
+            }
+        }
+        if (hasHazard(Hazard.Type.SHARK)&&eventRandom.nextFloat()>=.25f)
+            choices.removeIf(type->type==Hazard.Type.WAVE);
         if (choices.isEmpty()) return;
         Hazard.Type type = choices.get(eventRandom.nextInt(choices.size()));
+        if (endlessMode()) {
+            createHazard(type, slots);
+            return;
+        }
         // Each level introduces its new response reliably before weighted variations.
-        Hazard.Type introduction = switch (dayNumber) {
-            case 2 -> Hazard.Type.WAVE;
-            case 3 -> Hazard.Type.HEATWAVE;
-            case 4 -> Hazard.Type.SHARK;
-            case 5 -> Hazard.Type.TYPHOON;
-            default -> Hazard.Type.LEAK;
-        };
+        Hazard.Type introduction = dayNumber == 2 ? Hazard.Type.WAVE : dayNumber == 3 ? Hazard.Type.HEATWAVE
+            : dayNumber >= 4 ? Hazard.Type.TYPHOON : Hazard.Type.LEAK;
         if (!introduced.contains(introduction) && choices.contains(introduction)) type = introduction;
         else if (!introduced.contains(Hazard.Type.LEAK) && choices.contains(Hazard.Type.LEAK))
             type = Hazard.Type.LEAK;
@@ -741,53 +928,75 @@ public final class GameSession {
             type=Hazard.Type.SHARK;
         else if (type != Hazard.Type.SHARK && dayNumber >= 2 && !introduced.contains(Hazard.Type.WAVE) && choices.contains(Hazard.Type.WAVE))
             type = Hazard.Type.WAVE;
-        createHazard(type);
+        createHazard(type,slots);
     }
 
     private void createHazard(Hazard.Type type) {
+        createHazard(type,2);
+    }
+
+    private void createHazard(Hazard.Type type,int slots) {
+        if(type==Hazard.Type.HEATWAVE&&storyStormDay())
+            throw new IllegalArgumentException("Heatwaves are disabled on Day 5");
         introduced.add(type);
         switch (type) {
             case LEAK -> {
                 List<float[]> places = new ArrayList<>();
-                for (float[] position : LEAK_POSITIONS) {
+                // Jitter both inner rails along the accessible floor, before the catch bucket.
+                // Ten candidates leave room for four separated leaks without crowding a seam.
+                for (int side = -1; side <= 1; side += 2) for (int section = 0; section < 5; section++) {
+                    float x = side * between(eventRandom, .52f, .60f);
+                    float z = -2.4f + section * 1.2f + between(eventRandom, -.45f, .45f);
+                    float[] position = {x, z};
                     if (activeHazards.stream().noneMatch(h -> h.type() == Hazard.Type.LEAK
-                        && h.x() == position[0] && h.z() == position[1])) places.add(position);
+                        && Math.hypot(h.x() - x, h.z() - z) < .85f)) places.add(position);
                 }
                 if (places.isEmpty()) return;
                 float[] position = places.get(eventRandom.nextInt(places.size()));
-                int leakDifficulty = dayNumber == 5 && !dayFiveStorm() ? 1 : dayNumber;
+                int leakDifficulty = endlessMode() ? 3 : dayNumber == 5 && !dayFiveStorm() ? 1 : dayNumber;
                 activeHazards.add(new LeakHazard(nextHazardId++, position[0], position[1], leakDifficulty));
                 announce("Hull leak! Select the hammer, aim at the spraying seam and hold LEFT CLICK or E.");
             }
             case WAVE -> {
                 // Exclude the two patterns that send every crest to the same side.
-                int portMask = 1 + eventRandom.nextInt((1 << WaveHazard.CREST_COUNT) - 2);
-                activeHazards.add(new WaveHazard(nextHazardId++, dayNumber, portMask));
-                announce("Wave! Hold E to brace and follow the A or D cue through all five waves.");
-            }
-            case CRATE -> {
-                activeHazards.add(new CrateHazard(nextHazardId++, boat.crate()));
-                announce("Catch crate loose! Select the hammer and hold LEFT CLICK or E by the crate before your fish wash away.");
+                int crestCount = WaveHazard.rollCrestCount(eventRandom);
+                int portMask = 1 + eventRandom.nextInt((1 << crestCount) - 2);
+                activeHazards.add(new WaveHazard(nextHazardId++, dayNumber, portMask, crestCount));
+                announce("Wave! Hold E to brace and follow the A or D cue until the waves pass.");
             }
             case HEATWAVE -> {
                 activeHazards.add(new HeatwaveHazard(nextHazardId++));
                 announce("Intense heat approaching. Stop and rest under the fabric roof when you overheat.");
             }
             case TYPHOON -> {
-                activeHazards.add(new TyphoonHazard(nextHazardId++, dayNumber));
+                activeHazards.add(new TyphoonHazard(nextHazardId++, endlessMode() ? 3 : dayNumber));
                 announce("Heavy rain! Bucket water out before flooding damages the hull.");
             }
-            case SHARK -> spawnSharkPack();
+            case SHARK -> spawnSharkPack(false,slots);
+            case BIRD -> spawnBirdPack();
         }
     }
 
-    /** Small packs share the existing daily hazard cap; every shark owns its own timers/hits. */
-    void spawnSharkPack() { spawnSharkPack(false); }
+    private void spawnBirdPack() {
+        int existing = (int)activeHazards.stream().filter(h -> h.type() == Hazard.Type.BIRD).count();
+        // A flock is one scheduled emergency even though each bird animates independently.
+        int count = Math.min(Math.min(3 - existing, day().maxHazards() - activeHazards.size()),
+            1 + eventRandom.nextInt(3));
+        for (int i = 0; i < count; i++) activeHazards.add(new BirdHazard(nextHazardId++, eventRandom, existing + i));
+        if (count > 0) announce(count == 1
+            ? "A hungry bird is circling overhead. Get beside the catch and shoo it away after it lands."
+            : count + " hungry birds are circling overhead. Get beside the catch and shoo them away after they land.");
+    }
 
-    private void spawnSharkPack(boolean preview) {
-        if (phase != Phase.PLAYING || (!preview && dayNumber < 2)) return;
+    /** Small packs share the existing daily hazard cap; every shark owns its own timers/hits. */
+    void spawnSharkPack() { spawnSharkPack(false,2); }
+
+    private void spawnSharkPack(boolean preview) { spawnSharkPack(preview,2); }
+
+    private void spawnSharkPack(boolean preview,int slots) {
+        if (phase != Phase.PLAYING || (!preview && !endlessMode() && dayNumber < 2)) return;
         long existing=activeHazards.stream().filter(h->h.type()==Hazard.Type.SHARK).count();
-        int count=Math.min(2,Math.min(MAX_SHARKS-(int)existing,day().maxHazards()-activeHazards.size()));
+        int count=Math.min(slots,Math.min(2,Math.min(MAX_SHARKS-(int)existing,day().maxHazards()-activeHazards.size())));
         List<float[]> free=new ArrayList<>();
         for(float[] position:SHARK_POSITIONS) {
             if(activeHazards.stream().noneMatch(h->h.type()==Hazard.Type.SHARK&&h.x()==position[0]&&h.z()==position[1]))free.add(position);
@@ -808,7 +1017,10 @@ public final class GameSession {
 
     private boolean hasHazard(Hazard.Type type) { return activeHazards.stream().anyMatch(h -> h.type() == type); }
 
-    private void fail(String reason) {
+    private void fail(FailureCause cause,String reason) {
+        failureCause=cause;
+        if(failedBoatTilt==0f)failedBoatTilt=boatTilt();
+        queuedHazards=0;queuedTypes.clear();
         clearFishing();
         phase = Phase.FAILED;
         braceWave(false);
@@ -849,6 +1061,7 @@ public final class GameSession {
      */
     public void save(Path path) throws IOException {
         if (practiceMode) throw new IOException("Practice stages are isolated and cannot overwrite campaign saves");
+        if (endlessMode()) throw new IOException("Endless runs are isolated and cannot overwrite campaign saves");
         boolean completed = phase == Phase.SHOP || phase == Phase.WON;
         Dawn state = completed ? snapshotDawn() : dawn;
         Properties data = new Properties();

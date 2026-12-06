@@ -10,6 +10,10 @@ public final class Hull {
         if (!Float.isFinite(amount) || amount < 0f) throw new IllegalArgumentException("Invalid hull damage");
         durability = Math.max(0f, durability - amount * (1f - level * .15f));
     }
+    void repair(float amount) {
+        if (!Float.isFinite(amount) || amount < 0f) throw new IllegalArgumentException("Invalid hull repair");
+        durability = Math.min(100f, durability + amount);
+    }
     void repairOvernight() { durability = 100f; }
     void restore(int level) {
         if (level < 0 || level > 2) throw new IllegalArgumentException("Invalid hull level");

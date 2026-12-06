@@ -88,6 +88,10 @@ public final class StoryRunner {
         }
     }
 
+    static StoryRunner empty() {
+        return new StoryRunner(0, List.of(), List.of(), List.of(), List.of(), null, Set.of(), "");
+    }
+
     /** The Morning greeter: their neighbour.<id> line, standing on the lane at morning.neighbour.at = x | z if given. */
     private static AshoreDirector.Neighbour morningNeighbour(Properties script, String id) {
         var neighbour = AshoreDirector.neighbour(script, id);

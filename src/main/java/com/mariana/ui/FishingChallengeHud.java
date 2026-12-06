@@ -21,11 +21,13 @@ public final class FishingChallengeHud {
         FishingChallenge.View challenge = fish.challenge();
         if(challenge.mode() == FishingChallenge.Mode.NONE) return;
 
-        hud.fishingShade(352, 64, 576, 156);
+
+        hud.fishingShade(352,64,576,156);
         String use = SettingsMenu.binding(settings, GameSettings.Action.USE);
         boolean click = settings.binding(GameSettings.Action.USE) == -1;
         String title = challenge.mode().label();
-        String prompt;
+        String prompt = "";
+        String keyPrompt = null;
         boolean mousePrompt = false;
         switch(challenge.mode()) {
             case TENSION, FINE_TENSION -> {
@@ -49,31 +51,32 @@ public final class FishingChallengeHud {
                 prompt = (click ? "Click" : "Press " + use) + " as the marker crosses each beat";
                 mousePrompt = click;
                 ruler(hud);
-                float tolerance = challenge.beatTolerance() / challenge.duration();
-                for(int i = 0; i < challenge.beats().size(); i++) {
-                    float center = challenge.beats().get(i) / challenge.duration();
-                    if(i == challenge.presses()) band(hud, center - tolerance, center + tolerance);
-                    float height = i == challenge.presses() ? 14 : 8;
-                    float alpha = i < challenge.presses() ? .42f : 1;
-                    hud.rect(at(center) - 1, RULER - height / 2, 2, height, TEXT, alpha);
+
+                float tolerance = challenge.beatTolerance();
+                for(float center : challenge.beats()) {
+                    band(hud, center - tolerance, center + tolerance);
+                    hud.rect(at(center) - 1, RULER - 7, 2, 14, TEXT, 1);
                 }
                 marker(hud, challenge.marker(), TEXT);
             }
             case MASH -> {
-                prompt = "Tap Space quickly";
+
+                prompt = "Left-click rapidly";mousePrompt = true;
                 countMarks(hud, challenge);
             }
-            case SINGLE_TAP -> prompt = "Tap Space once";
+            case SINGLE_TAP -> keyPrompt = "Space";
             case ALTERNATE -> {
                 boolean left = challenge.nextInput() == FishingChallenge.Control.LEFT;
-                prompt = left ? "Tap A" : "Tap D";
+                keyPrompt = left ? "A" : "D";
                 countMarks(hud, challenge);
             }
-            case RANDOM_KEY -> {
-                hud.fishingLabel(challenge.nextInput().label(), CENTER, 155, 28, TEXT, true);
-                prompt = "Press the shown key";
-            }
+            case RANDOM_KEY -> keyPrompt = challenge.nextInput().label();
             default -> throw new IllegalStateException("Fishing challenge has no display");
+        }
+        if(keyPrompt != null) {
+            if(challenge.duration() > 0) countdown(hud, challenge);
+            hud.fishingKeyPrompt(keyPrompt, CENTER, 174, TEXT, BAND);
+            return;
         }
         if(challenge.mode() == FishingChallenge.Mode.MASH || challenge.mode() == FishingChallenge.Mode.ALTERNATE
             || challenge.mode() == FishingChallenge.Mode.RHYTHM) {

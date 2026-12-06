@@ -16,17 +16,19 @@ public final class SaveEdgeProbeChecks {
             GameSession shop = new GameSession(401);
             shop.startDay(); shop.finishDay(); shop.settle(); shop.save(save);
             Properties p = read(save);
-            p.setProperty("coins", Integer.toString(UpgradeId.CRATE.costAtLevel(0)));
-            p.setProperty("settlement.balance", Integer.toString(UpgradeId.CRATE.costAtLevel(0)));
+            p.setProperty("coins", Integer.toString(UpgradeId.ROD.costAtLevel(0)));
+            p.setProperty("settlement.balance", Integer.toString(UpgradeId.ROD.costAtLevel(0)));
             write(save,p);
             shop=GameSession.load(save);
-            check(shop.buyUpgrade(UpgradeId.CRATE) && shop.coins()==0, "exact price purchase succeeds and leaves zero");
-            p.setProperty("coins", Integer.toString(UpgradeId.CRATE.costAtLevel(0)-1));
-            p.setProperty("settlement.balance", Integer.toString(UpgradeId.CRATE.costAtLevel(0)-1));
+            check(shop.buyUpgrade(UpgradeId.ROD) && shop.coins()==0, "exact price purchase succeeds and leaves zero");
+            p.setProperty("coins", Integer.toString(UpgradeId.ROD.costAtLevel(0)-1));
+            p.setProperty("settlement.balance", Integer.toString(UpgradeId.ROD.costAtLevel(0)-1));
             write(save,p);
             shop=GameSession.load(save);
-            check(!shop.buyUpgrade(UpgradeId.CRATE) && shop.coins()==UpgradeId.CRATE.costAtLevel(0)-1
-                && shop.upgradeLevel(UpgradeId.CRATE)==0, "price minus one purchase changes nothing");
+            check(!shop.buyUpgrade(UpgradeId.ROD) && shop.coins()==UpgradeId.ROD.costAtLevel(0)-1
+                && shop.upgradeLevel(UpgradeId.ROD)==0, "price minus one purchase changes nothing");
+            check(shop.upgrades().stream().noneMatch(o -> o.id() == UpgradeId.CRATE)
+                && !shop.buyUpgrade(UpgradeId.CRATE), "Retired crate upgrade stays hidden and cannot be bought");
 
             GameSession original = new GameSession(402); original.startDay(); original.save(save);
             String first=Files.readString(save);

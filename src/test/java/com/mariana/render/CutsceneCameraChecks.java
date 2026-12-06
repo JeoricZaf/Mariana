@@ -79,7 +79,12 @@ public final class CutsceneCameraChecks {
             for (boolean good : new boolean[]{true, false}) {
                 var endingScene = new SceneState();
                 var game = new GameSession(31);
-                game.startPracticeDay(5);
+                if(good)game.startPracticeDay(5);
+                else for(int day=1;day<5;day++) {
+                    game.startDay();
+                    game.finishDay();
+                    game.beginNextDay();
+                }
                 game.startDay();
                 boolean started = good ? game.openRadioHatchForPractice() : game.finishDay();
                 if (!started) throw new AssertionError("Could not start ending");
@@ -163,7 +168,11 @@ public final class CutsceneCameraChecks {
             var scene = new SceneState();
             scene.steadyCamera = steady;
             var game = new GameSession(31);
-            game.startPracticeDay(5);
+            for(int day=1;day<5;day++) {
+                game.startDay();
+                game.finishDay();
+                game.beginNextDay();
+            }
             game.startDay();
             game.finishDay();
             var ending = game.endingDirector();

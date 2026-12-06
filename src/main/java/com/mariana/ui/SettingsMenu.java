@@ -45,9 +45,10 @@ public final class SettingsMenu {
             hud.text("Window "+Gdx.graphics.getWidth()+" x "+Gdx.graphics.getHeight()+" | backbuffer "+Gdx.graphics.getBackBufferWidth()+" x "+Gdx.graphics.getBackBufferHeight()+" pixels",126,207,14,MUTED);
         } else if(page==1){
             displayRow(hud,"Graphics preset",s.preset(),0,()->edit.draft(s.preset(s.preset().equals("Low")?1:s.preset().equals("Medium")?2:0)),true);
-            GameSettings.Key[] keys={MSAA,SCALE,ANISOTROPY,TEXTURES,WATER,REFLECTIONS,CAUSTICS,FLUID,WEATHER,EFFECTS,FSR,AMBIENT_OCCLUSION,SHADOWS,LOD_DISTANCE};
+
+            GameSettings.Key[] keys={MSAA,SCALE,ANISOTROPY,TEXTURES,WATER,REFLECTIONS,CAUSTICS,FLUID,WEATHER,EFFECTS,FSR,AMBIENT_OCCLUSION,PIXEL_FILTER,SHADOWS,LOD_DISTANCE};
             for(int i=0;i<keys.length;i++)compactRow(hud,keys[i],i);
-            hud.text("MSAA: "+runtime.actualSamples()+"x | anisotropy limit: "+runtime.maxAnisotropy()+"x | FSR overrides world scale; UI stays native.",126,207,14,MUTED);
+            hud.text("MSAA: "+runtime.actualSamples()+"x | anisotropy limit: "+runtime.maxAnisotropy()+"x | Pixel filter overrides FSR and world scale; UI stays native.",126,207,14,MUTED);
         } else if(page==2){GameSettings.Key[] keys={MASTER,MUTE,SOUND,AMBIENCE};for(int i=0;i<keys.length;i++)row(hud,keys[i],i);hud.wrap("Sea, rain and wind use Ambience. Creaks and interaction sounds use Effects. Command-line mute overrides sound for this run.",126,277,980,16,MUTED);
         } else if(page==3){GameSettings.Key[] keys={SENSITIVITY,INVERT,STEADY,FOV,FLASHING,UI_SCALE,TOGGLE_WORK};for(int i=0;i<keys.length;i++){var key=keys[i];displayRow(hud,key.label,key.display(s.get(key)),i,()->cycle(key),true,40);}}
         else {
@@ -63,7 +64,8 @@ public final class SettingsMenu {
         if(capturing!=null)captureReady=true;
     }
     private void row(GameHud h,GameSettings.Key k,int row){displayRow(h,k.label,k.display(edit.draft().get(k)),row,()->cycle(k),true);}
-    private void compactRow(GameHud h,GameSettings.Key k,int index){float x=index%2==0?126:650,y=464-index/2*40;String value=k.display(edit.draft().get(k));boolean allowed=k!=ANISOTROPY||runtime.maxAnisotropy()>1;if(h.button(k.label+": "+value,"",x,y,504,37,allowed,false))cycle(k);}
+
+    private void compactRow(GameHud h,GameSettings.Key k,int index){float x=index%2==0?126:650,y=470-index/2*34;String value=k.display(edit.draft().get(k));boolean allowed=k!=ANISOTROPY||runtime.maxAnisotropy()>1;if(h.button(k.label+": "+value,"",x,y,504,31,allowed,false))cycle(k);}
     private void cycle(GameSettings.Key k){var s=edit.draft();int[] choices=k.choices();int at=0;while(at<choices.length-1&&choices[at]!=s.get(k))at++;do{at=Math.floorMod(at+(Gdx.input.isKeyJustPressed(Input.Keys.LEFT)?-1:1),choices.length);}while((k==ANISOTROPY&&choices[at]>runtime.maxAnisotropy())||(k==MSAA&&choices[at]>runtime.maxSamples()));edit.draft(s.with(k,choices[at]));}
     private void displayRow(GameHud h,String label,String value,int row,Runnable click,boolean enabled){displayRow(h,label,value,row,click,enabled,49);}
     private void displayRow(GameHud h,String label,String value,int row,Runnable click,boolean enabled,int step){if(h.button(label+": "+value,"",126,508-row*step,1028,43-(step==40?7:0),enabled,false))click.run();}

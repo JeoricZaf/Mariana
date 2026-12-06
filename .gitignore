@@ -35,6 +35,10 @@ __pycache__/
 # macOS metadata.
 .DS_Store
 ._*
+
+# The Jar file
+/mariana.jar
+
 .lwjgl/
 
 # Blender backup files.

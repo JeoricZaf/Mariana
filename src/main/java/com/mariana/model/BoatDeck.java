@@ -4,11 +4,8 @@ package com.mariana.model;
 public final class BoatDeck {
     private BoatDeck() { }
     public static final float FLOOR_Y=.688f, EYE_Y=2.15f, DRAFT=-.53f;
-    /** Day 1 is played as a child: eyes about a third lower above the floor. */
     public static final float CHILD_EYE_Y=1.90f;
-    /** Day 1's father sits on the raised bow deck, legs over its edge; the child keeps aft of his feet. */
     public static final float FATHER_X=0f, FATHER_EDGE_Z=-2.78f, FATHER_SEAT_Y=1.48f, FATHER_KEEP_Z=-2.15f;
-    /** His eyes while sitting up; where the farewell walks the child (his reach clip aims at that left shoulder). */
     public static final float FATHER_EYE_Y=2.21f, FATHER_EYE_Z=-2.82f;
     public static final float SPAWN_X=0f, SPAWN_Z=.4f;
     public static final float MIN_X=-.40f, MAX_X=.40f, MIN_Z=-3f, MAX_Z=4.08f;
@@ -25,7 +22,13 @@ public final class BoatDeck {
     public static final float JERRYCAN_X=.05f, JERRYCAN_Y=1.37f, JERRYCAN_Z=5.60f;
     /** Propeller hub under the stern overhang; the shaft runs aft and down at this tilt from the engine. */
     public static final float PROPELLER_X=0f, PROPELLER_Y=.28f, PROPELLER_Z=6.15f, SHAFT_TILT=20.27f;
-    public static final float CRATE_REACH=2.0f, REPAIR_REACH=1.9f;
+    public static final float CATCH_BUCKET_X=CRATE_X, CATCH_BUCKET_Y=CRATE_Y, CATCH_BUCKET_Z=CRATE_Z,
+        CATCH_BUCKET_PITCH=CRATE_PITCH;
+    public static final float REPAIR_REACH=1.9f;
+    public static final float HULL_REPAIR_X=0f, HULL_REPAIR_Z=-3.55f;
+    public static boolean hullRepairPoint(float x,float z) {
+        return contains(x,z) && z<=-2.1f;
+    }
     public static final float RADIO_HATCH_Z=2.55f, RADIO_HATCH_REACH=1.4f;
     /** Half extents of the flush hatch lid on the floor, centred on the keel line. */
     public static final float RADIO_HATCH_HALF_X=.23f, RADIO_HATCH_HALF_Z=.21f;

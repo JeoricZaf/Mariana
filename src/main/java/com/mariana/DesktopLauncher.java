@@ -2,6 +2,7 @@ package com.mariana;
 
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
+import com.badlogic.gdx.backends.lwjgl3.Lwjgl3WindowAdapter;
 import com.mariana.debug.DebugOptions;
 import com.mariana.debug.DebugScript;
 import java.nio.file.Files;
@@ -64,9 +65,13 @@ public final class DesktopLauncher {
             int requestedSamples=options.smoke()?0:settings.get(GameSettings.Key.MSAA);
             while(true) {
                 try {
-                    new Lwjgl3Application(new MarianaGame((options.agent()||options.debug())?run.resolve("save.properties"):options.save(), options.debug()||options.agent()||options.cheats()?run:options.captures(),
-                            options.smoke(),options.muted()||options.smoke(),options.debug()||options.agent(),script,store,settings)
-                            .agent(options.agent()).cheats(options.cheats()).loadingScreens(!isolated && script == null),config);
+                    MarianaGame game = new MarianaGame((options.agent()||options.debug())?run.resolve("save.properties"):options.save(), options.debug()||options.agent()||options.cheats()?run:options.captures(),
+                        options.smoke(),options.muted()||options.smoke(),options.debug()||options.agent(),script,store,settings)
+                        .agent(options.agent()).cheats(options.cheats()).loadingScreens(!isolated && script == null);
+                    config.setWindowListener(new Lwjgl3WindowAdapter() {
+                        @Override public boolean closeRequested() { return game.windowCloseRequested(); }
+                    });
+                    new Lwjgl3Application(game,config);
                     break;
                 } catch(com.badlogic.gdx.utils.GdxRuntimeException failure) {
                     // Retry only failures before a window/context was created, never gameplay failures.

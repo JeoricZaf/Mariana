@@ -1,5 +1,5 @@
 #version 430
-// Tidewater WaterMaterial / WaterSurface adaptation (MIT Â© 2026 DRG Software Solutions LLC).
+// Tidewater WaterMaterial / WaterSurface adaptation (MIT Ã‚Â© 2026 DRG Software Solutions LLC).
 #if defined(SHORE_WATER) || (!defined(OPEN_WATER) && !defined(HULL_WATER))
 #define USE_SHORE 1
 #endif
@@ -23,6 +23,9 @@ uniform vec4 u_flowImpacts[8];
 uniform sampler2D u_wake;
 uniform sampler2DArray u_caustics;
 uniform int u_reflectionSteps, u_causticsEnabled;
+uniform int u_retro;
+uniform int u_fishingSplashCount;
+uniform vec4 u_fishingSplashes[8];
 // High-tier sun shadow on the surface; x = 0 means lit (see SunShadow).
 uniform vec4 u_shadowParams;
 uniform mat4 u_shadowMatrix;
@@ -75,6 +78,24 @@ float fbm(vec2 p) {
     p = p * 2.03 + 17.4; v += noise(p) * 0.26;
     p = p * 2.01 - 8.2;  v += noise(p) * 0.13;
     p = p * 2.04 + 13.1; return v + noise(p) * 0.06;
+}
+
+float fishingFoam(vec2 position) {
+    float result = 0.0;
+    for (int i = 0; i < u_fishingSplashCount; i++) {
+        vec4 mark = u_fishingSplashes[i];
+        float age = u_time - mark.z;
+        if (age < 0.0 || age >= 0.7) continue;
+        vec2 offset = position - mark.xy;
+        float radius = 0.08 + age * (0.68 + mark.w * 0.38);
+        if (dot(offset, offset) > pow(radius + 0.18, 2.0)) continue;
+        float broken = noise(position * 21.0 + mark.xy * 2.0);
+        float band = abs(length(offset) - radius - (broken - 0.5) * 0.065);
+        float ring = 1.0 - smoothstep(0.018, 0.075, band);
+        float flecks = smoothstep(0.40, 0.75, noise(position * 53.0 - mark.xy * 3.0));
+        result = max(result, ring * flecks * mark.w * (1.0 - smoothstep(0.05, 0.7, age)));
+    }
+    return result;
 }
 
 float fresnel(float c, float eta) {
@@ -130,6 +151,7 @@ void main() {
 #ifdef USE_HULL_MASK
     if (u_hull == 0 && insideMainHull(v_world)) discard;
 #endif
+    bool retro = u_retro != 0 && u_hull == 0;
     vec3 V = normalize(u_cameraPosition - v_world), L = u_sunDirection;
     if (u_submersion > 0.35 && V.y < 0.0) {
         // Seen from below, storm light comes through a cone in the rippled surface.
@@ -321,6 +343,7 @@ void main() {
     }
 
     float NdV = max(dot(N, V), 0.0001), F = fresnel(NdV, 1.333);
+    if (retro) F = mix(F, 0.82, 0.68);
     if (u_hull == 1) F = mix(F, 1.0, 0.08);
     float mss = 0.003 + u_windSpeed * 0.00512, unresolved = sat(log2(110.0 / (PI / footprint)) / 9.0);
     vec3 skyRefl = vec3(0.0), refl = vec3(0.0);
@@ -520,9 +543,13 @@ void main() {
     vec3 horizonRay = normalize(vec3(v_world.x - u_cameraPosition.x, 0.00001, v_world.z - u_cameraPosition.z));
     vec3 horizon = max(atmosphereDirection(horizonRay, false), vec3(0.0));
     float fog = 1.0 - exp(-distanceV * (mix(0.0016, 0.0145, u_storm * u_storm) + u_fogAmount * 0.14));
+    if (retro) fog = 1.0 - exp(-distanceV * (mix(0.0051, 0.017, u_storm * u_storm) + u_fogAmount * 0.14));
     water = mix(water, horizon, fog);
     water = mix(water, water * vec3(1.08, 1.025, 0.89), u_heat * (1.0 - u_storm) * 0.5);
     vec3 color = water + vec3(0.25, 0.33, 0.39) * u_lightning;
+    if (u_hull == 0 && u_fishingSplashCount > 0)
+        color = mix(color, max(litFoam, vec3(0.63, 0.72, 0.74)), fishingFoam(v_world.xz));
+    if (retro) color = mix(color, color * vec3(1.08, 1.025, 0.89), 0.24);
 
 #ifdef USE_SHORE
     if (shoreActive) {

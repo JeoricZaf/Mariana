@@ -9,6 +9,12 @@
   ],
   "mappings": [
     {
+      "runtime": "ui/emergency-alerts/alert-icons.png",
+      "status": "recipe",
+      "source": "ui/emergency-alerts/originals/alert-icons.png",
+      "note": "Reproduced by tools/asset_pipeline/ui_atlas.py from the original atlas."
+    },
+    {
       "runtime": "prop/vincent-banner/**",
       "status": "recipe",
       "source": "prop/vincent-banner/vincent-banner.blend",
@@ -497,6 +503,12 @@
       "status": "recipe",
       "source": "characters/maria/maria.blend",
       "note": "Editable character with packed maps and baked Actions listed in recipe.json."
+    },
+    {
+      "runtime": "birds/black-naped-tern.g3dj",
+      "status": "recipe",
+      "source": "birds/black-naped-tern/make_black_naped_tern.py",
+      "note": "Procedural editable geometry and synthetic call/flap source; wing nodes are animated at runtime."
     }
   ]
 }

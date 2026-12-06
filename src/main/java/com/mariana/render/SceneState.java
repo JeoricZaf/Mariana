@@ -6,12 +6,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class SceneState {
+    public static final float CATCH_REEL_SECONDS=.4f, CATCH_LINGER_SECONDS=2f;
+    public static final float CATCH_SECONDS=CATCH_REEL_SECONDS+CATCH_LINGER_SECONDS;
+    public static final float CATCH_DISPLAY_START=CATCH_LINGER_SECONDS/CATCH_SECONDS;
     public boolean radioHatch;
     public List<com.mariana.model.FishView> fish = List.of();
     public List<com.mariana.model.Fish.Species> catchFish = List.of();
     public float baitX,baitZ,castFlight=1,lineTension;
     public int hookedFishId = -1;
-    public float fightSeconds, catchX, catchZ;
+    public float fightSeconds, reelDistance, catchX, catchY, catchZ;
     public int catchSerial;
     public boolean bite;
     public float rain, wind, castKick, reelKick, workAmount, catchAmount;
@@ -36,8 +39,10 @@ public final class SceneState {
     public boolean spearEquipped;
     public float spearKick;
     public float swingKick;
-    public boolean crateLoose;
     public float repairProgress;
+    /** A hidden-tools deck view, such as the tally, still travels with the hull. */
+    public boolean deckCamera;
+    public List<com.mariana.model.BirdHazard.View> birds=List.of();
     public boolean cinematic, aboardFilm;
 
     public boolean dayOneRideHome() { return aboardFilm && father; }
@@ -65,21 +70,24 @@ public final class SceneState {
     public CapsizeMotion capsizeMotion;
 
     public float submersion() {
+        if(deathPose)return deathSubmersion;
         return endingBeat == com.mariana.model.EndingDirector.Beat.CAPSIZE
             ? com.mariana.model.EndingDirector.capsizeSubmersion(endingProgress) : 0;
     }
     public float boatX, boatZ, boatYaw, travelWake;
+    public boolean deathPose;
+    public float deathSink, deathRoll, deathSubmersion;
     public boolean steadyCamera;
     /** First-person strafe roll in degrees. */
     public float strafeRoll;
 
     public boolean rodVisible = true;
-    public float braceAmount, cameraBob, crateProgress;
+    public float braceAmount, cameraBob;
     public float heat, boatTilt;
     public float leakDanger, sharkDanger;
     public boolean bailing, heatwave;
     public float waveAge;
-    public int wavePortMask, waveImpactSide=1;
+    public int wavePortMask, waveCrestCount=com.mariana.model.WaveHazard.CREST_COUNT, waveImpactSide=1;
     public int balanceSide;
     /** Signed player-controlled lean about the bracing pivot, in degrees. */
     public float counterbalanceLean;

@@ -7,7 +7,7 @@ final class WaterHazard {
     private WaterHazard() {}
 
     static float height(float x, float z, float age, int portMask) {
-        return height(x, z, age, portMask, WaveHazard.CREST_COUNT);
+        return height(x,z,age,portMask,WaveHazard.CREST_COUNT);
     }
 
     static float height(float x, float z, float age, int portMask, int crestCount) {

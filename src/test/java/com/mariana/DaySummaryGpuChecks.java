@@ -5,6 +5,10 @@ import com.badlogic.gdx.backends.lwjgl3.*;
 import com.badlogic.gdx.graphics.*;
 import com.mariana.model.*;
 import com.mariana.ui.*;
+import com.mariana.render.SceneState;
+import com.mariana.render.WorldRenderer;
+import com.badlogic.gdx.math.Matrix4;
+import com.badlogic.gdx.math.Vector3;
 import java.lang.reflect.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,6 +27,26 @@ public final class DaySummaryGpuChecks extends ApplicationAdapter {
     private void call(String name) throws Exception {var m=MarianaGame.class.getDeclaredMethod(name);m.setAccessible(true);m.invoke(game);}
     private static void check(boolean condition,String message){if(!condition)throw new AssertionError(message);}
     private DaySummary tally() throws Exception {return (DaySummary)get("daySummary");}
+    private void verifyCamera(boolean deck) throws Exception {
+        SceneState scene=(SceneState)get("scene");
+        check(scene.deckCamera==deck,"Only the tally retains the deck camera");
+        var source=(PerspectiveCamera)get("camera");
+        var renderer=(WorldRenderer)get("world");
+        var cameraField=WorldRenderer.class.getDeclaredField("renderCamera");cameraField.setAccessible(true);
+        var poseField=WorldRenderer.class.getDeclaredField("boatTransform");poseField.setAccessible(true);
+        var rendered=(PerspectiveCamera)cameraField.get(renderer);
+        var pose=(Matrix4)poseField.get(renderer);
+        Vector3 expectedEye=new Vector3(source.position),expectedView=new Vector3(source.direction);
+        if(deck) {
+            check(scene.cinematic&&!scene.rodVisible,"Tally keeps tools hidden while its camera follows the hull");
+            if(scene.steadyCamera)expectedEye.set(source.position.x,BoatDeck.FLOOR_Y,source.position.z).mul(pose)
+                .add(0,source.position.y-BoatDeck.FLOOR_Y,0);
+            else expectedEye.mul(pose);
+            if(!scene.steadyCamera)expectedView.rot(pose).nor();
+        }
+        check(rendered.position.epsilonEquals(expectedEye,.0001f),"Tally eye and boat share heave, roll and flood draft");
+        check(rendered.direction.epsilonEquals(expectedView,.0001f),"Tally view follows the same boat pose as its eye");
+    }
     private void capture(String name) {
         var pixels=Pixmap.createFromFrameBuffer(0,0,Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight());
         try{PixmapIO.writePNG(Gdx.files.absolute(root.resolve(name+".png").toString()),pixels,-1,true);}finally{pixels.dispose();}
@@ -58,12 +82,13 @@ public final class DaySummaryGpuChecks extends ApplicationAdapter {
                 campaign=(GameSession)get("session");
                 var f=GameSession.class.getDeclaredField("catches");f.setAccessible(true);
                 var catches=(List<Fish>)f.get(campaign);
-                // Day 1 ends with the time skip, so the summary is checked on Day 2.
+                // Check the summary before the standard Day 2 homecoming.
                 campaign.startDay();campaign.finishDay();campaign.settle();campaign.beginNextDay();campaign.startDay();
                 check(campaign.dayNumber()==2&&campaign.phase()==GameSession.Phase.PLAYING,"Campaign reaches Day 2");set("previousPhase",campaign.phase());
                 catches.addAll(DaySummaryChecks.fixture().reservedFish());catches.addAll(DaySummaryChecks.fixture().soldFish());
                 call("finishDay");balance=campaign.coins();
             }
+            if(frame==9)set("filmTime",1f); // Allow the opening settle to finish before the fresh skip press.
             if(frame==12){
                 var loaded=GameSession.load(root.resolve("save.properties"));
                 check(loaded.coins()==balance,"Reload keeps exactly one income award");
@@ -100,7 +125,7 @@ public final class DaySummaryGpuChecks extends ApplicationAdapter {
                 case 4 -> {check(tally().complete()&&get("homecoming")==SUMMARY,"First activation only reveals totals");}
                 case 5 -> {check(get("homecoming")==SUMMARY,"Holding the reveal input cannot advance");capture("summary-complete");}
                 case 7 -> {check(get("homecoming")==CINEMATIC,"Fresh activation starts homecoming");check(((com.mariana.render.HomecomingDirector)get("director")).elapsed()==0,"Transition press cannot advance film");}
-                case 8 -> check(get("homecoming")==CINEMATIC,"Held transition key cannot skip film");
+                case 8 -> check(get("homecoming")==CINEMATIC&&get("fadeAction")==null,"Held transition key cannot skip the opening settle");
                 case 10 -> {check(get("fadeAction")!=null,"Fresh cinematic skip fades toward the shore");check(campaign.coins()==balance,"Sequence never credits twice");}
                 case 11 -> capture("homecoming-fade");
                 case 12 -> check(get("homecoming")==VILLAGE,"Completed save resumes village without replaying tally");
@@ -109,6 +134,7 @@ public final class DaySummaryGpuChecks extends ApplicationAdapter {
                 case 17 -> {check(get("homecoming")==SUMMARY,"Large-text capture stays on summary");capture("summary-small-large-text");}
                 case 18 -> {check(get("homecoming")==SUMMARY,"Counting capture stays on summary");capture("summary-counting-small-large-text");}
             }
+            if(frame==1||frame==5||frame==17||frame==18)verifyCamera(true);
             check(Gdx.gl.glGetError()==GL20.GL_NO_ERROR,"No GPU error");
             if(frame++==19){System.out.println("PASS summary transitions, input edges, saves, practice, sunset and rendering");Gdx.app.exit();}
         }catch(Exception e){throw new IllegalStateException(e);}finally{busy=false;}
