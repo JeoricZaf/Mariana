@@ -248,7 +248,9 @@ public final class StoryRunnerChecks {
             2, java.util.List.of("Out early, Carlo. Just like your papa."),
             3, java.util.List.of("Early today! Chasing something special?", "Tuna. For Vincent."),
             4, java.util.List.of("Is it true Vincent's an engineer now? Bring him by the stall!"),
-            5, java.util.List.of("Rain's gone! Good day for it, Carlo. Bring me back a big one."));
+            5, java.util.List.of("Have you heard the weather, Carlo?",
+                "We didn't hear anything about it when the power got cut out.",
+                "Everyone's saying it was a tropical storm. Should be a clear day today though!"));
         var door = AshoreDirector.toWorld(ENTRY_X, ENTRY_Z);
         var porch = AshoreDirector.toWorld(ENTRY_X, PORCH_Z);
         var wake = AshoreDirector.toWorld(WAKE_X, WAKE_Z);
@@ -441,7 +443,9 @@ public final class StoryRunnerChecks {
                 String trigger = script.getProperty("scene." + scene + ".trigger");
                 boolean inMorning = trigger.startsWith("morning-") || trigger.startsWith("door-")
                     || morning.stream().anyMatch(id -> trigger.equals("spot-" + id));
-                if (inMorning) check(!forbidden.matcher(script.getProperty(key)).find(),
+                // Day 5 Beto talks about last night's storm and expects a clear day: the surprise holds.
+                boolean pastStorm = day == 5 && scene.equals("morning-beto");
+                if (inMorning && !pastStorm) check(!forbidden.matcher(script.getProperty(key)).find(),
                     "Day " + day + " Morning line " + key + " gives away too much");
             }
         }
