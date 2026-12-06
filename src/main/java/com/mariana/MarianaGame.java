@@ -2106,7 +2106,8 @@ public final class MarianaGame extends ApplicationAdapter {
                 if(morning.day()==1)
                     aimMorning(NpcStaging.MORNING_VINCENT_X,.64f,NpcStaging.MORNING_VINCENT_Z,eye,true);
                 else
-                    aimMorning(NpcStaging.EARLY_VINCENT_X,1.58f,NpcStaging.EARLY_VINCENT_Z,eye,true);
+                    // Vincent stands on the slab; his eyes are 1.58 m above it. Meet them.
+                    aimMorning(NpcStaging.EARLY_VINCENT_X,HousePlan.SLAB+1.58f,NpcStaging.EARLY_VINCENT_Z,eye,true);
             }
             case "morning-shore" -> {
                 var mark=MorningDirector.FATHER_AT_SHORE;
