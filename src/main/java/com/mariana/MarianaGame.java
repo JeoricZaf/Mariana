@@ -118,6 +118,8 @@ public final class MarianaGame extends ApplicationAdapter {
     private Fish.Species discoveredFish;
     private Tool lastHudTool=Tool.ROD;
     private AudioDirector audio;
+    private VoiceBlips.Typing blipTyping=VoiceBlips.Typing.NONE;
+    private int blipShown;
     private PerspectiveCamera camera;
     private GameSession session;
     private final SceneState scene = new SceneState();
@@ -509,7 +511,7 @@ public final class MarianaGame extends ApplicationAdapter {
             else if(showingSummary&&!paused&&!help&&!credits)drawDaySummary();
             else if(showingEnding)drawEndingCutscene();
             else if(showingAshoreFilm) {
-                if(!scene.cutsceneOpening&&!session.story().line().isEmpty())drawDialogue(session.story().speaker(),session.story().line(),1,-125);
+                if(!scene.cutsceneOpening&&!session.story().line().isEmpty())drawStoryLine(storyLineAge(),1,-125);
             }
             else if(!paused&&!help&&!credits&&session!=null) {
                 switch(session.phase()) {
@@ -984,6 +986,7 @@ public final class MarianaGame extends ApplicationAdapter {
         if(session.ashore()!=null)state.put("shoreStory",Map.of("shot",session.ashore().shot(),
             "seconds",session.ashore().shotTime(),"scene",session.story().sceneId(),"line",session.story().line(),
             "position",List.of(villagePosition.x(),villagePosition.z())));
+        state.put("dialogue",Map.of("line",blipTyping.text(),"typed",blipShown,"voice",blipTyping.voice()==null?"":blipTyping.voice().name()));
         state.put("father",Map.of("act",father.act(),"actTime",father.actTime(),"base",father.base(),"gaze",father.gaze().name(),"line",father.line()));
         state.put("targets",targets());state.put("selectedTarget",selectedTarget);state.put("skipped",List.copyOf(setupChanges));
         state.put("schemaVersion",1);state.put("scenario",recipe);state.put("seed",session.seed());
@@ -2237,13 +2240,36 @@ public final class MarianaGame extends ApplicationAdapter {
         if(!heard||a<=0||line.isEmpty())return;
         // Below the crosshair so the float stays visible; above the fishing and tool prompts.
         // In film-bar scenes the HUD is gone, so drop to just above the bar and keep Papa himself clear.
-        drawDialogue(speaker,line,a,-118*bars);
+        drawDialogue(speaker,line,monologue?story.typing():father.typing(),monologue?story.lineAge():father.lineAge(),a,-118*bars);
     }
-    private void drawDialogue(String speaker,String line,float a,float y) {
+    private void drawStoryLine(float age,float a,float y) {
+        StoryRunner story=session.story();
+        drawDialogue(story.speaker(),story.line(),story.typing(),age,a,y);
+    }
+    /** Seconds the story line on screen has been up, from whichever director times it. */
+    private float storyLineAge() {
+        StoryRunner story=session.story();
+        if(!story.cutsceneActive()||homecoming!=HomecomingView.ASHORE_FILM)return story.lineAge();
+        return session.morning()!=null?session.morning().lineTime():session.ashore().lineTime();
+    }
+    private void drawDialogue(String speaker,String line,VoiceBlips.Typing typing,float age,float a,float y) {
+        int shown=typing.text().equals(line)?typeOut(typing,age):line.length();
         hud.horizontalGradient(200,222+y,440,88,Color.BLACK,0,.38f*a);
         hud.horizontalGradient(640,222+y,440,88,Color.BLACK,.38f*a,0);
         hud.centered("bold",speaker.toUpperCase(java.util.Locale.ROOT),640,292+y,13,fade(GOLD,a));
-        hud.centeredWrap("body",line,640,270+y,860,21,fade(PAPER,a));
+        hud.centeredWrap("body",line,shown,640,270+y,860,21,fade(PAPER,a));
+    }
+    /**
+     * Characters of the line to show; sounds at most one voice blip for the letters typed since the last frame.
+     * A jump of many letters (a click finishing the line, or frames spent hidden) stays silent.
+     */
+    private int typeOut(VoiceBlips.Typing typing,float age) {
+        int shown=typing.shown(age);
+        if(typing!=blipTyping||shown<blipShown){blipTyping=typing;blipShown=0;}
+        int blip=shown-blipShown>6?-1:typing.lastBlip(blipShown,shown);
+        if(blip>=0&&!paused&&!help&&!credits&&!loading.active())audio.blip(typing.sample(blip),typing.pitch(blip));
+        blipShown=shown;
+        return shown;
     }
     private void drawPlay() {
         drawWeatherEffects();
@@ -2498,7 +2524,7 @@ public final class MarianaGame extends ApplicationAdapter {
 
     private void drawVillagePrompt() {
         boolean speaking=session.story().kind()==StoryRunner.Kind.MONOLOGUE;
-        if(speaking)drawDialogue(session.story().speaker(),session.story().line(),1,-115);
+        if(speaking)drawStoryLine(session.story().lineAge(),1,-115);
         if(!walkingAshore()||wakeTime>0||speaking||fadeAction!=null||ashoreReveal>0)return;
         hud.circle(640,360,2,PAPER,.8f);
         var home=session.ashore();
@@ -2650,7 +2676,7 @@ public final class MarianaGame extends ApplicationAdapter {
             return;
         }
         switch(ending.beat()) {
-            case REPORT, ENGINE_FAIL, PRAYER -> drawDialogue(session.story().speaker(),session.story().line(),1f,-105);
+            case REPORT, ENGINE_FAIL, PRAYER -> drawStoryLine(ending.elapsed(),1f,-105);
             case FADE -> {
                 if (session.ending() == GameSession.Ending.GOOD) {
                     // Hold on black: the family's epilogue fades in, then out before the credits.

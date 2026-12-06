@@ -33,7 +33,7 @@ public final class StoryRunnerChecks {
         }
     }
 
-    /** A click skips a cutscene line only after the guard, and lands on the next line's start. */
+    /** After the guard a click finishes a typing line, the next click lands on the next line's start. */
     static void skipLine() {
         var game = new GameSession(17);
         game.wakeForMorning();
@@ -41,7 +41,10 @@ public final class StoryRunnerChecks {
         String first = game.story().line();
         check(!morning.skipLine() && game.story().line().equals(first), "A click in the guard keeps the Morning line");
         morning.advance(StoryRunner.SKIP_GUARD);
-        check(morning.skipLine() && game.story().line().equals("I'll get the bangka ready."), "A click skips to Papa's next line");
+        check(morning.lineTime() < game.story().typing().duration(), "Papa's first line is still typing");
+        check(morning.skipLine() && game.story().line().equals(first)
+            && Math.abs(morning.lineTime() - game.story().typing().duration()) < 1e-4f, "The first click finishes typing the line");
+        check(morning.skipLine() && game.story().line().equals("I'll get the bangka ready."), "The next click skips to Papa's next line");
         check(!morning.skipLine(), "The guard restarts on the new line");
 
         StoryRunner story = StoryRunner.load(1);
@@ -52,6 +55,8 @@ public final class StoryRunnerChecks {
         int index = story.lineIndex();
         check(!home.skipLine() && story.line().equals(line), "A click in the guard keeps the Ashore line");
         home.advance(StoryRunner.SKIP_GUARD);
+        check(home.skipLine() && story.lineIndex() == index && shot.equals(home.shot())
+            && Math.abs(home.lineTime() - story.typing().duration()) < 1e-4f, "The first click finishes typing the Ashore line");
         check(home.skipLine() && (story.lineIndex() == index + 1 || !shot.equals(home.shot())), "A click skips the Ashore line");
         check(home.lineTime() == 0, "The next Ashore line starts from its beginning");
 

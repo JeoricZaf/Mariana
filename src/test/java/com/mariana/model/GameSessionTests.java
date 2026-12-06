@@ -117,6 +117,10 @@ public final class GameSessionTests {
         run("Morning Spots and triggers never collide with the evening", StoryRunnerChecks::morningTriggersStayInTheMorning);
         run("House door travel, waiting and Day 1 arrival checkpoints", StoryRunnerChecks::houseDoorsAndArrivalSave);
         run("Left click skips cutscene lines after a guard", StoryRunnerChecks::skipLine);
+        run("Every speaker has a voice blip and the samples ship", VoiceBlipsChecks::everySpeakerVoiced);
+        run("Lines type out with a blip on every second letter", VoiceBlipsChecks::typingRules);
+        run("Each voice keeps its own cadence", VoiceBlipsChecks::cadence);
+        run("Every line stays up until it has typed out", VoiceBlipsChecks::linesOutlastTyping);
         run("Day 1 comes home before celebrating", () -> StoryRunnerChecks.ashoreOrder(1, "arrive-home", "birthday-at-home"));
         run("NPC cues follow house films and village conversations", StoryRunnerChecks::npcCues);
         run("Family home rooms, furniture and stage paths fit the floor plan", StoryRunnerChecks::housePlan);

@@ -31,6 +31,7 @@ public final class FatherVoice {
     private float shown, length, actAge = 99, pendingAge;
     private int priority = -1, speeches, beat, number, acts;
     private Gaze gaze = Gaze.CHILD;
+    private VoiceBlips.Typing typing = VoiceBlips.Typing.NONE;
     private boolean lean;
 
     private GameSession seen;
@@ -71,6 +72,9 @@ public final class FatherVoice {
     /** The beat on screen now; empty between beats. */
     public String line() { return shown < 0 ? "" : line; }
     public boolean speaking() { return !line.isEmpty(); }
+    /** The beat's typing and voice blips, and seconds since it began typing. */
+    public VoiceBlips.Typing typing() { return typing; }
+    public float lineAge() { return Math.max(0, shown); }
     /** The moment of the speech in progress, or "" when he is quiet. */
     public String moment() { return moment; }
     /** Counts speeches started. */
@@ -276,7 +280,8 @@ public final class FatherVoice {
     private void nextBeat(float gap) {
         line = beats.isEmpty() ? "" : beats.poll();
         shown = -gap;
-        length = Math.max(2.4f, Math.min(9f, 1.6f + line.length() * .065f));
+        typing = VoiceBlips.type(speaker(), 1, line);
+        length = VoiceBlips.seconds(Math.max(2.4f, Math.min(9f, 1.6f + line.length() * .065f)), typing);
         if (line.isEmpty()) { priority = -1; moment = ""; return; }
         beat++;
         String clip = act(moment, number, beat);

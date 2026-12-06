@@ -421,6 +421,19 @@ public final class GameHud implements Disposable {
         if(inventory!=null)inventory.text(text);
         BitmapFont f=font(type,size); layout.setText(f,text,color,width,Align.center,true); f.draw(batch,layout,x-width/2,top); return layout.height;
     }
+    /** As {@link #centeredWrap}, laid out for the whole line but showing only its first {@code shown} characters. */
+    public float centeredWrap(String type,String text,int shown,float x,float top,float width,float size,Color color) {
+        if(shown>=text.length())return centeredWrap(type,text,x,top,width,size,color);
+        if(inventory!=null)inventory.text(text);
+        BitmapFont f=font(type,size);
+        boolean markup=f.getData().markupEnabled;
+        f.getData().markupEnabled=true;
+        String hidden="[#"+new Color(color.r,color.g,color.b,0)+"]";
+        String shownText=text.substring(0,Math.max(0,shown)).replace("[","[["),rest=text.substring(Math.max(0,shown)).replace("[","[[");
+        try { layout.setText(f,shownText+hidden+rest,color,width,Align.center,true); }
+        finally { f.getData().markupEnabled=markup; }
+        f.draw(batch,layout,x-width/2,top); return layout.height;
+    }
     public void label(String text,float x,float top,Color color) { text("bold",text,x,top,11,color); }
     public void bar(float x,float y,float width,float height,float fraction,Color color) {
         rect(x,y,width,height,PAPER,.12f);

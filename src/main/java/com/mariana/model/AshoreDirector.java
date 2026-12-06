@@ -265,7 +265,7 @@ public final class AshoreDirector {
     public String shot() { return filming() ? story.sceneId() : ""; }
     public float shotTime() { return shotTime; }
     public float lineTime() { return lineTime; }
-    public float lineDuration() { return Math.max(2.8f, 1.2f + story.line().length() * .044f); }
+    public float lineDuration() { return VoiceBlips.seconds(Math.max(2.8f, 1.2f + story.line().length() * .044f), story.typing()); }
     public int lineIndex() { return story.lineIndex(); }
     String speaker() { return story.speaker(); }
     public NpcStaging.House houseCast() { return NpcStaging.house(this); }
@@ -309,10 +309,14 @@ public final class AshoreDirector {
         return true;
     }
 
-    /** A click jumps to the next cutscene line once the current one has been up for {@link StoryRunner#SKIP_GUARD} seconds. */
+    /**
+     * After {@link StoryRunner#SKIP_GUARD} seconds a click finishes a line still typing,
+     * or jumps to the next cutscene line once it has typed out.
+     */
     public boolean skipLine() {
         if (!filming() || lineTime < StoryRunner.SKIP_GUARD) return false;
-        advance(lineDuration() - lineTime);
+        float typed = story.typing().duration();
+        advance((lineTime < typed - 1e-3f ? typed : lineDuration()) - lineTime);
         return true;
     }
 

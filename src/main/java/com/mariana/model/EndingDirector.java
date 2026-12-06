@@ -39,6 +39,8 @@ public final class EndingDirector {
     public String epilogue() { return cues == GOOD && beat() == FADE ? GOOD_EPILOGUE : ""; }
     /** Every beat the good ending plays, in order. */
     public static List<Beat> goodBeats() { return GOOD.stream().map(Cue::beat).toList(); }
+    /** Seconds into the current beat; a spoken beat types its line from zero. */
+    public float elapsed() { return elapsed; }
     public float progress() {
         float seconds = duration();
         return seconds > 0 ? elapsed / seconds : 0;
@@ -84,8 +86,9 @@ public final class EndingDirector {
 
     public float duration() {
         if (beat() != REPORT) return cues.get(index).seconds();
-        return story.line().isEmpty() ? 0 : story.line().equals("Typhoon...") ? 1.3f
-            : Math.max(2.6f, 1.2f + story.line().length() * .035f);
+        if (story.line().isEmpty()) return 0;
+        return VoiceBlips.seconds(story.line().equals("Typhoon...") ? 1.3f
+            : Math.max(2.6f, 1.2f + story.line().length() * .035f), story.typing());
     }
 
     public void advance(float seconds) {

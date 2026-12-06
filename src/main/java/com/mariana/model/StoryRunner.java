@@ -15,7 +15,7 @@ import static com.mariana.model.FatherVoice.required;
 public final class StoryRunner {
     public enum Kind { MONOLOGUE, CUTSCENE }
 
-    private record Line(String speaker, String text) {}
+    private record Line(String speaker, String text, VoiceBlips.Typing typing) {}
     private record Scene(String id, Kind kind, String trigger, List<Line> lines) {}
 
     private final List<Scene> scenes;
@@ -67,7 +67,7 @@ public final class StoryRunner {
                     for (String beat : text.split("\\|", -1)) {
                         beat = beat.trim();
                         if (beat.isEmpty()) throw new IllegalArgumentException("Empty beat at " + key);
-                        lines.add(new Line(speaker, beat));
+                        lines.add(new Line(speaker, beat, VoiceBlips.type(speaker, day, beat)));
                     }
                 }
                 if (lines.isEmpty()) throw new IllegalArgumentException("Missing " + prefix + "line.1");
@@ -188,6 +188,10 @@ public final class StoryRunner {
     public String speaker() { return queue.isEmpty() ? "" : currentLine().speaker(); }
     public String line() { return queue.isEmpty() ? "" : currentLine().text(); }
     public int lineIndex() { return lineIndex; }
+    /** The current line's typing and voice blips. */
+    public VoiceBlips.Typing typing() { return queue.isEmpty() ? VoiceBlips.Typing.NONE : currentLine().typing(); }
+    /** Seconds the current Monologue line has been up; cutscene lines are timed by their director. */
+    public float lineAge() { return lineAge; }
     private Line currentLine() { return queue.element().lines().get(lineIndex); }
 
     /** Seconds a cutscene line stays on screen before a click may skip it. */
@@ -206,7 +210,7 @@ public final class StoryRunner {
     public void update(float dt) {
         if (!Float.isFinite(dt) || dt <= 0) return;
         while (kind() == Kind.MONOLOGUE) {
-            float remaining = Math.max(3f, 1.6f + line().length() * .065f) - lineAge;
+            float remaining = VoiceBlips.seconds(Math.max(3f, 1.6f + line().length() * .065f), typing()) - lineAge;
             if (dt < remaining) {
                 lineAge += dt;
                 return;

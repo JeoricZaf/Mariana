@@ -27,6 +27,9 @@ public final class AudioDirector implements Disposable {
                     "fish-thrash","shark-crunch","bail-scoop","bail-pour","fail","thunder","creak","tally-tick","tally-complete",
                     "ending-engine","bird-call","bird-flap"})
                 sounds.put(name,Gdx.audio.newSound(Gdx.files.internal("assets/"+name+".wav")));
+            for(var voice:com.mariana.model.VoiceBlips.Voice.values())
+                for(int variant=0;variant<com.mariana.model.VoiceBlips.VARIANTS;variant++)
+                    sounds.put(voice.sample(variant),Gdx.audio.newSound(Gdx.files.internal("assets/"+voice.sample(variant)+".wav")));
             sea=sounds.get("sea").loop(.20f);wind=sounds.get("wind").loop(0);rain=sounds.get("rain").loop(0);
             creak=sounds.get("creak").loop(0);
         } catch(RuntimeException e) { System.err.println("Audio unavailable; continuing silently: "+e.getMessage()); dispose(); }
@@ -80,6 +83,11 @@ public final class AudioDirector implements Disposable {
             var ids=voices.computeIfAbsent(name,k->new java.util.ArrayDeque<>());
             ids.addLast(id);if(ids.size()>64)ids.removeFirst();
         }
+    }
+    /** One voice blip; short enough that it is never tracked for volume changes. */
+    public void blip(String sample,float pitch) {
+        if(muted||!sounds.containsKey(sample)||!Float.isFinite(pitch))return;
+        sounds.get(sample).play(.30f*settings.gain(false,forcedMute),Math.max(.5f,Math.min(2f,pitch)),0);
     }
     public boolean muted() { return muted; }
     @Override public void dispose() { for(Sound s:sounds.values())s.dispose();sounds.clear();voices.clear(); }
