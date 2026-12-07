@@ -42,6 +42,8 @@ uniform mat4 u_shadowMatrix;
 uniform sampler2DShadow u_shadowMap;
 uniform float u_celShading;
 uniform int u_retro;
+// Under the sea: rgb = absorption per metre (red goes first), w = how far under the view is.
+uniform vec4 u_underwater;
 #ifdef villageBeach
 uniform sampler2D u_shoreSim;
 uniform sampler2D u_laceTex;
@@ -306,6 +308,11 @@ void main() {
         float stepValue=floor(value*11.0+.5)/11.0;
         color*=stepValue/max(value,.001);
         color+=vec3(.022,.020,.042)*(1.0-smoothstep(.18,.5,value));
+    }
+    if(u_underwater.w>0.0) {
+        // Light reaching Carlo's eyes has crossed the water from the surface and then from the object.
+        float path=length(u_cameraPosition.xyz-v_position)+1.5;
+        color=mix(color,color*exp(-u_underwater.rgb*path),u_underwater.w);
     }
     #ifdef fogFlag
         vec3 delta=u_cameraPosition.xyz-v_position;

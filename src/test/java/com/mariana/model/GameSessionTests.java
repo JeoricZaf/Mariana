@@ -169,6 +169,7 @@ public final class GameSessionTests {
         run("emergency periods queue simultaneous and delayed disasters within daily caps", GameSessionTests::emergencyPeriods);
         run("fatal hazards identify the disaster and retry clears the failure", GameSessionTests::failureCauses);
         run("death cameras sink capsize collapse and black out by cause", com.mariana.render.DeathDirectorChecks::verify);
+        run("underwater light dims in storm and at night and bends the sun into the window", com.mariana.render.UnderwaterLightChecks::verify);
         run("practice stages isolate selected-day progress and refuse campaign saves", GameSessionTests::practiceStages);
         run("shark warning, repeat bites and deliberate spear response", GameSessionTests::sharkBehavior);
         run("shark session guards, random encounter and dawn retry", GameSessionTests::sharkSession);
