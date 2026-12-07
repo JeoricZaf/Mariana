@@ -53,6 +53,10 @@ public final class GameSession {
     private MorningDirector morning;
     /** The current day's Morning has been played: retry and reload start back on the boat at dawn. */
     private boolean morningPlayed;
+    /** The family keeps this many fish on a fair day: the middle of the seeded 3..5, so every seed shares one history. */
+    static final int FAIR_FAMILY_TARGET = 4;
+    /** True only while {@link #playFairDay} settles a skipped day; never saved. */
+    private boolean fairDay;
     private HousePlan.Doors houseDoors = new HousePlan.Doors();
     private final Ocean ocean = new Ocean(0);
     private final List<Fish> catches = new ArrayList<>();
@@ -135,6 +139,89 @@ public final class GameSession {
         dawn = snapshotDawn();
         resetDay();
         announce("Practice Day " + day + ": an isolated stage with stock equipment. Campaign progress is safe.");
+    }
+
+    /**
+     * A new story that starts at the dawn of {@code day}, before its Morning. Days before it are
+     * played as a typical fair run through the normal rules: each lands {@link #fairCatch} (its catch
+     * goal), settles it (family fed first, surplus sold) and, from Day 2, shops with
+     * {@link #shopAsTypicalPlayer}. Day 1 is exactly {@code new GameSession(seed)}.
+     */
+    public static GameSession startStory(long seed, int day) {
+        DayConfig.forDay(day);
+        GameSession session = new GameSession(seed);
+        while (session.dayNumber < day) {
+            session.playFairDay();
+            session.shopAsTypicalPlayer();
+            if (!session.beginNextDay()) throw new IllegalStateException("Fair day did not reach the evening");
+        }
+        // As after a reload: the notebook holds the earlier days' fish without new-discovery banners.
+        session.catchLog.restore(session.catchLog.entries());
+        session.dawn = session.snapshotDawn();
+        return session;
+    }
+
+    /** The evening of {@code day} 1..4 after the same fair run, that day included, still at the shore. */
+    public static GameSession startStoryEvening(long seed, int day) {
+        if (day < 1 || day > 4) throw new IllegalArgumentException("Evenings ashore are Days 1..4");
+        GameSession session = startStory(seed, day);
+        session.playFairDay();
+        return session;
+    }
+
+    /**
+     * A typical fair catch for a story day: exactly its catch goal, including the day's placed
+     * story fish (Day 3 tuna, Day 4 unnamed fish), with the rest split across that day's species by
+     * the ocean's own spawn weights (largest remainder, ties in spawn order).
+     */
+    static List<Fish.Species> fairCatch(int day) {
+        int goal = DayConfig.forDay(day).foodTarget();
+        Fish.Species story = Ocean.storyCatch(day);
+        int remaining = goal - (story == null ? 0 : 1);
+        Map<Fish.Species, Integer> weights = Ocean.storySpeciesWeights(day);
+        int total = weights.values().stream().mapToInt(Integer::intValue).sum();
+        List<Fish.Species> species = new ArrayList<>(weights.keySet());
+        int[] counts = new int[species.size()];
+        int given = 0;
+        for (int i = 0; i < counts.length; i++) {
+            counts[i] = remaining * weights.get(species.get(i)) / total;
+            given += counts[i];
+        }
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < counts.length; i++) order.add(i);
+        order.sort((a, b) -> Integer.compare(remaining * weights.get(species.get(b)) % total,
+            remaining * weights.get(species.get(a)) % total));
+        for (int i = 0; given < remaining; i++, given++) counts[order.get(i)]++;
+        List<Fish.Species> result = new ArrayList<>();
+        for (int i = 0; i < counts.length; i++) for (int n = 0; n < counts[i]; n++) result.add(species.get(i));
+        if (story != null) result.add(story);
+        return List.copyOf(result);
+    }
+
+    /** Leaves the house, lands the fair catch at sea and settles it at the shore. */
+    private void playFairDay() {
+        if (practiceMode || endlessMode() || phase != Phase.STORY)
+            throw new IllegalStateException("Fair days are played from a story dawn");
+        startDay();
+        int id = 1;
+        for (Fish.Species species : fairCatch(dayNumber)) landCatch(new Fish(id++, species));
+        fairDay = true;
+        try { if (!finishDay()) throw new IllegalStateException("Fair day could not end"); }
+        finally { fairDay = false; }
+    }
+
+    /**
+     * Evening shopping of a typical player: keep buying the cheapest affordable upgrade (ties in
+     * upgrade order) until none is affordable. Day 1 has no shop visit: its evening is a film.
+     */
+    private void shopAsTypicalPlayer() {
+        if (dayNumber == 1) return;
+        while (true) {
+            UpgradeOffer pick = null;
+            for (UpgradeOffer offer : upgrades())
+                if (offer.affordable() && (pick == null || offer.cost() < pick.cost())) pick = offer;
+            if (pick == null || !buyUpgrade(pick.id())) return;
+        }
     }
     public Phase phase() { return phase; }
     public FailureCause failureCause() { return failureCause; }
@@ -611,6 +698,12 @@ public final class GameSession {
     private boolean collectLandedFish() {
         Fish landed = fishingLine.takeCatch();
         if (landed == null) return false;
+        landCatch(landed);
+        return true;
+    }
+
+    /** One fish in the crate: catch log, story triggers and the Day 3 tuna flag follow from here. */
+    private void landCatch(Fish landed) {
         catches.add(landed);
         if (endlessMode()) endlessStats.recordCatch(landed.species());
         else fireCatchStory(landed);
@@ -619,7 +712,6 @@ public final class GameSession {
         if (eventObserver != null) eventObserver.accept("catch", landed.name());
         announce(landed.name()+" caught! "+landed.species().rarity()+"; PHP "+landed.saleValue()
             +(endlessMode() ? " at market." : " if surplus."));
-        return true;
     }
 
     private void fireCatchStory(Fish landed) {
@@ -739,7 +831,8 @@ public final class GameSession {
     /** Idempotent: repeated calls cannot sell the same fish twice. */
     public Settlement settle() {
         if (phase != Phase.DAY_END) return settlement;
-        int familyTarget = endlessMode() ? 0 : 3 + new Random(seed ^ (dayNumber * 0x9E3779B97F4A7C15L)).nextInt(3);
+        int familyTarget = endlessMode() ? 0 : fairDay ? FAIR_FAMILY_TARGET
+            : 3 + new Random(seed ^ (dayNumber * 0x9E3779B97F4A7C15L)).nextInt(3);
         settlement = SettlementPlanner.plan(catches, familyTarget, coins());
         settlementEconomy = CURRENT_ECONOMY;
         if (!practiceMode && !endlessMode()) family.record(dayNumber, familyTarget, settlement.foodReserved());

@@ -131,7 +131,9 @@ public final class MarianaGame extends ApplicationAdapter {
     private final HeldInputGate toolUse = new HeldInputGate();
     private Tool equippedTool = Tool.ROD;
     private int scrollSteps;
-    private boolean chooseStage;
+    private boolean chooseStage, chooseDay;
+    /** The Day waiting on the overwrite confirm in the title Day select; 0 when none. */
+    private int confirmDay;
     private boolean chooseEndless;
     private static final float ENDLESS_DAY_CARD_SECONDS=1.6f, ENDLESS_DAY_CARD_FADE=.20f;
     private float endlessDayCardRemaining;
@@ -737,34 +739,35 @@ public final class MarianaGame extends ApplicationAdapter {
                 if(waypoint.startsWith("practice:"))return developerCommand("scenario",waypoint);
                 int shot=0,day=session.practiceMode()?session.dayNumber():1;
                 if(p.length==2&&p[1].startsWith("day="))day=Integer.parseInt(p[1].substring(4));else if(p.length>1)throw new IllegalArgumentException("goto waypoint [day=1..5]");
+                if(waypoint.equals("morning")&&debug) {
+                    if(day<1||day>5)throw new IllegalArgumentException("goto morning day=1..5");
+                    startStoryDay(day); // the title Day select's own entry, without its overwrite confirm
+                    syncDeveloperSession();
+                    recipe="goto "+argument;
+                    setupChanges.add("Story started on Day "+day+" through the title Day select entry; earlier days a fair run; on the morning card, the Morning still to play");
+                    return "Reached Day "+day+" morning card";
+                }
                 if(waypoint.equals("ashore")&&debug) {
                     if(day<1||day>4)throw new IllegalArgumentException("goto ashore day=1..4");
-                    session=new GameSession(DebugController.SEED);
-                    while(session.dayNumber()<day) {
-                        session.startDay();session.finishDay();session.beginNextDay();
-                    }
-                    session.startDay();session.finishDay();
+                    session=GameSession.startStoryEvening(DebugController.SEED,day);
                     syncDeveloperSession();
                     title=false;paused=false;help=false;credits=false;
                     previousPhase=session.phase();resetPlayer();arriveAshore();
                     recipe="goto "+argument;
-                    setupChanges.add("Ashore visual check with empty fishing settlements");
+                    setupChanges.add("Ashore on Day "+day+" after a fair run, that day's fair catch settled too; Morning skipped");
                     return "Reached Day "+day+" ashore";
                 }
                 if(waypoint.equals("sea")&&debug) {
                     if(day<1||day>5)throw new IllegalArgumentException("goto sea day=1..5");
-                    session=new GameSession(DebugController.SEED);
-                    while(session.dayNumber()<day) {
-                        session.startDay();session.finishDay();session.beginNextDay();
-                    }
+                    session=GameSession.startStory(DebugController.SEED,day);
                     syncDeveloperSession();
                     title=false;paused=false;help=false;credits=false;
                     beginDay();previousPhase=session.phase();
                     recipe="goto "+argument;
-                    setupChanges.add("Campaign day at sea without its morning; earlier days settled empty");
+                    setupChanges.add("Story day at sea without its Morning; earlier days a fair run (same history as the Day select)");
                     return "Reached Day "+day+" at sea";
                 }
-                if(waypoint.startsWith("homecoming:shot-"))shot=Integer.parseInt(waypoint.substring(16));else if(!waypoint.equals("shop"))throw new IllegalArgumentException("goto practice:1..5 | homecoming:shot-1..5 | shop [day=1..5] | sea day=1..5");
+                if(waypoint.startsWith("homecoming:shot-"))shot=Integer.parseInt(waypoint.substring(16));else if(!waypoint.equals("shop"))throw new IllegalArgumentException("goto practice:1..5 | homecoming:shot-1..5 | shop [day=1..5] | morning day=1..5 | sea day=1..5 | ashore day=1..4");
                 if(day<1||day>5||shot<0||shot>5||(waypoint.startsWith("homecoming:")&&shot==0))throw new IllegalArgumentException("Day and shot must be 1..5");
                 developerCommand("scenario","practice:"+day);developerCommand("skip","fishing");observeSession();
                 if(shot>0){beginHomecoming(false);director.debugSeekShot(shot);}else homecoming=HomecomingView.SHOP;
@@ -1057,6 +1060,7 @@ public final class MarianaGame extends ApplicationAdapter {
             state.put("ui",agentUi.snapshot());
             if(session.endlessMode())state.put("endlessDifficulty",session.endlessDifficulty().name());
             state.put("screen",catchLogOpen?"catch-log":title&&chooseEndless&&!help?"endless-menu"
+                :title&&chooseDay&&!help&&!credits&&!confirmExit?(confirmDay>0?"day-select:confirm":"day-select")
                 :endlessDayCardActive()?"endless-day-card"
                 :session.endlessMode()&&(session.phase()==GameSession.Phase.ENDED
                     ||session.phase()==GameSession.Phase.FAILED&&!deathDirector.active())?"endless-recap"
@@ -1157,7 +1161,7 @@ public final class MarianaGame extends ApplicationAdapter {
             }
             else if(homecoming==HomecomingView.SUMMARY)return;
             else if(!title&&session.endlessMode())return;
-            else if(!title)returnToTitle();else if(chooseStage)chooseStage=false;else if(chooseEndless){chooseEndless=false;hud.resetFocus();}else if(confirmNew)confirmNew=false;
+            else if(!title)returnToTitle();else if(chooseStage)chooseStage=false;else if(confirmDay>0){confirmDay=0;hud.resetFocus();}else if(chooseDay){chooseDay=false;hud.resetFocus();}else if(chooseEndless){chooseEndless=false;hud.resetFocus();}else if(confirmNew)confirmNew=false;
             else requestExit();
         }
     }
@@ -1860,6 +1864,7 @@ public final class MarianaGame extends ApplicationAdapter {
     private void drawTitle() {
         if(confirmExit) {drawExitPrompt();return;}
         if(chooseStage) {drawStagePicker();return;}
+        if(chooseDay) {drawDayPicker();return;}
         if(chooseEndless) {
             var selection=endlessMenu.drawDifficulty(hud,!developerFocus());
             if(selection.start())startEndless(selection.difficulty());
@@ -1891,6 +1896,9 @@ public final class MarianaGame extends ApplicationAdapter {
         hud.text("A family waiting ashore.",88,145,18,PAPER);
         if(!confirmNew) {
             if(hud.button("Exit","",88,68,190,50,true,false))requestExit();
+            if(hud.button("Start on a day","Any of the five days",954,212,258,62,true,false)) {
+                chooseDay=true;hud.resetFocus();
+            }
             if(hud.button("Endless","Fish, upgrade, and survive",954,138,258,62,true,false)) {
                 chooseEndless=true;hud.resetFocus();
             }
@@ -1918,6 +1926,26 @@ public final class MarianaGame extends ApplicationAdapter {
             if(hud.button("Day "+day+" / "+config.name(),"Catch Goal: "+config.foodTarget()+" fish"+(day==5?"   /   Typhoon":""),290,456-(day-1)*70,700,58,true,false))startPractice(day);
         }
         if(hud.button("Back to the harbor","",290,66,700,42,true,false))chooseStage=false;
+    }
+    /** Day select: start the story on any Day; earlier days count as a fair run. One save, so ask before replacing it. */
+    private void drawDayPicker() {
+        hud.sheet(250,40,780,640);
+        if(confirmDay>0) {
+            hud.text("display","Start Day "+confirmDay+"?",290,632,40,PAPER);
+            hud.wrap("This replaces your current voyage on Day "+session.dayNumber()+" of 5. There is only one saved voyage.",290,550,690,16,MUTED);
+            if(hud.button("Start Day "+confirmDay,"Replace current progress",290,386,700,62,true,true))startStoryDay(confirmDay);
+            if(hud.button("Keep my current voyage","",290,310,700,52,true,false)){confirmDay=0;hud.resetFocus();}
+            return;
+        }
+        hud.text("display","Start on a day",290,632,40,PAPER);
+        hud.wrap("Every day is open. Earlier days count as a fair run: the family fed, the catch sold, upgrades bought.",290,550,690,16,MUTED);
+        for(int day=1;day<=5;day++) {
+            DayConfig config=DayConfig.forDay(day);
+            if(hud.button("Day "+day+" / "+config.name(),day==1?"From the very beginning":"Begins with the morning at home",290,456-(day-1)*70,700,58,true,false)) {
+                if(hasSave){confirmDay=day;hud.resetFocus();}else startStoryDay(day);
+            }
+        }
+        if(hud.button("Back to the harbor","",290,66,700,42,true,false)){chooseDay=false;hud.resetFocus();}
     }
     private void startPractice(int day) {
         campaignSession=session;session=new GameSession(agentMode?DebugController.SEED:System.nanoTime());session.startPracticeDay(day);
@@ -1968,11 +1996,14 @@ public final class MarianaGame extends ApplicationAdapter {
             if(!saveCheckpoint())return;
             try {session=GameSession.load(savePath);}catch(Exception e) {notifyPlayer("Could not reload the dawn checkpoint.");}
         }
-        title=true;paused=false;chooseStage=false;chooseEndless=false;homecoming=HomecomingView.NONE;hud.resetFocus();captureCursor(false);
+        title=true;paused=false;chooseStage=false;chooseEndless=false;chooseDay=false;confirmDay=0;homecoming=HomecomingView.NONE;hud.resetFocus();captureCursor(false);
     }
-    private void newGame() {
-        session=new GameSession(agentMode?DebugController.SEED:System.nanoTime());title=false;paused=false;help=false;hasSave=true;confirmNew=false;
-        seenCatch=0;lastFishing=FishingState.NONE;previousPhase=null;resetPlayer();saveCheckpoint();
+    private void newGame() {startStoryDay(1);}
+    /** The one way a story starts: Begin and New voyage (Day 1), the title Day select and the agent's goto morning. */
+    private void startStoryDay(int day) {
+        session=GameSession.startStory(agentMode?DebugController.SEED:System.nanoTime(),day);
+        title=false;paused=false;help=false;credits=false;hasSave=true;confirmNew=false;chooseDay=false;confirmDay=0;chooseStage=false;chooseEndless=false;
+        homecoming=HomecomingView.NONE;firstMorningCard=0;seenCatch=0;lastFishing=FishingState.NONE;previousPhase=null;resetPlayer();saveCheckpoint(); // replaces the one story save
     }
     private void resetPlayer() {screenFlood.reset();deathDirector.reset();failureInputReady=false;weatherTransition.reset();confirmExit=false;catchLogOpen=false;unreadLog=false;discoveryTime=0;seenDiscoveries=session==null?0:session.catchLog().discoveries();toolHudTime=5;objectiveTime=5;scene.counterbalanceLean=0;spawnMenu=false;swingKick=0;previousSharkStrike=null;seenSharkBites=session==null?0:session.sharkBiteCount();scene.sharkStrikes.clear();equippedTool=Tool.ROD;scrollSteps=0;bailing=false;spearKick=0;workAmount=0;playerX=BoatDeck.SPAWN_X;playerZ=BoatDeck.SPAWN_Z;yaw=0;pitch=-8;walkTime=0;jumpHeight=0;jumpSpeed=0;castKick=0;reelKick=0;workAmount=0;latestFish=null;seenCatch=0;catchFlash=0;lastFishing=FishingState.NONE;targetAction=Action.NONE;}
     /** Every morning opens on Day 1's black card: the day's name and story, no forecast. */

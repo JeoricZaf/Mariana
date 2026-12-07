@@ -52,6 +52,7 @@ public final class GameSessionTests {
         run("end of day tally reconciliation, timing, skip and bounded sound", com.mariana.ui.DaySummaryChecks::verify);
         run("loading screen startup, fast fade, hold and fade-out timing", com.mariana.ui.LoadingTransitionChecks::verify);
         run("catch log discoveries, checkpoint rollback, legacy migration and content", GameSessionTests::catchLogRules);
+        run("day select starts any Day with a fair earlier history in the one save slot", DaySelectChecks::verify);
         run("binary mesh arrays match stock reader and preserve structure", com.mariana.render.MeshUBJsonChecks::verify);
         run("audio active loops voices categories mute and device failure", com.mariana.AudioDirectorChecks::verify);
         run("settings validation persistence presets bindings audio transactions and recovery", SettingsChecks::verify);

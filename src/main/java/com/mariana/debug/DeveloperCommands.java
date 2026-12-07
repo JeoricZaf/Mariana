@@ -21,7 +21,7 @@ public final class DeveloperCommands {
         Map.entry("look","Agent virtual input: dx dy pixels on next step"),
         Map.entry("click","Agent virtual input: button label; then step"),
         Map.entry("scroll","Agent virtual input: signed wheel notches; then step"),
-        Map.entry("goto","Setup: goto practice:1..5 | homecoming:shot-1..5 | shop [day=1..5] | ashore day=1..4 | sea day=1..5 (debug)"),
+        Map.entry("goto","Setup: goto practice:1..5 | homecoming:shot-1..5 | shop [day=1..5] (practice); debug story: morning day=1..5 (title Day select entry, replaces the story save, stops on the morning card) | sea day=1..5 (Morning skipped) | ashore day=1..4 (that day fished too); earlier days a fair run"),
         Map.entry("aim_at","Macro: aim_at <target-id>; normal body aim, detached camera must be off"),
         Map.entry("walk_to","Macro: walk_to x z [maxSteps=600]; measured deck collision and normal movement"),
         Map.entry("wait_until","Macro: wait_until session.field=value [maxSteps=600]"),
