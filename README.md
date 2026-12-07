@@ -30,6 +30,6 @@ python tools/build.py --root
 python tools/package_dev.py --output build/Mariana_Developer.zip
 ```
 
-See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for details and save compatibility, [docs/ASSET_PIPELINE.md](docs/ASSET_PIPELINE.md) for assets, and [AGENTS.md](AGENTS.md) for coding agents. GitHub Actions runs the checks and uploads the developer ZIP.
+See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for details and save compatibility, [docs/ASSET_PIPELINE.md](docs/ASSET_PIPELINE.md) for assets, and [AGENTS.md](AGENTS.md) for coding agents. GitHub Actions runs `build.py --test` on pull requests and publishes a Windows playtest ZIP from `main`.
 
 Licences: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
