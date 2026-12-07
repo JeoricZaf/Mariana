@@ -2,7 +2,7 @@
 
 `maria-day1.blend` is the assembled Mariana character from the character pack.
 It contains the editable skinned body, packed maps and the Actions listed in `recipe.json`.
-Blender file SHA-256 `37a1879dcf3beed69f6ed4f3b236ba485e7d9de2373787e4cbadca43147aaedc`.
+Blender file SHA-256 `e8ff4a117f281a6ddb44b21f68650b73f9a70be7cd5f633f21fb21dca6677253`.
 
 Export with the character pack’s `character_pipeline.py export`, passing the Blender path, this blend and each listed Action.
 Pack the staged G3DJ with the game’s `tools/asset_pipeline/pack_g3dj.py`.

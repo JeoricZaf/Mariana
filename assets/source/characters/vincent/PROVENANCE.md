@@ -2,7 +2,7 @@
 
 `vincent.blend` is the assembled Mariana character from the character pack.
 It contains the editable skinned body, packed maps and the Actions listed in `recipe.json`.
-Blender file SHA-256 `babf7ec94c485b6380f7e363f056f998cb2354cf7a16b77de4e575c1ef010a1d`.
+Blender file SHA-256 `e75cbeb1908fce2cb807ef8b61fbcf2efa3035f531eacf87b08d815392d32443`.
 
 Export with the character pack’s `character_pipeline.py export`, passing the Blender path, this blend and each listed Action.
 Pack the staged G3DJ with the game’s `tools/asset_pipeline/pack_g3dj.py`.

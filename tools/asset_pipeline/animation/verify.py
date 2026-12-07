@@ -13,7 +13,7 @@ import bpy
 from mathutils import Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from retarget import action_curves, load_asset, motion_action, scene_frame, sole_minima
+from retarget import action_curves, limb_axes, load_asset, motion_action, scene_frame, sole_minima, world_rest
 
 
 def raw_channels(path):
@@ -56,12 +56,13 @@ def shortest_degrees(rotation):
     return math.degrees(2 * math.acos(min(1, abs(rotation.normalized().w))))
 
 
-def bend(rig, upper, lower, end, knee=False):
+def bend(rig, upper, lower, end, knee_axis=None):
     a, b, c = (rig.matrix_world @ rig.pose.bones[name].head for name in (upper, lower, end))
     first, second = (b - a).normalized(), (c - b).normalized()
-    if knee:
-        # Blender-world X is lateral. Positive flexion sends the shin back.
-        return math.degrees(math.atan2(first.cross(second).x, first.dot(second)))
+    if knee_axis is not None:
+        # Measure flexion in the thigh's plane so a turn cannot reverse its sign.
+        rotation = (rig.matrix_world @ rig.pose.bones[upper].matrix).to_quaternion()
+        return math.degrees(math.atan2(first.cross(second).dot(rotation @ knee_axis), first.dot(second)))
     return math.degrees(first.angle(second))
 
 
@@ -94,6 +95,11 @@ def evaluate(args):
     knees = {s: [] for s in "lr"}
     elbows = {s: [] for s in "lr"}
     upperarms = {s: [] for s in "lr"}
+    rest = {name: world_rest(rig, name) for name in body}
+    knee_axes = {}
+    for side in "lr":
+        thigh, _, flex = limb_axes(rest, ("thigh", "calf", "foot"), side)
+        knee_axes[side] = thigh.cross(flex)
     peak_frame, peak_score = start, -1.0
     peak_bones = [f"{name}_{s}" for s in "lr" for name in ("hand", "lowerarm", "calf", "foot")]
     for i in range(frame_count * 2 + 1):
@@ -111,7 +117,7 @@ def evaluate(args):
         for j, s in enumerate("lr"):
             name = f"foot_{s}"
             foot_xy[j].append((current[name].xy - initial[name].xy).length)
-            knees[s].append(bend(rig, f"thigh_{s}", f"calf_{s}", name, knee=True))
+            knees[s].append(bend(rig, f"thigh_{s}", f"calf_{s}", name, knee_axes[s]))
             shoulder = rig.matrix_world @ rig.pose.bones[f"upperarm_{s}"].head
             upperarms[s].append(math.degrees((current[f"lowerarm_{s}"] - shoulder).angle(Vector((0, 0, -1)))))
             elbows[s].append(bend(rig, f"upperarm_{s}", f"lowerarm_{s}", f"hand_{s}"))

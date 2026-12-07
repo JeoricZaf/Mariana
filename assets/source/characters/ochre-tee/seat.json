@@ -3,7 +3,7 @@
   "units": "m",
   "axes": "runtime Y up, +Z forward",
   "bindHeight": 1.5540288816555403,
-  "standingHeight": 1.518444335903041,
+  "standingHeight": 1.5368904112838209,
   "seatY": 0.3956473469734192,
   "EDGE_Z": 0.24468646943569183,
   "edgeDefinition": "Forward edge of the body support band within 12 mm of the lowest rendered pelvis vertex. Model local; chair registration is a placement check.",

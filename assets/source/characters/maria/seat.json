@@ -3,7 +3,7 @@
   "units": "m",
   "axes": "runtime Y up, +Z forward",
   "bindHeight": 1.5754176343302886,
-  "standingHeight": 1.5384761940222234,
+  "standingHeight": 1.545530698786024,
   "seatY": 0.41600263118743896,
   "EDGE_Z": 0.25164178013801575,
   "edgeDefinition": "Forward edge of the body support band within 12 mm of the lowest rendered pelvis vertex. Model local; chair registration is a placement check.",
@@ -27,9 +27,9 @@
         "samples": 22
       },
       "soleY": {
-        "median": 0.00023090356262400746,
+        "median": 0.00023088435409590602,
         "range": [
-          0.00023084168788045645,
+          0.00023083947598934174,
           0.00023102329578250647
         ],
         "samples": 22
@@ -37,10 +37,10 @@
     },
     "sitting-talking": {
       "seatY": {
-        "median": 0.4180171638727188,
+        "median": 0.4180840700864792,
         "range": [
           0.415915310382843,
-          0.41993406414985657
+          0.4199367165565491
         ],
         "samples": 38
       },
@@ -53,10 +53,10 @@
         "samples": 38
       },
       "soleY": {
-        "median": 8.189521031454206e-05,
+        "median": 8.046557195484638e-05,
         "range": [
-          -1.7286452930420637e-05,
-          0.00014559063129127026
+          -2.0689796656370163e-05,
+          0.00014562869910150766
         ],
         "samples": 38
       }

@@ -19,7 +19,7 @@ public final class AugustinRoutine {
      * feet; his lines get their life from gaze, blinks and the gestures they cue.
      */
     public enum Clip {
-        STAND("idle-listening", 1.6333f, true, 0), WALK("walk", 1.6333f, true, 0),
+        STAND("idle-subtle", 2.5333f, true, 0), WALK("walk", 1.6333f, true, 0),
         TURN_LEFT("turn-left-90", 2f, false, 90), TURN_RIGHT("turn-right-90", 2f, false, -90),
         TURN_AROUND("turn-left-180", 2.4667f, false, 180),
         CROUCH("farm-plantseed", 2.7333f, false, 0), KNEEL("fixing-kneeling", 6.4667f, false, 0),

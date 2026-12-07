@@ -1,6 +1,7 @@
 # Augustin ashore
 
-The body and maps are the same as the bind body and the bangka variant.
+The shirt sleeves and rolled cuffs share the forearm fit of the bangka
+variant. The maps are the bind body's.
 The 11 Actions were retargeted from the pinned Mesh2Motion CC0 pool in
 `../mannequin/` at commit `2609e0345371763c4c390f751d79021285da04b1`.
 The source list is in `../mannequin/PROVENANCE.md`. The existing local

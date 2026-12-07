@@ -1,19 +1,21 @@
 # Augustin on the bangka
 
-Day 1's walking, working Papa. The body and maps are the bind body's. The 15
+Day 1's walking, working Papa. The shirt sleeves end under the rolled cuffs,
+which are fitted to the forearms. The maps are the bind body's. The 15
 Actions are Mesh2Motion clips released under
 [CC0 1.0 Universal](https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/LICENSE-CC0.MD) at commit
 `2609e0345371763c4c390f751d79021285da04b1`, retargeted onto the rig.
 
-Three come from the ashore variant unchanged: `walk`, `turn-right-90` and
-`sitting-idle`. Their originals are in `../mannequin/`. The other twelve
-originals are stored byte-exact in `originals/`. `idle-listening` is his one
-standing clip, for talking too: its narrow stance matches the turns and
-gestures, so his feet barely move as they blend.
+The originals for `idle-subtle`, `walk`, `turn-right-90`, and `sitting-idle`
+are in [the mannequin pool](../mannequin/PROVENANCE.md). The other originals
+are stored byte-exact in `originals/`. Augustin stands and talks in
+`idle-subtle`, with the same narrow stance used by his standing gestures.
+The previous standing source, `idle-listening.glb`, is retained in the pool.
 
 | Original | Used for | License | SHA-256 |
 | --- | --- | --- | --- |
-| [idle-listening.glb](https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/idle-listening.glb) | standing and talking | CC0-1.0 | `baf99e376c145322be3a4132603df41c9a125ec603df9f116beaca0011d20f81` |
+| [idle-subtle.glb](https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/idle-subtle.glb) | standing and talking | CC0-1.0 | `847e7940489504963800a04c5c25fdf29532b5f92064154c8a8cc87c74bdea30` |
+| [idle-listening.glb](https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/idle-listening.glb) | previous standing source | CC0-1.0 | `baf99e376c145322be3a4132603df41c9a125ec603df9f116beaca0011d20f81` |
 | [turn-left-90.glb](https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/turn-left-90.glb) | quarter turn left | CC0-1.0 | `8c1baf789c7905a9d066df5e2f5306125d8fa04d115df62d214c2793b301bdec` |
 | [turn-left-180.glb](https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/turn-left-180.glb) | turn around | CC0-1.0 | `1e3325cc79b77d4ab5650ae79fba459aed2bbee1a5f95a519d98e4bffb057a93` |
 | [farm-plantseed.glb](https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/farm-plantseed.glb) | crouch to check the bow | CC0-1.0 | `fc98ddad4cd7aca53828f778d46c2c5ce8e5c53f148ceb40d2274423f37ad226` |
@@ -27,12 +29,12 @@ gestures, so his feet barely move as they blend.
 | [fishing-reel.glb](https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/fishing-reel.glb) | show the reel | CC0-1.0 | `9b516035df60952286556f948a734d15a33d96dddad4f489e210bd4951b9ae8c` |
 
 The pack's `source/characters/check_clips.py --batch --save-actions` retargets
-and checks the twelve onto a copy of `../fisherman/fisherman.blend` with every
-Action removed. Pass `--calibration` with `retarget.json` (the ashore
-calibration plus the turn clips' leg alignment). Then
-`source/characters/assemble_fisherman_bangka.py` adds the three ashore Actions,
-writes `fisherman-bangka.blend`, and measures `seat.json`: standing height,
-engine seat, walk speed and each turn's pelvis yaw. Export with the pack's
+and checks all 15 against the fitted bangka body. Pass `--originals` with
+this folder's `originals/` and `--calibration` with `retarget.json`.
+`source/characters/assemble_fisherman_bangka.py` assembles the checked
+Actions into `fisherman-bangka.blend` and measures standing height,
+engine seat, walk speed, and each turn's pelvis yaw in `seat.json`.
+Export with the pack's
 `character_pipeline.py export fisherman --out-name fisherman-bangka`, passing
 the explicit Blender path, then pack the G3DJ with
 `tools/asset_pipeline/pack_g3dj.py`.
