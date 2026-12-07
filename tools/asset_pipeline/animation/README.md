@@ -1,6 +1,6 @@
 # Character animation retargeting
 
-Use this to move a skeletal clip from a source rig (for example, Mesh2Motion CC0 clips) onto a Mariana character rig. The output is a GLB, a numeric QA report, a contact sheet and a `.blend` file to play. These tools don't connect anything to the game. Loading a clip in `src/main/java/com/mariana/render/FatherActor.java` is separate work.
+Use this to move a skeletal clip from a source rig (for example, Mesh2Motion CC0 clips) onto a Mariana character rig. The output is a GLB, a numeric QA report, a contact sheet and a `.blend` file to play. These tools don't connect anything to the game. Loading a clip in `src/main/java/com/mariana/render/AugustinActor.java` is separate work.
 
 Every step runs in headless Blender. Pass the full path to Blender. Don't count on it being on PATH. Write every output under `build/`. The examples below use:
 
@@ -13,7 +13,7 @@ run() { "$B" --background --factory-startup --python "$@"; }
 
 ## Inputs
 
-- **Target rig:** a `.blend` file with the skinned character. The Father source the prototypes used is `build/father-abdomen-fix/final/source/fisherman.blend`. It only exists in this local workspace, because no Father `.blend` is tracked under `assets/source/`. That file also has an inactive *Fisherman Cloth Study* scene with its own armature. `retarget.py` exports only the active scene. For cloth work, use a copy of the study scene.
+- **Target rig:** a `.blend` file with the skinned character. Augustin's tracked body is `assets/source/characters/fisherman/fisherman.blend`. The prototypes used an older local copy, `build/father-abdomen-fix/final/source/fisherman.blend`, which is not tracked. That file also has an inactive *Fisherman Cloth Study* scene with its own armature. `retarget.py` exports only the active scene. For cloth work, use a copy of the study scene.
 - **Source clips:** GLB files that are never edited. Each `sources.json` pins the URL, license and SHA-256 for each clip. `fetch_sources.py` downloads clips into a pool folder and checks their hashes. Don't add or swap a clip in a pool after you start. A new third-party clip that will be committed also needs a `PROVENANCE.md` or `SOURCES.md` entry (see `AGENTS.md`).
 - **Rig profile:** a `rig_profile.json` file that holds the bone mapping, twist rules, blocked face bones, alignment settings and QA thresholds.
 
@@ -31,8 +31,8 @@ The import branches in `load_asset` for FBX, glTF JSON and BVH have not been tes
    - `stance_from_first_clip` cycles the first clip's legs under the whole loop. This stops foot slide, but the later clips lose their own stance.
 6. **Retarget:** `run $A/retarget.py -- --target <target.blend> --clip <clip> --profile $W/rig_profile.json --out $W/result.glb`
 7. **Verify:** `run $A/verify.py -- --input $W/result.glb --profile $W/rig_profile.json --report $W/qa_report.json`. It exits with code 2 on FAIL.
-8. **Contact sheet:** `run $A/render_contact_sheet.py -- --input $W/result.glb --qa $W/qa_report.json --out $W/contact_sheet.png --title "Father  /  Dock idle"`. This needs a Python with Pillow on PATH; otherwise pass `--image-python`.
-9. **Preview:** `run $A/create_preview.py -- --input $W/result.glb --out "$W/Preview.blend" --title "Father Dock Idle" [--segments $W/segments.json]`. Open the file in Blender and press Space.
+8. **Contact sheet:** `run $A/render_contact_sheet.py -- --input $W/result.glb --qa $W/qa_report.json --out $W/contact_sheet.png --title "Augustin  /  Dock idle"`. This needs a Python with Pillow on PATH; otherwise pass `--image-python`.
+9. **Preview:** `run $A/create_preview.py -- --input $W/result.glb --out "$W/Preview.blend" --title "Augustin Dock Idle" [--segments $W/segments.json]`. Open the file in Blender and press Space.
 
 Look at the contact sheet yourself. A PASS only means the numbers are inside loose limits. It doesn't mean the motion looks good.
 
@@ -100,10 +100,10 @@ Think holistically about how real human bodies carry weight and rest — never "
 
 ## Examples
 
-Both examples reproduce the prototype GLBs byte for byte when run against the Father source above (checked 2026-11-25).
+Both examples reproduce the prototype GLBs byte for byte when run against that older local copy (checked 2026-11-25). The `father_` clip name in `augustin-gesture-stress` stays because it is written into the GLB.
 
-- `examples/father-idle-dock/`: `idle-subtle.glb` becomes `idle_dock`. Run steps 6–9 with its `rig_profile.json`.
-- `examples/father-gesture-stress/`: the clips listen, greet and talk, about 12 s in total. Run step 5 with its `compose.json`, then steps 6–9 with its `rig_profile.json` and `--segments`.
+- `examples/augustin-idle-dock/`: `idle-subtle.glb` becomes `idle_dock`. Run steps 6–9 with its `rig_profile.json`.
+- `examples/augustin-gesture-stress/`: the clips listen, greet and talk, about 12 s in total. Run step 5 with its `compose.json`, then steps 6–9 with its `rig_profile.json` and `--segments`.
 
 The original runs and their notes are in `build/anim-experiment/out/`. That folder is not tracked. Its `selection_log.md` explains why each clip was picked.
 

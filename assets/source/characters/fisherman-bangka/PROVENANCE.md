@@ -36,5 +36,7 @@ engine seat, walk speed and each turn's pelvis yaw. Export with the pack's
 `character_pipeline.py export fisherman --out-name fisherman-bangka`, passing
 the explicit Blender path, then pack the G3DJ with
 `tools/asset_pipeline/pack_g3dj.py`.
+These pack scripts are not committed in the MARIANA-CHARACTER-PACKS repo
+(as of 2026-12-07); the `.blend` here is the source of truth.
 
 The Blender file has the editable skinned body, packed maps and 15 Actions.

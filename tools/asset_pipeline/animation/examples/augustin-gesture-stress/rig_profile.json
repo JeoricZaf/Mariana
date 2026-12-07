@@ -1,7 +1,7 @@
 {
   "clip_name": "father_gesture_stress_loop",
   "source_skeleton": "Mesh2Motion humanoid (UE-style)",
-  "target_skeleton": "Mariana Father MPFB UE-style",
+  "target_skeleton": "Mariana Augustin MPFB UE-style",
   "mapping_source_to_target": {
     "pelvis": "pelvis",
     "spine_01": "spine_01",
@@ -160,7 +160,7 @@
       ]
     },
     "clavicle_local_delta_fraction": 0.55,
-    "rest_axis_notes": "Both rest poses are near T-pose. Father has approximately 46 degrees of horizontal elbow bend. Segment and palm calibration removes this baseline difference from the transfer. No pose offsets are entered by hand.",
+    "rest_axis_notes": "Both rest poses are near T-pose. Augustin has approximately 46 degrees of horizontal elbow bend. Segment and palm calibration removes this baseline difference from the transfer. No pose offsets are entered by hand.",
     "target_calibration_rest_heads": {
       "head": [
         0.0,

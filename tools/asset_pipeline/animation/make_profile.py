@@ -3,7 +3,7 @@
 Run: python make_profile.py --inspection inspection.json --clip-name idle_dock --map root=Root --out rig_profile.json
 
 Bones with the same name on both rigs map 1:1. Twist and face bones follow the
-UE-style naming of the Father rig. Defaults are the values the Father prototypes used.
+UE-style naming of Augustin's rig. Defaults are the values the Augustin prototypes used.
 """
 import argparse
 import json

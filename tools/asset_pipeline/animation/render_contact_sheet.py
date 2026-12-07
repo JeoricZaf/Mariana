@@ -1,6 +1,6 @@
 """Render two EEVEE angles in Blender, then use --image-python with Pillow to assemble a labeled PNG.
 
-Run: blender --background --python render_contact_sheet.py -- --input result.glb --qa qa_report.json --out sheet.png --title "Father  /  Dock idle"
+Run: blender --background --python render_contact_sheet.py -- --input result.glb --qa qa_report.json --out sheet.png --title "Augustin  /  Dock idle"
 """
 import argparse
 import json

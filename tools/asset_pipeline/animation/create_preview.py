@@ -1,6 +1,6 @@
 """Save a packed .blend that plays a retargeted GLB on a ground plane. Press Space to play.
 
-Run: blender --background --python create_preview.py -- --input result.glb --out "Preview.blend" --title "Father Dock Idle" [--segments segments.json]
+Run: blender --background --python create_preview.py -- --input result.glb --out "Preview.blend" --title "Augustin Dock Idle" [--segments segments.json]
 """
 import argparse
 import json

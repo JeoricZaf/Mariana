@@ -11,5 +11,7 @@ retargets. Pass `--calibration` with `retarget.json`. Then
 `source/characters/assemble_fisherman_ashore.py` collects the checked Actions
 and measures the seating and face axes. Export through the pack's
 `character_pipeline.py`, with the explicit Blender path, then pack the G3DJ.
+These pack scripts are not committed in the MARIANA-CHARACTER-PACKS repo
+(as of 2026-12-07); the `.blend` here is the source of truth.
 
 The Blender file has the editable skinned body, packed maps and 11 Actions.
