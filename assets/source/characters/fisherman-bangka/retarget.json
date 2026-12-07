@@ -1,6 +1,6 @@
 {
   "idle-subtle": {
-    "standing_leg_motion_fraction": 0.12
+    "standing_leg_motion_fraction": 0.45
   },
   "walk": {
     "follow_ground_contact": true

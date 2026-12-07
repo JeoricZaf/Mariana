@@ -69,11 +69,6 @@ public final class NpcModelChecks {
                     check(files.classpath(texture.fileName).exists(), path + " is missing " + texture.fileName);
             }
             if (profile == NpcActor.Profile.MARIA) {
-                // Simulate a clip that leaves its eyelids unkeyed.
-                for (var clip : data.animations) {
-                    for (int i = clip.nodeAnimations.size - 1; i >= 0; i--)
-                        if (clip.nodeAnimations.get(i).nodeId.startsWith("eyelid_upper_")) clip.nodeAnimations.removeIndex(i);
-                }
                 verifyActing(AugustinModelChecks.skeleton(data));
             } else if (profile == NpcActor.Profile.VINCENT) {
                 verifyTurn(AugustinModelChecks.skeleton(data));
@@ -87,27 +82,30 @@ public final class NpcModelChecks {
     private static void verifyActing(Model model) {
         var actor = new NpcActor(model, NpcActor.Profile.MARIA);
         var pose = pose("MARIA", Cast.MARIA, 2);
-        var lid = actor.instance().getNode("eyelid_upper_l");
-        var rest = new Quaternion(lid.rotation).conjugate();
-        var rotation = new Quaternion();
         var target = new Vector3();
-        boolean blinked = false, opened = false;
         float dt = 1 / 60f;
-        for (int i = 0; i < 480; i++) {
+        for (int i = 0; i < 180; i++) {
             actor.update(pose, 0, dt);
             var frame = AugustinModelChecks.relativeRotation(model, actor.instance(), "spine_03");
             target.set(-3, -4, 1).mul(frame).add(actor.headPosition(new Vector3()));
             actor.lookAt(target, dt);
-            actor.lookAt(target, 0);
-            lid.localTransform.getRotation(rotation, true).mul(rest);
-            float angle = (float) Math.toDegrees(2 * Math.acos(Math.min(1, Math.abs(rotation.w))));
-            check(angle < 34.1f, "Maria's unkeyed eyelid must stay within the blink arc");
-            if (angle > 25) blinked = true;
-            if (blinked && angle < .1f) opened = true;
         }
-        check(blinked && opened, "Maria's unkeyed eyelid must blink and return to rest");
         AugustinModelChecks.checkGaze(model, actor.instance(), "head", -50, -25);
         AugustinModelChecks.checkGaze(model, actor.instance(), "neck_01", -20, -10);
+
+        AugustinModelChecks.unkeyEyelids(model.getAnimation(Move.IDLE.clip));
+        var steady = new NpcActor(model, NpcActor.Profile.MARIA);
+        var held = new Pose(pose.id(), pose.cast(), pose.model(), 0, 0, 0, 0, Move.IDLE, 0, Look.AHEAD);
+        steady.update(held, 0, 0);
+        var frame = AugustinModelChecks.relativeRotation(model, steady.instance(), "spine_03");
+        target.set(-1, .4f, 1).mul(frame).add(steady.headPosition(new Vector3()));
+        steady.lookAt(target, 0);
+        AugustinModelChecks.checkGazeSharing(model, steady.instance(), -45);
+        AugustinModelChecks.verifyActingStability(steady.instance(), () -> {
+            steady.update(held, 0, dt);
+            steady.lookAt(target, dt);
+            steady.lookAt(target, 0);
+        });
     }
 
     private static void verifyTurn(Model model) {

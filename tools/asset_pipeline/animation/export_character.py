@@ -13,7 +13,8 @@ import bpy
 from mathutils import Matrix
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from retarget import load_asset, motion_action, rig_meshes, scene_frame
+from invariants import bone_name, facial_bone
+from retarget import action_curves, check_rigid_pose, curve_bone, load_asset, motion_action, rest_local, rig_meshes, scene_frame
 
 # The flat-colour LibGDX shader uses the default joint palette size.
 PALETTE_SIZE = 12
@@ -108,18 +109,38 @@ def bone_node(bone):
 
 def export_clip(path, rest):
     scene, rig = open_rig(path)
-    action, _ = motion_action(rig)
+    action, slot = motion_action(rig)
     start, end = action.frame_range
     if set(rig.pose.bones.keys()) != set(rest) or end <= start:
         raise ValueError(f"Wrong rig or empty clip: {path}")
     count = math.ceil(end - start)
+    curves = action_curves(action, slot)
+    keyed = {name for curve in curves if (name := curve_bone(curve))}
+    face = sorted(name for name in keyed if facial_bone(name))
+    if face:
+        raise ValueError(f"{action.name}: facial tracks on {face}")
+    binds = {bone.name: rest_local(bone).translation for bone in rig.data.bones}
+    pelvis = next((name for name in binds if bone_name(name) == "pelvis"), None)
+    failures = {}
     track = {name: [] for name in rest}
-    for frame in range(count + 1):
-        scene_frame(scene, start + (end - start) * frame / count)
+    sampled = {start + (end - start) * step / (2 * count): step % 2 == 0
+               for step in range(2 * count + 1)}
+    for curve in curves:
+        for point in curve.keyframe_points:
+            if not all(map(math.isfinite, point.co)):
+                raise ValueError(f"{action.name}: non-finite key on {curve.data_path}")
+            sampled.setdefault(float(point.co.x), False)
+    for frame, emit in sorted(sampled.items()):
+        scene_frame(scene, frame)
+        check_rigid_pose(rig, binds, pelvis, failures, frame)
+        if not emit:
+            continue
         for bone in rig.pose.bones:
             pose = pose_transform(bone)
-            pose["keytime"] = round((end - start) * frame / count * 1000 / scene.render.fps, 4)
+            pose["keytime"] = round((frame - start) * 1000 / scene.render.fps, 4)
             track[bone.name].append(pose)
+    if failures:
+        raise ValueError(f"{action.name}: rigid-bone validation failed: {failures}")
     bones = []
     for name, keys in track.items():
         channels = [channel for channel in ("rotation", "translation", "scale")
@@ -127,6 +148,8 @@ def export_clip(path, rest):
                     any(key[channel] != rest[name][channel] for key in keys)]
         if not channels:
             continue
+        if facial_bone(name):
+            raise ValueError(f"{action.name}: facial transform differs from export rest on {name}")
         if all(tuple(key[c] for c in channels) == tuple(keys[0][c] for c in channels) for key in keys):
             keys = [keys[0], keys[-1]]
         bones.append({"boneId": name, "keyframes": [{channel: key[channel] for channel in ["keytime", *channels]}

@@ -6,6 +6,7 @@ Other scripts in this folder import the helpers below.
 import argparse
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -13,6 +14,10 @@ import bpy
 from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from invariants import ELBOW_MIN_DEGREES, WRIST_MAX_DEGREES, facial_bone, rigid_violations
+from make_profile import LIMB_SEGMENTS, PALM_LANDMARKS
+
+BONE_CHANNEL = re.compile(r'^pose\.bones\["((?:[^"\\]|\\.)+)"\]\.')
 
 
 def load_asset(path):
@@ -36,6 +41,31 @@ def action_curves(action, slot):
         return []
     return [curve for layer in action.layers for strip in layer.strips
             if (bag := strip.channelbag(slot)) for curve in bag.fcurves]
+
+
+def curve_bone(curve):
+    match = BONE_CHANNEL.match(curve.data_path)
+    return bpy.utils.unescape_identifier(match[1]) if match else None
+
+
+def rest_local(bone):
+    return bone.parent.matrix_local.inverted() @ bone.matrix_local if bone.parent else bone.matrix_local
+
+
+def check_rigid_pose(rig, bind_translations, pelvis, failures, frame):
+    for name, bind in bind_translations.items():
+        bone = rig.pose.bones[name]
+        parent_world = rig.matrix_world @ bone.parent.matrix if bone.parent else rig.matrix_world
+        local = bone.parent.matrix.inverted() @ bone.matrix if bone.parent else bone.matrix
+        offset = parent_world.to_3x3() @ (local.translation - bind)
+        errors = rigid_violations(local.to_scale(), offset, name == pelvis)
+        # Matrix.to_scale() loses the signs of reflected scale.
+        errors.update({key: value for key, value in rigid_violations(bone.scale, (0, 0, 0)).items()
+                       if key not in errors})
+        if local.to_3x3().determinant() < 0 and "scale_error" not in errors:
+            errors["scale_error"] = "reflection"
+        if errors:
+            failures.setdefault(name, {"frame": frame, **errors})
 
 
 
@@ -171,8 +201,9 @@ def sample_source(path, profile, action_name):
     alignment = profile["alignment"]
     axis = euler_degrees(alignment["source_to_target_world_euler_degrees"])
     rest = {name: world_rest(source, name) for name in mapping}
-    palm = {name: palm_frame(source, name, landmarks)
-            for name, landmarks in alignment["palm_landmarks"].items()}
+    reverse = {target: name for name, target in mapping.items()}
+    palm = {reverse[name]: palm_frame(source, reverse[name], [reverse.get(marker, marker) for marker in landmarks])
+            for name, landmarks in palm_landmarks(alignment, reverse).items()}
     samples = []
     for index in range(frame_count + 1):
         scene_frame(scene, start + (end - start) * index / frame_count)
@@ -191,6 +222,11 @@ def rig_meshes(scene, rig):
                  any(mod.type == "ARMATURE" and mod.object == rig for mod in obj.modifiers))]
 
 
+def palm_landmarks(alignment, target_bones):
+    landmarks = {**PALM_LANDMARKS, **alignment.get("palm_landmarks", {})}
+    return {name: markers for name, markers in landmarks.items() if name in target_bones}
+
+
 def retarget(args, profile):
     from statistics import median
 
@@ -203,6 +239,7 @@ def retarget(args, profile):
     reverse = {target: source for source, target in mapping.items()}
     face = set(profile["face_bone_blocklist"])
     twists = profile["twist_rules"]
+    face |= {name for name in set(reverse) | set(twists) if facial_bone(name)}
     if len(mapping) != len(reverse) or (set(reverse) & set(twists)) or face & (set(reverse) | set(twists)):
         raise ValueError("Mapping must be one-to-one, disjoint from twist rules and facial bones")
     required = set(reverse) | set(twists) | face
@@ -229,24 +266,27 @@ def retarget(args, profile):
     scale = target_height / source_height
     rotation_reference = {name: matrix.to_quaternion() for name, matrix in rest.items()}
     align = profile["alignment"]
-    for name in align["segment_alignment"]:
+    for name in align.get("segment_alignment", LIMB_SEGMENTS):
         source = source_rest[reverse[name]].to_quaternion()
         target = rotation_reference[name]
         along = Vector((0, 1, 0))
         rotation_reference[name] = (target @ along).rotation_difference(axis @ source @ along) @ target
     target_palms = {}
-    for name, landmarks in align["palm_landmarks"].items():
+    for name, landmarks in palm_landmarks(align, reverse).items():
         target_palm = palm_frame(rig, name, landmarks)
         target_palms[name] = target_palm
         rotation_reference[name] = axis @ source_palms[reverse[name]] @ target_palm.inverted() @ rotation_reference[name]
 
     finger_bones = set(align["finger_bones"])
-    # Profiles for painted characters use a palm-frame map and limit local wrist rotation.
-    wrist_palms = target_palms if "wrist_max_local_degrees" in align else {}
-    elbow_minimum = math.radians(align.get("elbow_min_flexion_degrees", 0))
+    wrist_degrees = align.get("wrist_max_local_degrees", WRIST_MAX_DEGREES)
+    if not 0 < wrist_degrees <= 180:
+        raise ValueError("wrist_max_local_degrees must be in (0, 180]")
+    wrist_limit = math.radians(wrist_degrees)
+    elbow_minimum = math.radians(max(ELBOW_MIN_DEGREES, align.get("elbow_min_flexion_degrees", 0)))
     elbow_maximum = math.radians(align.get("elbow_max_flexion_degrees", 180))
     elbows = {f"lowerarm_{s}": limb_axes(rest, ("upperarm", "lowerarm", "hand"), s)
-              for s in "lr"} if elbow_minimum else {}
+              for s in "lr" if all(f"{name}_{s}" in rest for name in ("upperarm", "lowerarm", "hand"))}
+    elbows = {name: axes for name, axes in elbows.items() if axes[2].length_squared > 0}
     knee_minimum = (math.radians(align["knee_min_flexion_degrees"])
                     if "knee_min_flexion_degrees" in align else None)
     knees = {f"calf_{s}": limb_axes(rest, ("thigh", "calf", "foot"), s)
@@ -291,21 +331,20 @@ def retarget(args, profile):
                 desired = prevent_knee_hyperextension(desired, world_rotations[pose.parent.name], knees[name],
                                                       knee_minimum)
             local = neutral.inverted() @ desired
-            if name in finger_bones or name in wrist_palms:
+            if name in finger_bones or name in target_palms:
                 source_parent = reverse[pose.parent.name]
                 parent_delta = sample[source_parent].to_quaternion() @ source_rest[source_parent].to_quaternion().inverted()
                 source_reference = source_rest[source].to_quaternion()
                 source_local = (parent_delta @ source_reference).inverted() @ sample[source].to_quaternion()
                 basis = rest_rotation.inverted() @ axis @ source_reference
-                if name in wrist_palms:
+                if name in target_palms:
                     basis = rest_rotation.inverted() @ target_palms[name] @ source_palms[source].inverted() @ source_reference
                     local = basis @ source_local @ basis.inverted()
                     if local.w < 0:
                         local.negate()
-                    limit = math.radians(align["wrist_max_local_degrees"])
                     angle = local.angle
-                    if angle > limit:
-                        local = Quaternion().slerp(local, limit / angle)
+                    if angle > wrist_limit:
+                        local = Quaternion().slerp(local, wrist_limit / angle)
                 else:
                     # Keep the palm alignment out of the knuckles and soften grip.
                     local = Quaternion().slerp(basis @ source_local @ basis.inverted(),
@@ -363,6 +402,13 @@ def retarget(args, profile):
         pelvis.location = location + world_vertical * frame_lift
         pelvis.keyframe_insert("location", frame=frame, group=pelvis_name)
     scene.frame_start, scene.frame_end = 0, len(samples) - 1
+    bind_translations = {name: rest_local(rig.data.bones[name]).translation for name in active}
+    failures = {}
+    for step in range(2 * scene.frame_end + 1):
+        scene_frame(scene, step / 2)
+        check_rigid_pose(rig, bind_translations, pelvis_name, failures, step / 2)
+    if failures:
+        raise ValueError(f"Rigid-bone validation failed: {failures}")
     scene.frame_set(0)
 
     editable = args.out if args.out.suffix.lower() == ".blend" else args.editable_out

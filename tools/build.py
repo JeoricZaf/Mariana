@@ -18,6 +18,7 @@ TOOL_CHECKS = (
     ["-m", "unittest", "discover", "-s", "tools", "-p", "test_build_workflow.py"],
     ["-m", "unittest", "discover", "-s", "tools", "-p", "test_story_brief.py"],
     ["-m", "unittest", "discover", "-s", "tools/asset_pipeline", "-p", "test_*.py"],
+    ["-m", "unittest", "tools/asset_pipeline/animation/test_animation_pipeline.py"],
     ["tools/asset_pipeline/pipeline.py", "validate"],
 )
 

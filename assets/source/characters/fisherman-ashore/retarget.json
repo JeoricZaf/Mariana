@@ -1,11 +1,15 @@
 {
+  "idle-subtle": {
+    "standing_leg_motion_fraction": 0.45
+  },
   "turn-right-90": {
     "extra_segment_alignment": [
       "thigh_l",
       "thigh_r",
       "calf_l",
       "calf_r"
-    ]
+    ],
+    "foot_travel_m": 0.235
   },
   "sitting-enter": {
     "extra_segment_alignment": [

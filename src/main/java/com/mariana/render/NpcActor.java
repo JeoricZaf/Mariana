@@ -27,7 +27,7 @@ final class NpcActor {
         BRICK_JERSEY("brick-jersey", 1, 0.416083f),
         INDIGO_BLOUSE("indigo-blouse", 1, 0.393392f),
         SILT_SHIRT("silt-shirt", 1, 0.436357f),
-        AUGUSTIN("fisherman-ashore", 1, .409448f),
+        AUGUSTIN("fisherman-ashore", 1, .429066f),
         LINA("fish-seller", 1, 0.404897f),
         ROSA("madder-wrap", 1, 0.416010f),
         BETO("dock-worker", 1, 0.472856f),
