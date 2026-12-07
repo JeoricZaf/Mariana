@@ -58,9 +58,9 @@ def read_json(path):
 
 
 def check_asset_id(value):
-    require(isinstance(value, str) and re.fullmatch(r"[a-z][a-z0-9_-]{0,63}", value) is not None
+    require(isinstance(value, str) and re.fullmatch(r"[a-z][a-z0-9-]{0,63}", value) is not None
             and value in {value.rstrip(". ")} and value not in RESERVED,
-            f"Invalid asset ID: {value!r}; use lowercase ASCII letters, digits, '-' or '_', not Windows device names")
+            f"Invalid asset ID: {value!r}; use lowercase ASCII letters, digits and '-', not Windows device names")
     return value
 
 
@@ -234,6 +234,20 @@ def validate_bundle(root):
         raise AssetError(f"Malformed bundle metadata: {error}") from error
 
 
+def misnamed_source_folders(tracked, source_root):
+    """Return tracked <kind>/<slug> folders under source_root that are not lowercase a-z0-9-."""
+    prefix = source_root.rstrip("/") + "/"
+    bad = set()
+    for path in tracked:
+        if not path.startswith(prefix):
+            continue
+        parts = path[len(prefix):].split("/")
+        for folder in parts[:min(2, len(parts) - 1)]:
+            if re.fullmatch(r"[a-z0-9-]+", folder) is None:
+                bad.add(folder)
+    return sorted(bad)
+
+
 def source_recipe_coverage(repo_root=None):
     """Audit every shipped model/texture against an editable source recipe or named legacy blocker."""
     repo_root = Path(repo_root or HERE.parents[1]).resolve()
@@ -248,6 +262,8 @@ def source_recipe_coverage(repo_root=None):
     tracked = set(subprocess.check_output(
         ["git", "ls-files", "-z", "--", audit["source_root"]], cwd=repo_root
     ).decode("utf-8").split("\0"))
+    misnamed = misnamed_source_folders(tracked, audit["source_root"])
+    require(not misnamed, "Source <kind>/<slug> folders must be lowercase a-z0-9-: " + ", ".join(misnamed))
     entries, unmatched, missing = [], [], []
     for path in assets:
         rel = path.relative_to(runtime_root).as_posix()

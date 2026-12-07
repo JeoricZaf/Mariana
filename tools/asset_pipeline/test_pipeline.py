@@ -35,6 +35,14 @@ def triangle():
     }
 
 
+class SourceFolderNameTests(unittest.TestCase):
+    def test_kind_and_slug_folders_are_lowercase_kebab(self):
+        tracked = ["assets/source/boat/boat.blend", "assets/source/fish/scad/model.blend",
+                   "assets/source/Birds/tern/a.blend", "assets/source/houses/barangay_house/b.blend",
+                   "assets/source/houses/barangay-house/Textures/c.png", "tools/Other/x.py"]
+        self.assertEqual(pipeline.misnamed_source_folders(tracked, "assets/source"), ["Birds", "barangay_house"])
+
+
 class ModelValidationTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(dir=SCRATCH, prefix="asset-unit-")
@@ -150,10 +158,10 @@ class ModelValidationTests(unittest.TestCase):
         self.invalid('opacity')
 
     def test_path_and_identifier_policy(self):
-        for value in ["../boat", "boat/name", "", "Boat", "boat name", "C:boat", "con"]:
+        for value in ["../boat", "boat/name", "", "Boat", "boat name", "C:boat", "con", "fishing_boat"]:
             with self.subTest(value=value), self.assertRaises(pipeline.AssetError):
                 pipeline.check_asset_id(value)
-        self.assertEqual(pipeline.check_asset_id("fishing-boat_01"), "fishing-boat_01")
+        self.assertEqual(pipeline.check_asset_id("fishing-boat-01"), "fishing-boat-01")
 
 
 class BundleSafetyTests(unittest.TestCase):
