@@ -292,6 +292,10 @@ public final class MarianaGame extends ApplicationAdapter {
             });
             console=new DeveloperConsole(this::consoleCommand);
             if(agentMode) {scriptedInput=new ScriptedInput();scriptedInput.install();agentUi=new HudInventory();hud.inventory(agentUi);agentSession=new AgentSession(captureDir,debugController,evidence,scriptedInput,agentUi);title=true;agentSession.developer(developer);}
+            audio.listen(detail->{
+                if(agentSession!=null)agentSession.event("sound",detail);
+                else if(humanRecorder!=null)humanRecorder.event(debugController.clock().steps(),"sound",detail);
+            });
             if(script!=null && script.commands().get(0).action()==DebugScript.Action.TITLE)title=true;
         }
         scene.day=1;scene.storm=.08f;
@@ -704,7 +708,7 @@ public final class MarianaGame extends ApplicationAdapter {
                 String id=argument.equals("selection")?selectedTarget:argument;for(var target:targets(id))if(target.get("id").equals(id))return target;
                 throw new IllegalArgumentException("Unknown target; use targets or inspect session.field");
             }
-            case "events" -> {try{return AgentSession.events(captureDir.resolve("events.jsonl"),AgentSession.eventCount(argument));}catch(Exception e){throw new IllegalArgumentException(e.getMessage());}}
+            case "events" -> {try{return AgentSession.events(captureDir.resolve("events.jsonl"),AgentSession.eventCount(argument),AgentSession.eventType(argument));}catch(Exception e){throw new IllegalArgumentException(e.getMessage());}}
             case "ui" -> {if(!argument.isBlank())throw new IllegalArgumentException("ui takes no arguments");return agentUi.snapshot();}
             case "press","hold","release","look","scroll","click" -> {
                 if(scriptedInput==null)throw new IllegalArgumentException("Virtual input requires --agent; human console uses physical controls");
@@ -2314,7 +2318,7 @@ public final class MarianaGame extends ApplicationAdapter {
         int shown=typing.shown(age);
         if(typing!=blipTyping||shown<blipShown){blipTyping=typing;blipShown=0;}
         int blip=shown-blipShown>6?-1:typing.lastBlip(blipShown,shown);
-        if(blip>=0&&!paused&&!help&&!credits&&!loading.active())audio.blip(typing.sample(blip),typing.pitch(blip));
+        if(blip>=0&&!paused&&!help&&!credits&&!loading.active())audio.blip(typing.sample(blip),typing.pitch(blip),blip);
         blipShown=shown;
         return shown;
     }

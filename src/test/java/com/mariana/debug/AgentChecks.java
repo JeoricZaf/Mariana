@@ -90,7 +90,14 @@ public final class AgentChecks {
             var events=(List<?>)tail.get("events");
             if(events.size()!=100||!tail.get("eventsTotal").equals(110L)||!((Map<?,?>)events.get(0)).get("step").equals(10L))throw new AssertionError("bounded object event tail");
             if(((List<?>)AgentSession.events(file,AgentSession.eventCount("2")).get("events")).size()!=2)throw new AssertionError("custom event count");
-            for(String arg:List.of("0","1001","invalid"))try{AgentSession.eventCount(arg);throw new AssertionError("invalid event count accepted");}catch(IllegalArgumentException expected){}
+            for(String arg:List.of("0","1001","invalid","2 3","type="))try{AgentSession.eventCount(arg);AgentSession.eventType(arg);throw new AssertionError("invalid event argument accepted: "+arg);}catch(IllegalArgumentException expected){}
+            Files.writeString(file,DebugEvidence.json(Map.of("step",200,"type","sound","value",Map.of("name","bite")))+"\n",java.nio.file.StandardOpenOption.APPEND);
+            for(String arg:List.of("type=sound","5 type=sound","type=sound 5")) {
+                var sounds=AgentSession.events(file,AgentSession.eventCount(arg),AgentSession.eventType(arg));
+                var only=(List<?>)sounds.get("events");
+                if(only.size()!=1||!sounds.get("eventsTotal").equals(1L)||!((Map<?,?>)only.get(0)).get("type").equals("sound"))throw new AssertionError("event type filter: "+arg);
+            }
+            if(AgentSession.eventType("7")!=null)throw new AssertionError("no type filter by default");
         } finally {Files.delete(file);}
     }
 
