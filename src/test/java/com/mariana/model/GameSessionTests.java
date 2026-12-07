@@ -57,6 +57,8 @@ public final class GameSessionTests {
         run("settings validation persistence presets bindings audio transactions and recovery", SettingsChecks::verify);
         run("FSR presets dimensions precedence persistence and defaults", FsrSettingsChecks::verify);
         run("monitor names and duplicate display labels", com.mariana.MonitorNameChecks::verify);
+        run("model purity scan catches LibGDX, render and root-package references", com.mariana.ModelPurityChecks::selfTest);
+        run("model package never reaches LibGDX, render, input, UI or root classes", com.mariana.ModelPurityChecks::verify);
         run("rain splash wets fast, dries slow and fully clears", com.mariana.RainSplashChecks::verify);
         run("debug options, scripts, scenarios, clock and telemetry", com.mariana.debug.DebugModeChecks::verify);
         run("debug script frame barriers", com.mariana.debug.DebugScriptIntegrationChecks::verify);
