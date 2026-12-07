@@ -2,7 +2,7 @@
 
 `fish-seller.blend` is the assembled Mariana character from the character pack.
 It contains the editable skinned body, packed maps and the Actions listed in `recipe.json`.
-Blender file SHA-256 `608ef86aa61d4e5431e0157ca2cf066caab6f45ddefd0a601144e97e2759ec9b`.
+Blender file SHA-256 `5af0275cf97b5f497eefc79705b6b80fa9514e52e1ad21ddc9c9921f774991e9`.
 
 Export with the character pack’s `character_pipeline.py export`, passing the Blender path, this blend and each listed Action.
 Pack the staged G3DJ with the game’s `tools/asset_pipeline/pack_g3dj.py`.

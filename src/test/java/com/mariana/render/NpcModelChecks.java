@@ -2,10 +2,16 @@ package com.mariana.render;
 
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Files;
 import com.badlogic.gdx.graphics.VertexAttributes.Usage;
+import com.badlogic.gdx.graphics.g3d.Model;
+import com.badlogic.gdx.graphics.g3d.ModelInstance;
 import com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader;
 import com.badlogic.gdx.graphics.g3d.model.data.ModelData;
 import com.badlogic.gdx.graphics.g3d.model.data.ModelNode;
+import com.badlogic.gdx.graphics.g3d.utils.AnimationController;
+import com.badlogic.gdx.math.Quaternion;
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.JsonReader;
+import com.badlogic.gdx.utils.JsonValue;
 import com.mariana.model.NpcStaging;
 import com.mariana.model.NpcStaging.Cast;
 import com.mariana.model.NpcStaging.Look;
@@ -23,7 +29,7 @@ public final class NpcModelChecks {
     private static final Set<String> BYSTANDER_CLIPS = clips(Move.IDLE, Move.WALK_RELAXED);
     private static final Set<String> ACTING_BONES = Set.of("head", "eyelid_upper_l", "eyelid_upper_r");
     private static final Set<String> REQUIRED_NODES = Set.of(
-        "pelvis", "spine_03", "head", "hand_l", "hand_r", "middle_01_l", "middle_01_r");
+        "pelvis", "spine_03", "neck_01", "head", "hand_l", "hand_r", "middle_01_l", "middle_01_r");
 
     public static void verify() {
         verifyModelsByDay();
@@ -62,7 +68,87 @@ public final class NpcModelChecks {
                 for (var texture : material.textures)
                     check(files.classpath(texture.fileName).exists(), path + " is missing " + texture.fileName);
             }
+            if (profile == NpcActor.Profile.MARIA) {
+                verifyActing(AugustinModelChecks.skeleton(data));
+            } else if (profile == NpcActor.Profile.VINCENT) {
+                verifyTurn(AugustinModelChecks.skeleton(data));
+            } else if (profile == NpcActor.Profile.VINCENT_CHILD || profile == NpcActor.Profile.SEA_GLASS_DRESS) {
+                var seat = new JsonReader().parse(files.local("assets/source/characters/" + profile.model + "/seat.json"));
+                verifyFloor(AugustinModelChecks.skeleton(data), profile, seat.get("floorSit"));
+            }
         }
+    }
+
+    private static void verifyActing(Model model) {
+        var actor = new NpcActor(model, NpcActor.Profile.MARIA);
+        var pose = pose("MARIA", Cast.MARIA, 2);
+        var target = new Vector3();
+        float dt = 1 / 60f;
+        for (int i = 0; i < 180; i++) {
+            actor.update(pose, 0, dt);
+            var frame = AugustinModelChecks.relativeRotation(model, actor.instance(), "spine_03");
+            target.set(-3, -4, 1).mul(frame).add(actor.headPosition(new Vector3()));
+            actor.lookAt(target, dt);
+        }
+        AugustinModelChecks.checkGaze(model, actor.instance(), "head", -50, -25);
+        AugustinModelChecks.checkGaze(model, actor.instance(), "neck_01", -20, -10);
+
+        AugustinModelChecks.unkeyEyelids(model.getAnimation(Move.IDLE.clip));
+        var steady = new NpcActor(model, NpcActor.Profile.MARIA);
+        var held = new Pose(pose.id(), pose.cast(), pose.model(), 0, 0, 0, 0, Move.IDLE, 0, Look.AHEAD);
+        steady.update(held, 0, 0);
+        var frame = AugustinModelChecks.relativeRotation(model, steady.instance(), "spine_03");
+        target.set(-1, .4f, 1).mul(frame).add(steady.headPosition(new Vector3()));
+        steady.lookAt(target, 0);
+        AugustinModelChecks.checkGazeSharing(model, steady.instance(), -45);
+        AugustinModelChecks.verifyActingStability(steady.instance(), () -> {
+            steady.update(held, 0, dt);
+            steady.lookAt(target, dt);
+            steady.lookAt(target, 0);
+        });
+    }
+
+    private static void verifyTurn(Model model) {
+        var profile = NpcActor.Profile.VINCENT;
+        var actor = new NpcActor(model, profile);
+        float dt = 1 / 60f;
+        for (int i = 0; i <= 42; i++) {
+            float phase = i / 42f;
+            float yaw = 160 + 90 * phase;
+            var pose = new Pose("VINCENT", Cast.VINCENT, profile.model, 0, 0, yaw, 1, Move.TURN, phase, Look.AHEAD);
+            actor.update(pose, 0, dt);
+            var forward = new Vector3(Vector3.Z).mul(AugustinModelChecks.relativeRotation(model, actor.instance(), "pelvis"))
+                .mul(actor.instance().transform.getRotation(new Quaternion(), true));
+            check(Math.abs(AugustinActor.wrap(NpcActor.Gaze.yaw(forward) - yaw)) < .15f,
+                "Vincent's turn must follow its staging yaw");
+        }
+        var incoming = new ModelInstance(model);
+        var animation = new AnimationController(incoming);
+        animation.setAnimation(Move.SIT.clip, -1);
+        var seated = new Pose("VINCENT", Cast.VINCENT, profile.model, 0, 0, -110, 1, Move.SIT, -1, Look.AHEAD);
+        for (int i = 1; i <= 12; i++) {
+            actor.update(seated, 0, dt);
+            animation.update(dt);
+            var forward = new Vector3(Vector3.Z).mul(AugustinModelChecks.relativeRotation(model, actor.instance(), "pelvis"))
+                .mul(actor.instance().transform.getRotation(new Quaternion(), true));
+            float nativeYaw = NpcActor.Gaze.yaw(new Vector3(Vector3.Z)
+                .mul(AugustinModelChecks.relativeRotation(model, incoming, "pelvis")));
+            float expected = seated.yaw() + nativeYaw * Math.min(1, i * dt / .16f);
+            check(Math.abs(AugustinActor.wrap(NpcActor.Gaze.yaw(forward) - expected)) < .15f,
+                "Vincent's turn must blend into his seated stance without a yaw snap");
+        }
+    }
+
+    private static void verifyFloor(Model model, NpcActor.Profile profile, JsonValue ground) {
+        float floor = .3f;
+        var actor = new NpcActor(model, profile);
+        actor.update(new Pose(profile.model, Cast.VINCENT, profile.model, 0, 0, 80, -1, Move.SIT_GROUND, -1, Look.AHEAD),
+            floor, 0);
+        var translation = actor.instance().transform.getTranslation(new Vector3());
+        var forward = new Vector3(Vector3.Z).rot(actor.instance().transform);
+        check(Math.abs(translation.y - floor - ground.getFloat("lift_m")) <= .001f
+            && Math.abs(NpcActor.Gaze.pitch(forward) + ground.getFloat("pitch_deg")) <= .01f,
+            profile.model + " floor sit must match its measured placement");
     }
 
     private static boolean isMouthBone(String name) {
@@ -98,12 +184,6 @@ public final class NpcModelChecks {
         for (String lid : Set.of("eyelid_upper_l", "eyelid_upper_r"))
             check(profile.blinkSign == seat.get("actingAxes").get(lid).getInt("sign"),
                 profile.model + " blink differs from the measured sign for " + lid);
-        if (profile == NpcActor.Profile.VINCENT_CHILD) {
-            var ground = seat.get("floorSit");
-            check(Math.abs(NpcActor.CHILD_FLOOR_LIFT - ground.getFloat("lift_m")) <= .001f
-                && Math.abs(NpcActor.CHILD_FLOOR_PITCH - ground.getFloat("pitch_deg")) <= .01f,
-                "Small Vincent's floor sit must match the measured mat placement");
-        }
     }
 
     private static void verifyModelsByDay() {

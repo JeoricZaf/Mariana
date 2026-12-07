@@ -6,6 +6,7 @@ Other scripts in this folder import the helpers below.
 import argparse
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -13,6 +14,10 @@ import bpy
 from mathutils import Matrix, Quaternion, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from invariants import ELBOW_MIN_DEGREES, WRIST_MAX_DEGREES, facial_bone, rigid_violations
+from make_profile import LIMB_SEGMENTS, PALM_LANDMARKS
+
+BONE_CHANNEL = re.compile(r'^pose\.bones\["((?:[^"\\]|\\.)+)"\]\.')
 
 
 def load_asset(path):
@@ -38,6 +43,31 @@ def action_curves(action, slot):
             if (bag := strip.channelbag(slot)) for curve in bag.fcurves]
 
 
+def curve_bone(curve):
+    match = BONE_CHANNEL.match(curve.data_path)
+    return bpy.utils.unescape_identifier(match[1]) if match else None
+
+
+def rest_local(bone):
+    return bone.parent.matrix_local.inverted() @ bone.matrix_local if bone.parent else bone.matrix_local
+
+
+def check_rigid_pose(rig, bind_translations, pelvis, failures, frame):
+    for name, bind in bind_translations.items():
+        bone = rig.pose.bones[name]
+        parent_world = rig.matrix_world @ bone.parent.matrix if bone.parent else rig.matrix_world
+        local = bone.parent.matrix.inverted() @ bone.matrix if bone.parent else bone.matrix
+        offset = parent_world.to_3x3() @ (local.translation - bind)
+        errors = rigid_violations(local.to_scale(), offset, name == pelvis)
+        # Matrix.to_scale() loses the signs of reflected scale.
+        errors.update({key: value for key, value in rigid_violations(bone.scale, (0, 0, 0)).items()
+                       if key not in errors})
+        if local.to_3x3().determinant() < 0 and "scale_error" not in errors:
+            errors["scale_error"] = "reflection"
+        if errors:
+            failures.setdefault(name, {"frame": frame, **errors})
+
+
 
 def world_rest(rig, name):
     return rig.matrix_world @ rig.data.bones[name].matrix_local
@@ -52,6 +82,67 @@ def write_pose(pose, quaternion):
     pose.rotation_quaternion = quaternion.normalized()
 
 
+def soften_elbow(desired, upper, arm_axes, minimum, maximum):
+    """Keep extended arms in the bind rig's flexion plane near full extension."""
+    upper_axis, forearm_axis, flex_axis = arm_axes
+    straight = upper @ upper_axis
+    forearm = desired @ forearm_axis
+    bend = straight.angle(forearm)
+    bend_direction = upper @ flex_axis
+    if bend > maximum:
+        fallback = math.cos(maximum) * straight + math.sin(maximum) * bend_direction
+        direction = straight.slerp(forearm, maximum / bend, fallback)
+        return forearm.rotation_difference(direction) @ desired
+    if bend >= 2 * minimum:
+        return desired
+
+    if bend > minimum:
+        source_direction = (forearm - straight * forearm.dot(straight)).normalized()
+        fraction = (bend - minimum) / minimum
+        bend_direction = bend_direction.slerp(source_direction, fraction * fraction * (3 - 2 * fraction),
+                                              bend_direction)
+    softened = minimum + bend * bend / (4 * minimum)
+    direction = math.cos(softened) * straight + math.sin(softened) * bend_direction
+    return forearm.rotation_difference(direction) @ desired
+
+
+def limb_axes(rest, names, side):
+    upper, lower, end = (rest[f"{name}_{side}"] for name in names)
+    straight = (lower.translation - upper.translation).normalized()
+    distal = (end.translation - lower.translation).normalized()
+    flex = (distal - straight * distal.dot(straight)).normalized()
+    upper_inverse = upper.to_quaternion().inverted()
+    return upper_inverse @ straight, lower.to_quaternion().inverted() @ distal, upper_inverse @ flex
+
+
+def prevent_knee_hyperextension(desired, upper, axes, minimum):
+    upper_axis, calf_axis, flex_axis = axes
+    straight = upper @ upper_axis
+    flex = upper @ flex_axis
+    calf = desired @ calf_axis
+    bend = math.atan2(calf.dot(flex), calf.dot(straight))
+    if bend < minimum:
+        return Quaternion(straight.cross(flex), minimum - bend) @ desired
+    return desired
+
+
+def standing_legs(rest):
+    # Narrow, even weight through the hips, with a small bend in both knees.
+    stance = {}
+    down = Vector((0, 0, -1))
+    along = Vector((0, 1, 0))
+    for side in "lr":
+        for segment, degrees in (("thigh", -4), ("calf", 4)):
+            name = f"{segment}_{side}"
+            rotation = rest[name].to_quaternion()
+            direction = Quaternion((1, 0, 0), math.radians(degrees)) @ down
+            stance[name] = (rotation @ along).rotation_difference(direction) @ rotation
+        for segment in ("foot", "ball"):
+            name = f"{segment}_{side}"
+            stance[name] = rest[name].to_quaternion()
+    return stance
+
+
 def palm_frame(rig, bone, landmarks):
     origin = world_rest(rig, bone).translation
     mid, index, pinky = (world_rest(rig, name).translation for name in landmarks)
@@ -63,11 +154,13 @@ def palm_frame(rig, bone, landmarks):
 
 def sole_minima(scene, mesh_name):
     depsgraph = bpy.context.evaluated_depsgraph_get()
-    mesh = scene.objects[mesh_name].evaluated_get(depsgraph)
+    source = scene.objects[mesh_name]
+    mesh = source.evaluated_get(depsgraph)
     min_left = min_right = math.inf
-    for vertex in mesh.data.vertices:
+    # A sole belongs to its bind-side even when the character turns or steps across.
+    for bind, vertex in zip(source.data.vertices, mesh.data.vertices):
         point = mesh.matrix_world @ vertex.co
-        if point.x >= 0:
+        if (source.matrix_world @ bind.co).x >= 0:
             min_left = min(min_left, point.z)
         else:
             min_right = min(min_right, point.z)
@@ -108,8 +201,9 @@ def sample_source(path, profile, action_name):
     alignment = profile["alignment"]
     axis = euler_degrees(alignment["source_to_target_world_euler_degrees"])
     rest = {name: world_rest(source, name) for name in mapping}
-    palm = {name: palm_frame(source, name, landmarks)
-            for name, landmarks in alignment["palm_landmarks"].items()}
+    reverse = {target: name for name, target in mapping.items()}
+    palm = {reverse[name]: palm_frame(source, reverse[name], [reverse.get(marker, marker) for marker in landmarks])
+            for name, landmarks in palm_landmarks(alignment, reverse).items()}
     samples = []
     for index in range(frame_count + 1):
         scene_frame(scene, start + (end - start) * index / frame_count)
@@ -128,6 +222,11 @@ def rig_meshes(scene, rig):
                  any(mod.type == "ARMATURE" and mod.object == rig for mod in obj.modifiers))]
 
 
+def palm_landmarks(alignment, target_bones):
+    landmarks = {**PALM_LANDMARKS, **alignment.get("palm_landmarks", {})}
+    return {name: markers for name, markers in landmarks.items() if name in target_bones}
+
+
 def retarget(args, profile):
     from statistics import median
 
@@ -140,17 +239,22 @@ def retarget(args, profile):
     reverse = {target: source for source, target in mapping.items()}
     face = set(profile["face_bone_blocklist"])
     twists = profile["twist_rules"]
+    face |= {name for name in set(reverse) | set(twists) if facial_bone(name)}
     if len(mapping) != len(reverse) or (set(reverse) & set(twists)) or face & (set(reverse) | set(twists)):
         raise ValueError("Mapping must be one-to-one, disjoint from twist rules and facial bones")
     required = set(reverse) | set(twists) | face
     rig = next(o for o in scene.objects if o.type == "ARMATURE" and required <= set(o.data.bones.keys()))
     meshes = rig_meshes(scene, rig)
     rig.animation_data_clear()
+    previous = bpy.data.actions.get(profile["clip_name"])
+    if previous:
+        bpy.data.actions.remove(previous)
     active = set(reverse) | set(twists)
     for pose in rig.pose.bones:
         if pose.name in active:
             for constraint in list(pose.constraints):
                 pose.constraints.remove(constraint)
+        if pose.name in active or pose.name in face:
             pose.matrix_basis = Matrix.Identity(4)
 
     rest = {name: world_rest(rig, name) for name in reverse}
@@ -162,20 +266,33 @@ def retarget(args, profile):
     scale = target_height / source_height
     rotation_reference = {name: matrix.to_quaternion() for name, matrix in rest.items()}
     align = profile["alignment"]
-    for name in align["segment_alignment"]:
+    for name in align.get("segment_alignment", LIMB_SEGMENTS):
         source = source_rest[reverse[name]].to_quaternion()
         target = rotation_reference[name]
         along = Vector((0, 1, 0))
         rotation_reference[name] = (target @ along).rotation_difference(axis @ source @ along) @ target
     target_palms = {}
-    for name, landmarks in align["palm_landmarks"].items():
+    for name, landmarks in palm_landmarks(align, reverse).items():
         target_palm = palm_frame(rig, name, landmarks)
         target_palms[name] = target_palm
         rotation_reference[name] = axis @ source_palms[reverse[name]] @ target_palm.inverted() @ rotation_reference[name]
 
     finger_bones = set(align["finger_bones"])
-    # Optional: map wrists between palm frames, capped at this angle (gesture clips).
-    wrist_palms = target_palms if "wrist_max_local_degrees" in align else {}
+    wrist_degrees = align.get("wrist_max_local_degrees", WRIST_MAX_DEGREES)
+    if not 0 < wrist_degrees <= 180:
+        raise ValueError("wrist_max_local_degrees must be in (0, 180]")
+    wrist_limit = math.radians(wrist_degrees)
+    elbow_minimum = math.radians(max(ELBOW_MIN_DEGREES, align.get("elbow_min_flexion_degrees", 0)))
+    elbow_maximum = math.radians(align.get("elbow_max_flexion_degrees", 180))
+    elbows = {f"lowerarm_{s}": limb_axes(rest, ("upperarm", "lowerarm", "hand"), s)
+              for s in "lr" if all(f"{name}_{s}" in rest for name in ("upperarm", "lowerarm", "hand"))}
+    elbows = {name: axes for name, axes in elbows.items() if axes[2].length_squared > 0}
+    knee_minimum = (math.radians(align["knee_min_flexion_degrees"])
+                    if "knee_min_flexion_degrees" in align else None)
+    knees = {f"calf_{s}": limb_axes(rest, ("thigh", "calf", "foot"), s)
+             for s in "lr"} if knee_minimum is not None else {}
+    stance_weight = align.get("standing_leg_motion_fraction")
+    stance = standing_legs(rest) if stance_weight is not None else {}
     poses = [pose for pose in rig.pose.bones if pose.name in reverse]
     # The armature's bone collection is parent first. Keep an FK world rotation
     # for every mapped parent instead of forcing dependency evaluation per bone.
@@ -199,24 +316,35 @@ def retarget(args, profile):
             desired = delta @ rotation_reference[name]
             if name == target_root:
                 desired = rest_rotation
+            elif name == pelvis_name and stance_weight is not None:
+                _, yaw = delta.to_swing_twist("Z")
+                level = Quaternion((0, 0, 1), yaw) @ rest_rotation
+                desired = level.slerp(desired, stance_weight)
             elif name.startswith("clavicle_"):
                 desired = neutral.slerp(desired, align["clavicle_local_delta_fraction"])
+            elif name in elbows:
+                desired = soften_elbow(desired, world_rotations[pose.parent.name], elbows[name],
+                                      elbow_minimum, elbow_maximum)
+            if name in stance:
+                desired = stance[name].slerp(desired, stance_weight)
+            if name in knees:
+                desired = prevent_knee_hyperextension(desired, world_rotations[pose.parent.name], knees[name],
+                                                      knee_minimum)
             local = neutral.inverted() @ desired
-            if name in finger_bones or name in wrist_palms:
+            if name in finger_bones or name in target_palms:
                 source_parent = reverse[pose.parent.name]
                 parent_delta = sample[source_parent].to_quaternion() @ source_rest[source_parent].to_quaternion().inverted()
                 source_reference = source_rest[source].to_quaternion()
                 source_local = (parent_delta @ source_reference).inverted() @ sample[source].to_quaternion()
                 basis = rest_rotation.inverted() @ axis @ source_reference
-                if name in wrist_palms:
+                if name in target_palms:
                     basis = rest_rotation.inverted() @ target_palms[name] @ source_palms[source].inverted() @ source_reference
                     local = basis @ source_local @ basis.inverted()
                     if local.w < 0:
                         local.negate()
-                    limit = math.radians(align["wrist_max_local_degrees"])
                     angle = local.angle
-                    if angle > limit:
-                        local = Quaternion().slerp(local, limit / angle)
+                    if angle > wrist_limit:
+                        local = Quaternion().slerp(local, wrist_limit / angle)
                 else:
                     # Keep the palm alignment out of the knuckles and soften grip.
                     local = Quaternion().slerp(basis @ source_local @ basis.inverted(),
@@ -252,10 +380,11 @@ def retarget(args, profile):
         for point in curve.keyframe_points:
             point.interpolation = "LINEAR"
 
-    # One offset for the whole clip keeps the source vertical motion intact.
+    # Preserve the vertical motion unless the profile asks to keep a planted sole down.
     ground = profile["ground_z_m"]
     lift = ground - median(ground_samples)
-    if profile.get("calibrate_sole_range"):
+    follows_ground = profile.get("follow_ground_contact")
+    if profile.get("calibrate_sole_range") and not follows_ground:
         limits = profile["thresholds"]
         all_soles = []
         for step in range(len(samples) * 2 - 1):
@@ -269,9 +398,17 @@ def retarget(args, profile):
         margin = min(.001, (upper - lower) / 2)
         lift = max(lower + margin, min(lift, upper - margin))
     for frame, location in pelvis_local.items():
-        pelvis.location = location + world_vertical * lift
+        frame_lift = ground - ground_samples[frame] if follows_ground else lift
+        pelvis.location = location + world_vertical * frame_lift
         pelvis.keyframe_insert("location", frame=frame, group=pelvis_name)
     scene.frame_start, scene.frame_end = 0, len(samples) - 1
+    bind_translations = {name: rest_local(rig.data.bones[name]).translation for name in active}
+    failures = {}
+    for step in range(2 * scene.frame_end + 1):
+        scene_frame(scene, step / 2)
+        check_rigid_pose(rig, bind_translations, pelvis_name, failures, step / 2)
+    if failures:
+        raise ValueError(f"Rigid-bone validation failed: {failures}")
     scene.frame_set(0)
 
     editable = args.out if args.out.suffix.lower() == ".blend" else args.editable_out
@@ -281,6 +418,10 @@ def retarget(args, profile):
     if args.out.suffix.lower() == ".blend":
         return
 
+    # ACTIONS export also includes compatible, unassigned Actions from the target.
+    for other_action in list(bpy.data.actions):
+        if other_action != action:
+            bpy.data.actions.remove(other_action)
     for obj in meshes:
         obj.animation_data_clear()
         if obj.data.shape_keys:

@@ -4,11 +4,69 @@
   "axes": "runtime Y up, +Z forward",
   "source": "vincent-shorts.blend",
   "bindHeight": 1.7002360774204135,
-  "standingHeight": 1.6717892242595553,
+  "standingHeight": 1.6691236328333616,
   "seatY": 0.43051934242248535,
-  "inheritedMeasurements": "../vincent/seat.json",
   "actingAxes": {
-    "eyelid_upper_l": { "sign": 1 },
-    "eyelid_upper_r": { "sign": 1 }
+    "eyelid_upper_l": {
+      "sign": 1
+    },
+    "eyelid_upper_r": {
+      "sign": 1
+    }
+  },
+  "EDGE_Z": 0.2224980890750885,
+  "contacts": {
+    "sitting-idle": {
+      "seatY": {
+        "median": 0.43051934242248535,
+        "range": [
+          0.43051934242248535,
+          0.43051934242248535
+        ],
+        "samples": 22
+      },
+      "EDGE_Z": {
+        "median": 0.2224980890750885,
+        "range": [
+          0.22249802947044373,
+          0.2224980890750885
+        ],
+        "samples": 22
+      },
+      "soleY": {
+        "median": 0.010396603029221296,
+        "range": [
+          0.010396508499979973,
+          0.010396736674010754
+        ],
+        "samples": 22
+      }
+    },
+    "sitting-talking": {
+      "seatY": {
+        "median": 0.4310455024242401,
+        "range": [
+          0.4302945137023926,
+          0.4317840337753296
+        ],
+        "samples": 38
+      },
+      "EDGE_Z": {
+        "median": 0.2233046293258667,
+        "range": [
+          0.22249802947044373,
+          0.2236374318599701
+        ],
+        "samples": 38
+      },
+      "soleY": {
+        "median": 0.0101717677898705,
+        "range": [
+          0.010171649977564812,
+          0.010171937756240368
+        ],
+        "samples": 38
+      }
+    }
   }
 }

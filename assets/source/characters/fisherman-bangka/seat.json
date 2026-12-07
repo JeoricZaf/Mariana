@@ -1,8 +1,8 @@
 {
   "bindHeight_m": 1.735633,
-  "standingHeight_m": 1.682101,
-  "standingSolesY_m": 0.000246,
-  "seatY_m": 0.409142,
+  "standingHeight_m": 1.727341,
+  "standingSolesY_m": 0.00352,
+  "seatY_m": 0.428503,
   "walkSpeed_mps": 0.7287,
   "clips": {
     "walk": {
@@ -17,8 +17,8 @@
       "seconds": 2.0333,
       "pelvisTurnDegrees": 0.0
     },
-    "idle-listening": {
-      "seconds": 1.6333,
+    "idle-subtle": {
+      "seconds": 2.5333,
       "pelvisTurnDegrees": 0.0
     },
     "turn-left-90": {
@@ -59,11 +59,11 @@
     },
     "fishing-cast": {
       "seconds": 2.9333,
-      "pelvisTurnDegrees": 24.26
+      "pelvisTurnDegrees": 23.88
     },
     "fishing-reel": {
       "seconds": 1.4333,
-      "pelvisTurnDegrees": 0.01
+      "pelvisTurnDegrees": 0.0
     }
   },
   "actingAxes": {

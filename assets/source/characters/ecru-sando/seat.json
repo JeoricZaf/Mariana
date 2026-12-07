@@ -3,18 +3,18 @@
   "units": "m",
   "axes": "runtime Y up, +Z forward",
   "bindHeight": 1.6299885492881003,
-  "standingHeight": 1.5918427326250821,
-  "seatY": 0.45961251854896545,
+  "standingHeight": 1.6133097137790173,
+  "seatY": 0.4554777443408966,
   "EDGE_Z": 0.22711960971355438,
   "edgeDefinition": "Forward edge of the body support band within 12 mm of the lowest rendered pelvis vertex. Model local; chair registration is a placement check.",
   "source": "ecru-sando.blend",
   "contacts": {
     "sitting-idle": {
       "seatY": {
-        "median": 0.45961251854896545,
+        "median": 0.4554777443408966,
         "range": [
-          0.45961251854896545,
-          0.45961254835128784
+          0.4554777443408966,
+          0.455477774143219
         ],
         "samples": 22
       },
@@ -27,20 +27,20 @@
         "samples": 22
       },
       "soleY": {
-        "median": -0.0003889397485181689,
+        "median": -0.00031830932130105793,
         "range": [
-          -0.0003889431245625019,
-          -0.0003889397485181689
+          -0.0003183116496074945,
+          -0.00031830932130105793
         ],
         "samples": 22
       }
     },
     "sitting-talking": {
       "seatY": {
-        "median": 0.46221740543842316,
+        "median": 0.4580826312303543,
         "range": [
-          0.45961251854896545,
-          0.464687705039978
+          0.4554777443408966,
+          0.4605529308319092
         ],
         "samples": 38
       },
@@ -53,10 +53,10 @@
         "samples": 38
       },
       "soleY": {
-        "median": -0.0003889397485181689,
+        "median": -0.00031830932130105793,
         "range": [
-          -0.0003889431245625019,
-          -0.0003889397485181689
+          -0.0003183116496074945,
+          -0.00031830932130105793
         ],
         "samples": 38
       }

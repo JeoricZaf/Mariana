@@ -157,6 +157,7 @@ public final class GameSessionTests {
         run("Good ending text has no em dashes", GameSessionTests::goodEndingText);
         run("day one Augustin model has its clips, acting bones and maps", com.mariana.render.AugustinModelChecks::verify);
         run("painted village cast resolves its models, animation tracks, skin palettes and maps", com.mariana.render.NpcModelChecks::verify);
+        run("shipped character clips preserve joint limits and blend continuity", com.mariana.render.CharacterAnimationChecks::verify);
         run("Bystanders keep village routes clear and the boat mechanic stays at the upgrade trigger", StoryRunnerChecks::bystanders);
         run("Day 3 Neighbours face the banner and talking to Mama is optional", StoryRunnerChecks::dayThreeHome);
         run("whole-fish allocation preserves maximum surplus value", GameSessionTests::optimalFamilyReservation);

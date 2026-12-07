@@ -2,7 +2,7 @@
 
 `dock-worker.blend` is the assembled Mariana character from the character pack.
 It contains the editable skinned body, packed maps and the Actions listed in `recipe.json`.
-Blender file SHA-256 `a0748b4111151410efd0d7e3532a17f24b4373f0c5acc1200170b82896d3a2be`.
+Blender file SHA-256 `756d32fadee140051656b79095fae9de0bfaf442e32d473576fd9e4139369ef0`.
 
 Export with the character pack’s `character_pipeline.py export`, passing the Blender path, this blend and each listed Action.
 Pack the staged G3DJ with the game’s `tools/asset_pipeline/pack_g3dj.py`.
