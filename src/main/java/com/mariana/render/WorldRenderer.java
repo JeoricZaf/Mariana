@@ -114,9 +114,11 @@ public final class WorldRenderer implements Disposable {
                         float clearAir = camera==bayCamera ? 1.4e-9f : 1.1881f/(camera.far*camera.far);
                         if(retroStyle>0)clearAir=camera==bayCamera ? clearAir*1.65f : clearAir+.000035f;
                         float density = clearAir+typhoonFog*typhoonFog*.006f;
+                        if(underAmount>0)density=MathUtils.lerp(density,underFogDensity(),underAmount);
                         set(u_cameraPosition,camera.position.x,camera.position.y,camera.position.z,density);
                         shadows.bindAsset(program,!houseInterior);
                         if(program.hasUniform("u_retro"))program.setUniformi("u_retro",retroStyle);
+                        if(program.hasUniform("u_underwater"))program.setUniformf("u_underwater",.42f,.085f,.06f,underAmount);
                         if(program.hasUniform("u_celShading"))program.setUniformf("u_celShading",celShading?1f:0f);
                     }
                     @Override protected void bindBeachTextures(Renderable renderable) {
@@ -149,7 +151,12 @@ public final class WorldRenderer implements Disposable {
     private final ColorAttribute fog = new ColorAttribute(ColorAttribute.Fog, Color.WHITE);
     private final Mesh skyMesh, horizonMesh, rainMesh;
     private Mesh oceanMesh, shoreOceanMesh;
-    private final ShaderProgram skyShader, oceanShader, openOceanShader, shoreOceanShader, shoreHullOceanShader, hullWaterShader, rainShader;
+    private final ShaderProgram skyShader, oceanShader, openOceanShader, underOceanShader, shoreOceanShader, shoreHullOceanShader, hullWaterShader, rainShader;
+    /** Light below the surface when the boat goes under (a sink or the Day 5 capsize); idle otherwise. */
+    private final UnderwaterLight underwater = new UnderwaterLight();
+    /** Metres the eye is below the sea above it while submerged (negative above), and how far under the view is (0..1). */
+    private float eyeDepth = -1, underAmount;
+    private final Color underFog = new Color();
     /** Rest-grid half-width of the ocean quads drawn with the hull cut-out; the rest skip its discard. */
     private static final float HULL_BLOCK=16, HULL_REACH=7.5f;
     private int hullBlockIndices;
@@ -291,6 +298,8 @@ public final class WorldRenderer implements Disposable {
         skyShader = shader("sky");
         oceanShader = shader("ocean","#define OPEN_WATER\n#define HULL_MASK\n");
         openOceanShader = shader("ocean","#define OPEN_WATER\n");
+        // Only bound while Carlo is under the sea, so normal play never pays for the underside.
+        underOceanShader = shader("ocean","#define OPEN_WATER\n#define UNDERWATER\n");
         shoreOceanShader = shader("ocean","#define SHORE_WATER\n");
         shoreHullOceanShader = shader("ocean","#define SHORE_WATER\n#define SHORE_HULL_MASK\n");
         hullWaterShader = shader("hullwater","#define HULL_WATER\n");
@@ -421,7 +430,7 @@ public final class WorldRenderer implements Disposable {
         if(disposed)return;
         boolean capsize=state.endingBeat==com.mariana.model.EndingDirector.Beat.CAPSIZE;
         float wetness=capsize?com.mariana.model.EndingDirector.capsizeWetness(state.endingProgress):0;
-        boolean scaled=worldTarget.begin(quality,celShading,wetness>0),rendered=false;
+        boolean scaled=worldTarget.begin(quality,celShading,wetness>0||state.submersion()>0),rendered=false;
         retroStyle=scaled&&quality.pixelScale()>0 ? (quality.boldPixels()?2:1) : 0;
         try {renderWorld(gameplayCamera,state,dt);rendered=true;}
         finally {if(scaled){if(rendered)worldTarget.end(state.submersion(),wetness,state.endingProgress,quality);else worldTarget.abort();}}
@@ -601,6 +610,16 @@ public final class WorldRenderer implements Disposable {
             skyLight.scl(1-predawn*.75f);
             fog.color.lerp(PREDAWN_FOG,predawn*.85f);
         }
+        // Carlo's eyes under the sea: one light and haze for the sky, the surface, every asset and the lens.
+        eyeDepth=-1;underAmount=0;
+        if(state.submersion()>0&&!state.shore) {
+            underwater.update(sunDirection,storm,typhoonFog,predawn);
+            eyeDepth=seaHeight(camera.position.x,camera.position.z,state.time)-camera.position.y;
+            underAmount=MathUtils.clamp(eyeDepth/.10f+.5f,0,1);
+            Vector3 deep=underwater.deep,haze=underwater.haze;
+            underFog.set(MathUtils.lerp(deep.x,haze.x,.48f),MathUtils.lerp(deep.y,haze.y,.48f),MathUtils.lerp(deep.z,haze.z,.48f),1);
+            fog.color.lerp(underFog,underAmount);
+        }
         if(storm<.995f&&quality.get(com.mariana.model.GameSettings.Key.CAUSTICS)>0) {
             int causticCadence=idleAshore?4:(quality.get(com.mariana.model.GameSettings.Key.CAUSTICS)==2?1:2);
             if(causticFrame++%causticCadence==0)caustics.update(ocean,sunDirection);
@@ -617,7 +636,7 @@ public final class WorldRenderer implements Disposable {
         skyShader.bind();
         skyShader.setUniformMatrix("u_invProjectionView",camera.invProjectionView);
         skyShader.setUniformf("u_stormBolt",state.stormBolt?1f:0f);
-        skyShader.setUniformf("u_deathSubmersion",state.deathPose?state.deathSubmersion:0f);
+        skyShader.setUniformf("u_submersion",underAmount);
         common(skyShader,camera,state,storm);
         skyMesh.render(skyShader,GL20.GL_TRIANGLES);
 
@@ -629,7 +648,8 @@ public final class WorldRenderer implements Disposable {
             village.ride((x,z)->seaHeight(x,z,state.time));
             drawShoreShadow(state);
         }
-        drawBay(camera,state,storm);
+        // From under the sea the surface hides the distant bay and islands.
+        if(underAmount<1)drawBay(camera,state,storm);
         weatherObstacles.clear();
         seaShadowPending=!state.shore&&shadows.active();
         batch.begin(camera);
@@ -699,6 +719,7 @@ public final class WorldRenderer implements Disposable {
 
         worldTarget.occlude(camera);
         float worldFogDensity=1.1881f/(camera.far*camera.far)+typhoonFog*typhoonFog*.006f;
+        if(underAmount>0)worldFogDensity=MathUtils.lerp(worldFogDensity,underFogDensity(),underAmount);
         worldTarget.outline(camera,worldFogDensity,false);
 
         flows.prepare(state,seaDt,bucketCycle.phase(),showBucket,bucket,boatTransform,hullWaterMotion,hullRipples,
@@ -732,14 +753,15 @@ public final class WorldRenderer implements Disposable {
             horizonMesh.render(outerShader,GL20.GL_TRIANGLES);
         } else {
             // The cut-out describes an upright cockpit. An inverted boat keeps the sea outside its shell.
-            ShaderProgram nearOcean=state.endingRoll>90||Math.abs(state.deathRoll)>70||state.submersion()>0?openOceanShader:oceanShader;
+            ShaderProgram nearOcean=state.submersion()>0?underOceanShader
+                :state.endingRoll>90||Math.abs(state.deathRoll)>70?openOceanShader:oceanShader;
             nearOcean.bind();
             waterMaterial.capture(nearOcean);
             configureOcean(nearOcean,camera,state,storm);
             // The hull cut-out's discard disables early depth testing for the whole draw. At sea, only the
             // quads near the hull can reach it, so the rest of the sea draws with an identical shader without it.
             float boatOffset=Math.max(Math.abs(boatTransform.val[Matrix4.M03]),Math.abs(boatTransform.val[Matrix4.M23]));
-            boolean split=nearOcean!=openOceanShader&&boatOffset+HULL_REACH+ocean.maximumDrift<HULL_BLOCK;
+            boolean split=nearOcean==oceanShader&&boatOffset+HULL_REACH+ocean.maximumDrift<HULL_BLOCK;
             oceanMesh.render(nearOcean,GL20.GL_TRIANGLES,0,split?hullBlockIndices:oceanMesh.getNumIndices());
             ShaderProgram open=nearOcean;
             if(split) {
@@ -749,7 +771,9 @@ public final class WorldRenderer implements Disposable {
             horizonMesh.render(open,GL20.GL_TRIANGLES);
         }
         org.lwjgl.opengl.GL32.glDisable(org.lwjgl.opengl.GL32.GL_DEPTH_CLAMP);
-        if(state.flood>.0001f) {
+        if(state.submersion()>0)worldTarget.underwater(underAmount,underwater,camera,camera.position.y+eyeDepth,waterMaterial.depthTexture(),state.time);
+        // A sunk cockpit is full: there is no inner water surface to see from below.
+        if(state.flood>.0001f&&underAmount<1) {
             // Resolve the opaque scene plus exterior sea: interior refraction must see the floor,
             // but must never sample the hull-water surface that is currently being drawn.
             hullWaterShader.bind();
@@ -861,7 +885,7 @@ public final class WorldRenderer implements Disposable {
         shader.setUniformi("u_hull",0);
         shader.setUniformf("u_travelWake",state.travelWake);
         shader.setUniformf("u_capsize",MathUtils.clamp((state.endingRoll-70)/65,0,1));
-        shader.setUniformf("u_submersion",state.submersion());
+        if(shader.hasUniform("u_eyeDepth"))shader.setUniformf("u_eyeDepth",eyeDepth);
         if(shader.hasUniform("u_hullTransform"))shader.setUniformMatrix("u_hullTransform",boatTransform);
         if(shader.hasUniform("u_inverseHullTransform"))shader.setUniformMatrix("u_inverseHullTransform",inverseBoatTransform.set(boatTransform).inv());
     }
@@ -952,7 +976,9 @@ public final class WorldRenderer implements Disposable {
         }
         if(state.deathPose) {
             float waterY=seaHeight(renderCamera.position.x,renderCamera.position.z,t);
-            state.deathSubmersion=MathUtils.clamp((waterY+.10f-renderCamera.position.y)/.28f,0,1);
+            // Only a sinking or rolled-over boat puts Carlo in the sea; a collapse stays inside the dry hull.
+            boolean overboard=state.deathSink>0||Math.abs(state.deathRoll)>45;
+            state.deathSubmersion=overboard?MathUtils.clamp((waterY+.10f-renderCamera.position.y)/.28f,0,1):0;
         }
         renderCamera.update();
         porchLight.position.set(0,3.65f,2.9f).mul(boatTransform);
@@ -1170,7 +1196,14 @@ public final class WorldRenderer implements Disposable {
         shader.setUniformf("u_heat",presentationHeat(s));
         shader.setUniformf("u_fogAmount",typhoonFog);
         if(shader.hasUniform("u_predawn"))shader.setUniformf("u_predawn",MathUtils.clamp(s.predawn,0,1));
+        if(shader.hasUniform("u_waterHaze"))shader.setUniformf("u_waterHaze",underwater.haze);
+        if(shader.hasUniform("u_waterDeep"))shader.setUniformf("u_waterDeep",underwater.deep);
+        if(shader.hasUniform("u_underSun"))shader.setUniformf("u_underSun",underwater.towardSun.x,underwater.towardSun.y,underwater.towardSun.z,underwater.shafts);
+        if(shader.hasUniform("u_waterMurk"))shader.setUniformf("u_waterMurk",underwater.murk);
     }
+
+    /** Asset fog density under the sea: matches the surface haze near ten metres. */
+    private float underFogDensity() { return underwater.murk*.07f; }
 
     private float presentationHeat(SceneState s) {
         return MathUtils.clamp(s.heatwave ? Math.max(.55f,s.heat) : s.heat*.38f,0,1);
@@ -1229,7 +1262,7 @@ public final class WorldRenderer implements Disposable {
     private Vector3 childEye(SceneState s) {return temporary.set(s.playerX,BoatDeck.CHILD_EYE_Y,s.playerZ).mul(boatTransform);}
 
     private void drawBirds(SceneState state) {
-        if(state.birds.isEmpty()||state.deathPose&&state.deathSubmersion>0)return;
+        if(state.birds.isEmpty()||underAmount>=1)return;
         if(tern==null)tern=instance(keep(assets.loadPath("models/birds/black-naped-tern.g3dj")));
         for(BirdHazard.View bird:state.birds) {
             boolean perched=bird.phase()==BirdHazard.Phase.LANDED;
@@ -2044,7 +2077,8 @@ public final class WorldRenderer implements Disposable {
         String vertex=Gdx.files.internal("shaders/"+name+".vert").readString(),fragment=Gdx.files.internal("shaders/"+(name.equals("hullwater")?"ocean":name)+".frag").readString();
         if(name.equals("ocean")||name.equals("hullwater")){String shore=Gdx.files.internal("shaders/coast.glsl").readString();vertex=vertex.replace("#include coast.glsl",shore);fragment=fragment.replace("#include coast.glsl",shore);}
         if(name.equals("sky")||name.equals("ocean")||name.equals("hullwater"))
-            fragment=fragment.replace("#include atmosphere.glsl",Gdx.files.internal("shaders/atmosphere.glsl").readString());
+            fragment=fragment.replace("#include atmosphere.glsl",Gdx.files.internal("shaders/atmosphere.glsl").readString())
+                .replace("#include underwater.glsl",Gdx.files.internal("shaders/underwater.glsl").readString());
         if(name.equals("ocean")||name.equals("hullwater")) {
             String waves=Gdx.files.internal("shaders/balance-waves.glsl").readString();
             vertex=vertex.replace("#include balance-waves.glsl",waves);
@@ -2095,7 +2129,7 @@ public final class WorldRenderer implements Disposable {
         if(endingActors!=null)endingActors.dispose();
         batch.dispose();
         skyMesh.dispose();oceanMesh.dispose();shoreOceanMesh.dispose();horizonMesh.dispose();rainMesh.dispose();
-        skyShader.dispose();oceanShader.dispose();openOceanShader.dispose();shoreOceanShader.dispose();shoreHullOceanShader.dispose();hullWaterShader.dispose();rainShader.dispose();
+        skyShader.dispose();oceanShader.dispose();openOceanShader.dispose();underOceanShader.dispose();shoreOceanShader.dispose();shoreHullOceanShader.dispose();hullWaterShader.dispose();rainShader.dispose();
         worldTarget.dispose();shadows.dispose();flows.dispose();ocean.dispose();waterMaterial.dispose();wake.dispose();caustics.dispose();shoreSim.dispose();coast.dispose();
         toolIcons.dispose();
         for(Model model:ownedModels)model.dispose();

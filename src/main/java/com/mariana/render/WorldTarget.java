@@ -6,6 +6,8 @@ import com.badlogic.gdx.graphics.PerspectiveCamera;
 import com.badlogic.gdx.graphics.VertexAttribute;
 import com.badlogic.gdx.graphics.VertexAttributes;
 import com.badlogic.gdx.graphics.glutils.ShaderProgram;
+import com.badlogic.gdx.math.Matrix4;
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Disposable;
 import com.mariana.model.GameSettings;
 import static org.lwjgl.opengl.GL43.*;
@@ -16,7 +18,12 @@ final class WorldTarget implements Disposable {
     private int outputRead,outputDraw,pixelSize;
     private boolean boldPixels;
     private final int[] viewport=new int[4];
-    private ShaderProgram blit,easu,rcas,capsize;
+    private ShaderProgram blit,easu,rcas,lens;
+    private UnderwaterLight underLight;
+    private float underAmount,underSurfaceY,underTime;
+    private int underDepth;
+    private final Matrix4 underInverse=new Matrix4();
+    private final Vector3 underEye=new Vector3(),shaftColor=new Vector3();
     private Mesh mesh;
     private boolean fsr,failed,active;
     private final AmbientOcclusion ao=new AmbientOcclusion();
@@ -134,8 +141,9 @@ final class WorldTarget implements Disposable {
                 }else color=texture(image,uv);
             }
             """);
-        if(wetLens&&capsize==null)
-            capsize=program(vertex,Gdx.files.internal("shaders/capsize.frag").readString("UTF-8"));
+        // Compiled with the target so the first underwater frame of a sink or capsize does not hitch.
+        if(lens==null)
+            lens=program(vertex,Gdx.files.internal("shaders/underwater-lens.frag").readString("UTF-8"));
         if(mesh==null){
             mesh=new Mesh(true,4,6,new VertexAttribute(VertexAttributes.Usage.Position,2,"a_position"));
             mesh.setVertices(new float[]{-1,-1,1,-1,1,1,-1,1});mesh.setIndices(new short[]{0,1,2,2,3,0});
@@ -149,6 +157,15 @@ final class WorldTarget implements Disposable {
     }
 
     void end(){end(0,0,0,null);}
+
+    /**
+     * Carlo's eyes are under the sea this frame: haze-lit light shafts and a soft underwater lens.
+     * Amount 0 (the normal case) keeps the plain presentation. Cleared after every frame.
+     */
+    void underwater(float amount,UnderwaterLight light,PerspectiveCamera camera,float surfaceY,int depthTexture,float time){
+        underAmount=amount;underLight=light;underSurfaceY=surfaceY;underDepth=depthTexture;underTime=time;
+        underInverse.set(camera.invProjectionView);underEye.set(camera.position);
+    }
 
     void end(float submerged,float wetness,float progress,GameSettings settings){
         // A world error belongs to the world, not to FSR's recoverable presentation path.
@@ -180,20 +197,38 @@ final class WorldTarget implements Disposable {
         } catch(RuntimeException e){
             logFailure(e);disableAfter=true;throw e;
         } finally {
-            state.restore();abort();if(disableAfter)disposeResources();
+            underAmount=0;state.restore();abort();if(disableAfter)disposeResources();
         }
     }
     private void present(ShaderProgram normal,int image,float submerged,float wetness,float progress,GameSettings settings){
-        if(wetness<=0){draw(normal,image);return;}
-        capsize.bind();
+        float under=Math.max(submerged,underAmount);
+        if(wetness<=0&&under<=0){draw(normal,image);return;}
+        lens.bind();
         float effects=settings.get(GameSettings.Key.EFFECTS)*.5f;
-        capsize.setUniformf("submerged",submerged);
-        capsize.setUniformf("wetness",wetness);
-        capsize.setUniformf("progress",progress);
-        capsize.setUniformf("effects",effects);
-        capsize.setUniformf("flicker",settings.on(GameSettings.Key.FLASHING)?0:effects);
-        capsize.setUniformf("aspect",(float)outputWidth/outputHeight);
-        draw(capsize,image);
+        lens.setUniformf("submerged",under);
+        lens.setUniformf("wetness",wetness);
+        lens.setUniformf("progress",progress);
+        lens.setUniformf("effects",effects);
+        lens.setUniformf("flicker",settings.on(GameSettings.Key.FLASHING)?0:effects);
+        lens.setUniformf("aspect",(float)outputWidth/outputHeight);
+        lens.setUniformf("time",underTime);
+        lens.setUniformi("pixelSize",normal==blit?pixelSize:0);
+        lens.setUniformi("boldPixels",boldPixels?1:0);
+        UnderwaterLight light=underLight;
+        boolean shafts=underAmount>0&&light!=null&&light.shafts>.001f;
+        // Fewer shaft samples at lower decorative effects settings.
+        lens.setUniformi("shaftSteps",shafts?new int[]{6,10,14}[settings.get(GameSettings.Key.EFFECTS)]:0);
+        lens.setUniformi("hasDepth",underDepth!=0?1:0);
+        if(light!=null) {
+            lens.setUniformMatrix("invProjectionView",underInverse);
+            lens.setUniformf("eye",underEye);
+            lens.setUniformf("surfaceY",underSurfaceY);
+            lens.setUniformf("murk",light.murk);
+            lens.setUniformf("underSun",light.towardSun.x,light.towardSun.y,light.towardSun.z,shafts?light.shafts:0);
+            lens.setUniformf("shaftColor",shaftColor.set(light.haze).scl(2.1f).add(.10f,.12f,.11f));
+        } else lens.setUniformf("underSun",0,1,0,0);
+        glActiveTexture(GL_TEXTURE1);glBindTexture(GL_TEXTURE_2D,underDepth);lens.setUniformi("sceneDepth",1);
+        draw(lens,image);
     }
     private void draw(ShaderProgram shader,int image){
         glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,image);shader.bind();shader.setUniformi("image",0);
@@ -218,7 +253,7 @@ final class WorldTarget implements Disposable {
         celOutline.dispose();
         deleteTargets();if(mesh!=null){mesh.dispose();mesh=null;}
         if(blit!=null){blit.dispose();blit=null;}if(easu!=null){easu.dispose();easu=null;}if(rcas!=null){rcas.dispose();rcas=null;}
-        if(capsize!=null){capsize.dispose();capsize=null;}
+        if(lens!=null){lens.dispose();lens=null;}
     }
     @Override public void dispose(){disposeResources();}
 

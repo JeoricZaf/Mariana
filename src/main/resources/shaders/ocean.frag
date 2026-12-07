@@ -15,7 +15,7 @@ uniform sampler2DArray u_derivatives;
 uniform sampler2D u_sceneColor, u_sceneDepth, u_foamPattern;
 uniform mat4 u_invProjectionView, u_projectionView;
 uniform mat4 u_hullTransform, u_inverseHullTransform;
-uniform float u_capsize, u_submersion;
+uniform float u_capsize;
 uniform int u_hull;
 uniform vec2 u_resolution;
 uniform int u_flowCount;
@@ -107,6 +107,10 @@ float fresnel(float c, float eta) {
 }
 
 #include atmosphere.glsl
+#ifdef UNDERWATER
+#include underwater.glsl
+uniform float u_eyeDepth; // metres the eye is below the surface above it; negative when above
+#endif
 
 vec3 sky(vec3 rd) {
     return pow(max(atmosphere(rd), vec3(0.0)), vec3(2.2)) * 1.6;
@@ -153,16 +157,6 @@ void main() {
 #endif
     bool retro = u_retro != 0 && u_hull == 0;
     vec3 V = normalize(u_cameraPosition - v_world), L = u_sunDirection;
-    if (u_submersion > 0.35 && V.y < 0.0) {
-        // Seen from below, storm light comes through a cone in the rippled surface.
-        vec2 uv = gl_FragCoord.xy / u_resolution;
-        vec2 ripples = vec2(noise(v_lag * 3.4 + u_time), noise(v_lag.yx * 4.1 - u_time)) - 0.5;
-        vec3 sky = texture(u_sceneColor, uv + ripples * 0.014).rgb;
-        float window = smoothstep(0.43, 0.89, -V.y + ripples.x * 0.26);
-        vec3 surface = vec3(0.09, 0.23, 0.24) + vec3(0.07, 0.17, 0.16) * (ripples.y + 0.5);
-        fragColor = vec4(mix(surface, sky * vec3(0.54, 0.79, 0.78), window * 0.83), 1.0);
-        return;
-    }
     float footprint = max(length(fwidth(v_lag)), 0.0001);
 #ifdef USE_SHORE
     // capped: on the compressed bore front a triangle spans crest to toe, and its (per-triangle) slope
@@ -256,6 +250,32 @@ void main() {
         if (dot(geometric, up) < 0.0) geometric = -geometric;
         N = normalize(geometric + mat3(u_hullTransform) * vec3(-slopes.x, 0.0, -slopes.y));
     }
+#ifdef UNDERWATER
+    if (u_eyeDepth > 0.0) {
+        // Carlo is under the sea, so any surface he sees is its underside. The real wave normals
+        // bend the sky into Snell's window overhead; past its edge the surface mirrors the deep.
+        vec3 I = normalize(vec3(-V.x, max(-V.y, 0.002), -V.z)), n = -N;
+        vec3 T = refract(I, n, 1.333);
+        float F = dot(T, T) < 0.5 ? 1.0 : fresnel(dot(V, n), 1.0 / 1.333);
+        vec3 color = underwaterHaze(reflect(I, n));
+        if (F < 1.0) {
+            float warmthU = 1.0 - sin(0.055 + u_dayProgress * (PI - 0.11));
+            vec3 sunU = mix(vec3(3.2, 3.0, 2.7), vec3(3.2, 1.75, 0.9), warmthU) * (1.0 - u_storm * 0.94)
+                      * smoothstep(-0.02, 0.06, L.y);
+            float toSun = max(dot(T, L), 0.0);
+            vec3 through = sky(T) * 1.25 + sunU * (pow(toSun, 900.0) * 9.0 + pow(toSun, 80.0) * 0.5);
+            color = mix(tone(through * vec3(0.80, 0.97, 1.0)), color, F);
+        }
+        // Whitecaps seen from below: pale, light-soaked patches that block the window.
+        float jacU = (d.z + 1.0) * (d.w + 1.0);
+        float capsU = sat(v_foam + sat((0.45 - jacU) * 2.0));
+        color = mix(color, u_waterHaze * 1.8 + vec3(0.04), capsU * 0.5);
+        float dist = length(u_cameraPosition - v_world);
+        color = mix(underwaterHaze(I), color, exp(-dist * u_waterMurk) * step(0.0, -V.y));
+        fragColor = vec4(color, 1.0);
+        return;
+    }
+#endif
     N = normalize(N + V * max(-dot(N, V) + 0.03, 0.0));
 #ifdef USE_SHORE
     if (shoreActive) {
