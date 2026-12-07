@@ -12,6 +12,7 @@ public final class DeveloperCommands {
         Map.entry("status","Read current state"),
         Map.entry("capture","Capture frame and same-frame state; agent: crop=<target-id> zoom=1..8"),
         Map.entry("inspect","Read session.field or a target id (selection for selected object)"),
+        Map.entry("report","Bug report: report [note]; frame, state, last 2000 events, save and settings into build/reports/<time>/ (agent: run/reports); Shift+F9 in playtests"),
         Map.entry("events","Read latest 1..1000 recorded events; default 100; type=<name> keeps one type (sound, phase, command, ...)"),
         Map.entry("ui","Read current HUD text, buttons and enabled state"),
         Map.entry("anchors","List meaningful world and UI screen anchors (same as targets)"),

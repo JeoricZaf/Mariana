@@ -99,6 +99,28 @@ public final class AgentChecks {
             }
             if(AgentSession.eventType("7")!=null)throw new AssertionError("no type filter by default");
         } finally {Files.delete(file);}
+        bugReport(root);
+    }
+    private static void bugReport(Path root) throws Exception {
+        Path dir=Files.createTempDirectory(root,"check-report-");
+        try {
+            Path events=dir.resolve("events.jsonl"),save=dir.resolve("save.properties"),capture=Files.createDirectory(dir.resolve("capture-0001"));
+            StringBuilder lines=new StringBuilder();
+            for(int i=0;i<BugReport.EVENT_LINES+5;i++)lines.append("{\"step\":").append(i).append("}\n");
+            Files.writeString(events,lines);Files.writeString(save,"day=3\n");
+            Files.writeString(capture.resolve("frame.png"),"png");Files.writeString(capture.resolve("state.json"),"{}");
+            var time=java.time.LocalDateTime.of(2026,12,7,14,32,5);
+            Path first=BugReport.open(dir.resolve("reports"),time,"  boat sank  ",Map.of("day",3),events,save,dir.resolve("missing.properties"));
+            Path second=BugReport.open(dir.resolve("reports"),time,"",null,null,null,null);
+            if(!first.getFileName().toString().equals("20261207-143205")||!second.getFileName().toString().equals("20261207-143205-2"))throw new AssertionError("report folder names");
+            var copied=Files.readAllLines(first.resolve("events.jsonl"));
+            if(copied.size()!=BugReport.EVENT_LINES||!copied.get(0).equals("{\"step\":5}"))throw new AssertionError("report keeps the latest events");
+            if(!Files.readString(first.resolve("save.properties")).equals("day=3\n")||Files.exists(first.resolve("settings.properties")))throw new AssertionError("report copies only existing files");
+            String report=Files.readString(first.resolve("report.json"));
+            if(!report.contains("\"note\":\"boat sank\"")||!report.contains("\"day\":3")||!report.contains("\"hasSettings\":false"))throw new AssertionError("report facts: "+report);
+            BugReport.attachCapture(first,capture);
+            if(!Files.exists(first.resolve("frame.png"))||!Files.exists(first.resolve("state.json")))throw new AssertionError("report frame");
+        } finally {try(var files=Files.walk(dir)){for(Path file:files.sorted(Comparator.reverseOrder()).toList())Files.delete(file);}}
     }
 
 }

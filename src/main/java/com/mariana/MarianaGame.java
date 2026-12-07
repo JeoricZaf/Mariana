@@ -93,6 +93,8 @@ public final class MarianaGame extends ApplicationAdapter {
     private DebugEvidence evidence;
     private final DebugTelemetry telemetry=new DebugTelemetry();
     private boolean debugPanel=true, debugCapture;
+    /** A report folder waiting for this frame's capture. */
+    private Path pendingReport;
     private long debugFrame;
     private WorldRenderer world;
     private final java.util.concurrent.ScheduledExecutorService displayTimer=java.util.concurrent.Executors.newSingleThreadScheduledExecutor(task->{Thread thread=new Thread(task,"Mariana display rollback");thread.setDaemon(true);return thread;});
@@ -371,6 +373,8 @@ public final class MarianaGame extends ApplicationAdapter {
         if(developerEnabled() && scriptRunner!=null)scriptRunner.beforeFrame(this::resetDebugScenario);
         if(!loading.active()&&developerEnabled() && !agentMode && scriptRunner==null&&!developerFocus()&&homecoming!=HomecomingView.CINEMATIC)debugInput();
         else if(developerEnabled()&&!agentMode&&scriptRunner==null&&Gdx.input.isKeyJustPressed(Input.Keys.F9))debugCapture=true;
+        if(developerEnabled()&&!agentMode&&scriptRunner==null&&!developerFocus()&&Gdx.input.isKeyJustPressed(Input.Keys.F9)
+            &&(Gdx.input.isKeyPressed(Input.Keys.SHIFT_LEFT)||Gdx.input.isKeyPressed(Input.Keys.SHIFT_RIGHT)))developer.execute("report","");
         float dt=debug ? debugController.clock().nextDelta(agentMode||!paused&&!help&&!credits)
             : cheats ? debugController.clock().liveDelta(Gdx.graphics.getDeltaTime(),!paused&&!help&&!credits)
             : Math.min(Gdx.graphics.getDeltaTime(),.05f);
@@ -573,10 +577,15 @@ public final class MarianaGame extends ApplicationAdapter {
         syncDeveloperSession();
         if(developerEnabled()&&!agentMode){humanRecorder.heartbeat();humanRecorder.observe(debugController.clock().steps(),session);evidence.remember(debugSnapshot());}
         if(agentSession!=null)agentSession.afterFrame(session,debugSnapshot(),title);
-        if(developerEnabled() && (debugCapture || (scriptRunner!=null && scriptRunner.captureReady()))) {
+        boolean scriptCapture=scriptRunner!=null && scriptRunner.captureReady();
+        if(developerEnabled() && (debugCapture || scriptCapture || pendingReport!=null)) {
             Path captured=evidence.capture(debugSnapshot());
+            if(pendingReport!=null) {
+                try{BugReport.attachCapture(pendingReport,captured);}catch(java.io.IOException e){evidence.failed(pendingReport.resolve("frame.png"),e);}
+                pendingReport=null;
+            }
+            if(scriptRunner!=null&&(debugCapture||scriptCapture))scriptRunner.captured(captured);
             debugCapture=false;
-            if(scriptRunner!=null)scriptRunner.captured(captured);
         }
         if(scriptRunner!=null)scriptRunner.afterFrame();
         float filmSound=showingEnding ? switch(session.endingDirector().beat()) {
@@ -702,6 +711,17 @@ public final class MarianaGame extends ApplicationAdapter {
             case "help" -> {if(!argument.isBlank())throw new IllegalArgumentException("help takes no arguments");return DeveloperCommands.HELP;}
             case "state","status" -> {if(!argument.isBlank())throw new IllegalArgumentException("state/status takes no arguments");return debugSnapshot();}
             case "step" -> {debugController.clock().requestSteps(argument.isBlank()?1:Integer.parseInt(argument));return "Fixed steps queued";}
+            case "report" -> {
+                Path root=agentMode?captureDir.resolve("reports"):Path.of("build","reports");
+                Map<String,Object> facts=new LinkedHashMap<>();
+                facts.put("commands",developer==null?java.util.List.of():developer.recent());
+                facts.put("agent",agentMode);facts.put("title",title);
+                if(session!=null){facts.put("day",session.dayNumber());facts.put("phase",session.phase().name());}
+                try{pendingReport=BugReport.open(root,java.time.LocalDateTime.now(),argument,facts,captureDir.resolve("events.jsonl"),savePath,settingsStore.path());}
+                catch(java.io.IOException e){throw new IllegalArgumentException("Report failed: "+e.getMessage());}
+                if(!agentMode)notifyPlayer("Report saved: build/reports/"+pendingReport.getFileName());
+                return "Report at "+pendingReport+"; this frame's capture is added when it is drawn";
+            }
             case "capture" -> {if(!argument.isBlank()){if(!agentMode)throw new IllegalArgumentException("Human console capture takes no arguments; use agent crop=<target-id> zoom=1..8");DebugEvidence.cropOptions(debugSnapshot(),argument);}if(!agentMode)debugCapture=true;return "Capture under "+captureDir;}
             case "inspect" -> {
                 if(argument.startsWith("session"))try{return AgentSession.inspect(session,argument);}catch(Exception e){throw new IllegalArgumentException(e.getMessage());}
