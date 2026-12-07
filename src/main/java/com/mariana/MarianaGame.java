@@ -2223,8 +2223,13 @@ public final class MarianaGame extends ApplicationAdapter {
         boolean opening=filmTime<SETTLE;
         filmTime=Math.min(SETTLE,filmTime+dt);
         if(session.endlessMode())return;
+        // Left click skips a spoken line: Morning and Ashore cutscenes, Monologues on foot and the Day 5 radio report.
+        // At sea left click casts and reels, so lines there keep their pace.
+        boolean skipLine=!opening&&!loading.active()&&scriptRunner==null&&!developerFocus()&&!freeCamera.enabled()
+            &&Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
         if(endingCutscene()) {
             EndingDirector ending=session.endingDirector();
+            if(skipLine)ending.skipLine();
             if(!opening)ending.advance(dt);
             if(ending.beat()==EndingDirector.Beat.END&&session.ending()==GameSession.Ending.GOOD) {
                 if(debug&&!agentMode){title=true;hud.resetFocus();}
@@ -2233,9 +2238,6 @@ public final class MarianaGame extends ApplicationAdapter {
             return;
         }
         String shoreScene=session.ashore()==null?"":session.story().sceneId();
-        // Left click skips to the next cutscene line (Morning and Ashore only; the Ending keeps its pace).
-        boolean skipLine=!opening&&!loading.active()&&scriptRunner==null&&!developerFocus()&&!freeCamera.enabled()
-            &&Gdx.input.isButtonJustPressed(Input.Buttons.LEFT);
         if(homecoming==HomecomingView.ASHORE_FILM&&session.morning()!=null) {
             if(skipLine&&ashoreReveal==0&&fadeAction==null&&wakeTime==0&&session.morning().skipLine())actionBlocked=true;
             if(!opening)advanceMorning(dt);
@@ -2243,7 +2245,10 @@ public final class MarianaGame extends ApplicationAdapter {
             if(skipLine&&ashoreReveal==0&&session.ashore().skipLine())actionBlocked=true;
             if(!opening&&ashoreReveal==0)session.ashore().advance(dt);
             if(!session.ashore().filming())finishAshoreFilm();
-        } else if(!isPlaying())session.story().update(dt);
+        } else if(!isPlaying()) {
+            if(skipLine&&walkingAshore()&&!villageModalOpened&&fadeAction==null&&session.story().skipMonologueLine())actionBlocked=true;
+            session.story().update(dt);
+        }
         if(!shoreScene.isEmpty()&&!shoreScene.equals(session.story().sceneId()))saveCheckpoint();
         boolean card=session.phase()==GameSession.Phase.STORY&&homecoming==HomecomingView.NONE&&!timeSkip.active();
         if(card) {

@@ -197,6 +197,18 @@ public final class StoryRunner {
     /** Seconds a cutscene line stays on screen before a click may skip it. */
     public static final float SKIP_GUARD = .3f;
 
+    /**
+     * On foot, after {@link #SKIP_GUARD} seconds a click finishes a Monologue line still typing,
+     * or moves to the next line once it has typed out.
+     */
+    public boolean skipMonologueLine() {
+        if (kind() != Kind.MONOLOGUE || lineAge < SKIP_GUARD) return false;
+        float typed = typing().duration();
+        if (lineAge < typed - 1e-3f) lineAge = typed;
+        else advanceLine();
+        return true;
+    }
+
     public void advanceLine() {
         if (queue.isEmpty()) return;
         lineAge = 0;

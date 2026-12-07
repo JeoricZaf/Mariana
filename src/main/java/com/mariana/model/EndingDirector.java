@@ -4,7 +4,7 @@ import java.util.List;
 
 import static com.mariana.model.EndingDirector.Beat.*;
 
-/** The Day 5 timeline. The report reads from the story script, then the film runs without input. */
+/** The Day 5 timeline. The report reads from the story script and a click may skip its lines; the film then runs without input. */
 public final class EndingDirector {
     public enum Beat { REPORT, TITLE, ENGINE_FAIL, QUIET_PAUSE, CAPSIZE, CLIMB, PRAYER, FADE, END }
 
@@ -89,6 +89,17 @@ public final class EndingDirector {
         if (story.line().isEmpty()) return 0;
         return VoiceBlips.seconds(story.line().equals("Typhoon...") ? 1.3f
             : Math.max(2.6f, 1.2f + story.line().length() * .035f), story.typing());
+    }
+
+    /**
+     * After {@link StoryRunner#SKIP_GUARD} seconds a click finishes a radio report line still typing,
+     * or jumps to the next one once it has typed out. The film beats keep their timing.
+     */
+    public boolean skipLine() {
+        if (beat() != REPORT || story.line().isEmpty() || elapsed < StoryRunner.SKIP_GUARD) return false;
+        float typed = story.typing().duration();
+        advance((elapsed < typed - 1e-3f ? typed : duration()) - elapsed);
+        return true;
     }
 
     public void advance(float seconds) {

@@ -60,9 +60,35 @@ public final class StoryRunnerChecks {
         check(home.skipLine() && (story.lineIndex() == index + 1 || !shot.equals(home.shot())), "A click skips the Ashore line");
         check(home.lineTime() == 0, "The next Ashore line starts from its beginning");
 
-        StoryRunner thoughts = StoryRunner.load(1);
-        thoughts.fire("cast");
-        check(thoughts.kind() != StoryRunner.Kind.CUTSCENE, "Monologues are not cutscenes, so no director skips them");
+        StoryRunner thoughts = StoryRunner.load(2);
+        thoughts.fire("spot-bucket");
+        check(thoughts.kind() == StoryRunner.Kind.MONOLOGUE, "Papa's bucket starts a Monologue");
+        String thought = thoughts.line();
+        int at = thoughts.lineIndex();
+        check(!thoughts.skipMonologueLine() && thoughts.line().equals(thought), "A click in the guard keeps the Monologue line");
+        thoughts.update(StoryRunner.SKIP_GUARD);
+        check(thoughts.skipMonologueLine() && thoughts.lineIndex() == at
+            && Math.abs(thoughts.lineAge() - thoughts.typing().duration()) < 1e-4f, "The first click finishes typing the Monologue line");
+        check(thoughts.skipMonologueLine() && (thoughts.lineIndex() == at + 1 || thoughts.kind() == null),
+            "The next click skips the Monologue line");
+        check(thoughts.lineAge() == 0 && !thoughts.skipMonologueLine(), "The guard restarts on the next Monologue line");
+
+        StoryRunner radio = StoryRunner.load(5);
+        radio.fire("radio-found");
+        var report = new EndingDirector(GameSession.Ending.GOOD, radio);
+        String alert = radio.line();
+        check(!report.skipLine() && radio.line().equals(alert), "A click in the guard keeps the radio line");
+        report.advance(StoryRunner.SKIP_GUARD);
+        check(report.skipLine() && radio.line().equals(alert)
+            && Math.abs(report.elapsed() - radio.typing().duration()) < 1e-4f, "The first click finishes typing the radio line");
+        check(report.skipLine() && !radio.line().equals(alert) && report.elapsed() == 0, "The next click skips to the next radio line");
+        while (report.beat() == EndingDirector.Beat.REPORT) report.advance(report.duration() + .001f);
+        check(report.beat() == EndingDirector.Beat.TITLE && !report.skipLine(), "The title card keeps its pace");
+        var bad = StoryRunner.load(5);
+        bad.fire("bad-ending");
+        var capsize = new EndingDirector(GameSession.Ending.BAD, bad);
+        capsize.advance(1);
+        check(!capsize.skipLine() && capsize.elapsed() == 1, "A click leaves the bad ending's film beats alone");
     }
 
     static void npcCues() {
