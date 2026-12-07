@@ -24,6 +24,22 @@ class BuildWorkflowTests(TestCase):
             with zipfile.ZipFile(root / 'build/dev/mariana.jar') as jar:
                 self.assertIn(b'../../lib/dependency.jar', jar.read('META-INF/MANIFEST.MF'))
 
+    def test_build_refuses_a_jar_held_by_a_running_game(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            (root / 'lib').mkdir()
+            (root / 'lib/dependency.jar').touch()
+            (root / 'mariana.jar').write_bytes(b'running')
+            held = PermissionError('held open')
+            with mock.patch.object(build, 'ROOT', root), \
+                 mock.patch.object(build, 'compile_java', side_effect=lambda files, target, cp: target.mkdir(parents=True)), \
+                 mock.patch.object(build.os, 'replace', side_effect=held), \
+                 mock.patch('sys.argv', ['build.py', '--root']):
+                with self.assertRaisesRegex(SystemExit, 'close the running game'):
+                    build.main()
+            self.assertEqual((root / 'mariana.jar').read_bytes(), b'running')
+            self.assertFalse((root / 'mariana.jar.tmp').exists())
+
     def test_playtest_uses_fresh_jar_and_isolated_save(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
