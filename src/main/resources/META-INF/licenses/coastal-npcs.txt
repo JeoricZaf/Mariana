@@ -20,7 +20,7 @@ CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/
 The MakeHuman licenses apply to the identified inputs. Rights in the project's supplied Mariana reference and existing character art are separate.
 
-Salt Towel — New coastal character derived from the Mariana fitted mesh and Father-compatible rig. Shirt, shorts and sandal reference use elvs_male_boho_top1, elvs_male_trouser_short_2 and elvs_male_flip_flop_sandals1 by Elvaerwyn, MakeHuman Community, CC BY 4.0. Garments were refitted and repainted. The project supplies the shoulder towel, swept hair, dental geometry and character sculpt. MakeHuman / MPFB2 base body, rig and eyes are CC0 as credited above.
+Salt Towel — New coastal character derived from the Mariana fitted mesh and Augustin-compatible rig. Shirt, shorts and sandal reference use elvs_male_boho_top1, elvs_male_trouser_short_2 and elvs_male_flip_flop_sandals1 by Elvaerwyn, MakeHuman Community, CC BY 4.0. Garments were refitted and repainted. The project supplies the shoulder towel, swept hair, dental geometry and character sculpt. MakeHuman / MPFB2 base body, rig and eyes are CC0 as credited above.
 https://creativecommons.org/licenses/by/4.0/
 
 The current Canvas Brim, Pandan Brim and Madder Wrap editions add independently reshaped heads, fitted facial pivots, sculpted hairstyles and dental arches.

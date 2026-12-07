@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.Properties;
 import java.util.Set;
 
-import static com.mariana.model.FatherVoice.required;
+import static com.mariana.model.AugustinVoice.required;
 
 /** One dawn's story state. Matching scenes queue once in file order for each event. */
 public final class StoryRunner {
@@ -46,7 +46,7 @@ public final class StoryRunner {
 
     public static StoryRunner load(int day) {
         try {
-            Properties script = FatherVoice.loadScript(day);
+            Properties script = AugustinVoice.loadScript(day);
             List<Scene> scenes = new ArrayList<>();
             Set<String> ids = new HashSet<>();
             for (String id : required(script, "scenes").split(",", -1)) {
@@ -60,8 +60,8 @@ public final class StoryRunner {
                 for (int i = 1; script.containsKey(prefix + "line." + i); i++) {
                     String key = prefix + "line." + i;
                     String[] parts = required(script, key).split("\\|", 2);
-                    String speaker = FatherVoice.plain(parts[0]);
-                    String text = parts.length == 2 ? FatherVoice.plain(parts[1]) : "";
+                    String speaker = AugustinVoice.plain(parts[0]);
+                    String text = parts.length == 2 ? AugustinVoice.plain(parts[1]) : "";
                     if (speaker.isEmpty() || text.isEmpty())
                         throw new IllegalArgumentException("Expected speaker | text at " + key);
                     for (String beat : text.split("\\|", -1)) {

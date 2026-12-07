@@ -3,8 +3,8 @@ package com.mariana.model;
 import com.mariana.ui.TimeSkipChecks;
 import java.util.Properties;
 
-/** Day 1 father script rules, the shipped script's spelling, and the time-skip timeline. */
-public final class FatherVoiceChecks {
+/** Augustin's Day 1 script rules, the shipped script's spelling, and the time-skip timeline. */
+public final class AugustinVoiceChecks {
     public static void verify() {
         plainText();
         lineRules();
@@ -15,12 +15,12 @@ public final class FatherVoiceChecks {
     }
 
     private static void acting() {
-        FatherVoice dad = new FatherVoice(script("bad_aim.1=Out there.", "quiet.1=Your Lolo built this. | Every board.",
+        AugustinVoice dad = new AugustinVoice(script("bad_aim.1=Out there.", "quiet.1=Your Lolo built this. | Every board.",
             "catch.1=Maayo!", "first_catch.1=Hala! | I dropped mine. | Lolo laughed all the way home."));
         GameSession game = new GameSession(7);
         game.startDay();
         dad.update(.01f, game);
-        check(dad.gaze() == FatherVoice.Gaze.SEA, "Quiet and idle, he watches the sea");
+        check(dad.gaze() == AugustinVoice.Gaze.SEA, "Quiet and idle, he watches the sea");
         int before = dad.speeches(), acts = dad.acts();
         dad.say("bad_aim");
         dad.update(.01f, game);
@@ -34,9 +34,9 @@ public final class FatherVoiceChecks {
         check(!dad.speaking() && dad.moment().isEmpty(), "Silence clears the moment");
         dad.say("quiet");
         dad.update(.01f, game);
-        check(dad.gaze() == FatherVoice.Gaze.SEA, "A story starts out at the sea");
+        check(dad.gaze() == AugustinVoice.Gaze.SEA, "A story starts out at the sea");
         play(dad, game, 3.4f);
-        check(dad.line().equals("Every board.") && dad.gaze() == FatherVoice.Gaze.CHILD, "...and turns to the child for its point");
+        check(dad.line().equals("Every board.") && dad.gaze() == AugustinVoice.Gaze.CHILD, "...and turns to the child for its point");
         play(dad, game, 6);
 
         dad.say("catch");
@@ -54,7 +54,7 @@ public final class FatherVoiceChecks {
         play(dad, game, 3.6f);
         check(dad.line().startsWith("Lolo laughed") && dad.acts() == acts, "The story beats of the first catch are told, not acted");
 
-        FatherVoice burst = new FatherVoice(script("missed_bite.1=Too slow.", "hooked.1=Slowly."));
+        AugustinVoice burst = new AugustinVoice(script("missed_bite.1=Too slow.", "hooked.1=Slowly."));
         burst.update(.01f, game);
         burst.say("missed_bite");
         burst.update(.2f, game);
@@ -63,7 +63,7 @@ public final class FatherVoiceChecks {
         check(burst.act().equals("confused"), "A gesture is not cut off the moment it starts");
         burst.update(.9f, game);
         check(burst.act().equals("fishing-reel"), "...the newer one follows once it has had its second");
-        FatherVoice talking = new FatherVoice(script("start.1=A long morning greeting.", "first_cast.1=Draw it back."));
+        AugustinVoice talking = new AugustinVoice(script("start.1=A long morning greeting.", "first_cast.1=Draw it back."));
         talking.update(.01f, game);
         talking.say("start");
         talking.say("first_cast");
@@ -71,10 +71,10 @@ public final class FatherVoiceChecks {
         int once = talking.acts();
         for (int i = 0; i < 30; i++) { talking.say("first_cast"); talking.update(.1f, game); }
         check(talking.acts() == once && talking.act().equals("fishing-cast"), "Waiting to speak a tip, he coaches with his hands once, not over and over");
-                check(FatherVoice.act("catch", 0, 0).equals("head-nod") && FatherVoice.act("first_catch", 1, 3).equals("yes")
-            && FatherVoice.act("quiet", 1, 0).isEmpty(), "Acts by moment, line and beat");
+                check(AugustinVoice.act("catch", 0, 0).equals("head-nod") && AugustinVoice.act("first_catch", 1, 3).equals("yes")
+            && AugustinVoice.act("quiet", 1, 0).isEmpty(), "Acts by moment, line and beat");
 
-        FatherVoice resting = new FatherVoice(script("start.1=Morning."));
+        AugustinVoice resting = new AugustinVoice(script("start.1=Morning."));
         GameSession day = new GameSession(7);
         day.startDay();
         play(resting, day, 78);
@@ -82,11 +82,11 @@ public final class FatherVoiceChecks {
     }
 
     private static void plainText() {
-        check(FatherVoice.plain("\u201CAy\u201D \u2014 it\u2019s Se\u00F1or\u2026").equals("\"Ay\" - it's Senor..."), "Word punctuation and accents become plain text");
+        check(AugustinVoice.plain("\u201CAy\u201D \u2014 it\u2019s Se\u00F1or\u2026").equals("\"Ay\" - it's Senor..."), "Word punctuation and accents become plain text");
     }
 
     private static void lineRules() {
-        FatherVoice dad = new FatherVoice(script("bite.1=Now! | Pull!", "bite.2=", "bite.3=He's on it!",
+        AugustinVoice dad = new AugustinVoice(script("bite.1=Now! | Pull!", "bite.2=", "bite.3=He's on it!",
             "waiting.1=Wait.", "all_caught.1=Enough for dinner."));
         GameSession dawn = new GameSession(1);
         dad.update(.01f, dawn);
@@ -106,7 +106,7 @@ public final class FatherVoiceChecks {
     }
 
     private static void listensToTheSession() {
-        FatherVoice dad = new FatherVoice(script("start.1=Morning.", "bad_aim.1=Not at the boat!", "opening.1=Wake up."));
+        AugustinVoice dad = new AugustinVoice(script("start.1=Morning.", "bad_aim.1=Not at the boat!", "opening.1=Wake up."));
         GameSession game = new GameSession(7);
         dad.update(.1f, game);
         game.startDay();
@@ -137,7 +137,7 @@ public final class FatherVoiceChecks {
     }
 
     private static void shippedScript() {
-        FatherVoice dad = FatherVoice.load();
+        AugustinVoice dad = AugustinVoice.load();
         check(!dad.lines("later").isEmpty(), "Shipped script loads from the JAR resources");
         check(dad.lines("day_end").isEmpty() && dad.say("day_end") && !dad.speaking(),
             "The shipped Day 1 script has no farewell to play");
@@ -145,12 +145,12 @@ public final class FatherVoiceChecks {
             if (key.equals("scenes") || key.startsWith("scene.") || key.startsWith("day.")) continue;
             if (key.startsWith("morning.") || key.startsWith("spot.")) continue;
             String moment = key.contains(".") ? key.substring(0, key.lastIndexOf('.')) : key;
-            boolean known = key.equals("speaker") || moment.equals("card") || moment.equals("later") || FatherVoice.MOMENTS.contains(moment);
+            boolean known = key.equals("speaker") || moment.equals("card") || moment.equals("later") || AugustinVoice.MOMENTS.contains(moment);
             check(known, "story/day1.properties: unknown moment '" + key + "' (spelling?)");
         }
     }
 
-    private static void play(FatherVoice dad, GameSession game, float seconds) {
+    private static void play(AugustinVoice dad, GameSession game, float seconds) {
         for (float t = 0; t < seconds; t += .1f) dad.update(.1f, game);
     }
 

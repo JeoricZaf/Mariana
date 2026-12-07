@@ -116,9 +116,9 @@ are in `assets/source/viewmodels/PROVENANCE.json`. The CC0 legal text is retaine
 at `third-party-licenses/boat-wood-CC0.txt` and bundled in the JAR under
 `META-INF/licenses/boat-wood-CC0.txt`.
 
-## Day 1 father (fisherman character)
+## Augustin on Day 1 (fisherman character)
 
-The father's shirt, shorts and sandals start from **elvs_male_boho_top1**,
+Augustin's shirt, shorts and sandals start from **elvs_male_boho_top1**,
 **elvs_male_trouser_short_2** and **elvs_male_flip_flop_sandals1** by **Elvaerwyn**
 (MakeHuman community assets), licensed CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ .
 They were refit, resculpted and repainted. The body base, skeleton and eyes are

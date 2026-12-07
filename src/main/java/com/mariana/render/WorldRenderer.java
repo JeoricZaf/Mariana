@@ -5,7 +5,7 @@ import com.mariana.model.VillageLayout;
 import com.mariana.model.WaveHazard;
 import com.mariana.model.BoatDeck;
 import com.mariana.model.CapsizeMotion;
-import com.mariana.model.FatherVoice;
+import com.mariana.model.AugustinVoice;
 import com.mariana.model.FishView;
 import com.mariana.model.Fish;
 import com.mariana.model.BirdHazard;
@@ -212,7 +212,7 @@ public final class WorldRenderer implements Disposable {
     private BangkaGear gear;
     private final ModelInstance warningRing, floodPlane, line, bobber, bait;
     private final ModelInstance alertSignal, bucket;
-    private FatherActor father; // ponytail: loaded on Day 1's first frame (behind the black title card), kept after.
+    private AugustinActor augustin; // ponytail: loaded on Day 1's first frame (behind the black title card), kept after.
     private EndingActors endingActors;
     private AshoreScene ashoreScene;
 
@@ -251,9 +251,9 @@ public final class WorldRenderer implements Disposable {
     }
     public Diagnostics diagnostics() { return diagnostics; }
     /** Papa's boat-space feet for debug state; empty before he loads. */
-    public java.util.List<Float> fatherFeet() {
+    public java.util.List<Float> augustinFeet() {
         java.util.List<Float> feet = new java.util.ArrayList<>();
-        if (father != null) for (float v : father.feet()) feet.add(v);
+        if (augustin != null) for (float v : augustin.feet()) feet.add(v);
         return feet;
     }
     private static List<Float> vector(Vector3 v) { return List.of(v.x,v.y,v.z); }
@@ -442,7 +442,7 @@ public final class WorldRenderer implements Disposable {
     /** Each step creates GL resources on the render thread. The village itself is already resident. */
     public Iterator<Runnable> prepareReturn(int day, StoryRunner story, boolean landing, boolean withPapa) {
         List<Runnable> steps = new ArrayList<>();
-        if (withPapa && father == null) steps.add(this::warmFather);
+        if (withPapa && augustin == null) steps.add(this::warmAugustin);
         if (landing) {
             if (ashoreScene == null) steps.add(this::shoreStory);
             List<NpcStaging.Pose> cast = new ArrayList<>(NpcStaging.bystanders(day, true));
@@ -646,7 +646,7 @@ public final class WorldRenderer implements Disposable {
         drawGear(state,seaDt);
         if(state.endingBeat!=null)endingActors().draw(batch,environment,state,boatTransform,dt);
         if(state.radioHatch&&!state.shore)renderOnBoat(radioHatch);
-        drawFather(state,seaDt);
+        drawAugustin(state,seaDt);
         castObstacles.clear();castObstacles.addAll(weatherObstacles);
         drawFish(state);
         drawBirds(state);
@@ -1197,33 +1197,33 @@ public final class WorldRenderer implements Disposable {
     }
 
     /** Loads Papa ahead of time (about half a second): call while the screen is black. */
-    public void warmFather() {if(father==null)father=new FatherActor(keep(assets.loadPath(FatherActor.PATH)));}
+    public void warmAugustin() {if(augustin==null)augustin=new AugustinActor(keep(assets.loadPath(AugustinActor.PATH)));}
 
-    private void drawFather(SceneState s,float dt) {
-        if(!s.father||s.shore&&!s.aboardFilm)return;
-        warmFather();
+    private void drawAugustin(SceneState s,float dt) {
+        if(!s.augustin||s.shore&&!s.aboardFilm)return;
+        warmAugustin();
         if(s.dayOneRideHome()) {
-            father.placeAtEngine(boatTransform);
-            father.sit(dt,temporary.set(.15f,1.7f,1f).mul(boatTransform));
-            batch.render(father.instance(),environment);
+            augustin.placeAtEngine(boatTransform);
+            augustin.sit(dt,temporary.set(.15f,1.7f,1f).mul(boatTransform));
+            batch.render(augustin.instance(),environment);
             return;
         }
-        var pose=s.fatherPose;
+        var pose=s.augustinPose;
         Vector3 look;
         if(pose.ownGaze()) {
             // Where he walks, or out over the water he faces: eye height on the horizon, a little down on the move.
-            float reach=pose.clip()==com.mariana.model.FatherRoutine.Clip.WALK?3f:8f;
+            float reach=pose.clip()==com.mariana.model.AugustinRoutine.Clip.WALK?3f:8f;
             look=temporary.set(pose.x()+MathUtils.sinDeg(pose.heading())*reach,
-                BoatDeck.FLOOR_Y+(pose.clip()==com.mariana.model.FatherRoutine.Clip.WALK?.6f:1.5f),
+                BoatDeck.FLOOR_Y+(pose.clip()==com.mariana.model.AugustinRoutine.Clip.WALK?.6f:1.5f),
                 pose.z()+MathUtils.cosDeg(pose.heading())*reach).mul(boatTransform);
-        } else look=switch(s.fatherGaze) {
+        } else look=switch(s.augustinGaze) {
             case FLOAT -> temporary.set(s.baitX,seaHeight(s.baitX,s.baitZ,s.time),s.baitZ);
             case LEAK -> s.leaks.isEmpty()?childEye(s):temporary.set(s.leaks.get(0).x,BoatDeck.FLOOR_Y,s.leaks.get(0).z).mul(boatTransform);
             case SEA -> temporary.set(6,1.2f,3).mul(boatTransform);
             case CHILD -> childEye(s);
         };
-        father.update(dt,boatTransform,pose,look,s.fatherWinks);
-        batch.render(father.instance(),environment); // ponytail: no rain/cast collision; add a proxy if it shows.
+        augustin.update(dt,boatTransform,pose,look,s.augustinWinks);
+        batch.render(augustin.instance(),environment); // ponytail: no rain/cast collision; add a proxy if it shows.
     }
 
     private Vector3 childEye(SceneState s) {return temporary.set(s.playerX,BoatDeck.CHILD_EYE_Y,s.playerZ).mul(boatTransform);}

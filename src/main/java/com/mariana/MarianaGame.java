@@ -171,9 +171,9 @@ public final class MarianaGame extends ApplicationAdapter {
     public enum HomecomingView { NONE, SUMMARY, CINEMATIC, VILLAGE, SHOP, ASHORE_FILM, APPROACH, RETURN }
     private HomecomingView homecoming=HomecomingView.NONE;
     private final HomecomingDirector director=new HomecomingDirector();
-    /** Day 1 film: the father's voice, the black title card, the fade onto the boat and the time skip. */
-    private final FatherVoice father=FatherVoice.load();
-    private final FatherRoutine fatherRoutine=new FatherRoutine();
+    /** Day 1 film: Augustin's voice, the black title card, the fade onto the boat and the time skip. */
+    private final AugustinVoice augustin=AugustinVoice.load();
+    private final AugustinRoutine augustinRoutine=new AugustinRoutine();
     private final TimeSkip timeSkip=new TimeSkip();
     private static final float ASHORE_FADE = .5f, WAKE = 2.4f, SETTLE = .9f;
     /** One fade to black at a time: the action runs at full black, then {@link #ashoreReveal} fades back in. */
@@ -189,7 +189,7 @@ public final class MarianaGame extends ApplicationAdapter {
     private final Vector3 standingOffset = new Vector3();
     private float filmTime=SETTLE, letterboxHeight;
     private boolean blendFilmOpening;
-    private float firstMorningCard, intro, bars, watchingFather, ashoreReveal;
+    private float firstMorningCard, intro, bars, watchingAugustin, ashoreReveal;
     private final DeathDirector deathDirector=new DeathDirector();
     private boolean failureInputReady;
     private static final Color BLOOD=Color.valueOf("8C1126");
@@ -426,7 +426,7 @@ public final class MarianaGame extends ApplicationAdapter {
         scene.cutsceneOpening=showingAshoreFilm&&(filmTime<SETTLE||wakeTime>0||ashoreReveal>0);
         scene.endingAboard=false;
         scene.villagePosition=villagePosition;
-        scene.father=!title&&firstMorning();
+        scene.augustin=!title&&firstMorning();
         scene.morning=title||session==null?null:session.morning();
         scene.predawn=scene.morning==null?0:scene.morning.predawn();
         scene.ashore=title||session==null?null:session.ashore();
@@ -447,8 +447,8 @@ public final class MarianaGame extends ApplicationAdapter {
         if(inWorld&&targetAction==Action.REPAIR_HULL) {
             scene.toolTarget=true;scene.toolTargetX=BoatDeck.HULL_REPAIR_X;scene.toolTargetY=BoatDeck.FLOOR_Y+.12f;scene.toolTargetZ=BoatDeck.HULL_REPAIR_Z;
         }
-        scene.fatherGaze=father.gaze();
-        scene.fatherPose=fatherRoutine.pose();scene.fatherWinks=father.winks();
+        scene.augustinGaze=augustin.gaze();
+        scene.augustinPose=augustinRoutine.pose();scene.augustinWinks=augustin.winks();
         scene.time=visualTime;scene.cinematic=!inWorld;
         scene.deckCamera=!inWorld&&!showingFilm&&!showingShore&&!showingAshoreFilm&&!showingEnding;
         scene.rodVisible=inWorld;
@@ -1000,9 +1000,9 @@ public final class MarianaGame extends ApplicationAdapter {
             "seconds",session.ashore().shotTime(),"scene",session.story().sceneId(),"line",session.story().line(),
             "position",List.of(villagePosition.x(),villagePosition.z())));
         state.put("dialogue",Map.of("line",blipTyping.text(),"typed",blipShown,"voice",blipTyping.voice()==null?"":blipTyping.voice().name()));
-        state.put("father",Map.of("act",father.act(),"actTime",father.actTime(),"clip",fatherRoutine.clip().id,"clipTime",fatherRoutine.clipTime(),
-            "position",List.of(fatherRoutine.x(),fatherRoutine.z()),"heading",fatherRoutine.heading(),"gaze",father.gaze().name(),"line",father.line(),
-            "feet",world==null?List.of():world.fatherFeet()));
+        state.put("augustin",Map.of("act",augustin.act(),"actTime",augustin.actTime(),"clip",augustinRoutine.clip().id,"clipTime",augustinRoutine.clipTime(),
+            "position",List.of(augustinRoutine.x(),augustinRoutine.z()),"heading",augustinRoutine.heading(),"gaze",augustin.gaze().name(),"line",augustin.line(),
+            "feet",world==null?List.of():world.augustinFeet()));
         state.put("targets",targets());state.put("selectedTarget",selectedTarget);state.put("skipped",List.copyOf(setupChanges));
         state.put("schemaVersion",1);state.put("scenario",recipe);state.put("seed",session.seed());
         state.put("fixedStepCount",debugController.clock().steps());state.put("simulationTime",debugController.clock().time());
@@ -1207,7 +1207,7 @@ public final class MarianaGame extends ApplicationAdapter {
         if(!macroForward)lookAround(false);
         if(pressed(GameSettings.Action.JUMP)&&session.fishing().state()==FishingState.NONE&&jumpHeight==0) {
             jumpSpeed=3.7f;session.jump(playerX,playerZ);
-            if(firstMorning())father.playful();
+            if(firstMorning())augustin.playful();
         }
         advanceJump(dt,underShade());
         float f=0,s=0;
@@ -1226,7 +1226,7 @@ public final class MarianaGame extends ApplicationAdapter {
             float dz=(-MathUtils.cosDeg(yaw)*f+MathUtils.sinDeg(yaw)*s)*speed*dt;
             BoatDeck.Position next=BoatDeck.move(playerX,playerZ,dx,dz);
             trackStrafe(next.x()-playerX,next.z()-playerZ,s,speed*dt);
-            playerX=next.x();playerZ=firstMorning()?Math.max(next.z(),fatherRoutine.childLimitZ()):next.z();
+            playerX=next.x();playerZ=firstMorning()?Math.max(next.z(),augustinRoutine.childLimitZ()):next.z();
             walkTime+=dt*speed*2.8f;
         }
     }
@@ -1513,7 +1513,7 @@ public final class MarianaGame extends ApplicationAdapter {
             }
             camera.direction.set(MathUtils.sinDeg(turn)*MathUtils.cosDeg(look),MathUtils.sinDeg(look),-MathUtils.cosDeg(turn)*MathUtils.cosDeg(look));
             if(wakeTime>0&&scene.morning!=null&&scene.morning.withPapa())
-                camera.lookAt(NpcStaging.WAKE_FATHER_X,1.60f,NpcStaging.WAKE_FATHER_Z);
+                camera.lookAt(NpcStaging.WAKE_AUGUSTIN_X,1.60f,NpcStaging.WAKE_AUGUSTIN_Z);
             float blend=ease(settleTime/SETTLE);
             if(homecoming==HomecomingView.APPROACH) {
                 camera.position.lerp(shotPose.position,blend);
@@ -2113,7 +2113,7 @@ public final class MarianaGame extends ApplicationAdapter {
         float eye=HousePlan.SLAB+stand+jumpHeight;
         float outdoorEye=AshoreDirector.outdoorFloor(villagePosition)+stand+jumpHeight;
         switch(morning.scene()) {
-            case "morning-wake" -> aimMorning(NpcStaging.WAKE_FATHER_X,1.60f,NpcStaging.WAKE_FATHER_Z,eye,true);
+            case "morning-wake" -> aimMorning(NpcStaging.WAKE_AUGUSTIN_X,1.60f,NpcStaging.WAKE_AUGUSTIN_Z,eye,true);
             case "breakfast" -> {
                 if (morning.day() == 1)
                     aimMorning(NpcStaging.MORNING_MARIA_X,1.28f,NpcStaging.MORNING_MARIA_Z,eye,true);
@@ -2128,7 +2128,7 @@ public final class MarianaGame extends ApplicationAdapter {
                     aimMorning(NpcStaging.EARLY_VINCENT_X,HousePlan.SLAB+1.58f,NpcStaging.EARLY_VINCENT_Z,eye,true);
             }
             case "morning-shore" -> {
-                var mark=MorningDirector.FATHER_AT_SHORE;
+                var mark=MorningDirector.AUGUSTIN_AT_SHORE;
                 aimMorning(mark.x(),VillageLayout.ground(mark.x(),mark.z())+1.54f,mark.z(),outdoorEye,false);
             }
             case "morning-launch" -> aimMorning(VillageLayout.MOORING.x(),
@@ -2193,8 +2193,8 @@ public final class MarianaGame extends ApplicationAdapter {
         boolean card=session.phase()==GameSession.Phase.STORY&&homecoming==HomecomingView.NONE&&!timeSkip.active();
         if(card) {
             float before=firstMorningCard;firstMorningCard+=dt;
-            if(before==0&&firstMorning())world.warmFather(); // the card is still black: hide the model load here
-            if(firstMorning()&&before<openingAt()&&firstMorningCard>=openingAt())father.say("opening");
+            if(before==0&&firstMorning())world.warmAugustin(); // the card is still black: hide the model load here
+            if(firstMorning()&&before<openingAt()&&firstMorningCard>=openingAt())augustin.say("opening");
         } else firstMorningCard=0;
         intro=isPlaying()?Math.max(0,intro-dt/7f):0;
         if(timeSkip.active()) {
@@ -2205,19 +2205,19 @@ public final class MarianaGame extends ApplicationAdapter {
         }
         boolean film=isPlaying()&&intro>0;
         bars+=((film?1:0)-bars)*Math.min(1,dt*2.2f);
-        if(isPlaying()&&firstMorning())watchFather(dt);
-        father.update(dt,session);
-        if(firstMorning())fatherRoutine.update(dt,session,father,playerX,playerZ);
+        if(isPlaying()&&firstMorning())watchAugustin(dt);
+        augustin.update(dt,session);
+        if(firstMorning())augustinRoutine.update(dt,session,augustin,playerX,playerZ);
     }
     /** Looking straight at Papa's face for a while makes him wink. */
-    private void watchFather(float dt) {
-        float dx=fatherRoutine.x()-playerX,dy=BoatDeck.FLOOR_Y+fatherRoutine.eyeHeight()-eyeY(),dz=fatherRoutine.z()-playerZ;
+    private void watchAugustin(float dt) {
+        float dx=augustinRoutine.x()-playerX,dy=BoatDeck.FLOOR_Y+augustinRoutine.eyeHeight()-eyeY(),dz=augustinRoutine.z()-playerZ;
         float d=(float)Math.sqrt(dx*dx+dy*dy+dz*dz);
         float cos=(MathUtils.sinDeg(yaw)*MathUtils.cosDeg(pitch)*dx+MathUtils.sinDeg(pitch)*dy-MathUtils.cosDeg(yaw)*MathUtils.cosDeg(pitch)*dz)/d;
-        watchingFather=cos>MathUtils.cosDeg(7)?watchingFather+dt:0;
-        if(watchingFather>2.5f){watchingFather=0;father.noticed();}
+        watchingAugustin=cos>MathUtils.cosDeg(7)?watchingAugustin+dt:0;
+        if(watchingAugustin>2.5f){watchingAugustin=0;augustin.noticed();}
     }
-    private float openingAt() {return 2.4f+father.lines("card").size()*1.2f+.6f;}
+    private float openingAt() {return 2.4f+augustin.lines("card").size()*1.2f+.6f;}
     private static float ramp(float t,float start,float duration) {
         float x=MathUtils.clamp((t-start)/duration,0,1);return x*x*(3-2*x);
     }
@@ -2225,13 +2225,13 @@ public final class MarianaGame extends ApplicationAdapter {
     private void drawFirstMorning() {
         float t=firstMorningCard;
         hud.fill(Color.BLACK,1);
-        hud.centered("display",father.text("card.title",session.day().name()),640,476,44,fade(PAPER,ramp(t,.8f,1.6f)));
-        List<String> lines=father.lines("card");
+        hud.centered("display",augustin.text("card.title",session.day().name()),640,476,44,fade(PAPER,ramp(t,.8f,1.6f)));
+        List<String> lines=augustin.lines("card");
         for(int i=0;i<lines.size();i++)hud.centered("body",lines.get(i),640,410-i*30,18,fade(MUTED,ramp(t,2.4f+i*1.2f,1.4f)));
         float promptAt=openingAt()+3f;
         if(t<promptAt)return;
         float pulse=.62f+.38f*MathUtils.sin(visualTime*2.1f);
-        hud.centered("body",father.text("card.prompt","Click to begin"),640,124,15,fade(MUTED,ramp(t,promptAt,1.2f)*pulse));
+        hud.centered("body",augustin.text("card.prompt","Click to begin"),640,124,15,fade(MUTED,ramp(t,promptAt,1.2f)*pulse));
         if(Gdx.input.isButtonJustPressed(Input.Buttons.LEFT)||enterPressed()||Gdx.input.isKeyJustPressed(Input.Keys.SPACE))wakeUp();
     }
     /** Film layer over Day 1: letterbox, fades, the years-later card and Dad's subtitle on top. */
@@ -2242,7 +2242,7 @@ public final class MarianaGame extends ApplicationAdapter {
         if(black>0)hud.fill(Color.BLACK,black);
         float later=timeSkip.text();
         if(later>0) {
-            List<String> lines=father.lines("later");
+            List<String> lines=augustin.lines("later");
             if(lines.isEmpty())lines=List.of("Years later");
             hud.centered("display",lines.get(0),640,392,36,fade(PAPER,later));
             for(int i=1;i<lines.size();i++)hud.centered("body",lines.get(i),640,340-(i-1)*28,17,fade(MUTED,later));
@@ -2250,13 +2250,13 @@ public final class MarianaGame extends ApplicationAdapter {
         boolean heard=isPlaying()||session.phase()==GameSession.Phase.STORY&&firstMorning()&&session.morning()==null;
         StoryRunner story=session.story();
         boolean monologue=isPlaying()&&story.kind()==StoryRunner.Kind.MONOLOGUE;
-        float a=monologue?1f:father.alpha();
-        String speaker=monologue?story.speaker():father.speaker();
-        String line=monologue?story.line():father.line();
+        float a=monologue?1f:augustin.alpha();
+        String speaker=monologue?story.speaker():augustin.speaker();
+        String line=monologue?story.line():augustin.line();
         if(!heard||a<=0||line.isEmpty())return;
         // Below the crosshair so the float stays visible; above the fishing and tool prompts.
         // In film-bar scenes the HUD is gone, so drop to just above the bar and keep Papa himself clear.
-        drawDialogue(speaker,line,monologue?story.typing():father.typing(),monologue?story.lineAge():father.lineAge(),a,-118*bars);
+        drawDialogue(speaker,line,monologue?story.typing():augustin.typing(),monologue?story.lineAge():augustin.lineAge(),a,-118*bars);
     }
     private void drawStoryLine(float age,float a,float y) {
         StoryRunner story=session.story();

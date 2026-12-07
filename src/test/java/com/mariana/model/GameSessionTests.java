@@ -110,7 +110,7 @@ public final class GameSessionTests {
         run("state guards and immutable presentation snapshots", GameSessionTests::stateAndSnapshots);
         run("six active fish unlock cumulatively by day with seeded encounters", GameSessionTests::sixSpeciesDistribution);
         run("family fish reserved before surplus sale", GameSessionTests::familyReservation);
-        run("day one father script, shipped lines and time skip", FatherVoiceChecks::verify);
+        run("day one Augustin script, shipped lines and time skip", AugustinVoiceChecks::verify);
         run("story triggers queue once and expose each line in order", StoryRunnerChecks::verify);
         run("Day 1 Morning lets Carlo choose Spots and gates the front door and Shore", StoryRunnerChecks::firstMorning);
         run("Days 2-5 Mornings: wake, Spots, one Neighbour, the bangka, retry and reload at sea", StoryRunnerChecks::laterMornings);
@@ -121,10 +121,10 @@ public final class GameSessionTests {
         run("Lines type out with a blip on every second letter", VoiceBlipsChecks::typingRules);
         run("Each voice keeps its own cadence", VoiceBlipsChecks::cadence);
         run("Every line stays up until it has typed out", VoiceBlipsChecks::linesOutlastTyping);
-        run("Papa keeps busy on the bangka and only slides while walking", FatherRoutineChecks::keepsBusy);
-        run("Papa gives way to the child on the narrow deck", FatherRoutineChecks::givesWay);
-        run("Papa turns to the child to talk and plays gesture cues", FatherRoutineChecks::facesWhoHeTalksTo);
-        run("Papa drops his chores to watch a fish", FatherRoutineChecks::watchesTheFish);
+        run("Papa keeps busy on the bangka and only slides while walking", AugustinRoutineChecks::keepsBusy);
+        run("Papa gives way to the child on the narrow deck", AugustinRoutineChecks::givesWay);
+        run("Papa turns to the child to talk and plays gesture cues", AugustinRoutineChecks::facesWhoHeTalksTo);
+        run("Papa drops his chores to watch a fish", AugustinRoutineChecks::watchesTheFish);
         run("Day 1 comes home before celebrating", () -> StoryRunnerChecks.ashoreOrder(1, "arrive-home", "birthday-at-home"));
         run("NPC cues follow house films and village conversations", StoryRunnerChecks::npcCues);
         run("Family home rooms, furniture and stage paths fit the floor plan", StoryRunnerChecks::housePlan);
@@ -152,7 +152,7 @@ public final class GameSessionTests {
         run("Radio hatch needs a steady 1.5 s look in reach", GameSessionTests::radioHatchDwell);
         run("Radio hatch sight line hits only the flush lid", GameSessionTests::radioHatchSight);
         run("Good ending text has no em dashes", GameSessionTests::goodEndingText);
-        run("day one father model has its clips, acting bones and maps", com.mariana.render.FatherModelChecks::verify);
+        run("day one Augustin model has its clips, acting bones and maps", com.mariana.render.AugustinModelChecks::verify);
         run("painted village cast resolves its models, animation tracks, skin palettes and maps", com.mariana.render.NpcModelChecks::verify);
         run("Bystanders keep village routes clear and the boat mechanic stays at the upgrade trigger", StoryRunnerChecks::bystanders);
         run("Day 3 Neighbours face the banner and talking to Mama is optional", StoryRunnerChecks::dayThreeHome);

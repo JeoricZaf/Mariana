@@ -1,17 +1,17 @@
 package com.mariana.model;
 
-import com.mariana.model.FatherRoutine.Clip;
+import com.mariana.model.AugustinRoutine.Clip;
 import java.util.EnumSet;
 import java.util.Set;
 
-final class FatherRoutineChecks {
-    private FatherRoutineChecks() {}
+final class AugustinRoutineChecks {
+    private AugustinRoutineChecks() {}
     private static final float DT = 1 / 30f;
 
     /** Left alone, he moves between chores: walks, turns and works, and only slides while the walk clip plays. */
     static void keepsBusy() {
-        FatherRoutine dad = new FatherRoutine(3);
-        check(dad.z() == FatherRoutine.START_Z && dad.heading() == 0 && dad.clip() == Clip.STAND,
+        AugustinRoutine dad = new AugustinRoutine(3);
+        check(dad.z() == AugustinRoutine.START_Z && dad.heading() == 0 && dad.clip() == Clip.STAND,
             "He starts standing forward of the child, facing aft toward them");
         Set<Clip> played = EnumSet.noneOf(Clip.class);
         float walked = 0, heading = dad.heading(), lastTurn = -99;
@@ -24,18 +24,18 @@ final class FatherRoutineChecks {
                 check(i * DT - lastTurn >= 5.5f, "He doesn't spin from turn to turn: " + (i * DT - lastTurn) + " s apart");
                 lastTurn = i * DT;
             }
-            check(moved <= FatherRoutine.WALK_SPEED * DT + 1e-4f, "He never moves faster than his stride");
+            check(moved <= AugustinRoutine.WALK_SPEED * DT + 1e-4f, "He never moves faster than his stride");
             check(moved == 0 || dad.clip() == Clip.WALK || clip == Clip.WALK, "He only moves while walking, not " + dad.clip());
             walked += moved;
             if (dad.heading() != heading) {
-                check(clip.turn != 0 && Math.abs(FatherRoutine.wrap(dad.heading() - heading - clip.turn)) < 1e-3f,
+                check(clip.turn != 0 && Math.abs(AugustinRoutine.wrap(dad.heading() - heading - clip.turn)) < 1e-3f,
                     "His heading changes only by the turn clip he just finished");
                 check(Math.abs(dad.heading() % 90) < 1e-3f, "He faces along or across the boat");
             }
-            check(dad.z() >= FatherRoutine.BOW_Z - 1e-4f && dad.z() <= FatherRoutine.AFT_Z + 1e-4f,
+            check(dad.z() >= AugustinRoutine.BOW_Z - 1e-4f && dad.z() <= AugustinRoutine.AFT_Z + 1e-4f,
                 "He stays in the bow bay, clear of the plank overhead and the crossbeam: " + dad.z());
             if (dad.clip() == Clip.CROUCH || dad.clip() == Clip.KNEEL)
-                check(dad.z() >= FatherRoutine.CHORE_Z - 1e-4f && Math.abs(dad.heading()) == 180,
+                check(dad.z() >= AugustinRoutine.CHORE_Z - 1e-4f && Math.abs(dad.heading()) == 180,
                     "He bends over toward the bow only where his head clears the boarding plank: " + dad.z());
             heading = dad.heading();
             clip = dad.clip();
@@ -49,20 +49,20 @@ final class FatherRoutineChecks {
 
     /** The deck is one plank wide: he gives way to the child and the child can't walk through him. */
     static void givesWay() {
-        FatherRoutine dad = new FatherRoutine(5);
+        AugustinRoutine dad = new AugustinRoutine(5);
         float child = .4f;
         for (int i = 0; i < 30 * 60; i++) {
             if (i > 30 * 10) child = Math.max(dad.childLimitZ(), child - .9f * DT); // the child keeps walking forward
             dad.update(DT, child, 0, child, false, false, false, "", 0);
-            check(child - dad.z() >= FatherRoutine.CONTACT - 1e-4f, "He is never inside the child");
+            check(child - dad.z() >= AugustinRoutine.CONTACT - 1e-4f, "He is never inside the child");
         }
-        check(dad.z() < FatherRoutine.BOW_Z + .1f, "Walked toward, he makes room up to the bow toward the bow: " + dad.z());
-        check(Math.abs(dad.childLimitZ() - (dad.z() + FatherRoutine.CONTACT)) < 1e-5f, "The child stops at arm's length");
+        check(dad.z() < AugustinRoutine.BOW_Z + .1f, "Walked toward, he makes room up to the bow toward the bow: " + dad.z());
+        check(Math.abs(dad.childLimitZ() - (dad.z() + AugustinRoutine.CONTACT)) < 1e-5f, "The child stops at arm's length");
     }
 
     /** Speaking to the child behind him, he turns to face them and talks; a gesture cue plays its clip. */
     static void facesWhoHeTalksTo() {
-        FatherRoutine dad = new FatherRoutine(1);
+        AugustinRoutine dad = new AugustinRoutine(1);
         // Get him facing the bow first.
         for (int i = 0; i < 30 * 240 && Math.abs(dad.heading()) != 180; i++) dad.update(DT, .4f, .4f, .4f, false, false, false, "", 0);
         check(Math.abs(dad.heading()) == 180, "Some chore faces him toward the bow");
@@ -81,7 +81,7 @@ final class FatherRoutineChecks {
 
     /** A fish on the way: he stops his chores and watches. */
     static void watchesTheFish() {
-        FatherRoutine dad = new FatherRoutine(9);
+        AugustinRoutine dad = new AugustinRoutine(9);
         for (int i = 0; i < 30 * 60; i++) {
             dad.update(DT, .4f, 3, -3.5f, true, true, false, "", 0);
             check(dad.clip() != Clip.CROUCH && dad.clip() != Clip.KNEEL && dad.clip() != Clip.WALK,

@@ -350,7 +350,7 @@ final class AshoreScene implements Disposable {
             var carlo = state.villagePosition;
             boolean child = state.morning.withPapa();
             gaze.set(carlo.x(), outdoorFloor(carlo) + (child ? EyeHeight.CHILD_STANDING : EyeHeight.ADULT_STANDING), carlo.z());
-            Pose pose = child ? NpcStaging.shoreFather(state.morning) : state.morning.neighbourPose();
+            Pose pose = child ? NpcStaging.shoreAugustin(state.morning) : state.morning.neighbourPose();
             if (pose != null) actors.person(batch, light, "village", pose, VillageLayout.ground(pose.x(), pose.z()),
                 state.cutsceneOpening ? 0 : dt, pose.look() == Look.CARLO ? gaze : null);
             return;

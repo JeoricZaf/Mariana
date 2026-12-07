@@ -15,14 +15,14 @@ final class VoiceBlipsChecks {
     /** Every scene speaker and Papa map to a voice, and every voice's samples are in the game's assets. */
     static void everySpeakerVoiced() throws Exception {
         for (int day = 1; day <= 5; day++) {
-            Properties script = FatherVoice.loadScript(day);
+            Properties script = AugustinVoice.loadScript(day);
             for (String key : script.stringPropertyNames()) {
                 if (!key.matches("scene\\.[a-z0-9-]+\\.line\\.\\d+")) continue;
-                String speaker = FatherVoice.plain(script.getProperty(key).split("\\|", 2)[0]);
+                String speaker = AugustinVoice.plain(script.getProperty(key).split("\\|", 2)[0]);
                 check(VoiceBlips.voice(speaker, day) != null, "Day " + day + " speaker has no voice: " + speaker);
             }
         }
-        check(VoiceBlips.voice(FatherVoice.load().speaker(), 1) == Voice.PAPA, "Papa at sea uses his own voice");
+        check(VoiceBlips.voice(AugustinVoice.load().speaker(), 1) == Voice.PAPA, "Papa at sea uses his own voice");
         for (Voice voice : Voice.values())
             for (int variant = 0; variant < VoiceBlips.VARIANTS; variant++) {
                 Path sample = Path.of("src/main/resources/assets", voice.sample(variant) + ".wav");

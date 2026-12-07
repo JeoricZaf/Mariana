@@ -128,7 +128,7 @@ public final class NpcModelChecks {
                 "Profile for the boat mechanic");
             if (day > 1) {
                 try {
-                    NpcStaging.model(Cast.AUGUSTIN, "home-father", day);
+                    NpcStaging.model(Cast.AUGUSTIN, "home-augustin", day);
                     throw new AssertionError("Augustin should only appear on Day 1");
                 } catch (IllegalArgumentException expected) {
                     // The staging model rejects Augustin after Day 1.

@@ -219,7 +219,7 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         morningFrame("00e-day1-shore-meeting", "morning-shore");
         then("Day 1 boards with Papa",()->session().phase()==GameSession.Phase.PLAYING&&fadeClear(),()->{});
         then("Day 1 boat line resumes",
-            () -> ((FatherVoice)get("father")).line().equals("Look at that. Sogod, before the sun comes up."),
+            () -> ((AugustinVoice)get("augustin")).line().equals("Look at that. Sogod, before the sun comes up."),
             () -> System.out.printf(java.util.Locale.ROOT, "Day 1 Morning to first line at sea: %.1f seconds%n",
                 (float)get("visualTime")));
 

@@ -13,12 +13,12 @@ import java.util.Map;
 import java.util.Properties;
 
 /**
- * Day 1's father. Watches the session and speaks the line written for each moment.
+ * Augustin on Day 1. Watches the session and speaks the line written for each moment.
  * Text lives in resources/story/day1.properties. Each moment's numbered lines are used once, in order,
  * so he teaches less as the child learns. A blank line is a silent turn; " | " splits one speech into beats.
  * Also directs his gaze and the acting clip for each moment.
  */
-public final class FatherVoice {
+public final class AugustinVoice {
     private static final float GAP = .35f, QUIET_AFTER = 16f;
     /** A gesture may not be cut off before this; a newer one waits at most ACT_WAIT, then is dropped. */
     private static final float ACT_HOLD = 1f, ACT_WAIT = 1.5f, PLAYFUL_EVERY = 30f, WINK_EVERY = 45f;
@@ -40,21 +40,21 @@ public final class FatherVoice {
     private float playing, quiet, slack, playfulAt = -PLAYFUL_EVERY, winkAt = -WINK_EVERY / 2;
     private boolean started, rodTried, tight, loose, fed, dusk, rising, calm;
 
-    public FatherVoice(Properties script) { this.script = script; }
+    public AugustinVoice(Properties script) { this.script = script; }
 
-    public static FatherVoice load() {
+    public static AugustinVoice load() {
         try {
-            return new FatherVoice(loadScript(1));
+            return new AugustinVoice(loadScript(1));
         } catch (IOException | IllegalArgumentException e) {
-            System.err.println("Day 1 script unreadable; the father stays silent: " + e.getMessage());
-            return new FatherVoice(new Properties());
+            System.err.println("Day 1 script unreadable; Augustin stays silent: " + e.getMessage());
+            return new AugustinVoice(new Properties());
         }
     }
 
     static Properties loadScript(int day) throws IOException {
         String path = "/story/day" + day + ".properties";
         Properties script = new Properties();
-        try (InputStream in = FatherVoice.class.getResourceAsStream(path)) {
+        try (InputStream in = AugustinVoice.class.getResourceAsStream(path)) {
             if (in == null) throw new IOException("Missing " + path);
             script.load(new InputStreamReader(in, StandardCharsets.UTF_8));
         }
@@ -291,7 +291,7 @@ public final class FatherVoice {
     private void silence() { beats.clear(); line = ""; moment = ""; priority = -1; }
     private static int leaks(GameSession s) { return (int) s.hazards().stream().filter(h -> h.type() == Hazard.Type.LEAK).count(); }
 
-    /** Every moment the father listens for; the script's other keys are speaker, card.* and later.*. */
+    /** Every moment Augustin listens for; the script's other keys are speaker, card.* and later.*. */
     public static final java.util.Set<String> MOMENTS = java.util.Set.of("opening", "start", "first_cast", "weak_cast", "bad_aim",
         "waiting", "approach", "bite", "hooked", "too_tight", "too_loose", "missed_bite", "line_broke", "got_away",
         "nothing_bit", "first_catch", "catch", "all_caught", "leak", "leak_fixed", "water_rising", "quiet", "last_light");

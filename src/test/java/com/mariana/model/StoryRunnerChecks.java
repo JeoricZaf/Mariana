@@ -420,7 +420,7 @@ public final class StoryRunnerChecks {
     /** One StoryRunner serves a day's Morning and evening: their Spots and triggers must not collide. */
     static void morningTriggersStayInTheMorning() throws java.io.IOException {
         for (int day = 1; day <= 5; day++) {
-            var script = FatherVoice.loadScript(day);
+            var script = AugustinVoice.loadScript(day);
             var morning = java.util.Arrays.stream(script.getProperty("morning.spots", "").split(","))
                 .map(String::trim).filter(id -> !id.isEmpty()).toList();
             var evening = java.util.Arrays.stream(script.getProperty("house.spots", "").split(","))
@@ -856,14 +856,14 @@ public final class StoryRunnerChecks {
         var oldNames = java.util.regex.Pattern.compile("\\b(?:tatay|tay|nanay|nay)\\b", java.util.regex.Pattern.CASE_INSENSITIVE);
         var living = java.util.regex.Pattern.compile("\\b(?:augustin|father|dad)\\b", java.util.regex.Pattern.CASE_INSENSITIVE);
         for (int day = 1; day <= 5; day++) {
-            var script = FatherVoice.loadScript(day);
+            var script = AugustinVoice.loadScript(day);
             for (String key : script.stringPropertyNames()) {
                 String value = script.getProperty(key);
                 check(!oldNames.matcher(value).find(), "Day " + day + " " + key + " still says Tatay or Nanay: " + value);
                 if (day > 1) check(!living.matcher(value).find(), "Papa speaks or is named after Day 1: " + key + "=" + value);
             }
         }
-        var day2 = FatherVoice.loadScript(2);
+        var day2 = AugustinVoice.loadScript(2);
         check(day2.getProperty("day.story").startsWith("A year after Papa's death"), "Day 2 marks Papa's death");
     }
 
@@ -874,7 +874,7 @@ public final class StoryRunnerChecks {
         check(game.weatherLabel().equals("Calm and dry"), "Day 5 HUD starts with a dry dawn");
         var stormName = java.util.regex.Pattern.compile("\\b(?:typhoon|mariana)\\b",
             java.util.regex.Pattern.CASE_INSENSITIVE);
-        var script = FatherVoice.loadScript(5);
+        var script = AugustinVoice.loadScript(5);
         for (String key : script.stringPropertyNames()) {
             if (key.startsWith("scene.radio-found.")) continue;
             check(!stormName.matcher(script.getProperty(key)).find(), "Day 5 script reveals the storm in " + key);

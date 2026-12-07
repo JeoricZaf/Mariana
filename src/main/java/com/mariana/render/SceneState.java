@@ -45,12 +45,12 @@ public final class SceneState {
     public List<com.mariana.model.BirdHazard.View> birds=List.of();
     public boolean cinematic, aboardFilm;
 
-    public boolean dayOneRideHome() { return aboardFilm && father; }
-    /** Day 1's father aboard: where he looks, where he stands and the clip he plays, and his winks at the child. */
-    public boolean father;
-    public com.mariana.model.FatherVoice.Gaze fatherGaze = com.mariana.model.FatherVoice.Gaze.CHILD;
-    public com.mariana.model.FatherRoutine.Pose fatherPose = new com.mariana.model.FatherRoutine().pose();
-    public int fatherWinks;
+    public boolean dayOneRideHome() { return aboardFilm && augustin; }
+    /** Augustin aboard on Day 1: where he looks, where he stands and the clip he plays, and his winks at the child. */
+    public boolean augustin;
+    public com.mariana.model.AugustinVoice.Gaze augustinGaze = com.mariana.model.AugustinVoice.Gaze.CHILD;
+    public com.mariana.model.AugustinRoutine.Pose augustinPose = new com.mariana.model.AugustinRoutine().pose();
+    public int augustinWinks;
     public boolean shore;
     /** Carlo is inside the family home; the camera is in house-local metres. */
     public boolean indoors;

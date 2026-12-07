@@ -4,7 +4,7 @@ import java.util.ArrayDeque;
 import java.util.Random;
 
 /**
- * Day 1's father on the bangka: where he stands on the cockpit floor, which way he faces and which clip his body plays.
+ * Augustin on Day 1's bangka: where he stands on the cockpit floor, which way he faces and which clip his body plays.
  * He keeps busy in the bow bay between talks: looks out ahead, crouches to check the bow, kneels at the floorboards,
  * looks over the side, and comes back to watch the child fish. The bay runs from under the boarding plank to the
  * bamboo crossbeam that spans the cockpit at thigh height, so he never walks through the beam, and the floor is one
@@ -12,7 +12,7 @@ import java.util.Random;
  * face whoever he talks to, and turns to watch the float when a fish comes.
  * Headings are degrees about +Y in boat space; 0 faces +Z (aft, toward the engine), 180 faces the bow.
  */
-public final class FatherRoutine {
+public final class AugustinRoutine {
     /**
      * Every body clip he plays. Lengths are the retargeted Mesh2Motion clips, checked against the model by tests.
      * He stands and talks in one clip whose narrow stance matches the turns and gestures, so blends barely move his
@@ -89,8 +89,8 @@ public final class FatherRoutine {
     private GameSession seen;
     private GameSession.Phase lastPhase;
 
-    public FatherRoutine() { this(11); }
-    public FatherRoutine(long seed) { this.seed = seed; random = new Random(seed); reset(); }
+    public AugustinRoutine() { this(11); }
+    public AugustinRoutine(long seed) { this.seed = seed; random = new Random(seed); reset(); }
 
     /** Back to the start of the day: standing just forward of the child, facing aft toward them. */
     public void reset() {
@@ -130,7 +130,7 @@ public final class FatherRoutine {
     public float childLimitZ() { return z + CONTACT; }
 
     /** Follows the Day 1 session and his voice; the child's boat-space floor position bounds where he can go. */
-    public void update(float dt, GameSession session, FatherVoice voice, float childX, float childZ) {
+    public void update(float dt, GameSession session, AugustinVoice voice, float childX, float childZ) {
         GameSession.Phase phase = session.phase();
         if (session != seen || phase == GameSession.Phase.STORY && lastPhase != GameSession.Phase.STORY) {
             seen = session;

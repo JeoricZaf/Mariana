@@ -9,19 +9,19 @@ import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Quaternion;
 import com.badlogic.gdx.math.Vector3;
 import com.mariana.model.BoatDeck;
-import com.mariana.model.FatherRoutine;
-import com.mariana.model.FatherRoutine.Clip;
+import com.mariana.model.AugustinRoutine;
+import com.mariana.model.AugustinRoutine.Clip;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Random;
 
 /**
- * Day 1's father on the bangka. Every body motion is a retargeted Mesh2Motion clip
- * (assets/source/characters/fisherman-bangka); {@link FatherRoutine} picks the clip and where he stands, and this class
+ * Augustin on Day 1's bangka. Every body motion is a retargeted Mesh2Motion clip
+ * (assets/source/characters/fisherman-bangka); {@link AugustinRoutine} picks the clip and where he stands, and this class
  * plays it with crossfades. On top of the clips it lays live acting: eyes lead and the head follows the gaze target,
  * and the lids blink. Chores and turns leave the head to the clip.
  */
-final class FatherActor {
+final class AugustinActor {
     static final String PATH = "models/characters/fisherman-bangka.g3db";
     /** Measured in assets/source/characters/fisherman-bangka/seat.json. */
     static final float SIT_SEAT_Y = .409142f;
@@ -53,11 +53,11 @@ final class FatherActor {
     private Clip turn;
     private float turnFrom, blendLeft, blendTime;
 
-    FatherActor(Model model) {
+    AugustinActor(Model model) {
         this.model = model;
         body = new ModelInstance(model);
         for (Clip clip : Clip.values())
-            if (model.getAnimation(clip.id) == null) throw new IllegalStateException("Father model has no clip " + clip.id);
+            if (model.getAnimation(clip.id) == null) throw new IllegalStateException("Augustin's model has no clip " + clip.id);
         pelvis = node("pelvis"); chest = node("spine_03"); neck = node("neck_01"); head = node("head");
         lidL = node("eyelid_upper_l"); lidR = node("eyelid_upper_r");
         footL = node("ball_l"); footR = node("ball_r");
@@ -102,7 +102,7 @@ final class FatherActor {
      * Stands him where the routine says on this boat's cockpit floor, plays its clip and lays the live acting on top.
      * @param target world point he looks at; @param winks a new count winks one eye at the child
      */
-    void update(float dt, Matrix4 boat, FatherRoutine.Pose pose, Vector3 target, int winks) {
+    void update(float dt, Matrix4 boat, AugustinRoutine.Pose pose, Vector3 target, int winks) {
         time += dt;
         if (pose.clips() != seen) {
             Clip before = seen < 0 ? null : clipOf(animation.current);
@@ -216,7 +216,7 @@ final class FatherActor {
 
     private Node node(String id) {
         Node node = body.getNode(id);
-        if (node == null) throw new IllegalStateException("Father model has no bone " + id);
+        if (node == null) throw new IllegalStateException("Augustin's model has no bone " + id);
         return node;
     }
 
