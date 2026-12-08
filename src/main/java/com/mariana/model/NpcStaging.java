@@ -2,7 +2,9 @@ package com.mariana.model;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 
 import static com.mariana.model.HousePlan.*;
 
@@ -28,6 +30,28 @@ public final class NpcStaging {
                        float seating, Move move, float phase, Look look) {}
     public record House(List<Pose> people, Cake cake) {}
 
+    private static final Set<Move> FAMILY_MOVES = EnumSet.range(Move.IDLE, Move.PLACE);
+    private static final Set<Move> BYSTANDER_MOVES = EnumSet.complementOf(EnumSet.of(Move.SLEEP));
+
+    /** The clips a character model carries. Maria, the Neighbours and Augustin have only the family set. */
+    public static Set<Move> moves(String model) {
+        return switch (model) {
+            case "ecru-sando", "ochre-tee", "sea-glass-dress", "brick-jersey", "indigo-blouse", "silt-shirt" ->
+                BYSTANDER_MOVES;
+            case "vincent-child" -> union(FAMILY_MOVES, Move.SIT_GROUND);
+            case "vincent", "vincent-shorts" -> union(FAMILY_MOVES, Move.SLEEP);
+            default -> FAMILY_MOVES;
+        };
+    }
+
+    public static boolean supports(String model, Move move) { return moves(model).contains(move); }
+
+    private static Set<Move> union(Set<Move> base, Move extra) {
+        var moves = EnumSet.copyOf(base);
+        moves.add(extra);
+        return moves;
+    }
+
     public static String model(Cast cast, String id, int day) {
         return switch (cast) {
             case MARIA -> day == 1 ? "maria-day1" : "maria";
@@ -51,14 +75,30 @@ public final class NpcStaging {
 
     public static final float MORNING_MARIA_X = 1.53f, MORNING_MARIA_Z = -3.83f;
     public static final float MORNING_VINCENT_X = 1.36f, MORNING_VINCENT_Z = -1.20f;
-    public static final float EARLY_VINCENT_X = 2.85f, EARLY_VINCENT_Z = -3.82f;
+    public static final float EARLY_VINCENT_X = 3.17f, EARLY_VINCENT_Z = -1.97f;
     public static final float WAKE_AUGUSTIN_X = Door.X - .14f, WAKE_AUGUSTIN_Z = WAKE_Z;
 
     // The fitted clip puts the hips .065 m and the heels .051 m below its origin.
     public static final float SLEEPING_VINCENT_Y = PARENTS_BED_MATTRESS_Y + .09f;
     private static final float CAKE_RELEASE_TIME = 2.286f;
 
+    /** The Morning house: the scripted marks, with Maria at her chores while no film holds her. */
     public static House house(MorningDirector morning) {
+        House scripted = scriptedHouse(morning);
+        return morning.choresHeld() ? scripted : withChores(scripted, morning.chores());
+    }
+
+    static House withChores(House scripted, HouseChores chores) {
+        var people = new ArrayList<Pose>(scripted.people().size());
+        for (Pose pose : scripted.people()) people.add(pose.cast() == Cast.MARIA ? chores.pose(pose) : pose);
+        return new House(List.copyOf(people), scripted.cake());
+    }
+
+    static Pose maria(House house) {
+        return house.people().stream().filter(pose -> pose.cast() == Cast.MARIA).findFirst().orElse(null);
+    }
+
+    static House scriptedHouse(MorningDirector morning) {
         var people = new ArrayList<Pose>();
         if (morning.day() == 1) {
             if (morning.home(Cast.MARIA))
@@ -114,38 +154,32 @@ public final class NpcStaging {
             mark.x(), mark.z(), 255, 0, move, -1, Look.CARLO);
     }
 
-    private static final List<Pose> SHORE_BYSTANDERS = List.of(
-        bystander("salt-towel", -8.5f, -9.5f, 180, Move.TALK, 0),
-        bystander("pandan-brim", -8.5f, -10.9f, 0, Move.IDLE, .13f));
-
+    /** The Ashore Bystanders as they stand when Carlo lands; everyone a day can show, for loading. */
     public static List<Pose> bystanders(int day, boolean dry) {
-        if (!dry || day < 1 || day > 4) return List.of();
-        if (day == 1) return SHORE_BYSTANDERS;
-        var people = new ArrayList<>(SHORE_BYSTANDERS);
-        // Leave the shopfront and the middle of the lane clear.
-        people.add(bystander("ecru-sando", -18.7f, -11.55f, -60, Move.GREET, .24f));
-        people.add(bystander("ochre-tee", -20.1f, -11.55f, 60, Move.LISTEN, .36f));
-        people.add(bystander("brick-jersey", -19.4f, -10.34f, 180, Move.NOD, .48f));
-        people.add(bystander("indigo-blouse", -19.7f, 12.8f, 180,
-            day == 3 ? Move.CROUCH : Move.FOLD_ARMS, .61f));
-        people.add(bystander("sea-glass-dress", -19.7f, 11.4f, 0,
-            day == 3 ? Move.KNEEL : Move.SIT_GROUND, .73f));
-        return List.copyOf(people);
+        return VillageRoutines.bystanders(day, dry, false, 0);
     }
 
-    private static Pose bystander(String id, float x, float z, float yaw, Move move, float start) {
-        return new Pose(id, Cast.NEIGHBOUR, id, x, z, yaw, 0, move, -1 - start, Look.AHEAD);
+    /** Bystanders for a day and phase at a clock in seconds; rain shelters a few under the boathouse roof. */
+    public static List<Pose> bystanders(int day, boolean dry, boolean morning, float clock) {
+        return VillageRoutines.bystanders(day, dry, morning, clock);
     }
 
     public static Pose boatMechanic(int day, VillageLayout.Point carlo) {
-        if (day < 1 || day > 4) return null;
-        var shop = VillageLayout.SHOP;
-        Look look = carlo.near(shop, VillageLayout.REACH) ? Look.CARLO : Look.AHEAD;
-        return new Pose("silt-shirt", Cast.NEIGHBOUR, "silt-shirt", shop.x(), shop.z(), 90, 0,
-            Move.IDLE, -1.86f, look);
+        return boatMechanic(day, carlo, 0);
     }
 
+    /** The mechanic works at the upgrade trigger, and stands to face Carlo when he is in reach. */
+    public static Pose boatMechanic(int day, VillageLayout.Point carlo, float clock) {
+        return VillageRoutines.boatMechanic(day, carlo, clock);
+    }
+
+    /** The Ashore house: the scripted marks, with Maria at her chores while no film holds her. */
     static House house(AshoreDirector director) {
+        House scripted = scriptedHouse(director);
+        return director.choresHeld() ? scripted : withChores(scripted, director.chores());
+    }
+
+    static House scriptedHouse(AshoreDirector director) {
         boolean filming = director.filming();
         String shot = filming ? director.shot() : director.idleShot();
         float time = filming ? director.shotTime() : 60;
@@ -230,17 +264,32 @@ public final class NpcStaging {
         var people = new ArrayList<Pose>();
         Pose augustin = director.walkingAugustin();
         if (augustin != null) people.add(augustin);
+        var carlo = director.carlo();
         for (var neighbour : director.neighbours()) {
             boolean speaking = scene.equals("neighbour-" + neighbour.id()) || scene.equals("neighbour-" + neighbour.id() + "-tuna");
             String id = neighbour.id();
             var at = neighbour.position();
             float yaw = (float)Math.toDegrees(Math.atan2(AshoreDirector.FRONT_X - at.x(),
                 AshoreDirector.HOUSE_Z - ENTRY_X - at.z()));
+            // Small chores at the mark; the clock stops while Carlo is near, so she pauses where she is.
+            Pose chore = VillageRoutines.neighbourChores(id, at, yaw, true)
+                .sample(id, director.neighbourClock(), neighbourOffset(id), Look.AHEAD);
+            boolean near = carlo != null && carlo.near(at, AshoreDirector.NEIGHBOUR_NOTICE);
+            Move move = speaking ? Move.TALK : near ? Move.IDLE : chore.move();
+            float phase = speaking || near ? -1 : chore.phase();
             people.add(new Pose(id, Cast.NEIGHBOUR, model(Cast.NEIGHBOUR, id, director.day()),
-                at.x(), at.z(), yaw, 0,
-                speaking ? Move.TALK : Move.IDLE, -1, speaking ? Look.CARLO : Look.AHEAD));
+                chore.x(), chore.z(), chore.yaw(), 0, move, phase, speaking || near ? Look.CARLO : Look.AHEAD));
         }
         return List.copyOf(people);
+    }
+
+    static float neighbourOffset(String id) {
+        return switch (id) {
+            case "lina" -> .15f;
+            case "rosa" -> .55f;
+            case "beto" -> .80f;
+            default -> 0;
+        };
     }
 
     private static float angle(float start, float end, float t) {

@@ -2248,6 +2248,9 @@ public final class MarianaGame extends ApplicationAdapter {
         } else if(!isPlaying()) {
             if(skipLine&&walkingAshore()&&!villageModalOpened&&fadeAction==null&&session.story().skipMonologueLine())actionBlocked=true;
             session.story().update(dt);
+            // Maria's chores and the village routines move only while Carlo walks.
+            if(session.morning()!=null)session.morning().tend(dt);
+            else if(session.ashore()!=null)session.ashore().tend(dt);
         }
         if(!shoreScene.isEmpty()&&!shoreScene.equals(session.story().sceneId()))saveCheckpoint();
         boolean card=session.phase()==GameSession.Phase.STORY&&homecoming==HomecomingView.NONE&&!timeSkip.active();

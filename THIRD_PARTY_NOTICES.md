@@ -146,6 +146,31 @@ Nearby pier context was checked with [OpenStreetMap contributors](https://www.op
 elevation data. Source links and reconstruction details are retained in the
 [Trintsera reference sheet](assets/source/trintsera/REFERENCE.md).
 
+## Ride home engine sound
+
+`assets/ending-engine.wav` loops a 3.94 s stretch of **"Steady Motor Buzz"** (track G22-07 of
+[GOLD TAPE: 22 Boats](https://archive.org/details/GOLD_TAPE_22_Boats), USC Cinema / Sunset Editorial),
+released under **CC0 1.0**. It was resampled, level-matched and crossfaded by
+`tools/generate_presentation_assets.py`. Credit is retained voluntarily; the byte-exact originals and
+checksums are in `third-party-sources/engine-sound/SOURCES.md`, and the legal text is in
+`third-party-licenses/engine-sound-CC0.txt` (also bundled at `META-INF/licenses/engine-sound-CC0.txt`).
+
+## Family home pictures and TV feeds
+
+Four tiles of the house's decal atlas (`models/houses/barangay-house/home-decals-*.png`) are built from:
+
+- *Sacred Heart of Jesus* (1767) by **Pompeo Batoni**, public domain:
+  https://commons.wikimedia.org/wiki/File:SacredHeartBatoni.jpg (the home-altar print).
+- "Sunset in Juan Griego from Fortín de La Galera" by **Wilfredo Rodríguez (Wilfredor)**, CC0 1.0:
+  https://commons.wikimedia.org/wiki/File:Sunset_in_Juan_Griego_from_Fort%C3%ADn_de_La_Galera.jpg
+  (the framed seascape and the TV news backdrop).
+- *Visayas 2013-11-06*, **NASA Aqua / MODIS**, public domain:
+  https://commons.wikimedia.org/wiki/File:Visayas_2013-11-06.jpg (the TV weather and news map).
+
+The family photo is an original render of the project's own character models. Originals and crops are
+documented in `assets/source/houses/barangay-house/PROVENANCE.md`. Broadcast graphics, station names and
+the fridge brand are invented for the game.
+
 ## Official technical references
 
 - LibGDX 3D API: https://libgdx.com/wiki/graphics/3d/3d-graphics

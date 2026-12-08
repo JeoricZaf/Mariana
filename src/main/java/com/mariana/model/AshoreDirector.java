@@ -1,6 +1,7 @@
 package com.mariana.model;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 import java.util.Set;
@@ -18,6 +19,8 @@ public final class AshoreDirector {
         public VillageLayout.Point world() { return toWorld(x, z); }
     }
     public static final float SPOT_REACH = 1.1f, BED_REACH = 1.2f;
+    /** A Neighbour stops her chores and looks at Carlo within this distance. */
+    public static final float NEIGHBOUR_NOTICE = 3f;
     private static final float LOOK_COS = .82f;
 
     private final StoryRunner story;
@@ -32,6 +35,9 @@ public final class AshoreDirector {
     private VillageLayout.Point augustin;
     private float augustinYaw = VillageLayout.LANDING_YAW;
     private boolean augustinMoving;
+    private final HouseChores chores = new HouseChores();
+    private VillageLayout.Point carlo;
+    private float clock, neighbourClock;
 
     AshoreDirector(int day, StoryRunner story, List<Neighbour> neighbours, List<Spot> spots, String banner) {
         this.day = day;
@@ -111,6 +117,7 @@ public final class AshoreDirector {
     }
 
     void follow(VillageLayout.Point from, VillageLayout.Point to) {
+        carlo = to;
         augustinMoving = false;
         if (augustin == null || !walkingHome() || from.equals(to)) return;
         augustinTrail.addLast(new Footstep(from, walkedDistance));
@@ -269,6 +276,40 @@ public final class AshoreDirector {
     public int lineIndex() { return story.lineIndex(); }
     String speaker() { return story.speaker(); }
     public NpcStaging.House houseCast() { return NpcStaging.house(this); }
+
+    /** Free-roam time: Maria's chores and the Neighbours' small tasks move on while Carlo has control. */
+    public void tend(float seconds) {
+        if (!Float.isFinite(seconds) || seconds <= 0) return;
+        clock += seconds;
+        boolean visiting = carlo != null && neighbours.stream()
+            .anyMatch(neighbour -> carlo.near(neighbour.position(), NEIGHBOUR_NOTICE));
+        if (!visiting) neighbourClock += seconds;
+        var scripted = NpcStaging.scriptedHouse(this);
+        var maria = NpcStaging.maria(scripted);
+        if (maria == null) return;
+        var calling = new ArrayList<VillageLayout.Point>();
+        var marks = new ArrayList<VillageLayout.Point>();
+        boolean waiting = false;
+        for (Spot spot : spots) {
+            var at = new VillageLayout.Point(spot.x(), spot.z());
+            marks.add(at);
+            boolean shared = MorningDirector.MARIA_SPOTS.contains(spot.id());
+            if (story.hasUnfiredSceneFor(spot.trigger()) && (shared || story.cutsceneFor(spot.trigger()))) calling.add(at);
+            if (shared && !story.anyCompletedFor(spot.trigger())) waiting = true;
+        }
+        var inside = carlo == null || !indoors(carlo) ? null : new VillageLayout.Point(houseX(carlo), houseZ(carlo));
+        chores.update(seconds, new HouseChores.Scene(maria, choresHeld(), !waiting,
+            story.kind() == StoryRunner.Kind.MONOLOGUE && story.speaker().equalsIgnoreCase("Maria"),
+            inside, calling, marks, MorningDirector.others(scripted)));
+    }
+
+    /** Films, Day 1's cake and the Day 4 blackout hold Maria on her scripted mark. */
+    boolean choresHeld() { return filming() || day == 1 || day >= 5 || powerOut(); }
+    HouseChores chores() { return chores; }
+    /** Seconds of free roam this evening. */
+    public float clock() { return clock; }
+    float neighbourClock() { return neighbourClock; }
+    VillageLayout.Point carlo() { return carlo; }
     public List<NpcStaging.Pose> villageCast() { return NpcStaging.village(this, story.sceneId()); }
     public boolean village() { return day == 3; }
     public List<Neighbour> neighbours() { return neighbours; }

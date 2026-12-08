@@ -16,6 +16,8 @@ import tempfile
 import zipfile
 import zlib
 
+from check_zfight import check_file, check_model, format_findings
+
 HERE = Path(__file__).resolve().parent
 SCHEMA = 1
 ATTRIBUTES = ["POSITION", "NORMAL", "TEXCOORD0"]
@@ -328,8 +330,11 @@ def _validate_bundle(root):
     require(manifest.get("coordinates", {}).get("mapping") == ["y", "z", "x"] and
             finite(manifest["coordinates"].get("metres_per_blender_unit")) and
             manifest["coordinates"]["metres_per_blender_unit"] > 0, "Invalid coordinate contract")
-    model = read_json(root / manifest["runtime_model"])
+    model_path = root / manifest["runtime_model"]
+    model = read_json(model_path)
     statistics = validate_model(model, root / "runtime")
+    violations = format_findings(model_path, check_model(model))
+    require(not violations, "Z-fighting:\n" + "\n".join(violations))
     require(statistics == manifest.get("statistics"), "Statistics/bounds mismatch")
     metadata_materials = indexed(manifest.get("materials"), "material metadata")
     require(set(metadata_materials) == {m["id"] for m in model["materials"]}, "Material metadata mismatch")
@@ -507,7 +512,7 @@ def main(argv=None):
     export.add_argument("--frame", type=int, default=1)
     export.add_argument("--license-note", default="No redistribution license supplied; review the source provenance before redistribution.")
     validate = subs.add_parser("validate", help="Validate dependency hashes, PNGs, geometry, references and inventory")
-    validate.add_argument("bundle", nargs="?", help="Bundle directory; omit to audit project source recipe coverage")
+    validate.add_argument("bundle", nargs="?", help="Bundle directory; omit to audit project recipes and scan the shipped house models")
     package = subs.add_parser("package", help="Deterministic standalone review bundle; not the game package")
     package.add_argument("bundle")
     package.add_argument("--output", required=True)
@@ -524,7 +529,16 @@ def main(argv=None):
         if command == "export":
             result = export_bundle(**args)
         elif command == "validate":
-            result = source_recipe_coverage() if args["bundle"] is None else validate_bundle(args["bundle"])
+            if args["bundle"] is None:
+                result = source_recipe_coverage()
+                # House recipes enforce this check. Other shipped models still need a geometry cleanup.
+                models = sorted((HERE.parents[1] / "src/main/resources/models/houses").rglob("*.g3dj"))
+                require(models, "No shipped house G3DJ models found")
+                violations = [message for model in models for message in check_file(model)]
+                require(not violations, "Z-fighting:\n" + "\n".join(violations))
+                result["zfight_models_checked"] = len(models)
+            else:
+                result = validate_bundle(args["bundle"])
         elif command == "package":
             result = package_bundle(args.pop("bundle"), **args)
         else:

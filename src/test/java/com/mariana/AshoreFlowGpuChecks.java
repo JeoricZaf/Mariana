@@ -190,7 +190,7 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         });
         morningFrame("00c-day1-breakfast", "breakfast");
         then("Breakfast Cutscene ends",()->view()==VILLAGE,()->{});
-        walkHouse("Walk to the kitchen", 2.60f, -4.05f);
+        walkHouse("Walk to the kitchen", 2.53f, -3.66f);
         then("Reject bucket while looking away",()->{
             var spot=session().morning().spots().stream().filter(s->s.id().equals("bucket")).findFirst().orElseThrow();
             float x=spot.x()-.38f,z=spot.z()-.18f;

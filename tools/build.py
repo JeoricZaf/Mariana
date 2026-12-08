@@ -20,6 +20,7 @@ TOOL_CHECKS = (
     ["-m", "unittest", "discover", "-s", "tools", "-p", "test_inspect_shots.py"],
     ["-m", "unittest", "discover", "-s", "tools/asset_pipeline", "-p", "test_*.py"],
     ["-m", "unittest", "tools/asset_pipeline/animation/test_animation_pipeline.py"],
+    # Audits source coverage and checks exported house meshes for z-fighting.
     ["tools/asset_pipeline/pipeline.py", "validate"],
 )
 

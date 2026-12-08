@@ -62,6 +62,8 @@ public final class NpcModelChecks {
                 default -> FAMILY_CLIPS;
             };
             check(clips.equals(required), path + " has clips " + clips);
+            check(NpcStaging.moves(profile.model).stream().map(move -> move.clip).collect(Collectors.toSet()).equals(clips),
+                "NpcStaging.moves matches the clips " + profile.model + " ships");
             check(skinnedParts > 0, path + " must include skinned mesh parts");
             for (var material : data.materials) {
                 check(material.textures != null && material.textures.notEmpty(), path + " needs maps for " + material.id);

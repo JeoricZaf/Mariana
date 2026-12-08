@@ -12,6 +12,7 @@ Outputs per material slug under `assets/source/houses/barangay-house/textures/`:
 Uses NumPy + Python stdlib only (runs under Blender's bundled Python or standalone Python with NumPy).
 """
 from pathlib import Path
+import math
 import struct
 import zlib
 import numpy as np
@@ -297,24 +298,59 @@ def gen_ext_yero_rusty(rng: np.random.Generator):
 
 
 def gen_int_cement_bare(rng: np.random.Generator):
-    """Warm dusty coastal troweled interior cement floor & lower wall plaster (anchored to Trintsera concrete)."""
-    broad = fbm(rng, [(3, 3, 0.50), (9, 9, 0.32), (24, 24, 0.18)])
-    trowel = fbm(rng, [(14, 7, 0.48), (34, 16, 0.34), (80, 38, 0.18)])
-    grit = fbm(rng, [(64, 64, 0.45), (180, 180, 0.35), (360, 360, 0.20)])
+    """Limewash over troweled coastal plaster with a worn, darker skirting band."""
+    broad = fbm(rng, [(5, 5, .55), (13, 14, .30), (29, 25, .15)])
+    trowel = fbm(rng, [(10, 27, .54), (25, 53, .30), (59, 111, .16)])
+    grit = fbm(rng, [(82, 91, .43), (191, 217, .34), (385, 396, .23)])
+    y, x = np.mgrid[0:SIZE, 0:SIZE] / SIZE
+    above_floor = (1 - y) % 1
+    damp = np.clip(1 - above_floor / (.22 + .15 * broad), 0, 1) * (.22 + .78 * broad)
+    skirting = np.clip((.063 - above_floor) * SIZE / 3 + .5, 0, 1)
+    crack = np.zeros_like(broad)
+    for cx, cy, length, slant in ((.16, .36, .22, .24), (.54, .68, .19, -.38), (.88, .82, .28, .35)):
+        dy = y - cy
+        trace = cx + slant * dy + .006 * np.sin(53 * dy) + .003 * np.sin(155 * dy)
+        taper = np.clip(1 - np.abs(dy) / (length / 2), 0, 1)
+        crack = np.maximum(crack, np.clip(1 - 440 * np.abs(x - trace), 0, 1) * taper)
 
-    # Warm dusty gray-beige (#8E887C — cozy lived-in bare cement, never sterile white-gray)
-    base = 0.555 + (broad - 0.5) * 0.115 + (trowel - 0.5) * 0.065 + (grit - 0.5) * 0.048
-    r = base * 1.028
-    g = base * 1.000
-    b = base * 0.922
+    base = .69 + .14 * (broad - .5) + .095 * (trowel - .5) + .08 * (grit - .5)
+    base -= .125 * damp + .081 * skirting + .13 * crack
+    color = to_u8_color(np.stack([base * 1.035, base, base * .902], axis=-1))
+    height = .29 * trowel + .13 * broad + .19 * grit - .12 * crack + .04 * skirting
+    rough = .77 + .15 * (grit - .5) + .15 * damp + .08 * crack
+    ao = .98 - .20 * crack - .095 * (1 - grit) - .08 * damp
+    return color, pack_surface(rough, np.zeros_like(rough), ao), height_to_normal(height, 2.4)
 
-    color = to_u8_color(np.stack([r, g, b], axis=-1))
-    height = np.clip(0.50 + (trowel - 0.5) * 0.20 + (grit - 0.5) * 0.14, 0.0, 1.0)
-    normal = height_to_normal(height, strength=1.7)
-    rough = 0.82 + (broad - 0.5) * 0.09 + (grit - 0.5) * 0.05
-    metal = np.zeros_like(rough)
-    ao = np.clip(0.95 - (0.5 - broad) * 0.09 - (0.5 - grit) * 0.07, 0.76, 1.0)
-    return color, pack_surface(rough, metal, ao), normal
+
+def gen_int_terrazzo_tile(rng: np.random.Generator):
+    """Four 40 cm tiles per 1.6 m repeat, cast with contrasting stone chips."""
+    tile_px = SIZE // 4
+    y, x = np.mgrid[0:SIZE, 0:SIZE]
+    large = fbm(rng, [(5, 5, .56), (17, 12, .29), (46, 49, .15)])
+    grit = fbm(rng, [(110, 104, .45), (265, 259, .35), (451, 439, .20)])
+    edge = np.minimum.reduce([x % tile_px, (-x) % tile_px, y % tile_px, (-y) % tile_px])
+    grout = np.clip((2.7 + large - edge) / 3.2, 0, 1)
+    tones = rng.uniform(-.065, .065, (4, 4))[y // tile_px, x // tile_px]
+
+    # Exposed mineral chips, in three size bands. The same chips drive color and relief.
+    chips = np.zeros((SIZE, SIZE), dtype=np.float32)
+    for radius, density in ((1, .029), (2, .007), (3, .002)):
+        seeds = rng.random((SIZE, SIZE))
+        seeds = np.where(seeds < density, rng.uniform(.35, 1, seeds.shape), 0)
+        for dy in range(-radius, radius + 1):
+            for dx in range(-radius, radius + 1):
+                if abs(dx) + abs(dy) <= radius:
+                    np.maximum(chips, np.roll(seeds, (dy, dx), axis=(0, 1)), out=chips)
+    wear = np.clip((large - .43) * 2.5, 0, 1) * (1 - grout)
+    scuff = np.clip((fbm(rng, [(31, 4, .66), (89, 9, .34)]) - .69) * 2.8, 0, 1) * wear
+    base = .57 + tones + .105 * (large - .5) + .095 * (grit - .5)
+    base += .10 * wear - .13 * scuff - .21 * grout
+    base += chips * np.where(grit > .48, .105, -.175) * (1 - grout)
+    color = to_u8_color(np.stack([base * 1.045, base, base * .879], axis=-1))
+    height = .20 * grit + .08 * large + .04 * chips - .22 * grout - .045 * scuff
+    rough = .77 - .19 * wear + .18 * grout + .10 * (grit - .5) + .08 * scuff
+    ao = .99 - .23 * grout - .07 * (1 - grit) - .025 * scuff
+    return color, pack_surface(rough, np.zeros_like(rough), ao), height_to_normal(height, 2.7)
 
 
 def gen_ext_concrete_slab(rng: np.random.Generator):
@@ -339,36 +375,31 @@ def gen_ext_concrete_slab(rng: np.random.Generator):
 
 
 def gen_int_plywood_raw(rng: np.random.Generator):
-    """Grounded warm natural interior lauan/marine plywood (muted coastal warmth, fine veneer grain)."""
-    yy, xx = np.mgrid[0:SIZE, 0:SIZE]
-    sw = SIZE // 2
-    px = xx % sw
-    sheet_id = (xx // sw) % 2
-    sheet_shift = np.where(sheet_id == 0, -0.018, 0.018).astype(np.float32)
-    seam_dist = np.minimum(px, sw - px).astype(np.float32)
-    seam = np.clip((2.6 - seam_dist) / 2.6, 0.0, 1.0)
+    """Lauan plywood with vertical veneer grain, staggered seam wear and small knots."""
+    yy, xx = np.mgrid[0:SIZE, 0:SIZE] / SIZE
+    px = (xx * 2) % 1
+    seam = np.clip((.006 - np.minimum(px, 1 - px)) / .006, 0, 1)
+    sheet_shift = np.where(xx < .5, -.027, .025)
+    stain = fbm(rng, [(4, 4, .53), (9, 13, .27), (24, 37, .20)])
 
-    streaks = fbm(rng, [(40, 3, 0.38), (110, 6, 0.34), (240, 14, 0.28)])
-    fine = fbm(rng, [(200, 16, 0.55), (384, 34, 0.45)])
-    broad = fbm(rng, [(3, 2, 0.62), (9, 5, 0.38)])
-
-    grain = (streaks - 0.5) * 0.115 + (fine - 0.5) * 0.045 + (broad - 0.5) * 0.065
-    # Muted natural warm lauan (#9C7E5E — warm and inviting without looking neon-orange)
-    r = 0.610 + sheet_shift + grain
-    g = 0.494 + sheet_shift * 0.90 + grain * 0.86
-    b = 0.368 + sheet_shift * 0.78 + grain * 0.74
-
-    r *= (1.0 - seam * 0.18)
-    g *= (1.0 - seam * 0.18)
-    b *= (1.0 - seam * 0.18)
-
-    color = to_u8_color(np.stack([r, g, b], axis=-1))
-    height = np.clip(0.54 + (streaks - 0.5) * 0.22 + (fine - 0.5) * 0.09 - seam * 0.18, 0.0, 1.0)
-    normal = height_to_normal(height, strength=1.7)
-    rough = 0.80 + (streaks - 0.5) * 0.07
-    metal = np.zeros_like(rough)
-    ao = np.clip(0.97 - seam * 0.22 - (0.5 - streaks) * 0.07, 0.68, 1.0)
-    return color, pack_surface(rough, metal, ao), normal
+    drift = .013 * np.sin(yy * math.tau) + .004 * np.sin(yy * 3 * math.tau)
+    knot_core = np.zeros_like(xx)
+    for cx, cy, width in ((.18, .27, .023), (.35, .65, .018), (.68, .56, .025), (.88, .21, .015)):
+        dx, dy = xx - cx, yy - cy
+        radius = (dx / width) ** 2 + (dy / (3 * width)) ** 2
+        drift += .022 * np.tanh(dx * 52) * np.exp(-radius / 2)
+        knot_core += np.exp(-1.8 * radius) * (.78 + .22 * np.cos(radius * 17))
+    sample_x = np.round((xx + drift) * SIZE).astype(int) % SIZE
+    grain = fbm(rng, [(43, 4, .44), (123, 11, .35), (261, 21, .21)])
+    grain = grain[(yy * SIZE).astype(int), sample_x]
+    fiber = fbm(rng, [(145, 27, .61), (389, 58, .39)])
+    tone = .16 * (grain - .5) + .07 * (fiber - .5) + .115 * (stain - .5)
+    tone += sheet_shift - .14 * knot_core - .13 * seam
+    color = to_u8_color(np.stack([.615 + tone, .495 + .91 * tone, .363 + .79 * tone], axis=-1))
+    height = .24 * grain + .09 * fiber - .13 * seam - .07 * knot_core
+    rough = .74 + .17 * (grain - .5) + .08 * (fiber - .5) + .18 * seam + .10 * knot_core
+    ao = .98 - .25 * seam - .16 * knot_core - .055 * (1 - grain)
+    return color, pack_surface(rough, np.zeros_like(rough), ao), height_to_normal(height, 2.2)
 
 
 def gen_wood_framing(rng: np.random.Generator):
@@ -662,6 +693,7 @@ GENERATORS = {
     "ext-plywood-weathered": (202, gen_ext_plywood_weathered),
     "ext-yero-rusty": (303, gen_ext_yero_rusty),
     "int-cement-bare": (404, gen_int_cement_bare),
+    "int-terrazzo-tile": (2303, gen_int_terrazzo_tile),
     "int-plywood-raw": (505, gen_int_plywood_raw),
     "wood-framing": (606, gen_wood_framing),
     "roof-weights": (707, gen_roof_weights),

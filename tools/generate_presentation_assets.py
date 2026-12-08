@@ -120,16 +120,54 @@ def generate_creak(destination):
 generate_creak(DEST / 'creak.wav')
 
 
+ENGINE_SOURCE = ROOT / 'third-party-sources/engine-sound/originals/G22-07-Steady-Motor-Buzz.wav'
+# Steady stretch of the CC0 recording; the loop start and length are searched near these values.
+ENGINE_START, ENGINE_LENGTH = 14.25, 3.9655
+ENGINE_CROSSFADE, ENGINE_RMS_DBFS = .080, -17.0
+
+
+def read_pcm24_mono(path):
+    with wave.open(str(path), 'rb') as sound:
+        if sound.getnchannels() != 1 or sound.getsampwidth() != 3:
+            raise ValueError(f'{path} must be 24-bit mono PCM')
+        rate, frames = sound.getframerate(), sound.readframes(sound.getnframes())
+    raw = np.frombuffer(frames, np.uint8).reshape(-1, 3).astype(np.int32)
+    value = raw[:, 0] | (raw[:, 1] << 8) | (raw[:, 2] << 16)
+    return np.where(value >= 1 << 23, value - (1 << 24), value) / float(1 << 23), rate
+
+
+def fft_resample(signal, source_rate, target_rate):
+    """Band-limited resample; the caller trims the edges, where the FFT wraps."""
+    count = int(round(len(signal) * target_rate / source_rate))
+    spectrum = np.fft.rfft(signal)[:count // 2 + 1]
+    return np.fft.irfft(spectrum, count) * (count / len(signal))
+
+
 def generate_ending_engine(destination):
-    """Original small-engine loop with a repeating exhaust pulse and mechanical harmonics."""
+    """Loop the GOLD TAPE 22 'Steady Motor Buzz' boat engine (CC0) for the Ride home and the ending."""
     rate = 22050
-    phase = np.arange(rate, dtype=float) * (2 * np.pi * 28 / rate)
-    pulse = (.5 + .5 * np.cos(phase)) ** 6
-    rumble = np.sin(phase * 2) * .18 + np.sin(phase * 3) * .07
-    tick = pulse * (np.sin(phase * 11) * .12 + np.sin(phase * 23) * .06)
+    source, source_rate = read_pcm24_mono(ENGINE_SOURCE)
+    margin = 1.0
+    clip = source[int((ENGINE_START - margin) * source_rate):int((ENGINE_START + ENGINE_LENGTH + 2 * margin) * source_rate)]
+    clip = fft_resample(clip - clip.mean(), source_rate, rate)
+    start, fade = int(margin * rate), int(ENGINE_CROSSFADE * rate)
+    head = clip[start:start + fade]
+    # Pick the loop length whose tail best matches the head so the crossfade stays in phase.
+    def match(length):
+        tail = clip[start + length:start + length + fade]
+        return float(np.dot(head, tail) / (np.linalg.norm(head) * np.linalg.norm(tail) + 1e-12))
+    nominal = int(ENGINE_LENGTH * rate)
+    length = max(range(nominal - 600, nominal + 601), key=match)
+    loop = clip[start:start + length].copy()
+    ramp = np.linspace(0, 1, fade, endpoint=False)
+    loop[:fade] = head * ramp + clip[start + length:start + length + fade] * (1 - ramp)
+    loop *= 10 ** (ENGINE_RMS_DBFS / 20) / np.sqrt(np.mean(loop ** 2))
+    if np.max(np.abs(loop)) >= .98:
+        raise ValueError('engine loop clips after loudness normalisation')
     with wave.open(str(destination), 'wb') as sound:
         sound.setparams((1, 2, rate, 0, 'NONE', 'not compressed'))
-        sound.writeframes(np.asarray((rumble + tick) * 32767, dtype='<i2').tobytes())
+        sound.writeframes(np.asarray(np.round(loop * 32767), dtype='<i2').tobytes())
+    print(f'ending-engine: {length / rate:.4f} s loop, seam correlation {match(length):.3f}')
 
 
 generate_ending_engine(DEST / 'ending-engine.wav')

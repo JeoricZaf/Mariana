@@ -160,6 +160,10 @@ public final class GameSessionTests {
         run("shipped character clips preserve joint limits and blend continuity", com.mariana.render.CharacterAnimationChecks::verify);
         run("Bystanders keep village routes clear and the boat mechanic stays at the upgrade trigger", StoryRunnerChecks::bystanders);
         run("Day 3 Neighbours face the banner and talking to Mama is optional", StoryRunnerChecks::dayThreeHome);
+        run("Maria does chores before and after breakfast, comes back for Carlo and holds film marks", NpcRoutineChecks::mariaMorningChores);
+        run("Maria cooks before dinner, tidies after, talks where she stands and keeps clear of Vincent", NpcRoutineChecks::mariaAshoreChores);
+        run("Bystanders and the mechanic vary by day, phase, rain and time and keep routes clear", NpcRoutineChecks::villageVariety);
+        run("Neighbours do small chores by their marks and stop for Carlo", NpcRoutineChecks::neighbourChores);
         run("whole-fish allocation preserves maximum surplus value", GameSessionTests::optimalFamilyReservation);
         run("insufficient physical food cannot be replaced by money", GameSessionTests::foodShortage);
         run("wallet and upgrades reject invalid transactions", GameSessionTests::walletRules);

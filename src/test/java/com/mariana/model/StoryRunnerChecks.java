@@ -133,7 +133,19 @@ public final class StoryRunnerChecks {
         var spotPositions = java.util.Map.of(
             "breakfast", AshoreDirector.toWorld(1.94f, -2.60f),
             "vincent", AshoreDirector.toWorld(1.25f, -1.83f),
-            "bucket", AshoreDirector.toWorld(2.60f, -4.05f));
+            "bucket", AshoreDirector.toWorld(2.53f, -3.66f));
+        check(HousePlan.open(2.53f, -3.66f)
+                && Math.hypot(2.53f - MorningDirector.BUCKET_X, -3.66f - MorningDirector.BUCKET_Z)
+                    < AshoreDirector.SPOT_REACH,
+            "Day 1 bucket can be reached from open floor beside the kitchen");
+        var crDoors = new HousePlan.Doors();
+        crDoors.toggle(HousePlan.Door.CR);
+        crDoors.update(1, 2.53f, -3.66f);
+        for (int i = 0; i <= 20; i++) {
+            float x = 3.015f + i * .05f;
+            check(HousePlan.open(x, -3.96f) && crDoors.allows(x, -3.96f),
+                "The kitchen fridge leaves the approach through the open CR doorway clear");
+        }
         var door = AshoreDirector.toWorld(ENTRY_X, ENTRY_Z);
         var wake = AshoreDirector.toWorld(WAKE_X, WAKE_Z);
         var shore = VillageLayout.LANDING;
@@ -262,7 +274,7 @@ public final class StoryRunnerChecks {
         check(morning.readyForSea(), "Day " + morning.day() + " Morning is ready for sea");
     }
 
-    private static GameSession campaignDay(int day) {
+    static GameSession campaignDay(int day) {
         var campaign = new GameSession(17);
         for (int d = 1; d < day; d++) {
             campaign.startDay();
@@ -485,7 +497,8 @@ public final class StoryRunnerChecks {
     static void bystanders() {
         var shop = VillageLayout.SHOP;
         for (int day = 0; day <= 6; day++) {
-            check(NpcStaging.bystanders(day, false).isEmpty(), "Bystanders stay inside when it rains");
+            int sheltered = day == 1 ? 2 : day >= 2 && day <= 4 ? 5 : 0;
+            check(NpcStaging.bystanders(day, false).size() == sheltered, "A few Bystanders shelter from the rain on Day " + day);
             int count = day == 1 ? 2 : day >= 2 && day <= 4 ? 7 : 0;
             check(NpcStaging.bystanders(day, true).size() == count, "Dry-weather Bystander count on Day " + day);
             var mechanic = NpcStaging.boatMechanic(day, shop);
@@ -496,7 +509,7 @@ public final class StoryRunnerChecks {
                     "The mechanic stays at the upgrade trigger and looks at Carlo at interaction range");
                 var distant = NpcStaging.boatMechanic(day, VillageLayout.LANDING);
                 check(distant.x() == mechanic.x() && distant.z() == mechanic.z() && distant.look() == NpcStaging.Look.AHEAD,
-                    "The mechanic stays put and looks ahead when Carlo is away");
+                    "The mechanic stays put at his work and looks ahead when Carlo is away");
             }
         }
         check(VillageLayout.walkable(shop.x(), shop.z()) && shop.x() < -20.6f && Math.abs(shop.z()) < 9
@@ -513,20 +526,34 @@ public final class StoryRunnerChecks {
             "The Day 1 pair talks and listens");
         var neighbours = StoryRunner.load(3).land(3).neighbours();
         for (var resident : pair) checkBystanderMark(resident, neighbours);
+        checkGroup(pair);
         for (int day = 2; day <= 4; day++) {
-            var people = NpcStaging.bystanders(day, true);
-            check(people.stream().map(NpcStaging.Pose::phase).distinct().count() == people.size(),
-                "Each Bystander starts at a different clip phase");
-            checkGroup(people.subList(0, 2));
-            checkGroup(people.subList(2, 5));
-            checkGroup(people.subList(5, 7));
-            for (var resident : people) checkBystanderMark(resident, neighbours);
+            for (float clock : new float[]{0, 17.5f, 61}) {
+                var people = NpcStaging.bystanders(day, true, false, clock);
+                check(people.stream().map(NpcStaging.Pose::phase).distinct().count() == people.size(),
+                    "Each Bystander plays at a different clip phase");
+                checkGroup(members(people, "ecru-sando", "ochre-tee", "brick-jersey"));
+                if (day == 3) checkGroup(members(people, "salt-towel", "pandan-brim"));
+                for (var resident : people) checkBystanderMark(resident, neighbours);
+            }
+            var sheltered = NpcStaging.bystanders(day, false);
+            checkGroup(members(sheltered, "salt-towel", "pandan-brim"));
+            checkGroup(members(sheltered, "ecru-sando", "ochre-tee", "brick-jersey"));
         }
     }
 
-    private static void checkBystanderMark(NpcStaging.Pose resident, java.util.List<AshoreDirector.Neighbour> neighbours) {
-        check(resident.look() == NpcStaging.Look.AHEAD && resident.phase() <= -1 && resident.phase() > -2,
-            "Bystanders loop their clips without tracking Carlo");
+    private static java.util.List<NpcStaging.Pose> members(java.util.List<NpcStaging.Pose> people, String... ids) {
+        var wanted = java.util.List.of(ids);
+        var group = people.stream().filter(person -> wanted.contains(person.id())).toList();
+        check(group.size() == ids.length, "The group " + wanted + " is out together");
+        return group;
+    }
+
+    static void checkBystanderMark(NpcStaging.Pose resident, java.util.List<AshoreDirector.Neighbour> neighbours) {
+        boolean looping = resident.phase() <= -1 && resident.phase() > -2;
+        boolean placing = resident.move() == NpcStaging.Move.PLACE && resident.phase() >= 0 && resident.phase() < 1;
+        check(resident.look() == NpcStaging.Look.AHEAD && (looping || placing),
+            "Bystanders loop their clips, or play one reach, without tracking Carlo");
         // Sample the space occupied around each mark as well as the mark itself.
         for (float dx : new float[]{-.4f, 0, .4f}) for (float dz : new float[]{-.4f, 0, .4f}) {
             float x = resident.x() + dx, z = resident.z() + dz;

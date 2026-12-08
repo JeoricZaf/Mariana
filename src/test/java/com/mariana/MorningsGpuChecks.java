@@ -235,7 +235,7 @@ public final class MorningsGpuChecks extends ApplicationAdapter {
         walkHouse("Day 1 to breakfast",1.94f,-2.60f);
         useSpot(1,"breakfast",false);
         then("Day 1 breakfast ends",()->view()==VILLAGE&&!session().morning().cutsceneActive(),()->{});
-        walkHouse("Day 1 to the bucket",2.60f,-4.05f);
+        walkHouse("Day 1 to the bucket",2.53f,-3.66f);
         useSpot(1,"bucket",false);
         then("Day 1 bucket ends",()->view()==VILLAGE&&!session().morning().cutsceneActive(),()->{});
         leaveHouse(1,false);

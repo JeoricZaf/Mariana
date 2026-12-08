@@ -353,13 +353,17 @@ final class AshoreScene implements Disposable {
             Pose pose = child ? NpcStaging.shoreAugustin(state.morning) : state.morning.neighbourPose();
             if (pose != null) actors.person(batch, light, "village", pose, VillageLayout.ground(pose.x(), pose.z()),
                 state.cutsceneOpening ? 0 : dt, pose.look() == Look.CARLO ? gaze : null);
+            for (Pose bystander : NpcStaging.bystanders(state.day, state.rain == 0f, true, state.morning.clock()))
+                actors.person(batch, light, "village", bystander, VillageLayout.ground(bystander.x(), bystander.z()),
+                    state.cutsceneOpening ? 0 : dt, null);
             return;
         }
         var carlo = state.villagePosition;
         gaze.set(carlo.x(), outdoorFloor(carlo) + EyeHeight.ADULT_STANDING, carlo.z());
-        for (Pose pose : NpcStaging.bystanders(state.day, state.rain == 0f))
+        float clock = state.ashore != null ? state.ashore.clock() : state.time;
+        for (Pose pose : NpcStaging.bystanders(state.day, state.rain == 0f, false, clock))
             actors.person(batch, light, "village", pose, VillageLayout.ground(pose.x(), pose.z()), dt, null);
-        Pose mechanic = NpcStaging.boatMechanic(state.day, carlo);
+        Pose mechanic = NpcStaging.boatMechanic(state.day, carlo, clock);
         if (mechanic != null)
             actors.person(batch, light, "village", mechanic, VillageLayout.ground(mechanic.x(), mechanic.z()), dt,
                 mechanic.look() == Look.CARLO ? gaze : null);

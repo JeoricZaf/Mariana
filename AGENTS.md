@@ -19,6 +19,7 @@ Use the words in `CONTEXT.md` when you talk to the owner and when you name thing
 One path for every model and texture, on any machine or agent.
 
 - Check source coverage with `python tools/asset_pipeline/pipeline.py validate` (omit the bundle argument). Every shipped model and texture must map to an editable recipe or a named `legacy-blocker` in `tools/asset_pipeline/asset-recipes.json`; do not label an asset recipe-backed until its declared source exists.
+- The asset pipeline and test harness check exported house G3DJ meshes for same-facing coplanar overlap. Run `python tools/asset_pipeline/check_zfight.py <model.g3dj>` to check another export.
 - Run the source coverage audit before cleaning build folders or pruning worktrees. Copy in-progress recipes and their dependencies into the canonical source tree first. Before pruning a worktree, check its uncommitted and unpublished recipe changes and preserve them in the checkout being kept.
 
 - Source lives in `assets/source/<kind>/<slug>/`; runtime output lives in `src/main/resources/models/`. Never hand-edit runtime output: change the source, re-export.
