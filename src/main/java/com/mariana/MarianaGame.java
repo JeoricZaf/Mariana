@@ -491,6 +491,7 @@ public final class MarianaGame extends ApplicationAdapter {
         scene.catchSpecies=latestFish==null?Fish.Species.SARDINE:latestFish.species();
         if(preferences.on(FLASHING))scene.lightning=0;
         scene.stormBolt=inWorld&&scene.lightning>0&&session.dayFiveLightningStrike()==0;
+        scene.boltSeed=Math.max(0,session.dayFiveLightningStrike());
         if(!title&&session!=null&&session.phase()==GameSession.Phase.FAILED&&deathDirector.started())
             deathDirector.frame(camera,scene);
         if(developerEnabled())world.setDebugOverlays(inWorld&&(debugController.overlay("spatial")||debugController.overlay("collision")||debugController.overlay("regions")),

@@ -25,6 +25,8 @@ public final class SceneState {
     /** Morning light before dawn: 1 dark blue with lamps lit, 0 the 05:00 light at sea. */
     public float predawn;
     public boolean stormBolt;
+    /** Which strike the bolt belongs to: seeds its bearing, zigzag and fork. */
+    public int boltSeed;
     public int day = 1;
     public boolean fishing;
     public boolean fishOnLine;

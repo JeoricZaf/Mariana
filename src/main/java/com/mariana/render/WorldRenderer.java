@@ -17,6 +17,7 @@ import com.badlogic.gdx.graphics.Camera;
 import com.badlogic.gdx.graphics.GL20;
 import com.badlogic.gdx.graphics.Mesh;
 import com.badlogic.gdx.graphics.PerspectiveCamera;
+import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.VertexAttribute;
 import com.badlogic.gdx.graphics.VertexAttributes;
 import com.badlogic.gdx.graphics.g3d.Environment;
@@ -150,6 +151,7 @@ public final class WorldRenderer implements Disposable {
     public Color ambientLight() { return ambient.color; }
     private final ColorAttribute fog = new ColorAttribute(ColorAttribute.Fog, Color.WHITE);
     private final Mesh skyMesh, horizonMesh, rainMesh;
+    private final Texture cloudNoise;
     private Mesh oceanMesh, shoreOceanMesh;
     private final ShaderProgram skyShader, oceanShader, openOceanShader, underOceanShader, shoreOceanShader, shoreHullOceanShader, hullWaterShader, rainShader;
     /** Light below the surface when the boat goes under (a sink or the Day 5 capsize); idle otherwise. */
@@ -295,6 +297,9 @@ public final class WorldRenderer implements Disposable {
         shoreSim = new ShoreSim(coast, waterMaterial.lace());
         currentEffectsTier = quality.get(com.mariana.model.GameSettings.Key.EFFECTS);
         shoreSim.setQuality(currentEffectsTier);
+        if(org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL20.GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS)<=CloudNoise.UNIT)
+            throw new IllegalStateException("Mariana's sky needs more than "+CloudNoise.UNIT+" texture units.");
+        cloudNoise = CloudNoise.texture();
         skyShader = shader("sky");
         oceanShader = shader("ocean","#define OPEN_WATER\n#define HULL_MASK\n");
         openOceanShader = shader("ocean","#define OPEN_WATER\n");
@@ -629,17 +634,6 @@ public final class WorldRenderer implements Disposable {
         Gdx.gl.glClearColor(.31f,.41f,.46f,1);
         Gdx.gl.glDepthMask(true);
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT|GL20.GL_DEPTH_BUFFER_BIT|GL20.GL_STENCIL_BUFFER_BIT);
-        Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
-        Gdx.gl.glDepthMask(false);
-        Gdx.gl.glDisable(GL20.GL_BLEND);
-        Gdx.gl.glDisable(GL20.GL_CULL_FACE);
-        skyShader.bind();
-        skyShader.setUniformMatrix("u_invProjectionView",camera.invProjectionView);
-        skyShader.setUniformf("u_stormBolt",state.stormBolt?1f:0f);
-        skyShader.setUniformf("u_submersion",underAmount);
-        common(skyShader,camera,state,storm);
-        skyMesh.render(skyShader,GL20.GL_TRIANGLES);
-
         Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);
         Gdx.gl.glDepthMask(true);
         Gdx.gl.glDepthFunc(GL20.GL_LEQUAL);
@@ -672,7 +666,6 @@ public final class WorldRenderer implements Disposable {
         drawBirds(state);
         drawLeaks(state);
         drawSharks(state);
-        drawRetreatingSharks(state);
         // Bailing is a world-space action: retain boat/bucket depth for liquid occlusion.
         if(bucketAction)batch.render(bucket,environment);
         if (state.flood > .0001f) {
@@ -716,6 +709,13 @@ public final class WorldRenderer implements Disposable {
             }
         }
         batch.end();
+        drawSky(camera,state,storm);
+        // Fading sharks blend without writing depth, so they go over the sky, not under it.
+        if(!state.sharkStrikes.isEmpty()) {
+            batch.begin(camera);
+            drawRetreatingSharks(state);
+            batch.end();
+        }
 
         worldTarget.occlude(camera);
         float worldFogDensity=1.1881f/(camera.far*camera.far)+typhoonFog*typhoonFog*.006f;
@@ -864,6 +864,27 @@ public final class WorldRenderer implements Disposable {
                 debugOverlay.draw(renderCamera,boatTransform,state,diagnostics,debugSpatial,debugWater,debugFishing);
             }
         }
+    }
+
+    /**
+     * The sky goes after the opaque world: on the far plane with LEQUAL and no depth write, early depth
+     * testing skips every pixel the boat, bay, village or a character already covers.
+     */
+    private void drawSky(PerspectiveCamera camera, SceneState state, float storm) {
+        org.lwjgl.opengl.GL11.glDepthRange(0,1);
+        Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);
+        Gdx.gl.glDepthFunc(GL20.GL_LEQUAL);
+        Gdx.gl.glDepthMask(false);
+        Gdx.gl.glDisable(GL20.GL_BLEND);
+        Gdx.gl.glDisable(GL20.GL_CULL_FACE);
+        skyShader.bind();
+        skyShader.setUniformMatrix("u_invProjectionView",camera.invProjectionView);
+        skyShader.setUniformf("u_stormBolt",state.stormBolt?1f:0f);
+        skyShader.setUniformf("u_boltSeed",state.boltSeed%64);
+        skyShader.setUniformf("u_submersion",underAmount);
+        common(skyShader,camera,state,storm);
+        skyMesh.render(skyShader,GL20.GL_TRIANGLES);
+        Gdx.gl.glDepthMask(true);
     }
 
     private void configureOcean(ShaderProgram shader, PerspectiveCamera camera, SceneState state, float storm) {
@@ -1189,6 +1210,11 @@ public final class WorldRenderer implements Disposable {
 
     private void bindAtmosphere(ShaderProgram shader, SceneState s, float storm) {
         shader.setUniformf("u_sunDirection",sunDirection);
+        if(shader.hasUniform("u_cloudNoise")) {
+            cloudNoise.bind(CloudNoise.UNIT);
+            shader.setUniformi("u_cloudNoise",CloudNoise.UNIT);
+            Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0);
+        }
         shader.setUniformf("u_time",s.time);
         shader.setUniformf("u_storm",storm);
         if(shader.hasUniform("u_dayProgress"))shader.setUniformf("u_dayProgress",MathUtils.clamp(s.dayProgress,0,1));
@@ -2128,7 +2154,7 @@ public final class WorldRenderer implements Disposable {
         if(ashoreScene!=null)ashoreScene.dispose();
         if(endingActors!=null)endingActors.dispose();
         batch.dispose();
-        skyMesh.dispose();oceanMesh.dispose();shoreOceanMesh.dispose();horizonMesh.dispose();rainMesh.dispose();
+        skyMesh.dispose();cloudNoise.dispose();oceanMesh.dispose();shoreOceanMesh.dispose();horizonMesh.dispose();rainMesh.dispose();
         skyShader.dispose();oceanShader.dispose();openOceanShader.dispose();underOceanShader.dispose();shoreOceanShader.dispose();shoreHullOceanShader.dispose();hullWaterShader.dispose();rainShader.dispose();
         worldTarget.dispose();shadows.dispose();flows.dispose();ocean.dispose();waterMaterial.dispose();wake.dispose();caustics.dispose();shoreSim.dispose();coast.dispose();
         toolIcons.dispose();
