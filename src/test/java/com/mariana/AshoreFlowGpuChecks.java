@@ -17,7 +17,7 @@ import static com.mariana.MarianaGame.HomecomingView.*;
 /**
  * Drives the real game through Day 1's ride home and a full Day 2 loop:
  * morning card, waking, the boat, the haul page, the ride home, the house scenes, the picture and the bed.
- * Captures land in build/ashore-flow/. Run: java -cp build/dev/build/test-classes;build/dev/build/classes;lib/* com.mariana.AshoreFlowGpuChecks
+ * Captures land in build/ashore-flow/; each run first deletes the PNGs already there. Run: java -cp build/dev/build/test-classes;build/dev/build/classes;lib/* com.mariana.AshoreFlowGpuChecks
  */
 public final class AshoreFlowGpuChecks extends ApplicationAdapter {
     private record Step(String name, BooleanSupplier ready, Runnable action) {}
@@ -151,6 +151,8 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
     @Override public void create(){
         try{
             root=Files.createDirectories(Path.of(System.getProperty("ashore.captures","build/ashore-flow")));
+            // Start from an empty sheet: leftover shots from older builds would be reviewed as current.
+            try(var stale=Files.newDirectoryStream(root,"*.png")){for(Path shot:stale)Files.delete(shot);}
             Path run=Files.createTempDirectory(Files.createDirectories(Path.of("build/ashore-flow/run")),"save-");
             game=new MarianaGame(run.resolve("save.properties"),run,false,true,false,null,
                 new SettingsStore(run.resolve("settings.properties")),new GameSettings().with(GameSettings.Key.MSAA,0));

@@ -15,7 +15,7 @@ import static com.mariana.MarianaGame.HomecomingView.*;
 /**
  * Drives the real game through every day's Morning: the house before dawn, a Spot, the walk past the
  * Neighbour, the bangka, then the first frame at sea. Day 2 is walked on foot end to end and timed.
- * Captures land in build/mornings-phase1/. Run:
+ * Captures land in build/mornings-phase1/; each run first deletes the PNGs already there. Run:
  * java -cp build/dev/build/test-classes;build/dev/build/classes;lib/* com.mariana.MorningsGpuChecks
  */
 public final class MorningsGpuChecks extends ApplicationAdapter {
@@ -190,6 +190,8 @@ public final class MorningsGpuChecks extends ApplicationAdapter {
     @Override public void create(){
         try{
             root=Files.createDirectories(Path.of(System.getProperty("mornings.captures","build/mornings-phase1")));
+            // Start from an empty sheet: leftover shots from older builds would be reviewed as current.
+            try(var stale=Files.newDirectoryStream(root,"*.png")){for(Path shot:stale)Files.delete(shot);}
             Path run=Files.createTempDirectory(Files.createDirectories(Path.of("build/mornings-phase1/run")),"save-");
             game=new MarianaGame(run.resolve("save.properties"),run,false,true,false,null,
                 new SettingsStore(run.resolve("settings.properties")),new GameSettings().with(GameSettings.Key.MSAA,0));

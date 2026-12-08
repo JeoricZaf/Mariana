@@ -1,7 +1,7 @@
 """0-token screenshot gate and contact-sheet packer for Mariana in-game captures.
 
-Checks luminance, darkness/lit expectations, blank/solid frames, and optional diffs
-against a previous capture directory, then packs all screenshots into ONE labeled
+Checks luminance, darkness/lit expectations, blank/solid frames, stale leftovers (a shot
+much older than the newest one beside it), and optional diffs against a previous capture directory, then packs all screenshots into ONE labeled
 contact sheet so agents inspect 1 image instead of N.
 
 Example:
@@ -126,6 +126,9 @@ def main() -> int:
                         help="Assert matching filenames have mean_luma <= threshold (e.g. '*day5*=35')")
     parser.add_argument("--expect-lit", action="append", default=[], type=parse_rule,
                         help="Assert matching filenames have mean_luma >= threshold (e.g. '*day[1-4]*=40')")
+    parser.add_argument("--max-age-gap", type=float, default=60.0,
+                        help="Flag a shot taken this many minutes before the newest PNG in its folder, "
+                             "usually a leftover from an older build (default: 60; 0 disables)")
     parser.add_argument("--fail-on-issues", action="store_true", help="Exit 2 if any check fails")
     args = parser.parse_args()
 
@@ -140,12 +143,19 @@ def main() -> int:
         return 1
 
     metrics = [image_metrics(p, args.prev_dir) for p in pngs]
+    newest: dict[Path, float] = {}
+    for p in pngs:
+        newest[p.parent] = max(newest.get(p.parent, 0.0), p.stat().st_mtime)
     metrics_by_name = {m["file"]: m for m in metrics}
     issues_by_name: dict[str, list[str]] = {}
 
-    for m in metrics:
+    for p, m in zip(pngs, metrics):
         name = m["file"]
         errs: list[str] = []
+        gap = (newest[p.parent] - p.stat().st_mtime) / 60
+        if args.max_age_gap > 0 and gap > args.max_age_gap:
+            errs.append(f"stale: taken {gap:.0f} min before the newest shot in {p.parent.name}/; "
+                        "delete it or recapture (--max-age-gap 0 if intended)")
         if m["std_luma"] < args.min_std:
             errs.append(f"blank/solid frame (std_luma={m['std_luma']} < {args.min_std})")
         for pat, max_luma in args.expect_dark:
