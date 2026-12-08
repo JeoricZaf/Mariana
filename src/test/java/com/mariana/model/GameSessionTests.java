@@ -158,6 +158,16 @@ public final class GameSessionTests {
         run("day one Augustin model has its clips, acting bones and maps", com.mariana.render.AugustinModelChecks::verify);
         run("painted village cast resolves its models, animation tracks, skin palettes and maps", com.mariana.render.NpcModelChecks::verify);
         run("shipped character clips preserve joint limits and blend continuity", com.mariana.render.CharacterAnimationChecks::verify);
+        run("pose harness rig axes: body frame, long axes and mirrored limits on every model", com.mariana.model.pose.PoseHarnessChecks::rigAxes);
+        run("pose harness fuzz: 6,000 hostile inputs stay finite, inside limits, unstretched and speed-capped", com.mariana.model.pose.PoseHarnessChecks::fuzz);
+        run("pose harness keeps knees and elbows from bending backward", com.mariana.model.pose.PoseHarnessChecks::hingeInversion);
+        run("pose harness stops diagonal dislocations at shoulder, hip and ankle", com.mariana.model.pose.PoseHarnessChecks::diagonalDislocation);
+        run("pose harness ignores hemisphere flips and eases teleports", com.mariana.model.pose.PoseHarnessChecks::hemisphereAndTeleport);
+        run("pose harness pushes a hand out of the chest and head", com.mariana.model.pose.PoseHarnessChecks::selfCollision);
+        run("pose gate passes sound clips and corrects only the listed ones", com.mariana.render.PoseGateChecks::shippedClips);
+        run("pose gate hands the clip back on release", com.mariana.render.PoseGateChecks::releaseRestoresTheClip);
+        run("Maria's chores through the pose gate stay finite and under 8 m/s", com.mariana.render.PoseGateChecks::mariaChoreSequence);
+        run("character poses reach the screen only through the pose gate", com.mariana.render.PoseGateChecks::singleChokePoint);
         run("Bystanders keep village routes clear and the boat mechanic stays at the upgrade trigger", StoryRunnerChecks::bystanders);
         run("Day 3 Neighbours face the banner and talking to Mama is optional", StoryRunnerChecks::dayThreeHome);
         run("Maria does chores before and after breakfast, comes back for Carlo and holds film marks", NpcRoutineChecks::mariaMorningChores);

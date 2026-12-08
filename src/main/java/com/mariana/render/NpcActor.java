@@ -11,7 +11,9 @@ import com.mariana.model.HousePlan;
 import com.mariana.model.NpcStaging.Move;
 import com.mariana.model.NpcStaging.Pose;
 import com.mariana.render.AugustinActor.TurnAnimation;
+import java.util.EnumSet;
 import java.util.Random;
+import java.util.Set;
 
 /** Animation and live acting for one ashore cast member. */
 final class NpcActor {
@@ -53,10 +55,14 @@ final class NpcActor {
     }
 
     private static final float BLEND_SECONDS = .16f;
+    /** Moves that keep both feet on the floor, so the gate checks the soles against it. */
+    private static final Set<Move> STANDING = EnumSet.of(Move.IDLE, Move.TALK, Move.WALK, Move.TURN, Move.HOLD,
+        Move.CARRY, Move.PLACE, Move.FOLD_ARMS, Move.LISTEN, Move.NOD, Move.GREET, Move.CROUCH, Move.WALK_RELAXED);
     private static final float BLINK = .17f, LID_CLOSED = 34f;
     static final float CHILD_FLOOR_LIFT = .050f, CHILD_FLOOR_PITCH = 7f;
     private final Profile profile;
     private final ModelInstance body;
+    private final PoseGate gate;
     private final TurnAnimation animation;
     private final Node head, leftHand, rightHand;
     private final PosedBone leftLid, rightLid;
@@ -66,13 +72,14 @@ final class NpcActor {
     private final Vector3 aim = new Vector3(), at = new Vector3();
     private final Matrix4 modelFromWorld = new Matrix4();
     private Move move;
-    private boolean timed, looking;
+    private boolean timed, looking, seated;
     private float gazeYaw, gazePitch, gazeWeight;
     private float nextBlink, blinkElapsed = BLINK;
 
     NpcActor(Model model, Profile profile) {
         this.profile = profile;
         body = new ModelInstance(model);
+        gate = new PoseGate(profile.model, body);
         head = bone("head");
         gaze = new Gaze(bone("spine_03"), bone("neck_01"), head);
         leftHand = bone("hand_l");
@@ -91,7 +98,9 @@ final class NpcActor {
     ModelInstance instance() { return body; }
 
     void update(Pose pose, float floor, float dt) {
+        gate.release();
         restoreActing();
+        seated = pose.seating() > 0;
         boolean timedMove = pose.phase() >= 0;
         if (move != pose.move() || timed != timedMove) {
             float speed = timedMove ? 0 : 1;
@@ -124,6 +133,7 @@ final class NpcActor {
         }
     }
 
+    /** Call after {@link #lookAt}, which commits the pose the hands are read from. */
     Vector3 cakePosition(Vector3 out) {
         // Centre the level platter between Maria's palms as the grip closes during the reach.
         out.set(rightPalm).mul(rightHand.globalTransform)
@@ -135,9 +145,14 @@ final class NpcActor {
         return head.globalTransform.getTranslation(out).mul(body.transform);
     }
 
+    /** Lays the live acting over the clip and commits the pose; the body is drawable only after this. */
     void lookAt(Vector3 target, float dt) {
-        if (move == Move.SLEEP) return;
-        if (restoreActing()) body.calculateTransforms();
+        boolean released = gate.release();
+        if (move == Move.SLEEP) {
+            gate.commit(dt, false, 0);
+            return;
+        }
+        if (restoreActing() | released) body.calculateTransforms();
         if (target != null) {
             head.globalTransform.getTranslation(at);
             aim.set(target).mul(modelFromWorld.set(body.transform).inv()).sub(at).nor();
@@ -153,7 +168,7 @@ final class NpcActor {
         gazeWeight = MathUtils.lerp(gazeWeight, hasTarget ? 1 : 0, settle);
         gaze.apply(gazeYaw, gazePitch, gazeWeight);
         if (blinkRandom != null) blink(dt);
-        body.calculateTransforms();
+        gate.commit(dt, !seated && STANDING.contains(move), 0);
     }
 
     private boolean restoreActing() {

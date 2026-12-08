@@ -156,11 +156,11 @@ final class AshoreScene implements Disposable {
                     : pose.seating() > 0 ? 0 : SLAB;
                 NpcActor actor = actors.stage("house", pose, floor, actTime);
                 housePeople.put(pose.cast(), actor);
-                if (pose.cast() == Cast.MARIA && cast.cake() == Cake.HELD) actor.cakePosition(platter);
             }
             for (Pose pose : cast.people()) {
                 NpcActor actor = housePeople.get(pose.cast());
                 actor.lookAt(houseGaze(pose.look(), camera), dt);
+                if (pose.cast() == Cast.MARIA && cast.cake() == Cake.HELD) actor.cakePosition(platter);
                 batch.render(actor.instance(), room);
             }
             switch (cast.cake()) {

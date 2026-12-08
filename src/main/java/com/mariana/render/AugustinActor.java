@@ -34,6 +34,7 @@ final class AugustinActor {
     private static final float BLINK = .17f, LID_CLOSED = 34, WINK = .42f;
 
     private final ModelInstance body;
+    private final PoseGate gate;
     private final TurnAnimation animation;
     private final Node head, footL, footR;
     private final Gaze gaze;
@@ -74,6 +75,7 @@ final class AugustinActor {
         }
         animation.setAnimation(Clip.STAND.id, -1);
         animation.update(0);
+        gate = new PoseGate("augustin", body);
     }
 
     ModelInstance instance() { return body; }
@@ -90,6 +92,7 @@ final class AugustinActor {
      * @param target world point he looks at; @param winks a new count winks one eye at the child
      */
     void update(float dt, Matrix4 boat, AugustinRoutine.Pose pose, Vector3 target, int winks) {
+        gate.release();
         restoreActing();
         Clip turn = pose.clip();
         if (pose.clips() != seen) {
@@ -121,7 +124,7 @@ final class AugustinActor {
         }
         body.transform.set(boat).translate(pose.x(), BoatDeck.FLOOR_Y, pose.z()).rotate(Vector3.Y, yaw);
         if (winks != this.winks) { if (this.winks >= 0) wink = 0; this.winks = winks; }
-        act(dt, target, pose.gazeWeight());
+        act(dt, target, pose.gazeWeight(), turn != Clip.CROUCH && turn != Clip.KNEEL);
         local.idt().translate(pose.x(), BoatDeck.FLOOR_Y, pose.z()).rotate(Vector3.Y, yaw);
         foot(footL, 0); foot(footR, 3);
     }
@@ -134,11 +137,12 @@ final class AugustinActor {
 
     /** Seated at the engine for the ride home. */
     void sit(float dt, Vector3 target) {
+        gate.release();
         restoreActing();
         Clip before = clipOf(animation.current);
         if (before != Clip.SIT) { animation.setAnimation(Clip.SIT.id, -1); seen = -1; }
         animation.update(dt);
-        act(dt, target, 1);
+        act(dt, target, 1, false);
     }
 
     private void restoreActing() {
@@ -160,7 +164,8 @@ final class AugustinActor {
         return desc == null || desc.animation == null ? null : Clip.of(desc.animation.id);
     }
 
-    private void act(float dt, Vector3 target, float want) {
+    /** Lays the live acting over the clip and commits the pose through the gate; @param grounded feet on the deck */
+    private void act(float dt, Vector3 target, float want, boolean grounded) {
         weight += (want - weight) * (1 - (float) Math.exp(-dt * 4f));
         inverse.set(body.transform).inv();
         head.globalTransform.getTranslation(at);
@@ -197,7 +202,7 @@ final class AugustinActor {
         float winked = Math.max(lid, MathUtils.sin(wink * MathUtils.PI) * LID_CLOSED);
         lidL.edit().rotate(Vector3.X, BLINK_SIGN * winked);
         lidR.edit().rotate(Vector3.X, BLINK_SIGN * lid);
-        body.calculateTransforms();
+        gate.commit(dt, grounded, 0);
     }
 
     private void follow(Vector3 direction, Vector3 target, float weight) {

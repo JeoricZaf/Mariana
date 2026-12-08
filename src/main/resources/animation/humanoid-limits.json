@@ -1,0 +1,117 @@
+{
+  "schema": "mariana-humanoid-limits/1",
+  "units": "Angles in degrees, speeds in degrees per second, accelerations in degrees per second squared, lengths in metres unless a key says it is a fraction of a bone length.",
+  "calibration": "Hip, ankle, shoulder, wrist and forearm limits are fitted to the shipped clips judged sound (plus about 5 deg). Clips left outside on purpose and corrected at runtime: walk-carry (hip extension past 45 deg) and Augustin's confused (upper-arm roll past 85 deg). Forearm roll past 25 deg passes to the wrist and knee counter-roll to the foot, so place, hold and yes keep their pose. Fingers, spine, neck, eyes, knees and elbow flexion use anatomical ranges; finger middle and end joints allow 20 deg of roll for the bind pose's own splay.",
+  "conventions": "Swing keys name the body direction the bone's tip moves toward, measured on the bind pose: forward, back, up, down, left, right, or out/in (away from or toward the midline, by side). Twist ranges are written for the left side and midline, as rotation about the bone's tip-pointing long axis by the right-hand rule; right-side bones mirror them.",
+
+  "bodyFrame": {"up": ["pelvis", "neck_01"], "left": ["thigh_r", "thigh_l"], "forward": ["foot_l", "ball_l"]},
+  "longAxis": [0, 0, -1],
+  "axisCheckDegrees": 3,
+  "mirrorCheckDegrees": 8,
+
+  "free": ["pelvis"],
+  "patterns": "In bone names, * stands for the side letter (l or r) and ** for any run of characters.",
+  "locked": ["Root", "jaw", "lip_**", "mouth_**", "cheek_*", "brow_**", "eyelid_lower_*"],
+
+  "defaults": {"maxSpeed": 720, "maxAccel": 60000},
+  "root": {"maxOffsetTorsos": 2.0},
+  "temporal": {"inertializationHalfLife": 0.06, "maxDt": 0.1, "nominalDt": 0.016666668, "pelvisMaxSpeed": 4.0, "effectorMaxSpeed": 4.0},
+  "tolerance": {"angleDegrees": 0.05, "translation": 0.0005, "stretchReport": 0.002},
+
+  "joints": [
+    {"bones": ["spine_01"], "type": "ball",
+     "swing": {"forward": 30, "back": 20, "left": 15, "right": 15}, "twist": [-10, 10], "maxSpeed": 400, "maxAccel": 12000},
+    {"bones": ["spine_02"], "type": "ball",
+     "swing": {"forward": 38, "back": 20, "left": 18, "right": 18}, "shape": {"forward/left": 4, "forward/right": 4}, "twist": [-20, 20], "maxSpeed": 400, "maxAccel": 12000},
+    {"bones": ["spine_03"], "type": "ball",
+     "swing": {"forward": 38, "back": 20, "left": 18, "right": 18}, "shape": {"forward/left": 4, "forward/right": 4}, "twist": [-30, 30], "maxSpeed": 450, "maxAccel": 12000},
+    {"bones": ["neck_01"], "type": "ball",
+     "swing": {"forward": 35, "back": 40, "left": 25, "right": 25}, "twist": [-40, 40], "maxSpeed": 500, "maxAccel": 10000},
+    {"bones": ["head"], "type": "ball",
+     "swing": {"forward": 30, "back": 35, "left": 25, "right": 25}, "twist": [-45, 45], "maxSpeed": 600, "maxAccel": 10000},
+
+    {"bones": ["clavicle_*"], "type": "ball",
+     "swing": {"up": 35, "down": 20, "forward": 25, "back": 20}, "twist": [-35, 35], "maxSpeed": 300, "maxAccel": 5000},
+    {"bones": ["upperarm_*"], "type": "ball",
+     "swing": {"forward": 115, "back": 72, "up": 80, "down": 95},
+     "shape": {"forward/up": 4, "forward/down": 4, "back/down": 4, "back/up": 1}, "twist": [-85, 85], "maxSpeed": 1500, "maxAccel": 100000},
+    {"bones": ["lowerarm_*"], "type": "hinge", "flexToward": "forward", "zero": "straight", "offAxis": "parent",
+     "flex": [0, 150], "twistExcess": "child:hand_*", "twist": [-25, 25], "maxSpeed": 1800, "maxAccel": 120000},
+    {"bones": ["hand_*"], "type": "ball",
+     "swing": {"down": 75, "up": 70, "forward": 52, "back": 37}, "twist": [-90, 90], "maxSpeed": 1800, "maxAccel": 120000},
+
+    {"bones": ["thigh_*"], "type": "ball",
+     "swing": {"forward": 121, "back": 45, "out": 75, "in": 30}, "shape": {"forward/out": 4, "forward/in": 1, "back/out": 1.2}, "twist": [-57, 35], "maxSpeed": 1200, "maxAccel": 90000},
+    {"bones": ["calf_*"], "type": "hinge", "flexToward": "back", "zero": "straight", "offAxis": "parent",
+     "flex": [0, 155], "twistExcess": "child:foot_*", "twist": [0, 0], "maxSpeed": 1800, "maxAccel": 90000},
+    {"bones": ["foot_*"], "type": "ball",
+     "swing": {"up": 40, "down": 88, "out": 44, "in": 50}, "shape": {"up/in": 4, "down/out": 4, "up/out": 1.3, "down/in": 1}, "twist": [-23, 44], "maxSpeed": 1000, "maxAccel": 90000},
+    {"bones": ["ball_*"], "type": "hinge", "flexToward": "down", "zero": "bind",
+     "flex": [-60, 40], "twist": [0, 0], "maxSpeed": 900, "maxAccel": 30000},
+
+    {"bones": ["index_01_*", "middle_01_*", "ring_01_*", "pinky_01_*"], "type": "ball",
+     "swing": {"down": 95, "up": 30, "forward": 25, "back": 25}, "twist": [-15, 15], "maxSpeed": 1500, "maxAccel": 30000},
+    {"bones": ["index_02_*", "middle_02_*", "ring_02_*", "pinky_02_*"], "type": "hinge", "flexToward": "down",
+     "zero": "straight", "offAxis": "parent", "flex": [-5, 115], "twist": [-20, 20], "maxSpeed": 1500, "maxAccel": 30000},
+    {"bones": ["index_03_*", "middle_03_*", "ring_03_*", "pinky_03_*"], "type": "hinge", "flexToward": "down",
+     "zero": "straight", "offAxis": "parent", "flex": [-5, 95], "twist": [-20, 20], "maxSpeed": 1500, "maxAccel": 30000},
+    {"bones": ["thumb_01_*", "thumb_02_*", "thumb_03_*"], "type": "ball",
+     "swing": {"up": 50, "down": 50, "left": 50, "right": 50}, "twist": [-35, 35], "maxSpeed": 1500, "maxAccel": 30000},
+
+    {"bones": ["eye_*"], "type": "ball", "zero": "bind",
+     "swing": {"left": 40, "right": 40, "up": 30, "down": 35}, "twist": [-3, 3], "maxSpeed": 900, "maxAccel": 200000},
+    {"bones": ["eyelid_upper_*"], "type": "hinge", "flexToward": "down", "zero": "bind",
+     "flex": [-10, 50], "twist": [0, 0], "maxSpeed": 2400, "maxAccel": 200000}
+  ],
+
+  "chains": [
+    {"bones": ["spine_01", "spine_02", "spine_03"], "weights": [0.30, 0.35, 0.35]},
+    {"bones": ["neck_01", "head"], "weights": [0.40, 0.60]}
+  ],
+
+  "twistHelpers": [
+    {"bone": "upperarm_twist_01_*", "driver": "upperarm_*", "fraction": -0.25},
+    {"bone": "lowerarm_twist_01_*", "driver": "hand_*", "fraction": 0.40},
+    {"bone": "thigh_twist_01_*", "driver": "thigh_*", "fraction": -0.25}
+  ],
+
+  "ik": {
+    "chains": {
+      "arm_*": {"bones": ["upperarm_*", "lowerarm_*", "hand_*"], "pole": {"down": 1.0, "out": 0.4, "back": 0.2}},
+      "leg_*": {"bones": ["thigh_*", "calf_*", "foot_*"], "pole": {"forward": 1.0}}
+    },
+    "softReachStart": 0.98,
+    "maxReach": 0.995,
+    "targetBoxHalfHeights": 1.5,
+    "spineAssist": {"bones": ["spine_01", "spine_02", "spine_03"], "stiffness": [8.0, 4.0, 2.0], "maxDegrees": 20}
+  },
+
+  "capsules": {
+    "radiusUnit": "fraction of the bind distance from pelvis to neck_01",
+    "segments": {
+      "torso": {"from": "pelvis", "to": "spine_03", "radius": 0.22},
+      "chest": {"from": "spine_03", "to": "neck_01", "radius": 0.20, "fromOffset": 0.25},
+      "head": {"from": "head", "to": "head", "radius": 0.17, "toUp": 0.32, "fromUp": 0.10},
+      "upperarm_*": {"from": "upperarm_*", "to": "lowerarm_*", "radius": 0.07, "fromOffset": 0.2},
+      "forearm_*": {"from": "lowerarm_*", "to": "hand_*", "radius": 0.06},
+      "hand_*": {"from": "hand_*", "to": "middle_01_*", "radius": 0.06},
+      "thigh_*": {"from": "thigh_*", "to": "calf_*", "radius": 0.10, "fromOffset": 0.15},
+      "shin_*": {"from": "calf_*", "to": "foot_*", "radius": 0.07}
+    },
+    "pairs": [
+      ["forearm_*", "torso"], ["forearm_*", "chest"], ["forearm_*", "head"],
+      ["hand_*", "torso"], ["hand_*", "chest"], ["hand_*", "head"],
+      ["upperarm_*", "head"],
+      ["thigh_l", "thigh_r"], ["shin_l", "shin_r"], ["shin_l", "thigh_r"], ["shin_r", "thigh_l"]
+    ],
+    "pushJoints": {"upperarm_*": "upperarm_*", "forearm_*": "upperarm_*", "hand_*": "upperarm_*",
+                   "thigh_*": "thigh_*", "shin_*": "thigh_*"},
+    "iterations": 6,
+    "slop": 0.002
+  },
+
+  "ground": {"soleBones": ["foot_*", "ball_*"], "sinkTolerance": 0.03, "floatTolerance": 0.06, "supportMargin": 0.08},
+  "mass": {"pelvis": 0.14, "spine_01": 0.10, "spine_02": 0.10, "spine_03": 0.13, "head": 0.08,
+           "upperarm_*": 0.028, "lowerarm_*": 0.016, "hand_*": 0.006,
+           "thigh_*": 0.10, "calf_*": 0.046, "foot_*": 0.014}
+}
