@@ -6,11 +6,18 @@ import os
 import subprocess
 import unittest
 
+ROOT = Path(__file__).resolve().parents[1]
+# The same interpreters tools/graphify.cmd looks for, in the same order.
+PROJECT_PYTHONS = (ROOT / ".graphify-runtime" / "venv" / "Scripts" / "python.exe",
+                   ROOT / ".graphify-venv" / "Scripts" / "python.exe")
+
 
 class GraphifyLauncherTests(TestCase):
     @unittest.skipUnless(os.name == "nt", "Windows launcher")
+    @unittest.skipUnless(any(p.is_file() for p in PROJECT_PYTHONS),
+                         "graphify project runtime not set up; run python tools/graphify.py setup")
     def test_windows_launcher_runs_pinned_graphify_without_python_on_path(self):
-        root = Path(__file__).resolve().parents[1]
+        root = ROOT
         launcher = root / "tools" / "graphify.cmd"
         self.assertTrue(launcher.is_file(), "Windows Graphify entry point is missing")
         env = os.environ.copy()
