@@ -9,13 +9,13 @@ import java.util.List;
 import java.util.Properties;
 import java.util.Set;
 
-import static com.mariana.model.FatherVoice.required;
+import static com.mariana.model.AugustinVoice.required;
 
 /** One dawn's story state. Matching scenes queue once in file order for each event. */
 public final class StoryRunner {
     public enum Kind { MONOLOGUE, CUTSCENE }
 
-    private record Line(String speaker, String text) {}
+    private record Line(String speaker, String text, VoiceBlips.Typing typing) {}
     private record Scene(String id, Kind kind, String trigger, List<Line> lines) {}
 
     private final List<Scene> scenes;
@@ -46,7 +46,7 @@ public final class StoryRunner {
 
     public static StoryRunner load(int day) {
         try {
-            Properties script = FatherVoice.loadScript(day);
+            Properties script = AugustinVoice.loadScript(day);
             List<Scene> scenes = new ArrayList<>();
             Set<String> ids = new HashSet<>();
             for (String id : required(script, "scenes").split(",", -1)) {
@@ -60,14 +60,14 @@ public final class StoryRunner {
                 for (int i = 1; script.containsKey(prefix + "line." + i); i++) {
                     String key = prefix + "line." + i;
                     String[] parts = required(script, key).split("\\|", 2);
-                    String speaker = FatherVoice.plain(parts[0]);
-                    String text = parts.length == 2 ? FatherVoice.plain(parts[1]) : "";
+                    String speaker = AugustinVoice.plain(parts[0]);
+                    String text = parts.length == 2 ? AugustinVoice.plain(parts[1]) : "";
                     if (speaker.isEmpty() || text.isEmpty())
                         throw new IllegalArgumentException("Expected speaker | text at " + key);
                     for (String beat : text.split("\\|", -1)) {
                         beat = beat.trim();
                         if (beat.isEmpty()) throw new IllegalArgumentException("Empty beat at " + key);
-                        lines.add(new Line(speaker, beat));
+                        lines.add(new Line(speaker, beat, VoiceBlips.type(speaker, day, beat)));
                     }
                 }
                 if (lines.isEmpty()) throw new IllegalArgumentException("Missing " + prefix + "line.1");
@@ -188,10 +188,26 @@ public final class StoryRunner {
     public String speaker() { return queue.isEmpty() ? "" : currentLine().speaker(); }
     public String line() { return queue.isEmpty() ? "" : currentLine().text(); }
     public int lineIndex() { return lineIndex; }
+    /** The current line's typing and voice blips. */
+    public VoiceBlips.Typing typing() { return queue.isEmpty() ? VoiceBlips.Typing.NONE : currentLine().typing(); }
+    /** Seconds the current Monologue line has been up; cutscene lines are timed by their director. */
+    public float lineAge() { return lineAge; }
     private Line currentLine() { return queue.element().lines().get(lineIndex); }
 
     /** Seconds a cutscene line stays on screen before a click may skip it. */
     public static final float SKIP_GUARD = .3f;
+
+    /**
+     * On foot, after {@link #SKIP_GUARD} seconds a click finishes a Monologue line still typing,
+     * or moves to the next line once it has typed out.
+     */
+    public boolean skipMonologueLine() {
+        if (kind() != Kind.MONOLOGUE || lineAge < SKIP_GUARD) return false;
+        float typed = typing().duration();
+        if (lineAge < typed - 1e-3f) lineAge = typed;
+        else advanceLine();
+        return true;
+    }
 
     public void advanceLine() {
         if (queue.isEmpty()) return;
@@ -206,7 +222,7 @@ public final class StoryRunner {
     public void update(float dt) {
         if (!Float.isFinite(dt) || dt <= 0) return;
         while (kind() == Kind.MONOLOGUE) {
-            float remaining = Math.max(3f, 1.6f + line().length() * .065f) - lineAge;
+            float remaining = VoiceBlips.seconds(Math.max(3f, 1.6f + line().length() * .065f), typing()) - lineAge;
             if (dt < remaining) {
                 lineAge += dt;
                 return;

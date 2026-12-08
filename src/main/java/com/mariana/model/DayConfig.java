@@ -23,9 +23,9 @@ public record DayConfig(int day, float durationSeconds, int foodTarget, String n
 
     private static DayConfig load(int day, int target, float storm, float minDelay, float maxDelay, int hazards) {
         try {
-            Properties script = FatherVoice.loadScript(day);
-            return new DayConfig(day, 180f, target, FatherVoice.required(script, "day.name"),
-                FatherVoice.required(script, "day.story"), FatherVoice.required(script, "day.forecast"),
+            Properties script = AugustinVoice.loadScript(day);
+            return new DayConfig(day, 180f, target, AugustinVoice.required(script, "day.name"),
+                AugustinVoice.required(script, "day.story"), AugustinVoice.required(script, "day.forecast"),
                 storm, minDelay, maxDelay, hazards);
         } catch (IOException | IllegalArgumentException e) {
             throw new IllegalStateException("Invalid day " + day + " forecast or story", e);

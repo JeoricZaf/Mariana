@@ -41,8 +41,8 @@ public final class DayOneEndGpuChecks extends ApplicationAdapter {
             game.render();
             var session=(GameSession)get("session");
             var skip=(TimeSkip)get("timeSkip");
-            var father=(FatherVoice)get("father");
-            check(!father.moment().equals("day_end")&&!father.act().equals("shoulder"),"Day 1 never plays the farewell");
+            var augustin=(AugustinVoice)get("augustin");
+            check(!augustin.moment().equals("day_end")&&!augustin.act().equals("shoulder"),"Day 1 never plays the farewell");
             if(frame==450){
                 check(session.dayNumber()==1&&session.phase()==GameSession.Phase.PLAYING,"Campaign Day 1 is playing");
                 capture("day-1-fishing-end");call("finishDay");

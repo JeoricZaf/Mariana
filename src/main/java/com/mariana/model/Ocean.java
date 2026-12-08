@@ -129,9 +129,9 @@ public final class Ocean {
             Fish.Species species = nextSpecies();
             for (int slot = 0; slot < school.capacity; slot++) {
                 if(storyFish && slot==0 && day==3 && group==1)
-                    swimmers.add(new Swimmer(nextId++, Fish.Species.TUNA, 8.6f, .4f, random.nextFloat()*FULL_TURN, school, slot));
+                    swimmers.add(new Swimmer(nextId++, storyCatch(day), 8.6f, .4f, random.nextFloat()*FULL_TURN, school, slot));
                 else if(storyFish && slot==0 && day==4 && group==0)
-                    swimmers.add(new Swimmer(nextId++, Fish.Species.UNIDENTIFIED, -8.6f, .4f, random.nextFloat()*FULL_TURN, school, slot));
+                    swimmers.add(new Swimmer(nextId++, storyCatch(day), -8.6f, .4f, random.nextFloat()*FULL_TURN, school, slot));
                 else spawn(school, slot, species);
             }
             angle+=.50f+(FULL_TURN-SCHOOL_COUNT*.50f)*gaps[group]/totalGap;
@@ -233,8 +233,23 @@ public final class Ocean {
         FishView view() {return new FishView(id,species,x,z,heading,activity);}
     }
 
+    /** Story days open species in order: Day 1 two, Day 2 four, Day 3 five, Day 4 on all six. */
+    private static int storySpecies(int day) { return day==1?2:day==2?4:day==3?5:ACTIVE.length; }
+
+    /** Spawn weight of each species a story day's ocean can hold, in spawn order. */
+    static java.util.Map<Fish.Species,Integer> storySpeciesWeights(int day) {
+        var weights=new java.util.LinkedHashMap<Fish.Species,Integer>();
+        for(int i=0;i<storySpecies(day);i++)weights.put(ACTIVE[i],WEIGHTS[i]);
+        return java.util.Collections.unmodifiableMap(weights);
+    }
+
+    /** The one placed story fish a story day's ocean holds (see reset), or null. */
+    static Fish.Species storyCatch(int day) {
+        return day==3?Fish.Species.TUNA:day==4?Fish.Species.UNIDENTIFIED:null;
+    }
+
     Fish.Species nextSpecies() {
-        int available=storyFish&&day<=3?(day==1?2:day==2?4:5):ACTIVE.length;
+        int available=storyFish&&day<=3?storySpecies(day):ACTIVE.length;
         int total=0;
         for(int i=0;i<available;i++)total+=WEIGHTS[i];
         int draw=random.nextInt(total);

@@ -25,6 +25,8 @@ public final class SceneState {
     /** Morning light before dawn: 1 dark blue with lamps lit, 0 the 05:00 light at sea. */
     public float predawn;
     public boolean stormBolt;
+    /** Which strike the bolt belongs to: seeds its bearing, zigzag and fork. */
+    public int boltSeed;
     public int day = 1;
     public boolean fishing;
     public boolean fishOnLine;
@@ -45,13 +47,12 @@ public final class SceneState {
     public List<com.mariana.model.BirdHazard.View> birds=List.of();
     public boolean cinematic, aboardFilm;
 
-    public boolean dayOneRideHome() { return aboardFilm && father; }
-    /** Day 1's father on the bow deck: where he looks, the clip he acts and the loop he rests in. */
-    public boolean father;
-    public com.mariana.model.FatherVoice.Gaze fatherGaze = com.mariana.model.FatherVoice.Gaze.CHILD;
-    public float fatherActTime;
-    public int fatherActs;
-    public String fatherAct = "", fatherBase = "sit-idle";
+    public boolean dayOneRideHome() { return aboardFilm && augustin; }
+    /** Augustin aboard on Day 1: where he looks, where he stands and the clip he plays, and his winks at the child. */
+    public boolean augustin;
+    public com.mariana.model.AugustinVoice.Gaze augustinGaze = com.mariana.model.AugustinVoice.Gaze.CHILD;
+    public com.mariana.model.AugustinRoutine.Pose augustinPose = new com.mariana.model.AugustinRoutine().pose();
+    public int augustinWinks;
     public boolean shore;
     /** Carlo is inside the family home; the camera is in house-local metres. */
     public boolean indoors;
@@ -63,7 +64,6 @@ public final class SceneState {
     /** The ending camera is in deck-local metres (Carlo's seat on the bangka). */
     public boolean endingAboard;
     public com.mariana.model.EndingDirector.Beat endingBeat;
-    public String endingCredit = "";
     public float endingProgress, endingRoll;
     /** 0 = engine off and still; drives its shake, the propeller and the engine sound together. */
     public float engineThrottle;

@@ -3,7 +3,6 @@ package com.mariana.render;
 import com.badlogic.gdx.graphics.g3d.Model;
 import com.badlogic.gdx.graphics.g3d.ModelInstance;
 import com.badlogic.gdx.graphics.g3d.model.Node;
-import com.badlogic.gdx.graphics.g3d.utils.AnimationController;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Quaternion;
@@ -11,7 +10,10 @@ import com.badlogic.gdx.math.Vector3;
 import com.mariana.model.HousePlan;
 import com.mariana.model.NpcStaging.Move;
 import com.mariana.model.NpcStaging.Pose;
+import com.mariana.render.AugustinActor.TurnAnimation;
+import java.util.EnumSet;
 import java.util.Random;
+import java.util.Set;
 
 /** Animation and live acting for one ashore cast member. */
 final class NpcActor {
@@ -21,16 +23,16 @@ final class NpcActor {
         VINCENT("vincent", 1, 0.430519f),
         VINCENT_SHORTS("vincent-shorts", VINCENT.blinkSign, VINCENT.seatY),
         VINCENT_CHILD("vincent-child", 1, 0.263302f),
-        ECRU_SANDO("ecru-sando", 1, 0.459613f),
+        ECRU_SANDO("ecru-sando", 1, 0.455478f),
         OCHRE_TEE("ochre-tee", 1, 0.395647f),
         SEA_GLASS_DRESS("sea-glass-dress", 1, 0.333653f),
         BRICK_JERSEY("brick-jersey", 1, 0.416083f),
         INDIGO_BLOUSE("indigo-blouse", 1, 0.393392f),
         SILT_SHIRT("silt-shirt", 1, 0.436357f),
-        AUGUSTIN("fisherman-ashore", 1, .409448f),
+        AUGUSTIN("fisherman-ashore", 1, .429066f),
         LINA("fish-seller", 1, 0.404897f),
-        ROSA("madder-wrap", 1, 0.415007f),
-        BETO("dock-worker", 1, 0.473804f),
+        ROSA("madder-wrap", 1, 0.416010f),
+        BETO("dock-worker", 1, 0.472856f),
         SALT_TOWEL("salt-towel", 1, 0.437217f),
         PANDAN_BRIM("pandan-brim", 1, 0.457714f);
 
@@ -53,47 +55,52 @@ final class NpcActor {
     }
 
     private static final float BLEND_SECONDS = .16f;
+    /** Moves that keep both feet on the floor, so the gate checks the soles against it. */
+    private static final Set<Move> STANDING = EnumSet.of(Move.IDLE, Move.TALK, Move.WALK, Move.TURN, Move.HOLD,
+        Move.CARRY, Move.PLACE, Move.FOLD_ARMS, Move.LISTEN, Move.NOD, Move.GREET, Move.CROUCH, Move.WALK_RELAXED);
     private static final float BLINK = .17f, LID_CLOSED = 34f;
     static final float CHILD_FLOOR_LIFT = .050f, CHILD_FLOOR_PITCH = 7f;
     private final Profile profile;
     private final ModelInstance body;
-    private final AnimationController animation;
-    private final Node pelvis, chest, head, leftHand, rightHand;
-    private final Node leftLid, rightLid;
+    private final PoseGate gate;
+    private final TurnAnimation animation;
+    private final Node head, leftHand, rightHand;
+    private final PosedBone leftLid, rightLid;
+    private final Gaze gaze;
     private final Random blinkRandom;
-    private final Vector3 pelvisForward, chestForward, leftPalm, rightPalm;
-    private final Vector3 aim = new Vector3(), toward = new Vector3(), ahead = new Vector3(), at = new Vector3();
-    private final Quaternion rotation = new Quaternion(), inverseRotation = new Quaternion(), turn = new Quaternion();
+    private final Vector3 leftPalm, rightPalm;
+    private final Vector3 aim = new Vector3(), at = new Vector3();
     private final Matrix4 modelFromWorld = new Matrix4();
     private Move move;
-    private boolean timed, looking;
-    private float gazeYaw, gazePitch;
+    private boolean timed, looking, seated;
+    private float gazeYaw, gazePitch, gazeWeight;
     private float nextBlink, blinkElapsed = BLINK;
 
     NpcActor(Model model, Profile profile) {
         this.profile = profile;
         body = new ModelInstance(model);
-        pelvis = bone("pelvis");
-        chest = bone("spine_03");
+        gate = new PoseGate(profile.model, body);
         head = bone("head");
+        gaze = new Gaze(bone("spine_03"), bone("neck_01"), head);
         leftHand = bone("hand_l");
         rightHand = bone("hand_r");
         boolean blinks = profile.blinkSign != 0;
-        leftLid = blinks ? bone("eyelid_upper_l") : null;
-        rightLid = blinks ? bone("eyelid_upper_r") : null;
+        leftLid = blinks ? new PosedBone(bone("eyelid_upper_l")) : null;
+        rightLid = blinks ? new PosedBone(bone("eyelid_upper_r")) : null;
         blinkRandom = blinks ? new Random() : null;
         if (blinks) nextBlink = blinkInterval();
-        pelvisForward = localForward(pelvis);
-        chestForward = localForward(chest);
         leftPalm = palmOffset(leftHand, "middle_01_l");
         rightPalm = palmOffset(rightHand, "middle_01_r");
-        animation = new AnimationController(body);
+        animation = new TurnAnimation(body, bone("pelvis"));
         animation.allowSameAnimation = true;
     }
 
     ModelInstance instance() { return body; }
 
     void update(Pose pose, float floor, float dt) {
+        gate.release();
+        restoreActing();
+        seated = pose.seating() > 0;
         boolean timedMove = pose.phase() >= 0;
         if (move != pose.move() || timed != timedMove) {
             float speed = timedMove ? 0 : 1;
@@ -105,15 +112,10 @@ final class NpcActor {
         }
         if (timed) animation.current.time = Math.min(Math.nextDown(animation.current.duration),
             pose.phase() * animation.current.duration);
-        boolean turning = move == Move.TURN
-            || animation.previous != null && animation.previous.animation.id.equals(Move.TURN.clip);
-        animation.update(dt);
+        animation.update(dt, Move.TURN.clip);
         float yaw = pose.yaw();
-        if (turning) {
-            // The clip turns internally. The staging yaw controls the total amount through the blend.
-            ahead.set(pelvisForward).mul(pelvis.globalTransform.getRotation(rotation, true));
-            yaw -= MathUtils.atan2(ahead.x, ahead.z) * MathUtils.radDeg;
-        }
+        if (move == Move.TURN) yaw -= animation.pelvisYaw();
+        else yaw -= animation.outgoingTurnYaw;
         boolean onFloor = profile == Profile.VINCENT_CHILD && pose.move() == Move.SIT_GROUND;
         float seat = onFloor ? CHILD_FLOOR_LIFT
             : pose.seating() > 0 ? HousePlan.SEAT - profile.seatY : 0;
@@ -131,6 +133,7 @@ final class NpcActor {
         }
     }
 
+    /** Call after {@link #lookAt}, which commits the pose the hands are read from. */
     Vector3 cakePosition(Vector3 out) {
         // Centre the level platter between Maria's palms as the grip closes during the reach.
         out.set(rightPalm).mul(rightHand.globalTransform)
@@ -142,32 +145,36 @@ final class NpcActor {
         return head.globalTransform.getTranslation(out).mul(body.transform);
     }
 
+    /** Lays the live acting over the clip and commits the pose; the body is drawable only after this. */
     void lookAt(Vector3 target, float dt) {
-        if (move == Move.SLEEP) return;
-        ahead.set(chestForward).mul(chest.globalTransform.getRotation(rotation, true));
-        float aheadYaw = MathUtils.atan2(ahead.x, ahead.z) * MathUtils.radDeg;
-        float aheadPitch = pitch(ahead);
-        float yaw = 0, pitch = 0;
+        boolean released = gate.release();
+        if (move == Move.SLEEP) {
+            gate.commit(dt, false, 0);
+            return;
+        }
+        if (restoreActing() | released) body.calculateTransforms();
         if (target != null) {
             head.globalTransform.getTranslation(at);
             aim.set(target).mul(modelFromWorld.set(body.transform).inv()).sub(at).nor();
-            float desiredYaw = MathUtils.atan2(aim.x, aim.z) * MathUtils.radDeg;
-            yaw = MathUtils.clamp((desiredYaw - aheadYaw + 540) % 360 - 180, -62, 62);
-            pitch = MathUtils.clamp(pitch(aim) - aheadPitch, -32, 35);
         }
         float settle = looking ? 1 - (float)Math.exp(-dt * 10) : 1;
         looking = true;
-        gazeYaw = MathUtils.lerp(gazeYaw, yaw, settle);
-        gazePitch = MathUtils.lerp(gazePitch, pitch, settle);
-        float finalYaw = aheadYaw + gazeYaw, finalPitch = aheadPitch + gazePitch;
-        toward.set(MathUtils.sinDeg(finalYaw) * MathUtils.cosDeg(finalPitch), MathUtils.sinDeg(finalPitch),
-            MathUtils.cosDeg(finalYaw) * MathUtils.cosDeg(finalPitch));
-        turn.setFromCross(ahead, toward);
-        head.globalTransform.getRotation(rotation, true);
-        turn.mulLeft(inverseRotation.set(rotation).conjugate()).mul(rotation);
-        head.localTransform.rotate(turn);
+        boolean hasTarget = target != null && !aim.isZero();
+        if (hasTarget) {
+            gaze.toChest(aim);
+            gazeYaw = MathUtils.lerp(gazeYaw, Gaze.limitYaw(Gaze.yaw(aim)), settle);
+            gazePitch = MathUtils.lerp(gazePitch, Gaze.limitPitch(Gaze.pitch(aim)), settle);
+        }
+        gazeWeight = MathUtils.lerp(gazeWeight, hasTarget ? 1 : 0, settle);
+        gaze.apply(gazeYaw, gazePitch, gazeWeight);
         if (blinkRandom != null) blink(dt);
-        body.calculateTransforms();
+        gate.commit(dt, !seated && STANDING.contains(move), 0);
+    }
+
+    private boolean restoreActing() {
+        boolean posed = gaze.restore();
+        if (leftLid != null) posed |= leftLid.restore() | rightLid.restore();
+        return posed;
     }
 
     private void blink(float dt) {
@@ -180,21 +187,13 @@ final class NpcActor {
         }
         if (blinkElapsed < BLINK) {
             float angle = MathUtils.sin(MathUtils.PI * blinkElapsed / BLINK) * LID_CLOSED * profile.blinkSign;
-            leftLid.localTransform.rotate(Vector3.X, angle);
-            rightLid.localTransform.rotate(Vector3.X, angle);
+            leftLid.edit().rotate(Vector3.X, angle);
+            rightLid.edit().rotate(Vector3.X, angle);
         }
     }
 
     private float blinkInterval() {
         return 2.2f + blinkRandom.nextFloat() * 4.5f;
-    }
-
-    private static float pitch(Vector3 direction) {
-        return MathUtils.asin(MathUtils.clamp(direction.y, -1, 1)) * MathUtils.radDeg;
-    }
-
-    private Vector3 localForward(Node bone) {
-        return new Vector3(Vector3.Z).mul(bone.globalTransform.getRotation(rotation, true).conjugate());
     }
 
     private Vector3 palmOffset(Node hand, String middleFinger) {
@@ -206,5 +205,98 @@ final class NpcActor {
         Node bone = body.getNode(name);
         if (bone == null) throw new IllegalStateException(profile.path + " is missing bone " + name);
         return bone;
+    }
+
+    /** A procedural edit is temporary, including on a bone the current clip leaves unkeyed. */
+    static final class PosedBone {
+        final Node node;
+        private final Matrix4 base = new Matrix4();
+        private boolean posed, animated;
+
+        PosedBone(Node node) { this.node = node; }
+
+        Matrix4 edit() {
+            base.set(node.localTransform);
+            animated = node.isAnimated;
+            posed = node.isAnimated = true;
+            return node.localTransform;
+        }
+
+        boolean restore() {
+            if (!posed) return false;
+            node.localTransform.set(base);
+            node.isAnimated = animated;
+            posed = false;
+            return true;
+        }
+    }
+
+    /** A shared gaze pose measured in the chest's calibrated forward/up frame. */
+    static final class Gaze {
+        private static final float YAW = 50, UP = 28, DOWN = 25, NECK_SHARE = .4f;
+        private final Node chest;
+        private final PosedBone neck, head;
+        private final Quaternion chestBindInverse, neckBind, headBind;
+        private final Quaternion frame = new Quaternion(), inverse = new Quaternion();
+        private final Quaternion neckClip = new Quaternion(), headClip = new Quaternion();
+        private final Quaternion desired = new Quaternion(), roll = new Quaternion(), rotation = new Quaternion();
+        private final Vector3 forward = new Vector3();
+
+        Gaze(Node chest, Node neck, Node head) {
+            this.chest = chest;
+            this.neck = new PosedBone(neck);
+            this.head = new PosedBone(head);
+            chestBindInverse = chest.globalTransform.getRotation(new Quaternion(), true).conjugate();
+            neckBind = neck.globalTransform.getRotation(new Quaternion(), true);
+            headBind = head.globalTransform.getRotation(new Quaternion(), true);
+        }
+
+        void toChest(Vector3 direction) {
+            chestFrame();
+            direction.mul(inverse);
+        }
+
+        void apply(float yaw, float pitch, float weight) {
+            if (weight <= .0001f) return;
+            chestFrame();
+            readClip(neck, neckBind, neckClip);
+            readClip(head, headBind, headClip);
+            pose(neck, neckBind, neckClip, yaw * NECK_SHARE, pitch * NECK_SHARE, weight);
+            neck.node.calculateTransforms(true);
+            pose(head, headBind, headClip, yaw, pitch, weight);
+            head.node.calculateTransforms(true);
+        }
+
+        private void chestFrame() {
+            chest.globalTransform.getRotation(frame, true).mul(chestBindInverse);
+            inverse.set(frame).conjugate();
+        }
+
+        private void readClip(PosedBone bone, Quaternion bind, Quaternion clip) {
+            bone.node.globalTransform.getRotation(clip, true);
+            clip.mulLeft(inverse).mul(rotation.set(bind).conjugate());
+        }
+
+        private void pose(PosedBone bone, Quaternion bind, Quaternion clip, float yaw, float pitch, float weight) {
+            forward.set(Vector3.Z).mul(clip);
+            float clipYaw = yaw(forward), clipPitch = pitch(forward);
+            // Leave a little room for a clip's nods while respecting the gaze limits.
+            float nod = MathUtils.clamp(clipPitch * .15f, -4, 4);
+            pitch += nod * (1 - Math.abs(pitch) / (pitch >= 0 ? UP : DOWN));
+            roll.setEulerAngles(clipYaw, -clipPitch, 0).conjugate().mul(clip);
+            float blendYaw = MathUtils.lerpAngleDeg(clipYaw, yaw, weight);
+            float blendPitch = MathUtils.lerp(clipPitch, pitch, weight);
+            desired.setEulerAngles(blendYaw, -blendPitch, 0)
+                .mul(roll.slerp(rotation.idt(), weight)).mul(bind).mulLeft(frame);
+            bone.node.globalTransform.getRotation(rotation, true).conjugate();
+            bone.edit().rotate(desired.mulLeft(rotation));
+        }
+
+        boolean restore() { return neck.restore() | head.restore(); }
+
+        static float yaw(Vector3 direction) { return MathUtils.atan2(direction.x, direction.z) * MathUtils.radDeg; }
+        static float pitch(Vector3 direction) { return MathUtils.asin(MathUtils.clamp(direction.y, -1, 1)) * MathUtils.radDeg; }
+        static float limitYaw(float yaw) { return MathUtils.clamp(yaw, -YAW, YAW); }
+        static float limitPitch(float pitch) { return MathUtils.clamp(pitch, -DOWN, UP); }
     }
 }

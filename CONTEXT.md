@@ -84,6 +84,10 @@ _Avoid_: Dialogue, message
 One step of a scripted moment: a piece of a line shown after the one before it, or one step of the ending film.
 _Avoid_: Using "beat" for spots, neighbours or tap marks
 
+**Voice blip**:
+The short made-up syllable a speaker makes while their line types out. One plays on every second letter. Each speaker's sound is set only by gender and age, so Carlo, Vincent and Maria sound different on Day 1 than later. Carlo has voice blips too.
+_Avoid_: Voice (alone), voice acting, gibberish, bark, talk sound
+
 **Tap mark**:
 One timing point in the rhythm fishing challenge that the player must hit.
 _Avoid_: Beat

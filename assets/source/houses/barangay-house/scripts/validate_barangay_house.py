@@ -4,9 +4,13 @@ import math
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[5]
+sys.path.insert(0, str(ROOT / "tools/asset_pipeline"))
+from check_zfight import check_model, format_findings
+
 ASSET = ROOT / "src/main/resources/models/houses/barangay-house"
 STEM = ASSET / "barangay-house"
 PIVOTS = {"Door_Bedroom": (3.636, .106, -2.105), "Door_CR": (3.636, .106, -4.635)}
@@ -56,10 +60,17 @@ def main():
 
     for name in ("TV_News", "TV_Weather"):
         lo, hi = bounds(nodes, meshes, name)
-        near(lo, (3.274, .852, -3.215), name + " minimum")
-        near(hi, (3.281, 1.258, -2.545), name + " maximum")
+        near(lo, (3.274, .854, -3.213), name + " minimum")
+        near(hi, (3.279, 1.256, -2.547), name + " maximum")
         require(any(part["materialid"] == "real-house-Mat_Home_Decals" for part in nodes[name]["parts"]),
                 name + " must carry its own atlas face")
+
+    fridge_min, fridge_max = bounds(nodes, meshes, "Furniture_Fridge")
+    require(2.74 < fridge_min[0] < fridge_max[0] < 3.25
+            and -4.85 < fridge_min[2] < fridge_max[2] < -4.0,
+            "Fridge must clear the dispenser, back wall and full CR doorway approach")
+    violations = format_findings(g3dj, check_model(data))
+    require(not violations, "Z-fighting:\n" + "\n".join(violations))
 
     classpath = os.pathsep.join(str(jar) for jar in sorted((ROOT/"lib").glob("*.jar")))
     java = ["java", "--class-path", classpath]

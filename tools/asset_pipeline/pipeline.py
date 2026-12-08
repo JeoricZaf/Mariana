@@ -16,6 +16,8 @@ import tempfile
 import zipfile
 import zlib
 
+from check_zfight import check_file, check_model, format_findings
+
 HERE = Path(__file__).resolve().parent
 SCHEMA = 1
 ATTRIBUTES = ["POSITION", "NORMAL", "TEXCOORD0"]
@@ -58,9 +60,9 @@ def read_json(path):
 
 
 def check_asset_id(value):
-    require(isinstance(value, str) and re.fullmatch(r"[a-z][a-z0-9_-]{0,63}", value) is not None
+    require(isinstance(value, str) and re.fullmatch(r"[a-z][a-z0-9-]{0,63}", value) is not None
             and value in {value.rstrip(". ")} and value not in RESERVED,
-            f"Invalid asset ID: {value!r}; use lowercase ASCII letters, digits, '-' or '_', not Windows device names")
+            f"Invalid asset ID: {value!r}; use lowercase ASCII letters, digits and '-', not Windows device names")
     return value
 
 
@@ -234,6 +236,20 @@ def validate_bundle(root):
         raise AssetError(f"Malformed bundle metadata: {error}") from error
 
 
+def misnamed_source_folders(tracked, source_root):
+    """Return tracked <kind>/<slug> folders under source_root that are not lowercase a-z0-9-."""
+    prefix = source_root.rstrip("/") + "/"
+    bad = set()
+    for path in tracked:
+        if not path.startswith(prefix):
+            continue
+        parts = path[len(prefix):].split("/")
+        for folder in parts[:min(2, len(parts) - 1)]:
+            if re.fullmatch(r"[a-z0-9-]+", folder) is None:
+                bad.add(folder)
+    return sorted(bad)
+
+
 def source_recipe_coverage(repo_root=None):
     """Audit every shipped model/texture against an editable source recipe or named legacy blocker."""
     repo_root = Path(repo_root or HERE.parents[1]).resolve()
@@ -248,6 +264,8 @@ def source_recipe_coverage(repo_root=None):
     tracked = set(subprocess.check_output(
         ["git", "ls-files", "-z", "--", audit["source_root"]], cwd=repo_root
     ).decode("utf-8").split("\0"))
+    misnamed = misnamed_source_folders(tracked, audit["source_root"])
+    require(not misnamed, "Source <kind>/<slug> folders must be lowercase a-z0-9-: " + ", ".join(misnamed))
     entries, unmatched, missing = [], [], []
     for path in assets:
         rel = path.relative_to(runtime_root).as_posix()
@@ -312,8 +330,11 @@ def _validate_bundle(root):
     require(manifest.get("coordinates", {}).get("mapping") == ["y", "z", "x"] and
             finite(manifest["coordinates"].get("metres_per_blender_unit")) and
             manifest["coordinates"]["metres_per_blender_unit"] > 0, "Invalid coordinate contract")
-    model = read_json(root / manifest["runtime_model"])
+    model_path = root / manifest["runtime_model"]
+    model = read_json(model_path)
     statistics = validate_model(model, root / "runtime")
+    violations = format_findings(model_path, check_model(model))
+    require(not violations, "Z-fighting:\n" + "\n".join(violations))
     require(statistics == manifest.get("statistics"), "Statistics/bounds mismatch")
     metadata_materials = indexed(manifest.get("materials"), "material metadata")
     require(set(metadata_materials) == {m["id"] for m in model["materials"]}, "Material metadata mismatch")
@@ -491,7 +512,7 @@ def main(argv=None):
     export.add_argument("--frame", type=int, default=1)
     export.add_argument("--license-note", default="No redistribution license supplied; review the source provenance before redistribution.")
     validate = subs.add_parser("validate", help="Validate dependency hashes, PNGs, geometry, references and inventory")
-    validate.add_argument("bundle", nargs="?", help="Bundle directory; omit to audit project source recipe coverage")
+    validate.add_argument("bundle", nargs="?", help="Bundle directory; omit to audit project recipes and scan the shipped house models")
     package = subs.add_parser("package", help="Deterministic standalone review bundle; not the game package")
     package.add_argument("bundle")
     package.add_argument("--output", required=True)
@@ -508,7 +529,16 @@ def main(argv=None):
         if command == "export":
             result = export_bundle(**args)
         elif command == "validate":
-            result = source_recipe_coverage() if args["bundle"] is None else validate_bundle(args["bundle"])
+            if args["bundle"] is None:
+                result = source_recipe_coverage()
+                # House recipes enforce this check. Other shipped models still need a geometry cleanup.
+                models = sorted((HERE.parents[1] / "src/main/resources/models/houses").rglob("*.g3dj"))
+                require(models, "No shipped house G3DJ models found")
+                violations = [message for model in models for message in check_file(model)]
+                require(not violations, "Z-fighting:\n" + "\n".join(violations))
+                result["zfight_models_checked"] = len(models)
+            else:
+                result = validate_bundle(args["bundle"])
         elif command == "package":
             result = package_bundle(args.pop("bundle"), **args)
         else:

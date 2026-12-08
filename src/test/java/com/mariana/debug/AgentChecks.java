@@ -90,8 +90,37 @@ public final class AgentChecks {
             var events=(List<?>)tail.get("events");
             if(events.size()!=100||!tail.get("eventsTotal").equals(110L)||!((Map<?,?>)events.get(0)).get("step").equals(10L))throw new AssertionError("bounded object event tail");
             if(((List<?>)AgentSession.events(file,AgentSession.eventCount("2")).get("events")).size()!=2)throw new AssertionError("custom event count");
-            for(String arg:List.of("0","1001","invalid"))try{AgentSession.eventCount(arg);throw new AssertionError("invalid event count accepted");}catch(IllegalArgumentException expected){}
+            for(String arg:List.of("0","1001","invalid","2 3","type="))try{AgentSession.eventCount(arg);AgentSession.eventType(arg);throw new AssertionError("invalid event argument accepted: "+arg);}catch(IllegalArgumentException expected){}
+            Files.writeString(file,DebugEvidence.json(Map.of("step",200,"type","sound","value",Map.of("name","bite")))+"\n",java.nio.file.StandardOpenOption.APPEND);
+            for(String arg:List.of("type=sound","5 type=sound","type=sound 5")) {
+                var sounds=AgentSession.events(file,AgentSession.eventCount(arg),AgentSession.eventType(arg));
+                var only=(List<?>)sounds.get("events");
+                if(only.size()!=1||!sounds.get("eventsTotal").equals(1L)||!((Map<?,?>)only.get(0)).get("type").equals("sound"))throw new AssertionError("event type filter: "+arg);
+            }
+            if(AgentSession.eventType("7")!=null)throw new AssertionError("no type filter by default");
         } finally {Files.delete(file);}
+        bugReport(root);
+    }
+    private static void bugReport(Path root) throws Exception {
+        Path dir=Files.createTempDirectory(root,"check-report-");
+        try {
+            Path events=dir.resolve("events.jsonl"),save=dir.resolve("save.properties"),capture=Files.createDirectory(dir.resolve("capture-0001"));
+            StringBuilder lines=new StringBuilder();
+            for(int i=0;i<BugReport.EVENT_LINES+5;i++)lines.append("{\"step\":").append(i).append("}\n");
+            Files.writeString(events,lines);Files.writeString(save,"day=3\n");
+            Files.writeString(capture.resolve("frame.png"),"png");Files.writeString(capture.resolve("state.json"),"{}");
+            var time=java.time.LocalDateTime.of(2026,12,7,14,32,5);
+            Path first=BugReport.open(dir.resolve("reports"),time,"  boat sank  ",Map.of("day",3),events,save,dir.resolve("missing.properties"));
+            Path second=BugReport.open(dir.resolve("reports"),time,"",null,null,null,null);
+            if(!first.getFileName().toString().equals("20261207-143205")||!second.getFileName().toString().equals("20261207-143205-2"))throw new AssertionError("report folder names");
+            var copied=Files.readAllLines(first.resolve("events.jsonl"));
+            if(copied.size()!=BugReport.EVENT_LINES||!copied.get(0).equals("{\"step\":5}"))throw new AssertionError("report keeps the latest events");
+            if(!Files.readString(first.resolve("save.properties")).equals("day=3\n")||Files.exists(first.resolve("settings.properties")))throw new AssertionError("report copies only existing files");
+            String report=Files.readString(first.resolve("report.json"));
+            if(!report.contains("\"note\":\"boat sank\"")||!report.contains("\"day\":3")||!report.contains("\"hasSettings\":false"))throw new AssertionError("report facts: "+report);
+            BugReport.attachCapture(first,capture);
+            if(!Files.exists(first.resolve("frame.png"))||!Files.exists(first.resolve("state.json")))throw new AssertionError("report frame");
+        } finally {try(var files=Files.walk(dir)){for(Path file:files.sorted(Comparator.reverseOrder()).toList())Files.delete(file);}}
     }
 
 }

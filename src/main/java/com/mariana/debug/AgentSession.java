@@ -14,7 +14,7 @@ public final class AgentSession {
         Map.entry("stop","Record quit and stop"),Map.entry("replay","Run a recorded debug script"),
         Map.entry("help","List game commands without a window"),Map.entry("step","Advance count=1..600 fixed frames"),
         Map.entry("state","Read live state"),Map.entry("capture","Capture full frame and same-frame state; crop=<target-id> zoom=1..8"),Map.entry("filmstrip","Client: count=1..16 every=1..600; captures and contact sheet"),Map.entry("compare","Client: before.png after.png; heatmap and changed percentage"),
-        Map.entry("events","Read latest N event objects (default 100, range 1..1000)"),Map.entry("inspect","Read fields: session.<field>.<field>"),
+        Map.entry("events","Read latest N event objects (default 100, range 1..1000); type=<name> keeps one type, e.g. type=sound"),Map.entry("inspect","Read fields: session.<field>.<field>"),
         Map.entry("press","Queue a key or mouse button for one step"),Map.entry("hold","Hold a key across steps"),Map.entry("release","Release a held key"),
         Map.entry("look","Queue dx dy in virtual pixels for the next step"),Map.entry("scroll","Queue signed integer wheel notches for the next step"),Map.entry("click","Queue click by exact label, otherwise unique case-insensitive prefix; then step"));
     private final ScriptedInput input; private final HudInventory ui;
@@ -32,6 +32,8 @@ public final class AgentSession {
     private long watchedStep=-1;
     private boolean initialized;
     public void close() {recorder.close();FlightRecorder.closeGlLog();}
+    /** Logs a game-side event (e.g. a sound) at the current simulation step. */
+    public void event(String type,Object value) {recorder.event(controller.clock().steps(),type,value);}
     private long recordingErrors() {return evidence.writeFailures()+recorder.writeFailures()+FlightRecorder.glFailures();}
     private List<String> invariants=List.of(), commandInvariants=List.of();
     public AgentSession(Path run,DebugController controller,DebugEvidence evidence) {this(run,controller,evidence,null,null);}
@@ -133,7 +135,7 @@ public final class AgentSession {
             } else switch(action) {
                 case "capture" -> {Path dir=evidence.capture(state);reply.put("capture",dir.resolve("frame.png").toString());reply.put("captureState",dir.resolve("state.json").toString());if(!argument.isBlank())reply.put("crop",evidence.crop(dir,state,argument).toString());}
                 case "inspect" -> reply.put("inspection",commandResult==null?inspect(session,argument):commandResult);
-                case "events" -> reply.putAll(events(run.resolve("events.jsonl"),eventCount(argument)));
+                case "events" -> reply.putAll(events(run.resolve("events.jsonl"),eventCount(argument),eventType(argument)));
                 case "stop" -> Gdx.app.exit();
             }
             publishReply(reply);
@@ -158,17 +160,28 @@ public final class AgentSession {
         for(String key:List.of("ok","step","screen","skipped","ui","glErrors","runDirectory","recordingErrors","developer","macro","selectedTarget","lodReferencePosition"))reply.put(key,state.get(key));
         return reply;
     }
+    /** Argument is {@code [count] [type=<name>]} in either order. */
     public static int eventCount(String argument) {
-        int count=argument.isEmpty()?100:Integer.parseInt(argument);
+        String number="";
+        for(String part:argument.trim().split("\s+")){if(part.isEmpty()||part.startsWith("type="))continue;if(!number.isEmpty())throw new IllegalArgumentException("events [count] [type=<name>]");number=part;}
+        int count=number.isEmpty()?100:Integer.parseInt(number);
         if(count<1||count>1000)throw new IllegalArgumentException("events count must be 1..1000");
         return count;
     }
-    public static Map<String,Object> events(Path path,int count) throws Exception {
+    public static String eventType(String argument) {
+        for(String part:argument.trim().split("\s+"))if(part.startsWith("type=")){String type=part.substring(5);if(type.isEmpty())throw new IllegalArgumentException("type= needs a name");return type;}
+        return null;
+    }
+    public static Map<String,Object> events(Path path,int count) throws Exception {return events(path,count,null);}
+    /** The latest {@code count} events, keeping only {@code type} when it is not null. */
+    public static Map<String,Object> events(Path path,int count,String type) throws Exception {
         ArrayDeque<Object> tail=new ArrayDeque<>();long total=0;
         if(Files.exists(path))try(var lines=Files.newBufferedReader(path)) {
             String line;
             while((line=lines.readLine())!=null) {
-                total++;tail.addLast(jsonValue(new JsonReader().parse(line)));
+                JsonValue event=new JsonReader().parse(line);
+                if(type!=null&&!type.equals(event.getString("type","")))continue;
+                total++;tail.addLast(jsonValue(event));
                 if(tail.size()>count)tail.removeFirst();
             }
         }

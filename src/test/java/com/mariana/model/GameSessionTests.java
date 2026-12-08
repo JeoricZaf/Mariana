@@ -52,11 +52,14 @@ public final class GameSessionTests {
         run("end of day tally reconciliation, timing, skip and bounded sound", com.mariana.ui.DaySummaryChecks::verify);
         run("loading screen startup, fast fade, hold and fade-out timing", com.mariana.ui.LoadingTransitionChecks::verify);
         run("catch log discoveries, checkpoint rollback, legacy migration and content", GameSessionTests::catchLogRules);
+        run("day select starts any Day with a fair earlier history in the one save slot", DaySelectChecks::verify);
         run("binary mesh arrays match stock reader and preserve structure", com.mariana.render.MeshUBJsonChecks::verify);
         run("audio active loops voices categories mute and device failure", com.mariana.AudioDirectorChecks::verify);
         run("settings validation persistence presets bindings audio transactions and recovery", SettingsChecks::verify);
         run("FSR presets dimensions precedence persistence and defaults", FsrSettingsChecks::verify);
         run("monitor names and duplicate display labels", com.mariana.MonitorNameChecks::verify);
+        run("model purity scan catches LibGDX, render and root-package references", com.mariana.ModelPurityChecks::selfTest);
+        run("model package never reaches LibGDX, render, input, UI or root classes", com.mariana.ModelPurityChecks::verify);
         run("rain splash wets fast, dries slow and fully clears", com.mariana.RainSplashChecks::verify);
         run("debug options, scripts, scenarios, clock and telemetry", com.mariana.debug.DebugModeChecks::verify);
         run("debug script frame barriers", com.mariana.debug.DebugScriptIntegrationChecks::verify);
@@ -110,13 +113,21 @@ public final class GameSessionTests {
         run("state guards and immutable presentation snapshots", GameSessionTests::stateAndSnapshots);
         run("six active fish unlock cumulatively by day with seeded encounters", GameSessionTests::sixSpeciesDistribution);
         run("family fish reserved before surplus sale", GameSessionTests::familyReservation);
-        run("day one father script, shipped lines and time skip", FatherVoiceChecks::verify);
+        run("day one Augustin script, shipped lines and time skip", AugustinVoiceChecks::verify);
         run("story triggers queue once and expose each line in order", StoryRunnerChecks::verify);
         run("Day 1 Morning lets Carlo choose Spots and gates the front door and Shore", StoryRunnerChecks::firstMorning);
         run("Days 2-5 Mornings: wake, Spots, one Neighbour, the bangka, retry and reload at sea", StoryRunnerChecks::laterMornings);
         run("Morning Spots and triggers never collide with the evening", StoryRunnerChecks::morningTriggersStayInTheMorning);
         run("House door travel, waiting and Day 1 arrival checkpoints", StoryRunnerChecks::houseDoorsAndArrivalSave);
         run("Left click skips cutscene lines after a guard", StoryRunnerChecks::skipLine);
+        run("Every speaker has a voice blip and the samples ship", VoiceBlipsChecks::everySpeakerVoiced);
+        run("Lines type out with a blip on every second letter", VoiceBlipsChecks::typingRules);
+        run("Each voice keeps its own cadence", VoiceBlipsChecks::cadence);
+        run("Every line stays up until it has typed out", VoiceBlipsChecks::linesOutlastTyping);
+        run("Papa keeps busy on the bangka and only slides while walking", AugustinRoutineChecks::keepsBusy);
+        run("Papa gives way to the child on the narrow deck", AugustinRoutineChecks::givesWay);
+        run("Papa turns to the child to talk and plays gesture cues", AugustinRoutineChecks::facesWhoHeTalksTo);
+        run("Papa drops his chores to watch a fish", AugustinRoutineChecks::watchesTheFish);
         run("Day 1 comes home before celebrating", () -> StoryRunnerChecks.ashoreOrder(1, "arrive-home", "birthday-at-home"));
         run("NPC cues follow house films and village conversations", StoryRunnerChecks::npcCues);
         run("Family home rooms, furniture and stage paths fit the floor plan", StoryRunnerChecks::housePlan);
@@ -138,17 +149,31 @@ public final class GameSessionTests {
         run("Day 4 unidentified fish is unique and survives a checkpoint", GameSessionTests::oddFish);
         run("Day 5 radio report leads to the good ending", GameSessionTests::radioEnding);
         run("Day 5 sunset without a radio leads to the bad ending", GameSessionTests::noRadioEnding);
-        run("Good ending shows the report, title, ride home, epilogue, credits and menu in order", GameSessionTests::goodFilm);
+        run("Good ending shows the report, title, then the epilogue on black", GameSessionTests::goodFilm);
         run("Bad ending shows the failed start, capsize, climb, prayer and fade in order", GameSessionTests::badFilm);
-        run("Homecoming shows each existing credit exactly once", GameSessionTests::homecomingCredits);
         run("Radio hatch stays shut until 60% of Day 5", GameSessionTests::radioHatchGate);
-        run("Radio hatch needs a steady 3.3 s look in reach", GameSessionTests::radioHatchDwell);
+        run("Radio hatch needs a steady 1.5 s look in reach", GameSessionTests::radioHatchDwell);
         run("Radio hatch sight line hits only the flush lid", GameSessionTests::radioHatchSight);
         run("Good ending text has no em dashes", GameSessionTests::goodEndingText);
-        run("day one father model has its clips, acting bones and maps", com.mariana.render.FatherModelChecks::verify);
+        run("day one Augustin model has its clips, acting bones and maps", com.mariana.render.AugustinModelChecks::verify);
         run("painted village cast resolves its models, animation tracks, skin palettes and maps", com.mariana.render.NpcModelChecks::verify);
+        run("shipped character clips preserve joint limits and blend continuity", com.mariana.render.CharacterAnimationChecks::verify);
+        run("pose harness rig axes: body frame, long axes and mirrored limits on every model", com.mariana.model.pose.PoseHarnessChecks::rigAxes);
+        run("pose harness fuzz: 6,000 hostile inputs stay finite, inside limits, unstretched and speed-capped", com.mariana.model.pose.PoseHarnessChecks::fuzz);
+        run("pose harness keeps knees and elbows from bending backward", com.mariana.model.pose.PoseHarnessChecks::hingeInversion);
+        run("pose harness stops diagonal dislocations at shoulder, hip and ankle", com.mariana.model.pose.PoseHarnessChecks::diagonalDislocation);
+        run("pose harness ignores hemisphere flips and eases teleports", com.mariana.model.pose.PoseHarnessChecks::hemisphereAndTeleport);
+        run("pose harness pushes a hand out of the chest and head", com.mariana.model.pose.PoseHarnessChecks::selfCollision);
+        run("pose gate passes sound clips and corrects only the listed ones", com.mariana.render.PoseGateChecks::shippedClips);
+        run("pose gate hands the clip back on release", com.mariana.render.PoseGateChecks::releaseRestoresTheClip);
+        run("Maria's chores through the pose gate stay finite and under 8 m/s", com.mariana.render.PoseGateChecks::mariaChoreSequence);
+        run("character poses reach the screen only through the pose gate", com.mariana.render.PoseGateChecks::singleChokePoint);
         run("Bystanders keep village routes clear and the boat mechanic stays at the upgrade trigger", StoryRunnerChecks::bystanders);
         run("Day 3 Neighbours face the banner and talking to Mama is optional", StoryRunnerChecks::dayThreeHome);
+        run("Maria does chores before and after breakfast, comes back for Carlo and holds film marks", NpcRoutineChecks::mariaMorningChores);
+        run("Maria cooks before dinner, tidies after, talks where she stands and keeps clear of Vincent", NpcRoutineChecks::mariaAshoreChores);
+        run("Bystanders and the mechanic vary by day, phase, rain and time and keep routes clear", NpcRoutineChecks::villageVariety);
+        run("Neighbours do small chores by their marks and stop for Carlo", NpcRoutineChecks::neighbourChores);
         run("whole-fish allocation preserves maximum surplus value", GameSessionTests::optimalFamilyReservation);
         run("insufficient physical food cannot be replaced by money", GameSessionTests::foodShortage);
         run("wallet and upgrades reject invalid transactions", GameSessionTests::walletRules);
@@ -159,6 +184,7 @@ public final class GameSessionTests {
         run("emergency periods queue simultaneous and delayed disasters within daily caps", GameSessionTests::emergencyPeriods);
         run("fatal hazards identify the disaster and retry clears the failure", GameSessionTests::failureCauses);
         run("death cameras sink capsize collapse and black out by cause", com.mariana.render.DeathDirectorChecks::verify);
+        run("underwater light dims in storm and at night and bends the sun into the window", com.mariana.render.UnderwaterLightChecks::verify);
         run("practice stages isolate selected-day progress and refuse campaign saves", GameSessionTests::practiceStages);
         run("shark warning, repeat bites and deliberate spear response", GameSessionTests::sharkBehavior);
         run("shark session guards, random encounter and dawn retry", GameSessionTests::sharkSession);
@@ -2177,9 +2203,9 @@ public final class GameSessionTests {
         return noticed;
     }
 
-    /** The real path: wait for the squall, look at the hatch for 3.4 s, then open it. */
+    /** The real path: wait for the squall, look at the hatch for 1.6 s, then open it. */
     private static boolean findRadio(GameSession game) {
-        lookAtHatch(game, 3.4f, 0, BoatDeck.RADIO_HATCH_Z);
+        lookAtHatch(game, 1.6f, 0, BoatDeck.RADIO_HATCH_Z);
         return game.turnOnRadio(0, BoatDeck.RADIO_HATCH_Z);
     }
 
@@ -2202,13 +2228,13 @@ public final class GameSessionTests {
     private static void radioHatchDwell() throws Exception {
         GameSession game = atRadioWindow();
         float x = 0, z = BoatDeck.RADIO_HATCH_Z;
-        check(GameSession.RADIO_HATCH_DWELL_SECONDS == 3.3f, "Dwell is 3.3 s");
-        check(!lookAtHatch(game, 3.2f, x, z) && !game.turnOnRadio(x, z), "3.2 s is not long enough");
-        check(lookAtHatch(game, .2f, x, z), "3.4 s of steady looking notices the hatch");
+        check(GameSession.RADIO_HATCH_DWELL_SECONDS == 1.5f, "Dwell is 1.5 s");
+        check(!lookAtHatch(game, 1.4f, x, z) && !game.turnOnRadio(x, z), "1.4 s is not long enough");
+        check(lookAtHatch(game, .2f, x, z), "1.6 s of steady looking notices the hatch");
         check(!game.watchRadioHatch(.05f, x, z, false) && !game.turnOnRadio(x, z), "Looking away resets the dwell");
-        check(!lookAtHatch(game, 3.2f, x, z), "After looking away the full 3.3 s starts again");
+        check(!lookAtHatch(game, 1.4f, x, z), "After looking away the full 1.5 s starts again");
         check(!game.watchRadioHatch(.05f, 0, -2f, true) && !game.turnOnRadio(0, -2f), "Out of reach resets the dwell");
-        check(!lookAtHatch(game, 3.2f, x, z), "After stepping away the full 3.3 s starts again");
+        check(!lookAtHatch(game, 1.4f, x, z), "After stepping away the full 1.5 s starts again");
         check(lookAtHatch(game, .2f, x, z), "Steady look in reach notices the hatch again");
         check(game.turnOnRadio(x, z), "The noticed hatch opens");
         check(game.ending() == GameSession.Ending.GOOD, "The radio starts the good ending");
@@ -2431,8 +2457,7 @@ public final class GameSessionTests {
             String beat = frame.split("\\|", 2)[0];
             if (beats.isEmpty() || !beats.get(beats.size() - 1).equals(beat)) beats.add(beat);
         }
-        check(beats.equals(List.of("REPORT", "TITLE", "ENGINE_START", "CROSSING", "ARRIVAL", "DOCKING", "FADE",
-            "CREDITS", "END")), "Good ending beats: " + beats);
+        check(beats.equals(List.of("REPORT", "TITLE", "FADE", "END")), "Good ending beats: " + beats);
         check(beats.stream().noneMatch(b -> b.equals("REUNION") || b.equals("EVACUATION")),
             "No shore reunion or evacuation scene");
         check(java.util.Arrays.stream(EndingDirector.Beat.values())
@@ -2449,27 +2474,11 @@ public final class GameSessionTests {
         check(beats.equals(List.of("ENGINE_FAIL|", "QUIET_PAUSE|", "CAPSIZE|", "CLIMB|", "PRAYER|", "FADE|", "END|")),
             "Bad ending beats: " + beats);
     }
-    private static void homecomingCredits() throws Exception {
-        GameSession game = atRadioWindow();
-        check(findRadio(game), "Turn on the radio at the hatch");
-        List<String> credits = new ArrayList<>();
-        String previous = "";
-        for (String frame : endingFrames(game)) {
-            String[] parts = frame.split("\\|", -1);
-            String credit = parts[1];
-            if (!credit.isEmpty()) {
-                check(parts[0].equals("ARRIVAL") || parts[0].equals("CREDITS"), "Credit plays during homecoming");
-                if (!credit.equals(previous)) credits.add(credit);
-            }
-            previous = credit;
-        }
-        check(credits.equals(List.of("Nathaniel Ryan Ponce", "Jeoric Iden Zafra")), "Credits shown: " + credits);
-    }
     private static List<String> endingFrames(GameSession game) {
         EndingDirector film = game.endingDirector();
         List<String> frames = new ArrayList<>();
         for (int i = 0; i < 600; i++) {
-            frames.add(film.beat() + "|" + film.credit());
+            frames.add(film.beat() + "|");
             if (film.beat() == EndingDirector.Beat.END) return frames;
             film.advance(.1f);
         }

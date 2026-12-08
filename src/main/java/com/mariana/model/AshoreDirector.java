@@ -1,11 +1,12 @@
 package com.mariana.model;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
 import java.util.Set;
 
-import static com.mariana.model.FatherVoice.required;
+import static com.mariana.model.AugustinVoice.required;
 
 /** Advances the home films, the evening's house interactions and the Day 3 neighbours. */
 public final class AshoreDirector {
@@ -18,6 +19,8 @@ public final class AshoreDirector {
         public VillageLayout.Point world() { return toWorld(x, z); }
     }
     public static final float SPOT_REACH = 1.1f, BED_REACH = 1.2f;
+    /** A Neighbour stops her chores and looks at Carlo within this distance. */
+    public static final float NEIGHBOUR_NOTICE = 3f;
     private static final float LOOK_COS = .82f;
 
     private final StoryRunner story;
@@ -27,11 +30,14 @@ public final class AshoreDirector {
     private final String banner;
     private float lineTime, shotTime;
     private record Footstep(VillageLayout.Point at, double distance) {}
-    private final ArrayDeque<Footstep> fatherTrail = new ArrayDeque<>();
+    private final ArrayDeque<Footstep> augustinTrail = new ArrayDeque<>();
     private double walkedDistance;
-    private VillageLayout.Point father;
-    private float fatherYaw = VillageLayout.LANDING_YAW;
-    private boolean fatherMoving;
+    private VillageLayout.Point augustin;
+    private float augustinYaw = VillageLayout.LANDING_YAW;
+    private boolean augustinMoving;
+    private final HouseChores chores = new HouseChores();
+    private VillageLayout.Point carlo;
+    private float clock, neighbourClock;
 
     AshoreDirector(int day, StoryRunner story, List<Neighbour> neighbours, List<Spot> spots, String banner) {
         this.day = day;
@@ -40,8 +46,8 @@ public final class AshoreDirector {
         this.spots = spots;
         this.banner = banner;
         if (walkingHome()) {
-            father = new VillageLayout.Point(VillageLayout.LANDING.x()+.52f, VillageLayout.LANDING.z());
-            fatherTrail.add(new Footstep(father, -.52));
+            augustin = new VillageLayout.Point(VillageLayout.LANDING.x()+.52f, VillageLayout.LANDING.z());
+            augustinTrail.add(new Footstep(augustin, -.52));
         }
 
     }
@@ -52,7 +58,7 @@ public final class AshoreDirector {
         float x = Float.parseFloat(fields[1].trim()), z = Float.parseFloat(fields[2].trim());
         if (!Float.isFinite(x) || !Float.isFinite(z) || !VillageLayout.walkable(x, z) || !allowsWalking(x, z))
             throw new IllegalArgumentException("Neighbour must stand on a walkable path: " + id);
-        return new Neighbour(id, FatherVoice.plain(fields[0]), new VillageLayout.Point(x, z));
+        return new Neighbour(id, AugustinVoice.plain(fields[0]), new VillageLayout.Point(x, z));
     }
 
     static Spot spot(Properties script, String id, Set<String> requiredIds, boolean configured) {
@@ -62,7 +68,7 @@ public final class AshoreDirector {
         if (!Float.isFinite(x) || !Float.isFinite(z) || !HousePlan.inside(x, z) || !HousePlan.open(x, z))
             throw new IllegalArgumentException("Spot must stand on open house floor: " + id);
         boolean required = configured ? requiredIds.contains(id) : hasCutsceneFor(script, id);
-        return new Spot(id, FatherVoice.plain(fields[0]), x, z, required);
+        return new Spot(id, AugustinVoice.plain(fields[0]), x, z, required);
     }
 
     private static boolean hasCutsceneFor(Properties script, String id) {
@@ -111,36 +117,37 @@ public final class AshoreDirector {
     }
 
     void follow(VillageLayout.Point from, VillageLayout.Point to) {
-        fatherMoving = false;
-        if (father == null || !walkingHome() || from.equals(to)) return;
-        fatherTrail.addLast(new Footstep(from, walkedDistance));
+        carlo = to;
+        augustinMoving = false;
+        if (augustin == null || !walkingHome() || from.equals(to)) return;
+        augustinTrail.addLast(new Footstep(from, walkedDistance));
         walkedDistance += Math.hypot(to.x()-from.x(), to.z()-from.z());
         double behind = walkedDistance - 1.35;
-        if (behind <= fatherTrail.getFirst().distance()) return;
-        while (fatherTrail.size() > 1) {
-            var first = fatherTrail.removeFirst();
-            var next = fatherTrail.getFirst();
+        if (behind <= augustinTrail.getFirst().distance()) return;
+        while (augustinTrail.size() > 1) {
+            var first = augustinTrail.removeFirst();
+            var next = augustinTrail.getFirst();
             if (next.distance() > behind) {
-                fatherTrail.addFirst(first);
+                augustinTrail.addFirst(first);
                 break;
             }
         }
-        var first = fatherTrail.removeFirst();
-        var next = fatherTrail.isEmpty() ? new Footstep(to, walkedDistance) : fatherTrail.getFirst();
-        fatherTrail.addFirst(first);
+        var first = augustinTrail.removeFirst();
+        var next = augustinTrail.isEmpty() ? new Footstep(to, walkedDistance) : augustinTrail.getFirst();
+        augustinTrail.addFirst(first);
         float t = (float)((behind-first.distance())/(next.distance()-first.distance()));
         float x = first.at().x() + (next.at().x()-first.at().x())*t;
         float z = first.at().z() + (next.at().z()-first.at().z())*t;
-        fatherYaw = (float)Math.toDegrees(Math.atan2(x-father.x(), z-father.z()));
-        father = new VillageLayout.Point(x, z);
-        fatherMoving = true;
+        augustinYaw = (float)Math.toDegrees(Math.atan2(x-augustin.x(), z-augustin.z()));
+        augustin = new VillageLayout.Point(x, z);
+        augustinMoving = true;
     }
 
-    NpcStaging.Pose walkingFather() {
-        if (father == null || !walkingHome()) return null;
-        return new NpcStaging.Pose("home-father", NpcStaging.Cast.AUGUSTIN,
-            NpcStaging.model(NpcStaging.Cast.AUGUSTIN, "home-father", day), father.x(), father.z(),
-            fatherYaw, 0, fatherMoving ? NpcStaging.Move.WALK : NpcStaging.Move.IDLE, -1, NpcStaging.Look.AHEAD);
+    NpcStaging.Pose walkingAugustin() {
+        if (augustin == null || !walkingHome()) return null;
+        return new NpcStaging.Pose("home-augustin", NpcStaging.Cast.AUGUSTIN,
+            NpcStaging.model(NpcStaging.Cast.AUGUSTIN, "home-augustin", day), augustin.x(), augustin.z(),
+            augustinYaw, 0, augustinMoving ? NpcStaging.Move.WALK : NpcStaging.Move.IDLE, -1, NpcStaging.Look.AHEAD);
     }
 
     int day() { return day; }
@@ -265,10 +272,44 @@ public final class AshoreDirector {
     public String shot() { return filming() ? story.sceneId() : ""; }
     public float shotTime() { return shotTime; }
     public float lineTime() { return lineTime; }
-    public float lineDuration() { return Math.max(2.8f, 1.2f + story.line().length() * .044f); }
+    public float lineDuration() { return VoiceBlips.seconds(Math.max(2.8f, 1.2f + story.line().length() * .044f), story.typing()); }
     public int lineIndex() { return story.lineIndex(); }
     String speaker() { return story.speaker(); }
     public NpcStaging.House houseCast() { return NpcStaging.house(this); }
+
+    /** Free-roam time: Maria's chores and the Neighbours' small tasks move on while Carlo has control. */
+    public void tend(float seconds) {
+        if (!Float.isFinite(seconds) || seconds <= 0) return;
+        clock += seconds;
+        boolean visiting = carlo != null && neighbours.stream()
+            .anyMatch(neighbour -> carlo.near(neighbour.position(), NEIGHBOUR_NOTICE));
+        if (!visiting) neighbourClock += seconds;
+        var scripted = NpcStaging.scriptedHouse(this);
+        var maria = NpcStaging.maria(scripted);
+        if (maria == null) return;
+        var calling = new ArrayList<VillageLayout.Point>();
+        var marks = new ArrayList<VillageLayout.Point>();
+        boolean waiting = false;
+        for (Spot spot : spots) {
+            var at = new VillageLayout.Point(spot.x(), spot.z());
+            marks.add(at);
+            boolean shared = MorningDirector.MARIA_SPOTS.contains(spot.id());
+            if (story.hasUnfiredSceneFor(spot.trigger()) && (shared || story.cutsceneFor(spot.trigger()))) calling.add(at);
+            if (shared && !story.anyCompletedFor(spot.trigger())) waiting = true;
+        }
+        var inside = carlo == null || !indoors(carlo) ? null : new VillageLayout.Point(houseX(carlo), houseZ(carlo));
+        chores.update(seconds, new HouseChores.Scene(maria, choresHeld(), !waiting,
+            story.kind() == StoryRunner.Kind.MONOLOGUE && story.speaker().equalsIgnoreCase("Maria"),
+            inside, calling, marks, MorningDirector.others(scripted)));
+    }
+
+    /** Films, Day 1's cake and the Day 4 blackout hold Maria on her scripted mark. */
+    boolean choresHeld() { return filming() || day == 1 || day >= 5 || powerOut(); }
+    HouseChores chores() { return chores; }
+    /** Seconds of free roam this evening. */
+    public float clock() { return clock; }
+    float neighbourClock() { return neighbourClock; }
+    VillageLayout.Point carlo() { return carlo; }
     public List<NpcStaging.Pose> villageCast() { return NpcStaging.village(this, story.sceneId()); }
     public boolean village() { return day == 3; }
     public List<Neighbour> neighbours() { return neighbours; }
@@ -309,10 +350,14 @@ public final class AshoreDirector {
         return true;
     }
 
-    /** A click jumps to the next cutscene line once the current one has been up for {@link StoryRunner#SKIP_GUARD} seconds. */
+    /**
+     * After {@link StoryRunner#SKIP_GUARD} seconds a click finishes a line still typing,
+     * or jumps to the next cutscene line once it has typed out.
+     */
     public boolean skipLine() {
         if (!filming() || lineTime < StoryRunner.SKIP_GUARD) return false;
-        advance(lineDuration() - lineTime);
+        float typed = story.typing().duration();
+        advance((lineTime < typed - 1e-3f ? typed : lineDuration()) - lineTime);
         return true;
     }
 

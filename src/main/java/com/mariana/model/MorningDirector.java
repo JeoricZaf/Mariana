@@ -1,5 +1,6 @@
 package com.mariana.model;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -12,14 +13,14 @@ import com.mariana.model.VillageLayout.Point;
  * Its progress lasts until Carlo heads out to sea. Day 1 meets Papa at the shore; later days board alone.
  */
 public final class MorningDirector {
-    public static final Point FATHER_AT_SHORE = new Point(VillageLayout.LANDING.x() + .45f, VillageLayout.LANDING.z());
+    public static final Point AUGUSTIN_AT_SHORE = new Point(VillageLayout.LANDING.x() + .45f, VillageLayout.LANDING.z());
     /** Day 1's bucket waits in the kitchen; on later days Papa's bucket stands by the front door. */
-    public static final float BUCKET_X = 2.98f, BUCKET_Z = -4.53f, DOOR_BUCKET_X = 1.15f, DOOR_BUCKET_Z = -.70f;
+    public static final float BUCKET_X = 2.31f, BUCKET_Z = -4.03f, DOOR_BUCKET_X = 1.15f, DOOR_BUCKET_Z = -.70f;
     /** Day 3: the half-painted banner lies flat on the back half of the dining table, clear of the breakfast plate. */
     public static final float BANNER_X = HousePlan.Fixture.TABLE.x, BANNER_Z = HousePlan.Fixture.TABLE.z - .12f;
     static final String WAKE = "morning-wake", SHORE = "morning-shore", LAUNCH = "morning-launch",
         NEIGHBOUR = "morning-neighbour";
-    private static final float FATHER_EXIT_SECONDS = 3.6f, GREETING_REACH = 5f;
+    private static final float AUGUSTIN_EXIT_SECONDS = 3.6f, GREETING_REACH = 5f;
     private static final Point PORCH = AshoreDirector.toWorld(HousePlan.ENTRY_X, HousePlan.PORCH_Z);
     private static final float WALK = (float)Math.hypot(PORCH.x() - VillageLayout.LANDING.x(),
         PORCH.z() - VillageLayout.LANDING.z()) - VillageLayout.REACH;
@@ -29,9 +30,12 @@ public final class MorningDirector {
     private final List<Spot> spots;
     private final Neighbour neighbour;
     private final Set<NpcStaging.Cast> home;
+    /** Spots whose scenes Maria shares with Carlo: she does her pre-meal chores until they are done. */
+    static final Set<String> MARIA_SPOTS = Set.of("breakfast", "banner", "dinner", "talk-to-mama", "tv");
+    private final HouseChores chores = new HouseChores();
     private Spot activeSpot;
-    private Point carlo;
-    private float sceneTime, beatTime, fatherExitTime, daylight;
+    private Point carlo, position;
+    private float sceneTime, beatTime, augustinExitTime, daylight, clock;
 
     MorningDirector(int day, StoryRunner story, List<Spot> spots, Neighbour neighbour, Set<NpcStaging.Cast> home) {
         this.day = day;
@@ -115,7 +119,7 @@ public final class MorningDirector {
 
     public boolean meetAtShore(Point position) {
         if (!withPapa() || cutsceneActive() || story.kind() != null || firstMissingSpot() != null || story.completed(SHORE)
-                || !position.near(FATHER_AT_SHORE, VillageLayout.REACH)) return false;
+                || !position.near(AUGUSTIN_AT_SHORE, VillageLayout.REACH)) return false;
         start(SHORE);
         return true;
     }
@@ -135,6 +139,7 @@ public final class MorningDirector {
 
     /** Carlo's footsteps: the sky brightens toward the bangka, and the day's Neighbour greets him on the way. */
     void follow(Point position) {
+        this.position = position;
         if (AshoreDirector.indoors(position)) return;
         carlo = position;
         float left = (float)Math.hypot(position.x() - VillageLayout.LANDING.x(), position.z() - VillageLayout.LANDING.z())
@@ -152,11 +157,66 @@ public final class MorningDirector {
         boolean playing = !greeting.isEmpty() && story.sceneId().equals(greeting);
         boolean speaking = playing && story.speaker().equalsIgnoreCase(neighbour.name());
         boolean greeted = playing || !greeting.isEmpty() && story.completed(greeting);
-        float yaw = carlo == null || !greeted ? 90 : (float)Math.toDegrees(Math.atan2(carlo.x() - at.x(), carlo.z() - at.z()));
-        return new NpcStaging.Pose(neighbour.id(), NpcStaging.Cast.NEIGHBOUR,
-            NpcStaging.model(NpcStaging.Cast.NEIGHBOUR, neighbour.id(), day), at.x(), at.z(), yaw, 0,
-            speaking ? NpcStaging.Move.TALK : NpcStaging.Move.IDLE, -1,
-            greeted ? NpcStaging.Look.CARLO : NpcStaging.Look.AHEAD);
+        String model = NpcStaging.model(NpcStaging.Cast.NEIGHBOUR, neighbour.id(), day);
+        if (!greeted) {
+            // While she waits, small chores in place at her mark.
+            var chore = VillageRoutines.neighbourChores(neighbour.id(), at, 90, false)
+                .sample(neighbour.id(), clock, NpcStaging.neighbourOffset(neighbour.id()), NpcStaging.Look.AHEAD);
+            return new NpcStaging.Pose(neighbour.id(), NpcStaging.Cast.NEIGHBOUR, model, at.x(), at.z(), chore.yaw(), 0,
+                chore.move(), chore.phase(), NpcStaging.Look.AHEAD);
+        }
+        float yaw = carlo == null ? 90 : (float)Math.toDegrees(Math.atan2(carlo.x() - at.x(), carlo.z() - at.z()));
+        return new NpcStaging.Pose(neighbour.id(), NpcStaging.Cast.NEIGHBOUR, model, at.x(), at.z(), yaw, 0,
+            speaking ? NpcStaging.Move.TALK : NpcStaging.Move.IDLE, -1, NpcStaging.Look.CARLO);
+    }
+
+    /** Free-roam time: Maria's chores and the village routines move on while Carlo has control. */
+    public void tend(float dt) {
+        if (!Float.isFinite(dt) || dt <= 0) return;
+        clock += dt;
+        var scripted = NpcStaging.scriptedHouse(this);
+        var maria = NpcStaging.maria(scripted);
+        if (maria == null) return;
+        chores.update(dt, new HouseChores.Scene(maria, choresHeld(), !mariaWaiting(),
+            story.kind() == StoryRunner.Kind.MONOLOGUE && speaking(NpcStaging.Cast.MARIA),
+            carloInHouse(), calling(), floorMarks(), others(scripted)));
+    }
+
+    /** Seconds of free roam this Morning; the village routines run on it. */
+    public float clock() { return clock; }
+    HouseChores chores() { return chores; }
+    /** Films hold Maria on her scripted mark. */
+    boolean choresHeld() { return cutsceneActive(); }
+
+    private boolean mariaWaiting() {
+        return spots.stream().anyMatch(spot -> MARIA_SPOTS.contains(spot.id()) && !story.anyCompletedFor(spot.trigger()));
+    }
+
+    private Point carloInHouse() {
+        return position == null || !AshoreDirector.indoors(position) ? null
+            : new Point(AshoreDirector.houseX(position), AshoreDirector.houseZ(position));
+    }
+
+    /** Pending Spots whose scenes stage Maria: Carlo near one calls her back to her mark. */
+    private List<Point> calling() {
+        var points = new ArrayList<Point>();
+        for (Spot spot : spots)
+            if (story.hasUnfiredSceneFor(spot.trigger()) && (story.cutsceneFor(spot.trigger()) || MARIA_SPOTS.contains(spot.id())))
+                points.add(new Point(spot.x(), spot.z()));
+        return points;
+    }
+
+    private List<Point> floorMarks() {
+        var points = new ArrayList<Point>();
+        for (Spot spot : spots) points.add(new Point(spot.x(), spot.z()));
+        if (bucketInKitchen()) points.add(new Point(BUCKET_X, BUCKET_Z));
+        if (bucketByDoor()) points.add(new Point(DOOR_BUCKET_X, DOOR_BUCKET_Z));
+        return points;
+    }
+
+    static List<Point> others(NpcStaging.House house) {
+        return house.people().stream().filter(pose -> pose.cast() != NpcStaging.Cast.MARIA)
+            .map(pose -> new Point(pose.x(), pose.z())).toList();
     }
 
     /** One before dawn (dark sky, lamps lit), zero once Carlo reaches the bangka and the 05:00 light at sea. */
@@ -174,7 +234,7 @@ public final class MorningDirector {
     public boolean cutsceneActive() { return !scene().isEmpty(); }
     public String scene() {
         if (story.cutsceneActive()) return story.sceneId();
-        return fatherLeaving() ? WAKE : "";
+        return augustinLeaving() ? WAKE : "";
     }
     /** The Spot whose Cutscene is playing, for Carlo to turn toward. */
     public Spot activeSpot() { return story.cutsceneActive() ? activeSpot : null; }
@@ -193,22 +253,28 @@ public final class MorningDirector {
         };
     }
 
-    public boolean fatherLeaving() {
-        return withPapa() && story.completed(WAKE) && fatherExitTime < FATHER_EXIT_SECONDS;
+    public boolean augustinLeaving() {
+        return withPapa() && story.completed(WAKE) && augustinExitTime < AUGUSTIN_EXIT_SECONDS;
     }
-    public float fatherExitProgress() { return fatherExitTime / FATHER_EXIT_SECONDS; }
+    public float augustinExitProgress() { return augustinExitTime / AUGUSTIN_EXIT_SECONDS; }
     public float sceneTime() { return sceneTime; }
     public boolean readyForSea() { return story.completed(withPapa() ? SHORE : LAUNCH); }
     public boolean bucketInKitchen() { return withPapa() && !story.completed("bucket"); }
     public boolean bucketByDoor() { return !withPapa() && spots.stream().anyMatch(spot -> spot.id().equals("bucket")); }
     boolean speaking(NpcStaging.Cast cast) { return story.speaker().equalsIgnoreCase(cast.name()); }
 
-    private float lineDuration() { return 3.4f + story.line().length() * .09f; }
+    private float lineDuration() { return VoiceBlips.seconds(3.4f + story.line().length() * .09f, story.typing()); }
+    /** Seconds the current cutscene line has been up. */
+    public float lineTime() { return beatTime; }
 
-    /** A click jumps to the next cutscene line once the current one has been up for {@link StoryRunner#SKIP_GUARD} seconds. */
+    /**
+     * After {@link StoryRunner#SKIP_GUARD} seconds a click finishes a line still typing,
+     * or jumps to the next cutscene line once it has typed out.
+     */
     public boolean skipLine() {
         if (!story.cutsceneActive() || beatTime < StoryRunner.SKIP_GUARD) return false;
-        advance(lineDuration() - beatTime);
+        float typed = story.typing().duration();
+        advance((beatTime < typed - 1e-3f ? typed : lineDuration()) - beatTime);
         return true;
     }
 
@@ -224,9 +290,9 @@ public final class MorningDirector {
             story.advanceLine();
             beatTime = 0;
         }
-        if (fatherLeaving()) {
-            float step = Math.min(seconds, FATHER_EXIT_SECONDS - fatherExitTime);
-            fatherExitTime += step;
+        if (augustinLeaving()) {
+            float step = Math.min(seconds, AUGUSTIN_EXIT_SECONDS - augustinExitTime);
+            augustinExitTime += step;
             seconds -= step;
         }
         story.update(seconds);

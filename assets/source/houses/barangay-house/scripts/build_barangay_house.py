@@ -34,6 +34,8 @@ RENDER_DIR = REPO_ROOT / "build" / "verification" / "barangay-house"
 
 sys.path.insert(0, str(SCRIPT_DIR))
 import make_textures  # noqa: E402
+sys.path.insert(0, str(REPO_ROOT / "tools" / "asset_pipeline"))
+from check_zfight import nearby, partition  # noqa: E402
 
 # ---------------------------------------------------------------------------
 # Architectural Constants (Exact Blueprint)
@@ -103,6 +105,7 @@ MATERIAL_SPECS = [
     ("Mat_Stainless_Pot", "stainless-pot", 0.60, (0.61, 0.61, 0.59, 1.0), 0.35, 0.80),
     ("Mat_Screen_Dark", "screen-dark", 0.60, (0.11, 0.14, 0.17, 1.0), 0.26, 0.10),
     ("Mat_Home_Decals", "home-decals", 1.00, (0.85, 0.82, 0.76, 1.0), 0.65, 0.00),
+    ("Mat_Int_Terrazzo_Tile", "int-terrazzo-tile", 1.60, (0.59, 0.56, 0.48, 1.0), 0.76, 0.00),
     ("Mat_Banig_Weave", "banig-weave", 0.72, (0.76, 0.69, 0.55, 1.0), 0.85, 0.00),
 ]
 MAT_TILE_M = {name: tile for name, _, tile, _, _, _ in MATERIAL_SPECS}
@@ -145,10 +148,23 @@ DECAL_ATLAS: dict[str, tuple[float, float, float, float]] = {
     "pantry_sardinas": atlas_cell(3, 2, sub_u=(0.02, 0.98), sub_y=(0.51, 0.74), pad=0.0015),
     "pantry_kape": atlas_cell(3, 2, sub_u=(0.02, 0.98), sub_y=(0.76, 0.99), pad=0.0015),
     "book_notebook": atlas_cell(0, 3),
-    "mirror_glass": atlas_cell(1, 3),
     "welcome_plaque": atlas_cell(2, 3),
     "kids_sea_drawing": atlas_cell(3, 3),
 }
+# Fridge-door decals packed in tile (1,3): pixel rects (x0, y0, x1, y1) of the 512 px tile, as in make_decals.FRIDGE_DECALS
+FRIDGE_DECAL_PX = {
+    "fridge_badge": (16, 16, 496, 76),
+    "fridge_list": (16, 96, 200, 336),
+    "fridge_photo": (220, 96, 380, 216),
+    "fridge_calendar": (220, 236, 360, 436),
+    "fridge_sogod": (400, 96, 496, 192),
+    "fridge_leyte": (400, 212, 496, 308),
+    "fridge_drawing": (16, 356, 200, 496),
+    "fridge_fish": (380, 336, 496, 452),
+}
+FRIDGE_DECAL_M_PER_PX = 0.00045  # printed size on the door, so each decal keeps its pixel proportions
+for _name, (_x0, _y0, _x1, _y1) in FRIDGE_DECAL_PX.items():
+    DECAL_ATLAS[_name] = atlas_cell(1, 3, sub_u=(_x0 / 512, _x1 / 512), sub_y=(_y0 / 512, _y1 / 512), pad=0.0015)
 
 
 def roof_z(y: float) -> float:
@@ -267,6 +283,9 @@ def box_project_uvs(bm: bmesh.types.BMesh, mat_names: list[str], extra_offset: V
                 u, v = p.y / tile + u_shift, p.z / tile
             else:
                 u, v = p.x / tile + u_shift, p.z / tile
+            if mname == "Mat_Int_Cement_Bare" and az < max(ax, ay):
+                # Reserve the base of the plaster map for the wall's damp band.
+                v = (p.z - SLAB_Z) / tile
             loop[uv_layer].uv = (u, v)
 
 
@@ -311,6 +330,25 @@ def add_box(
         f.material_index = midx
         faces.append(f)
     return faces
+
+
+def add_beveled_box(
+    bm: bmesh.types.BMesh,
+    x0: float,
+    x1: float,
+    y0: float,
+    y1: float,
+    z0: float,
+    z1: float,
+    bevel: float,
+    mat_idx: int = 0,
+    segments: int = 2,
+) -> None:
+    """Closed box with rounded edges (enamel appliance bodies and doors)."""
+    faces = add_box(bm, x0, x1, y0, y1, z0, z1, mat_idx)
+    edges = list({e for f in faces for e in f.edges})
+    bmesh.ops.bevel(bm, geom=edges, offset=bevel, offset_type="OFFSET", segments=segments,
+                    profile=0.5, affect="EDGES", clamp_overlap=True)
 
 
 def add_sloped_hex(
@@ -897,8 +935,9 @@ def add_labeled_cylinder(
 
     t0 = (label_z0 - z0) / max(z1 - z0, 1e-5)
     t1 = (label_z1 - z0) / max(z1 - z0, 1e-5)
-    r_o0 = r_bot + (r_top - r_bot) * t0 + 0.0022
-    r_o1 = r_bot + (r_top - r_bot) * t1 + 0.0022
+    # Label sleeve stands 5.5 mm proud so it never shares a depth with the jar wall.
+    r_o0 = r_bot + (r_top - r_bot) * t0 + 0.0055
+    r_o1 = r_bot + (r_top - r_bot) * t1 + 0.0055
     r_i0 = max(0.004, r_o0 - 0.0040)
     r_i1 = max(0.004, r_o1 - 0.0040)
 
@@ -1150,7 +1189,7 @@ def build_exterior_shell(col: bpy.types.Collection, mats: dict[str, bpy.types.Ma
         mat_idx=1,
         face_mats={"zmax": 0, "zmin": 1, "xmin": 1, "xmax": 1, "ymin": 1, "ymax": 1},
     )
-    finalize_mesh_object("Floor_Slab", bm_slab, col, mats, ["Mat_Int_Cement_Bare", "Mat_Ext_Concrete_Slab"])
+    finalize_mesh_object("Floor_Slab", bm_slab, col, mats, ["Mat_Int_Terrazzo_Tile", "Mat_Ext_Concrete_Slab"])
 
     # 2. Rough concrete entry step in front of main door (X: 1.38..2.62, Y: -0.52..-0.02, Z: 0.00..0.095)
     bm_step = bmesh.new()
@@ -1516,7 +1555,7 @@ def build_roof_structure(col: bpy.types.Collection, mats: dict[str, bpy.types.Ma
 
     # Front & Back wall top plates
     add_box(bm_frame, 0.0, HOUSE_W, 0.02, 0.13, roof_z(0.0) - 0.07, roof_z(0.0) + 0.01, 0)
-    add_box(bm_frame, 0.0, HOUSE_W, HOUSE_D - 0.13, HOUSE_D - 0.02, roof_z(HOUSE_D) - 0.07, roof_z(HOUSE_D) + 0.01, 0)
+    add_box(bm_frame, 0.004, HOUSE_W - 0.004, HOUSE_D - 0.13, HOUSE_D - 0.02, roof_z(HOUSE_D) - 0.07, roof_z(HOUSE_D) + 0.01, 0)
 
     # Ridge beam along X at Y = Y_RIDGE
     add_box(bm_frame, -EAVE_SIDE + 0.02, HOUSE_W + EAVE_SIDE - 0.02, Y_RIDGE - 0.04, Y_RIDGE + 0.04, Z_PEAK - 0.06, Z_PEAK + 0.07, 0)
@@ -1591,8 +1630,9 @@ def build_roof_structure(col: bpy.types.Collection, mats: dict[str, bpy.types.Ma
     for idx in range(n_sheets):
         sx0 = total_x0 + idx * step_x
         sx1 = min(total_x1, sx0 + step_x + overlap)
-        lift_f = (idx % 2) * 0.009 + rng.uniform(0.0, 0.005)
-        lift_b = (idx % 2) * 0.009 + rng.uniform(0.0, 0.005)
+        # Alternate sheets lap 16 mm higher so neighbouring corrugations never share a depth.
+        lift_f = (idx % 2) * 0.016 + rng.uniform(0.0, 0.002)
+        lift_b = (idx % 2) * 0.016 + rng.uniform(0.0, 0.002)
         yf_eave = EAVE_FRONT_Y + rng.uniform(0.0, 0.028)
         yb_eave = EAVE_BACK_Y - rng.uniform(0.0, 0.028)
 
@@ -1645,12 +1685,16 @@ def build_roof_structure(col: bpy.types.Collection, mats: dict[str, bpy.types.Ma
     bm_weights = bmesh.new()
     yero_crest_off = sheet_base_off + 0.016
 
+    def sheet_lift(x: float) -> float:
+        """Extra lift of the yero sheet under x (odd sheets lap 16 mm higher)."""
+        return (int((x - total_x0) / step_x) % 2) * 0.016
+
     tire_specs = [
         (3.15, -0.58, 0.28, 0.062, 0.066),
         (5.15, -0.82, 0.26, 0.058, 0.062),
     ]
     for tx, ty, rmaj, rtw, rth in tire_specs:
-        surf = Vector((tx, ty, roof_z(ty))) + n_front * (yero_crest_off + rth - 0.008)
+        surf = Vector((tx, ty, roof_z(ty))) + n_front * (yero_crest_off + sheet_lift(tx) + rth - 0.008)
         add_tire_mesh(bm_weights, surf, +ROOF_PITCH_RAD, rmaj, rtw, rth, mat_idx=0)
 
     rock_specs = [
@@ -1661,7 +1705,7 @@ def build_roof_structure(col: bpy.types.Collection, mats: dict[str, bpy.types.Ma
         (4.55, -1.12, 0.14, 0.12, 0.090, 67),
     ]
     for rx, ry, sx, sy, sz, seed in rock_specs:
-        surf = Vector((rx, ry, roof_z(ry))) + n_front * (yero_crest_off - 0.010)
+        surf = Vector((rx, ry, roof_z(ry))) + n_front * (yero_crest_off + sheet_lift(rx) - 0.010)
         add_coastal_rock(bm_weights, surf, +ROOF_PITCH_RAD, sx, sy, sz, seed, mat_idx=1)
 
     finalize_mesh_object("Roof_Weights", bm_weights, col, mats, ["Mat_Roof_Weights", "Mat_Roof_Stone"])
@@ -1687,7 +1731,7 @@ def build_plank_door(
     n_planks = 5
     gap = 0.005
     pw = (width - gap * (n_planks - 1)) / n_planks
-    bt = 0.018  # ledger/brace thickness
+    bt = 0.018  # ledger thickness; recess the diagonal braces by 2 mm
 
     if axis == "-X":
         for i in range(n_planks):
@@ -1696,8 +1740,8 @@ def build_plank_door(
             add_box(bm, xa, xb, -thickness, 0.0, 0.0, height, 0)
         for lz in (0.22, height * 0.50, height - 0.24):
             add_box(bm, -width + 0.04, -0.04, 0.0, bt, lz - 0.055, lz + 0.055, 1)
-        add_beam(bm, Vector((-0.09, bt * 0.5, 0.27)), Vector((-width + 0.09, bt * 0.5, height * 0.50 - 0.05)), 0.065, bt, 1, Vector((0, 1, 0)))
-        add_beam(bm, Vector((-0.09, bt * 0.5, height * 0.50 + 0.05)), Vector((-width + 0.09, bt * 0.5, height - 0.29)), 0.065, bt, 1, Vector((0, 1, 0)))
+        add_beam(bm, Vector((-0.09, bt * 0.5, 0.27)), Vector((-width + 0.09, bt * 0.5, height * 0.50 - 0.05)), 0.065, bt - 0.004, 1, Vector((0, 1, 0)))
+        add_beam(bm, Vector((-0.09, bt * 0.5, height * 0.50 + 0.05)), Vector((-width + 0.09, bt * 0.5, height - 0.29)), 0.065, bt - 0.004, 1, Vector((0, 1, 0)))
         add_box(bm, -width + 0.08, -width + 0.12, -thickness - 0.032, -thickness, 0.92, 1.08, 1)
         add_box(bm, -width + 0.08, -width + 0.12, bt, bt + 0.032, 0.92, 1.08, 1)
         for hz in (0.34, height - 0.34):
@@ -1709,8 +1753,8 @@ def build_plank_door(
             add_box(bm, -thickness, 0.0, ya, yb, 0.0, height, 0)
         for lz in (0.22, height * 0.50, height - 0.24):
             add_box(bm, -thickness - bt, -thickness, -width + 0.04, -0.04, lz - 0.055, lz + 0.055, 1)
-        add_beam(bm, Vector((-thickness - bt * 0.5, -0.09, 0.27)), Vector((-thickness - bt * 0.5, -width + 0.09, height * 0.50 - 0.05)), 0.065, bt, 1, Vector((1, 0, 0)))
-        add_beam(bm, Vector((-thickness - bt * 0.5, -0.09, height * 0.50 + 0.05)), Vector((-thickness - bt * 0.5, -width + 0.09, height - 0.29)), 0.065, bt, 1, Vector((1, 0, 0)))
+        add_beam(bm, Vector((-thickness - bt * 0.5, -0.09, 0.27)), Vector((-thickness - bt * 0.5, -width + 0.09, height * 0.50 - 0.05)), 0.065, bt - 0.004, 1, Vector((1, 0, 0)))
+        add_beam(bm, Vector((-thickness - bt * 0.5, -0.09, height * 0.50 + 0.05)), Vector((-thickness - bt * 0.5, -width + 0.09, height - 0.29)), 0.065, bt - 0.004, 1, Vector((1, 0, 0)))
         add_box(bm, -thickness - bt - 0.03, -thickness - bt, -width + 0.08, -width + 0.12, 0.92, 1.08, 1)
         add_box(bm, 0.0, 0.03, -width + 0.08, -width + 0.12, 0.92, 1.08, 1)
         for hz in (0.34, height - 0.34):
@@ -1838,7 +1882,7 @@ def build_doors_and_windows(col: bpy.types.Collection, mats: dict[str, bpy.types
     y_in, y_out = HOUSE_D - WALL_T - 0.015, HOUSE_D + 0.02
     add_box(bm_wk, 1.20 - JAMB_T, 1.20, y_in, y_out, 1.20 - JAMB_T, 2.00 + JAMB_T, 0)
     add_box(bm_wk, 2.40, 2.40 + JAMB_T, y_in, y_out, 1.20 - JAMB_T, 2.00 + JAMB_T, 0)
-    add_box(bm_wk, 1.20 - JAMB_T, 2.40 + JAMB_T, y_in, y_out + 0.01, 1.20 - JAMB_T, 1.20, 0)
+    add_box(bm_wk, 1.20, 2.40, y_in - .004, y_out + 0.01, 1.20 - JAMB_T, 1.20, 0)
     add_box(bm_wk, 1.20, 2.40, y_in, y_out, 2.00, 2.00 + JAMB_T, 0)
     add_box(bm_wk, 1.78, 1.82, y_in + 0.02, y_out - 0.02, 1.20, 2.00, 0)
     louver_ang = math.radians(32.0)
@@ -1854,7 +1898,7 @@ def build_doors_and_windows(col: bpy.types.Collection, mats: dict[str, bpy.types
     vx0, vx1 = CR_VENT_X0, CR_VENT_X1
     add_box(bm_wv, vx0 - JAMB_T, vx0, y_in, y_out, 1.85 - JAMB_T, 2.25 + JAMB_T, 0)
     add_box(bm_wv, vx1, vx1 + JAMB_T, y_in, y_out, 1.85 - JAMB_T, 2.25 + JAMB_T, 0)
-    add_box(bm_wv, vx0 - JAMB_T, vx1 + JAMB_T, y_in, y_out + 0.01, 1.85 - JAMB_T, 1.85, 0)
+    add_box(bm_wv, vx0, vx1, y_in - .004, y_out + 0.01, 1.85 - JAMB_T, 1.85, 0)
     add_box(bm_wv, vx0, vx1, y_in, y_out, 2.25, 2.25 + JAMB_T, 0)
     vent_up = Vector((0.0, math.sin(math.radians(38.0)), math.cos(math.radians(38.0))))
     for i in range(4):
@@ -1928,8 +1972,8 @@ def build_wooden_bed(
     # Folded cuff band near pillow side of blanket
     add_rounded_cushion(bm, bl_x1 - 0.16, bl_x1 + 0.01, bl_y0 + 0.004, bl_y1 - 0.004, mz1 + 0.016, mz1 + 0.040, mat_idx=2, bevel=0.012, dome=0.004)
     # Subtle side overhangs along mattress edges
-    add_box(bm, bl_x0 + 0.01, bl_x1 - 0.01, bl_y0, my0 + 0.005, mz0 + 0.02, mz1 + 0.005, 2)
-    add_box(bm, bl_x0 + 0.01, bl_x1 - 0.01, my1 - 0.005, bl_y1, mz0 + 0.02, mz1 + 0.005, 2)
+    add_box(bm, bl_x0 + 0.01, bl_x1 - 0.01, bl_y0 + .003, my0 + 0.005, mz0 + 0.02, mz1 + 0.005, 2)
+    add_box(bm, bl_x0 + 0.01, bl_x1 - 0.01, my1 - 0.005, bl_y1 - .003, mz0 + 0.02, mz1 + 0.005, 2)
 
     # Two sculpted pillows tucked neatly at the headboard end (+X)
     pw_x0, pw_x1 = mx1 - 0.34, mx1 - 0.02
@@ -2071,7 +2115,7 @@ def build_interior_furniture(col: bpy.types.Collection, mats: dict[str, bpy.type
         # Raised cast-iron burner rings + cross grates
         add_hollow_vessel(bm_st, kx, 4.54, counter_z + 0.088, counter_z + 0.112, 0.095, 0.092, wall_t=0.014, floor_t=0.010, segs=16, mat_idx=2)
         add_box(bm_st, kx - 0.105, kx + 0.105, 4.532, 4.548, counter_z + 0.102, counter_z + 0.115, 2)
-        add_box(bm_st, kx - 0.008, kx + 0.008, 4.435, 4.645, counter_z + 0.102, counter_z + 0.115, 2)
+        add_box(bm_st, kx - 0.008, kx + 0.008, 4.435, 4.645, counter_z + 0.100, counter_z + 0.113, 2)
         add_cylinder(bm_st, kx, 4.54, counter_z + 0.088, counter_z + 0.104, 0.042, 0.040, segs=12, mat_idx=0)
 
     # Aluminum Kaldero (Rice/Stew Cooking Pot) with lid on left burner
@@ -2313,7 +2357,7 @@ def build_interior_furniture(col: bpy.types.Collection, mats: dict[str, bpy.type
         arm_z = 0.68 if ly != 0.5 * (by0 + by1) else seat_z
         add_box(bm_sb, bx1 - 0.06, bx1 - 0.008, ly - 0.028, ly + 0.028, SLAB_Z, arm_z, 0)
         add_box(bm_sb, bx0 + 0.008, bx0 + 0.06, ly - 0.028, ly + 0.028, SLAB_Z, back_z, 0)
-        add_box(bm_sb, bx0 + 0.05, bx1 - 0.05, ly - 0.022, ly + 0.022, seat_z - 0.06, seat_z, 0)
+        add_box(bm_sb, bx0 + 0.05, bx1 - 0.05, ly - 0.022, ly + 0.022, seat_z - 0.06, seat_z - .004, 0)
     # Seat apron & slatted seat deck
     add_box(bm_sb, bx0 + 0.04, bx1 - 0.01, by0 + 0.04, by1 - 0.04, seat_z - 0.036, seat_z, 1)
     # Armrests at both Y ends
@@ -2380,11 +2424,12 @@ def build_interior_furniture(col: bpy.types.Collection, mats: dict[str, bpy.type
     # Main TV casing (charcoal) + stepped screen bezel & brushed bottom speaker strip
     add_box(bm_tv, 3.285, 3.41, tv_y - 0.36, tv_y + 0.36, cab_top + 0.10, cab_top + 0.56, 3)
     add_box(bm_tv, 3.274, 3.288, tv_y - 0.355, tv_y + 0.355, cab_top + 0.105, cab_top + 0.125, 7)  # subtle brushed trim strip
-    add_box(bm_tv, 3.276, 3.286, tv_y - 0.335, tv_y + 0.335, cab_top + 0.132, cab_top + 0.538, 3)
+    # Screen glass 5 mm proud of the casing; each feed quad 6 mm proud of the glass and 2 mm inside its edges.
+    add_box(bm_tv, 3.280, 3.292, tv_y - 0.335, tv_y + 0.335, cab_top + 0.132, cab_top + 0.538, 3)
     for name, feed in (("TV_News", "tv_news"), ("TV_Weather", "tv_weather")):
         bm_broadcast = bmesh.new()
-        add_decal_box(bm_broadcast, 3.274, 3.281, tv_y - 0.335, tv_y + 0.335,
-                      cab_top + 0.132, cab_top + 0.538, "xmin", 0, 1, DECAL_ATLAS[feed])
+        add_decal_box(bm_broadcast, 3.274, 3.279, tv_y - 0.333, tv_y + 0.333,
+                      cab_top + 0.134, cab_top + 0.536, "xmin", 0, 1, DECAL_ATLAS[feed])
         finalize_mesh_object(name, bm_broadcast, col, mats, ["Mat_Screen_Dark", "Mat_Home_Decals"])
     # Classic coastal indoor rabbit-ear antenna atop TV (clean stainless rods)
     add_cylinder(bm_tv, 3.35, tv_y, cab_top + 0.56, cab_top + 0.585, 0.032, 0.026, segs=10, mat_idx=3)
@@ -2440,6 +2485,14 @@ def build_interior_furniture(col: bpy.types.Collection, mats: dict[str, bpy.type
     # Sacred Heart print hung on the front-wall stud face above the altar cross
     add_framed_picture(bm_ea, "Y+", WALL_T + 0.036, 3.10, 1.52, 0.30, 0.36, 0, 7, DECAL_ATLAS["last_supper_altar"])
     add_beam(bm_ea, Vector((3.38, 0.32, a_top + 0.135)), Vector((3.45, 0.26, a_top + 0.34)), 0.007, 0.007, 4)
+    # Standing family snapshot left of the altar, leaning back 12 degrees with a strut behind it
+    tilt = (math.radians(12.0), 0.0, 0.0)  # top leans back toward the wall (-Y)
+    frame_c = Vector((2.85, 0.33, a_top + 0.062))
+    lean = Euler(tilt, "XYZ").to_matrix()
+    add_rotated_box(bm_ea, tuple(frame_c), (0.172, 0.014, 0.124), tilt, mat_idx=0)
+    add_rotated_decal_box(bm_ea, tuple(frame_c + lean @ Vector((0.0, 0.009, 0.0))), (0.148, 0.006, 0.100), tilt,
+                          "ymax", 0, 7, DECAL_ATLAS["family_portrait"])
+    add_beam(bm_ea, frame_c + lean @ Vector((0.0, -0.007, 0.03)), Vector((2.85, 0.27, a_top + 0.001)), 0.012, 0.006, 0)
 
     finalize_mesh_object(
         "Furniture_Entry_Console_Altar", bm_ea, col, mats,
@@ -2474,9 +2527,9 @@ def build_interior_furniture(col: bpy.types.Collection, mats: dict[str, bpy.type
 
     # Two coastal bamboo fishing rods leaning neatly in front-left corner (X: 0.21..0.34, Y: 0.20..0.34)
     add_beam(bm_ef, Vector((0.32, 0.26, SLAB_Z)), Vector((0.20, 0.21, 1.86)), 0.020, 0.020, 0)
-    add_cylinder(bm_ef, 0.28, 0.24, 0.42, 0.48, 0.026, 0.026, segs=10, mat_idx=5, axis="X")  # reel
+    add_cylinder(bm_ef, 0.28, 0.24, 0.41, 0.49, 0.026, 0.026, segs=10, mat_idx=5, axis="X")  # reel
     add_beam(bm_ef, Vector((0.26, 0.34, SLAB_Z)), Vector((0.20, 0.22, 1.72)), 0.018, 0.018, 1)
-    add_cylinder(bm_ef, 0.24, 0.30, 0.38, 0.44, 0.024, 0.024, segs=10, mat_idx=5, axis="Y")  # reel
+    add_cylinder(bm_ef, 0.24, 0.30, 0.37, 0.45, 0.024, 0.024, segs=10, mat_idx=5, axis="Y")  # reel
 
     # Standing Pedestal Electric Fan beside the sala bench (cx=0.42, cy=0.68, Z: 0.10..1.26, angled toward sala/dining)
     fx, fy = 0.42, 0.68
@@ -2534,6 +2587,10 @@ def build_interior_furniture(col: bpy.types.Collection, mats: dict[str, bpy.type
 
     # Left wall coastal framed picture & round wall clock between Left Window & Kitchen (Y: 3.05..3.76)
     add_framed_picture(bm_mw, "X+", 0.188, 3.22, 1.66, 0.40, 0.30, 0, 8, DECAL_ATLAS["coastal_seascape"])
+    # Tide & lunar poster on the kitchen back wall between the studs at X=2.48 and X=3.05, above the water stand
+    add_framed_picture(bm_mw, "Y-", HOUSE_D - WALL_T - 0.036, 2.765, 1.79, 0.40, 0.40, 0, 8, DECAL_ATLAS["tide_chart_poster"])
+    # Hand-painted "Maligayang Pagdating" plaque over the front door, between the studs at X=1.42 and X=2.58
+    add_framed_picture(bm_mw, "Y+", WALL_T + 0.036, 2.00, 2.42, 0.34, 0.34, 0, 8, DECAL_ATLAS["welcome_plaque"])
     # Round wooden wall clock at Y=3.68, Z=1.74
     add_horizontal_cylinder(bm_mw, 0.205, 3.68, 1.74, 0.032, 0.135, 0.135, axis="X", segs=18, mat_idx=0)
     add_decal_disc(bm_mw, 0.218, 3.68, 1.74, 0.012, 0.112, "X", +1, 6, 8, DECAL_ATLAS["wall_clock"], segs=18)
@@ -2665,12 +2722,14 @@ def build_interior_furniture(col: bpy.types.Collection, mats: dict[str, bpy.type
     add_hollow_vessel(bm_cr, dx, dy, SLAB_Z, SLAB_Z + 0.66, 0.225, 0.240, wall_t=0.022, floor_t=0.024, segs=18, mat_idx=1)
     # Molded structural barrel ribs (open-center ring bands so interior water stays visible)
     for rz in (SLAB_Z + 0.20, SLAB_Z + 0.44, SLAB_Z + 0.635):
-        add_ring_band(bm_cr, dx, dy, rz, rz + 0.022, 0.220, 0.244, segs=18, mat_idx=1)
+        # Inner face buried 6 mm inside the drum wall; outer face stands 12+ mm proud of it.
+        wall_r = 0.225 + 0.015 * (rz - SLAB_Z) / 0.66
+        add_ring_band(bm_cr, dx, dy, rz, rz + 0.022, wall_r - 0.006, 0.252, segs=18, mat_idx=1)
     # Dark shaded water surface inside drum
-    add_cylinder(bm_cr, dx, dy, SLAB_Z + 0.04, SLAB_Z + 0.56, 0.198, 0.210, segs=16, mat_idx=3)
+    add_cylinder(bm_cr, dx, dy, SLAB_Z + 0.04, SLAB_Z + 0.56, 0.186, 0.196, segs=16, mat_idx=3)
     # Terracotta plastic Tabo (water dipper) with handle resting on rim of drum
     add_hollow_vessel(bm_cr, dx - 0.10, dy + 0.10, SLAB_Z + 0.64, SLAB_Z + 0.76, 0.062, 0.072, wall_t=0.010, floor_t=0.010, segs=14, mat_idx=2)
-    add_rotated_box(bm_cr, (dx - 0.21, dy + 0.17, SLAB_Z + 0.745), (0.145, 0.026, 0.018), (0.0, 0.0, math.radians(-30.0)), mat_idx=2)
+    add_rotated_box(bm_cr, (dx - 0.21, dy + 0.17, SLAB_Z + 0.745), (0.135, 0.026, 0.018), (0.0, 0.0, math.radians(-30.0)), mat_idx=2)
 
     # CR Wall Faucet & Vertical Shower Pipe on right wall above water drum (X: 5.66..5.84, Y: 3.72)
     add_box(bm_cr, 5.81, 5.848, 3.69, 3.75, 0.94, 1.00, 5)
@@ -2749,6 +2808,77 @@ def build_interior_furniture(col: bpy.types.Collection, mats: dict[str, bpy.type
         ],
     )
 
+    # -----------------------------------------------------------------------
+    # 14. Furniture_Fridge ? next to the water dispenser, facing the dining area.
+    #     Keep its right edge left of the full CR doorway clearance at X=3.25.
+    # -----------------------------------------------------------------------
+    bm_fr = bmesh.new()
+    ensure_decal_layers(bm_fr)
+    # Slots: 0=Ceramic_Enamel, 1=Metal_Hardware, 2=Screen_Dark, 3=Stainless_Pot, 4=Terracotta_Accent,
+    #        5=Foliage_Coastal, 6=Bed_Pillow, 7=Wood_Framing, 8=Home_Decals
+    fr_x0, fr_x1, fr_y0, fr_y1 = 3.050, 3.500, 0.590, 1.040  # cabinet (door fronts at X = 3.000)
+    fr_z0, fr_top = SLAB_Z + 0.03, 1.36
+    # Adjustable levelling feet and dark ventilated kick plate
+    for fx in (fr_x0 + 0.03, fr_x1 - 0.03):
+        for fy in (fr_y0 + 0.03, fr_y1 - 0.03):
+            add_cylinder(bm_fr, fx, fy, SLAB_Z, fr_z0 + 0.004, 0.018, 0.016, segs=10, mat_idx=1)
+    add_box(bm_fr, fr_x0 - 0.008, fr_x0 + 0.010, fr_y0 + 0.02, fr_y1 - 0.02, fr_z0 + 0.012, SLAB_Z + 0.105, 2)
+    for gz in (SLAB_Z + 0.055, SLAB_Z + 0.075):
+        add_box(bm_fr, fr_x0 - 0.013, fr_x0 - 0.007, fr_y0 + 0.05, fr_y1 - 0.05, gz, gz + 0.008, 1)
+    # Cream enamel cabinet with rounded edges
+    add_beveled_box(bm_fr, fr_x0, fr_x1, fr_y0, fr_y1, fr_z0, fr_top, 0.016, mat_idx=0)
+    # Freezer (top) and fresh-food (bottom) doors with a 12 mm seam, rubber gaskets behind each
+    doors = ((1.004, fr_top - 0.008), (SLAB_Z + 0.115, 0.992))
+    for dz0, dz1 in doors:
+        add_beveled_box(bm_fr, 3.000, 3.046, fr_y0 + 0.002, fr_y1 - 0.002, dz0, dz1, 0.011, mat_idx=0)
+        add_box(bm_fr, 3.044, 3.054, fr_y0 + 0.008, fr_y1 - 0.008, dz0 + 0.006, dz1 - 0.006, 2)
+    # Chrome bar handles on the free (-Y) side, hinge covers on the +Y side
+    for hz0, hz1 in ((1.05, 1.25), (0.60, 0.94)):
+        add_cylinder(bm_fr, 2.969, fr_y0 + 0.037, hz0, hz1, 0.0085, 0.0085, segs=10, mat_idx=3)
+        for sz in (hz0 + 0.02, hz1 - 0.02):
+            add_horizontal_cylinder(bm_fr, 2.986, fr_y0 + 0.037, sz, 0.034, 0.006, 0.006, axis="X", segs=8, mat_idx=3)
+    add_box(bm_fr, 3.004, 3.044, fr_y1 - 0.052, fr_y1 - 0.012, fr_top - 0.008, fr_top + 0.012, 1)
+    add_box(bm_fr, 3.010, 3.040, fr_y1 - 0.048, fr_y1 - 0.016, 0.993, 1.003, 1)
+    # Rear condenser grille (serpentine tubes on wire rods) in the gap to the partition
+    for gy in (0.63, 0.71, 0.79, 0.87, 0.95, 1.00):
+        add_box(bm_fr, 3.501, 3.507, gy - 0.003, gy + 0.003, 0.22, 1.30, 2)
+    for gz in [0.26 + k * 0.09 for k in range(12)]:
+        add_horizontal_cylinder(bm_fr, 3.512, 0.815, gz, 0.40, 0.005, 0.005, axis="Y", segs=8, mat_idx=2)
+    # Fridge-door magnets and notes (each 5 mm thick, back face on the door, sized to its atlas pixels)
+    def fridge_decal(name: str, yc: float, zc: float) -> None:
+        x0, y0, x1, y1 = FRIDGE_DECAL_PX[name]
+        hw = 0.5 * (x1 - x0) * FRIDGE_DECAL_M_PER_PX
+        hh = 0.5 * (y1 - y0) * FRIDGE_DECAL_M_PER_PX
+        add_decal_box(bm_fr, 2.995, 3.000, yc - hw, yc + hw, zc - hh, zc + hh, "xmin", 0, 8, DECAL_ATLAS[name])
+    fridge_decal("fridge_badge", 0.815, 1.305)
+    fridge_decal("fridge_photo", 0.905, 1.150)
+    fridge_decal("fridge_sogod", 0.750, 1.120)
+    fridge_decal("fridge_list", 0.930, 0.800)
+    fridge_decal("fridge_calendar", 0.800, 0.830)
+    fridge_decal("fridge_drawing", 0.900, 0.620)
+    fridge_decal("fridge_leyte", 0.720, 0.680)
+    fridge_decal("fridge_fish", 0.780, 0.550)
+    # On top: crocheted cloth, a wooden bread box and a bowl of mangoes
+    add_box(bm_fr, 3.09, 3.45, 0.635, 0.995, fr_top, fr_top + 0.006, 6)
+    add_box(bm_fr, 3.18, 3.44, 0.625, 0.805, fr_top + 0.006, fr_top + 0.100, 7)
+    add_box(bm_fr, 3.175, 3.445, 0.620, 0.810, fr_top + 0.094, fr_top + 0.116, 7)
+    add_hollow_vessel(bm_fr, 3.25, 0.915, fr_top + 0.006, fr_top + 0.066, 0.060, 0.098, wall_t=0.010, floor_t=0.012, segs=16, mat_idx=4)
+    for mx, my, mz, mat in ((3.22, 0.90, 0.048, 4), (3.28, 0.94, 0.050, 5), (3.25, 0.88, 0.082, 4)):
+        add_ellipsoid(bm_fr, mx, my, fr_top + mz, 0.045, 0.032, 0.030, seg_u=12, seg_v=6, mat_idx=mat)
+
+    # Rotate the whole appliance and its custom decal UVs from -X to -Y.
+    for vert in bm_fr.verts:
+        x, y = vert.co.x, vert.co.y
+        vert.co.x = 3.83 - y
+        vert.co.y = x + 1.31
+    finalize_mesh_object(
+        "Furniture_Fridge", bm_fr, col, mats,
+        [
+            "Mat_Ceramic_Enamel", "Mat_Metal_Hardware", "Mat_Screen_Dark", "Mat_Stainless_Pot",
+            "Mat_Terracotta_Accent", "Mat_Foliage_Coastal", "Mat_Bed_Pillow", "Mat_Wood_Framing", "Mat_Home_Decals",
+        ],
+    )
+
 
 # ---------------------------------------------------------------------------
 # Geometry Hygiene: Recalculate Normals Outward + Verify All Transforms
@@ -2773,6 +2903,258 @@ def run_geometry_hygiene() -> None:
         bpy.ops.mesh.select_all(action="SELECT")
         bpy.ops.mesh.normals_make_consistent(inside=False)
         bpy.ops.object.mode_set(mode="OBJECT")
+
+
+# ---------------------------------------------------------------------------
+# Coplanar Overlap (Z-Fighting) Resolution
+# ---------------------------------------------------------------------------
+ZF_NORMAL_DOT = 0.98    # source cleanup uses a wider margin than the exported-mesh gate
+ZF_PLANE_DIST = 0.0045  # faces closer than this along their normal count as coplanar
+ZF_SEPARATION = 0.005   # resolved faces end up this far apart
+ZF_MIN_AREA = 1e-6
+# Alternate channels drawn one at a time (FamilyHome enables only one feed node).
+ZF_EXCLUSIVE = {frozenset(("TV_News", "TV_Weather"))}
+
+
+def _convex_overlap_area(a: list[tuple[float, float]], b: list[tuple[float, float]]) -> float:
+    """Area of the intersection of two convex 2D polygons (Sutherland-Hodgman)."""
+    def signed(poly):
+        return 0.5 * sum(poly[i][0] * poly[i - 1][1] * -1 + poly[i - 1][0] * poly[i][1] for i in range(len(poly)))
+    if signed(a) < 0:
+        a = a[::-1]
+    if signed(b) < 0:
+        b = b[::-1]
+    out = a
+    for i in range(len(b)):
+        p, q = b[i], b[(i + 1) % len(b)]
+        ex, ey = q[0] - p[0], q[1] - p[1]
+        src, out = out, []
+        for k in range(len(src)):
+            s, e = src[k], src[(k + 1) % len(src)]
+            s_in = ex * (s[1] - p[1]) - ey * (s[0] - p[0]) >= 0
+            e_in = ex * (e[1] - p[1]) - ey * (e[0] - p[0]) >= 0
+            if s_in:
+                out.append(s)
+            if s_in != e_in:
+                den = ex * (s[1] - e[1]) - ey * (s[0] - e[0])
+                if abs(den) > 1e-18:
+                    t = (ex * (s[1] - p[1]) - ey * (s[0] - p[0])) / den
+                    out.append((s[0] + t * (e[0] - s[0]), s[1] + t * (e[1] - s[1])))
+        if len(out) < 3:
+            return 0.0
+    return abs(signed(out))
+
+
+def _collect_faces(objs: list[bpy.types.Object]) -> dict:
+    """World-space face table: verts, normal, centroid, area, owning object/island, decal flag."""
+    import numpy as np
+    from types import SimpleNamespace
+
+    faces = []
+    for oi, obj in enumerate(objs):
+        mw = obj.matrix_world
+        rot = mw.to_3x3()
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        bm.verts.ensure_lookup_table()
+        island = [-1] * len(bm.verts)
+        nxt = 0
+        for v in bm.verts:
+            if island[v.index] >= 0:
+                continue
+            stack = [v]
+            island[v.index] = nxt
+            while stack:
+                cur = stack.pop()
+                for e in cur.link_edges:
+                    o = e.other_vert(cur)
+                    if island[o.index] < 0:
+                        island[o.index] = nxt
+                        stack.append(o)
+            nxt += 1
+        sizes = [0] * nxt
+        for i in island:
+            sizes[i] += 1
+        mat_names = [m.name if m else "" for m in obj.data.materials]
+        for f in bm.faces:
+            if f.calc_area() < 1e-9:
+                continue
+            pts = [mw @ v.co for v in f.verts]
+            n = (rot @ f.normal).normalized()
+            mname = mat_names[f.material_index] if f.material_index < len(mat_names) else ""
+            isl = island[f.verts[0].index]
+            faces.append({
+                "obj": oi, "island": (oi, isl), "simple": sizes[isl] <= 8, "face": f.index,
+                "verts": [v.index for v in f.verts], "pts": pts, "n": n,
+                "c": sum(pts, Vector()) / len(pts), "area": f.calc_area(),
+                "decal": mname == "Mat_Home_Decals" or obj.name in ("TV_News", "TV_Weather"),
+            })
+        bm.free()
+    nrm = np.array([f["n"][:] for f in faces])
+    cen = np.array([f["c"][:] for f in faces])
+    lo = np.array([[min(p[k] for p in f["pts"]) for k in range(3)] for f in faces])
+    hi = np.array([[max(p[k] for p in f["pts"]) for k in range(3)] for f in faces])
+    boxes = [SimpleNamespace(low=tuple(a), high=tuple(b)) for a, b in zip(lo.tolist(), hi.tolist())]
+    return {"faces": faces, "n": nrm, "c": cen, "lo": lo, "hi": hi, "boxes": boxes,
+            "tree": partition(boxes, list(range(len(boxes))))}
+
+
+def _coplanar_pairs(table: dict, objs: list[bpy.types.Object], sign: float,
+                    rows: list[int] | None = None) -> list[tuple[int, int, float]]:
+    """(i, j, overlap area) of face pairs whose normals agree (sign=+1, i < j) or oppose (sign=-1, i in rows)."""
+    import numpy as np
+
+    faces, nrm, cen, lo, hi = table["faces"], table["n"], table["c"], table["lo"], table["hi"]
+    count = len(faces)
+    dom = np.argmax(np.abs(nrm), axis=1)
+    isl = np.array([hash(f["island"]) for f in faces])
+    row_ids = np.arange(count) if rows is None else np.array(sorted(rows), dtype=np.int64)
+    pairs = []
+    for row in row_ids:
+        i = int(row)
+        candidates = np.fromiter(nearby(table["tree"], table["boxes"][i], .015, i + 1 if sign > 0 else 0),
+                                 dtype=np.intp)
+        if not len(candidates):
+            continue
+        axes = [k for k in range(3) if k != dom[i]]
+        aligned = sign * (nrm[candidates] @ nrm[i]) > ZF_NORMAL_DOT
+        dist = np.abs((cen[candidates] - cen[i]) @ nrm[i])
+        ovl = np.minimum(hi[i], hi[candidates]) - np.maximum(lo[i], lo[candidates])
+        match = aligned & (dist < ZF_PLANE_DIST) & np.all(ovl[:, axes] > .002, axis=1)
+        for j in sorted(candidates[match & (isl[i] != isl[candidates])]):
+            names = frozenset((objs[faces[i]["obj"]].name, objs[faces[j]["obj"]].name))
+            if names in ZF_EXCLUSIVE:
+                continue
+            pa = [(p[axes[0]], p[axes[1]]) for p in faces[i]["pts"]]
+            pb = [(p[axes[0]], p[axes[1]]) for p in faces[j]["pts"]]
+            area = _convex_overlap_area(pa, pb)
+            if area > ZF_MIN_AREA:
+                pairs.append((i, int(j), area))
+    return pairs
+
+
+def resolve_coplanar_overlaps(max_passes: int = 16) -> int:
+    """Separate same-facing coplanar faces that overlap so no surface z-fights.
+
+    Faces pressed against an opposite-facing surface (a leg on the floor, a cabinet back on a wall) are
+    hidden contacts and are left alone. Of each visible pair, a decal is pushed proud of its backing;
+    otherwise the smaller face is pushed back into its own part. Simple box parts move just that face;
+    larger connected parts (sheets, cushions, vessels) are shifted whole so they keep their shape.
+    """
+    bpy.context.view_layer.update()
+    objs = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    remaining = 0
+    history: dict[tuple, Vector] = {}  # part key -> unit direction it was already pushed, so passes never undo each other
+    for pass_no in range(max_passes):
+        table = _collect_faces(objs)
+        faces = table["faces"]
+        same = _coplanar_pairs(table, objs, 1.0)
+        backed: dict[int, float] = {}
+        for i, j, area in _coplanar_pairs(table, objs, -1.0, rows={k for p in same for k in p[:2]}):
+            backed[i] = backed.get(i, 0.0) + area
+        hidden = {i for i, a in backed.items() if a >= 0.9 * faces[i]["area"]}
+        pairs = [(i, j) for i, j, _ in same if i not in hidden and j not in hidden]
+        remaining = len(pairs)
+        print(f"[ZFIGHT] pass {pass_no + 1}: {remaining} visible coplanar face pairs")
+        if not pairs:
+            break
+        moves: dict[tuple, Vector] = {}  # (obj, 'face'|'island', index) -> world offset
+        touched = set()
+        def part_key(f: dict) -> tuple:
+            return (f["obj"], "face", f["face"]) if f["simple"] else (f["obj"], "island", f["island"][1])
+
+        for i, j in pairs:
+            fi, fj = faces[i], faces[j]
+            if fi["island"] in touched or fj["island"] in touched:
+                continue
+            if part_key(fj) in history and part_key(fi) not in history:
+                fi, fj = fj, fi
+            if fi["decal"] != fj["decal"]:
+                mover, other, outward = (fi, fj, True) if fi["decal"] else (fj, fi, True)
+            elif part_key(fi) in history:
+                mover, other = fi, fj
+                outward = history[part_key(fi)].dot(fi["n"]) > 0
+            elif fi["simple"] != fj["simple"]:
+                mover, other = (fi, fj) if fi["simple"] else (fj, fi)  # reshape the box, not the curved part
+                outward = False
+            else:
+                mover, other = (fi, fj) if fi["area"] <= fj["area"] else (fj, fi)
+                outward = False
+            n = mover["n"]
+            ahead = n.dot(mover["c"] - other["c"])
+            key = part_key(mover)
+            if mover["simple"]:
+                if not outward and key not in history:
+                    obj = objs[mover["obj"]]
+                    mw = obj.matrix_world
+                    depth = max(n.dot(mover["c"] - mw @ obj.data.vertices[v].co) for v in _island_verts(obj, mover["verts"][0]))
+                    outward = depth < 3.0 * (ahead + ZF_SEPARATION)
+                axis = n
+            else:
+                # Shift a whole part along its mean facing so a curved part (jar, drum) is never slid sideways.
+                axis = _island_axis(faces, mover["island"], n)
+                if axis is None:
+                    continue
+            gap = (ZF_SEPARATION - ahead) if outward else (ahead + ZF_SEPARATION)
+            shift = axis * ((1.0 if outward else -1.0) * gap / max(axis.dot(n), 0.5))
+            moves[key] = shift
+            history[key] = shift.normalized()
+            touched.add(mover["island"])
+            touched.add(other["island"])
+        for (oi, kind, idx), shift in moves.items():
+            obj = objs[oi]
+            local = obj.matrix_world.to_3x3().inverted() @ shift
+            mesh = obj.data
+            if kind == "face":
+                vids = mesh.polygons[idx].vertices
+            else:
+                vids = _island_verts(obj, None, island_index=idx)
+            for vid in vids:
+                mesh.vertices[vid].co += local
+            mesh.update()
+        bpy.context.view_layer.update()
+    print(f"[ZFIGHT] {remaining} visible coplanar face pairs left after resolution")
+    return remaining
+
+
+def _island_axis(faces: list[dict], island: tuple, n: Vector) -> Vector | None:
+    """Area-weighted mean normal of a part's faces on n's side, or None if the part curves around n."""
+    total = Vector()
+    for f in faces:
+        if f["island"] == island and f["n"].dot(n) > 0.0:
+            total += f["n"] * f["area"]
+    if total.length < 1e-9:
+        return None
+    axis = total.normalized()
+    return axis if axis.dot(n) >= 0.85 else None
+
+
+def _island_verts(obj: bpy.types.Object, seed_vert: int | None, island_index: int | None = None) -> list[int]:
+    """Vertex indices of one connected part, by a seed vertex or by island order (as in _collect_faces)."""
+    mesh = obj.data
+    adj: list[list[int]] = [[] for _ in mesh.vertices]
+    for e in mesh.edges:
+        a, b = e.vertices
+        adj[a].append(b)
+        adj[b].append(a)
+    seen = [False] * len(mesh.vertices)
+    order = 0
+    for start in range(len(mesh.vertices)):
+        if seen[start]:
+            continue
+        comp, stack = [], [start]
+        seen[start] = True
+        while stack:
+            cur = stack.pop()
+            comp.append(cur)
+            for o in adj[cur]:
+                if not seen[o]:
+                    seen[o] = True
+                    stack.append(o)
+        if (seed_vert is not None and seed_vert in comp) or (island_index is not None and order == island_index):
+            return comp
+        order += 1
+    return []
 
 
 # ---------------------------------------------------------------------------
@@ -3141,7 +3523,7 @@ def point_camera_at(cam_obj: bpy.types.Object, target: tuple[float, float, float
     cam_obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
 
 
-def render_verification_views(out_dir: Path) -> None:
+def render_verification_views(out_dir: Path, *, house_v2: bool = False) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE"
@@ -3224,6 +3606,22 @@ def render_verification_views(out_dir: Path) -> None:
         roof_col.hide_render = not visible
         for o in roof_col.objects:
             o.hide_render = not visible
+
+    if house_v2:
+        set_roof_visible(True)
+        views = (
+            ("01_kitchen_fridge", (2.82, 2.77, 1.60), (2.70, 4.55, 1.02), 20),
+            ("02_entry_altar", (2.00, 1.77, 1.60), (3.03, .37, 1.08), 21),
+            ("03_floor_and_walls", (2.48, 1.50, 1.60), (.97, 3.48, .62), 20),
+            ("04_family_picture", (2.45, 2.39, 1.60), (3.55, 2.48, 1.64), 37),
+        )
+        for name, eye, target, lens in views:
+            cam_data.lens = lens
+            cam_obj.location = eye
+            point_camera_at(cam_obj, target)
+            scene.render.filepath = str(out_dir / f"{name}.png")
+            bpy.ops.render.render(write_still=True)
+        return
 
     # 1. 01_exterior_34.png — Front-left 3/4 exterior view
     set_roof_visible(True)
@@ -3340,6 +3738,7 @@ def main() -> None:
     build_interior_furniture(cols["Interior_Furniture"], mats)
 
     run_geometry_hygiene()
+    resolve_coplanar_overlaps()
     stats = run_geometry_assertions()
     for name in ("TV_News", "TV_Weather"):
         bpy.data.objects[name].hide_set(True)
@@ -3347,7 +3746,9 @@ def main() -> None:
     save_source_blend(SOURCE_BLEND)
     export_libgdx_g3dj(RUNTIME_DIR, asset_id="barangay-house")
     options = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    if "--skip-renders" not in options:
+    if "--house-v2-shots" in options:
+        render_verification_views(REPO_ROOT / "build" / "house-v2-verify", house_v2=True)
+    elif "--skip-renders" not in options:
         render_verification_views(RENDER_DIR)
 
     print("[DONE] Barangay house build + assertions + export complete:", json.dumps(stats))

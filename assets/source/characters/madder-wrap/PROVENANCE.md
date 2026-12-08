@@ -2,7 +2,7 @@
 
 `madder-wrap.blend` is the assembled Mariana character from the character pack.
 It contains the editable skinned body, packed maps and the Actions listed in `recipe.json`.
-Blender file SHA-256 `ed7400ae305482fd378257ae80b092194615e9150e8764918be85cfa91988c3f`.
+Blender file SHA-256 `18ff7ecbdd387f55be7e6c572c63e25658ef5d7b57a9d6620d63c062862024c1`.
 
 Export with the character pack’s `character_pipeline.py export`, passing the Blender path, this blend and each listed Action.
 Pack the staged G3DJ with the game’s `tools/asset_pipeline/pack_g3dj.py`.

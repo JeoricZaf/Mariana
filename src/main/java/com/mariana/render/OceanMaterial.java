@@ -42,6 +42,8 @@ final class OceanMaterial implements Disposable {
     }
     private static void bind(ShaderProgram shader,String name,int tex,int unit) { glActiveTexture(GL_TEXTURE0+unit);glBindTexture(GL_TEXTURE_2D,tex);shader.setUniformi(name,unit); }
     int foamTexture() { return lace.texture(); }
+    /** Depth of the last opaque-scene capture; 0 before the first. */
+    int depthTexture() { return depth; }
     SurfFoamLace lace() { return lace; }
     private void releaseScene() { glDeleteTextures(color);glDeleteTextures(depth);glDeleteFramebuffers(framebuffer); }
     @Override public void dispose() { releaseScene();lace.dispose(); }

@@ -33,7 +33,7 @@ public final class StoryRunnerChecks {
         }
     }
 
-    /** A click skips a cutscene line only after the guard, and lands on the next line's start. */
+    /** After the guard a click finishes a typing line, the next click lands on the next line's start. */
     static void skipLine() {
         var game = new GameSession(17);
         game.wakeForMorning();
@@ -41,7 +41,10 @@ public final class StoryRunnerChecks {
         String first = game.story().line();
         check(!morning.skipLine() && game.story().line().equals(first), "A click in the guard keeps the Morning line");
         morning.advance(StoryRunner.SKIP_GUARD);
-        check(morning.skipLine() && game.story().line().equals("I'll get the bangka ready."), "A click skips to Papa's next line");
+        check(morning.lineTime() < game.story().typing().duration(), "Papa's first line is still typing");
+        check(morning.skipLine() && game.story().line().equals(first)
+            && Math.abs(morning.lineTime() - game.story().typing().duration()) < 1e-4f, "The first click finishes typing the line");
+        check(morning.skipLine() && game.story().line().equals("I'll get the bangka ready."), "The next click skips to Papa's next line");
         check(!morning.skipLine(), "The guard restarts on the new line");
 
         StoryRunner story = StoryRunner.load(1);
@@ -52,12 +55,40 @@ public final class StoryRunnerChecks {
         int index = story.lineIndex();
         check(!home.skipLine() && story.line().equals(line), "A click in the guard keeps the Ashore line");
         home.advance(StoryRunner.SKIP_GUARD);
+        check(home.skipLine() && story.lineIndex() == index && shot.equals(home.shot())
+            && Math.abs(home.lineTime() - story.typing().duration()) < 1e-4f, "The first click finishes typing the Ashore line");
         check(home.skipLine() && (story.lineIndex() == index + 1 || !shot.equals(home.shot())), "A click skips the Ashore line");
         check(home.lineTime() == 0, "The next Ashore line starts from its beginning");
 
-        StoryRunner thoughts = StoryRunner.load(1);
-        thoughts.fire("cast");
-        check(thoughts.kind() != StoryRunner.Kind.CUTSCENE, "Monologues are not cutscenes, so no director skips them");
+        StoryRunner thoughts = StoryRunner.load(2);
+        thoughts.fire("spot-bucket");
+        check(thoughts.kind() == StoryRunner.Kind.MONOLOGUE, "Papa's bucket starts a Monologue");
+        String thought = thoughts.line();
+        int at = thoughts.lineIndex();
+        check(!thoughts.skipMonologueLine() && thoughts.line().equals(thought), "A click in the guard keeps the Monologue line");
+        thoughts.update(StoryRunner.SKIP_GUARD);
+        check(thoughts.skipMonologueLine() && thoughts.lineIndex() == at
+            && Math.abs(thoughts.lineAge() - thoughts.typing().duration()) < 1e-4f, "The first click finishes typing the Monologue line");
+        check(thoughts.skipMonologueLine() && (thoughts.lineIndex() == at + 1 || thoughts.kind() == null),
+            "The next click skips the Monologue line");
+        check(thoughts.lineAge() == 0 && !thoughts.skipMonologueLine(), "The guard restarts on the next Monologue line");
+
+        StoryRunner radio = StoryRunner.load(5);
+        radio.fire("radio-found");
+        var report = new EndingDirector(GameSession.Ending.GOOD, radio);
+        String alert = radio.line();
+        check(!report.skipLine() && radio.line().equals(alert), "A click in the guard keeps the radio line");
+        report.advance(StoryRunner.SKIP_GUARD);
+        check(report.skipLine() && radio.line().equals(alert)
+            && Math.abs(report.elapsed() - radio.typing().duration()) < 1e-4f, "The first click finishes typing the radio line");
+        check(report.skipLine() && !radio.line().equals(alert) && report.elapsed() == 0, "The next click skips to the next radio line");
+        while (report.beat() == EndingDirector.Beat.REPORT) report.advance(report.duration() + .001f);
+        check(report.beat() == EndingDirector.Beat.TITLE && !report.skipLine(), "The title card keeps its pace");
+        var bad = StoryRunner.load(5);
+        bad.fire("bad-ending");
+        var capsize = new EndingDirector(GameSession.Ending.BAD, bad);
+        capsize.advance(1);
+        check(!capsize.skipLine() && capsize.elapsed() == 1, "A click leaves the bad ending's film beats alone");
     }
 
     static void npcCues() {
@@ -102,7 +133,19 @@ public final class StoryRunnerChecks {
         var spotPositions = java.util.Map.of(
             "breakfast", AshoreDirector.toWorld(1.94f, -2.60f),
             "vincent", AshoreDirector.toWorld(1.25f, -1.83f),
-            "bucket", AshoreDirector.toWorld(2.60f, -4.05f));
+            "bucket", AshoreDirector.toWorld(2.53f, -3.66f));
+        check(HousePlan.open(2.53f, -3.66f)
+                && Math.hypot(2.53f - MorningDirector.BUCKET_X, -3.66f - MorningDirector.BUCKET_Z)
+                    < AshoreDirector.SPOT_REACH,
+            "Day 1 bucket can be reached from open floor beside the kitchen");
+        var crDoors = new HousePlan.Doors();
+        crDoors.toggle(HousePlan.Door.CR);
+        crDoors.update(1, 2.53f, -3.66f);
+        for (int i = 0; i <= 20; i++) {
+            float x = 3.015f + i * .05f;
+            check(HousePlan.open(x, -3.96f) && crDoors.allows(x, -3.96f),
+                "The kitchen fridge leaves the approach through the open CR doorway clear");
+        }
         var door = AshoreDirector.toWorld(ENTRY_X, ENTRY_Z);
         var wake = AshoreDirector.toWorld(WAKE_X, WAKE_Z);
         var shore = VillageLayout.LANDING;
@@ -231,7 +274,7 @@ public final class StoryRunnerChecks {
         check(morning.readyForSea(), "Day " + morning.day() + " Morning is ready for sea");
     }
 
-    private static GameSession campaignDay(int day) {
+    static GameSession campaignDay(int day) {
         var campaign = new GameSession(17);
         for (int d = 1; d < day; d++) {
             campaign.startDay();
@@ -248,7 +291,9 @@ public final class StoryRunnerChecks {
             2, java.util.List.of("Out early, Carlo. Just like your papa."),
             3, java.util.List.of("Early today! Chasing something special?", "Tuna. For Vincent."),
             4, java.util.List.of("Is it true Vincent's an engineer now? Bring him by the stall!"),
-            5, java.util.List.of("Rain's gone! Good day for it, Carlo. Bring me back a big one."));
+            5, java.util.List.of("Have you heard the weather, Carlo?",
+                "We didn't hear anything about it when the power got cut out.",
+                "Everyone's saying it was a tropical storm. Should be a clear day today though!"));
         var door = AshoreDirector.toWorld(ENTRY_X, ENTRY_Z);
         var porch = AshoreDirector.toWorld(ENTRY_X, PORCH_Z);
         var wake = AshoreDirector.toWorld(WAKE_X, WAKE_Z);
@@ -413,7 +458,7 @@ public final class StoryRunnerChecks {
     /** One StoryRunner serves a day's Morning and evening: their Spots and triggers must not collide. */
     static void morningTriggersStayInTheMorning() throws java.io.IOException {
         for (int day = 1; day <= 5; day++) {
-            var script = FatherVoice.loadScript(day);
+            var script = AugustinVoice.loadScript(day);
             var morning = java.util.Arrays.stream(script.getProperty("morning.spots", "").split(","))
                 .map(String::trim).filter(id -> !id.isEmpty()).toList();
             var evening = java.util.Arrays.stream(script.getProperty("house.spots", "").split(","))
@@ -441,7 +486,9 @@ public final class StoryRunnerChecks {
                 String trigger = script.getProperty("scene." + scene + ".trigger");
                 boolean inMorning = trigger.startsWith("morning-") || trigger.startsWith("door-")
                     || morning.stream().anyMatch(id -> trigger.equals("spot-" + id));
-                if (inMorning) check(!forbidden.matcher(script.getProperty(key)).find(),
+                // Day 5 Beto talks about last night's storm and expects a clear day: the surprise holds.
+                boolean pastStorm = day == 5 && scene.equals("morning-beto");
+                if (inMorning && !pastStorm) check(!forbidden.matcher(script.getProperty(key)).find(),
                     "Day " + day + " Morning line " + key + " gives away too much");
             }
         }
@@ -450,7 +497,8 @@ public final class StoryRunnerChecks {
     static void bystanders() {
         var shop = VillageLayout.SHOP;
         for (int day = 0; day <= 6; day++) {
-            check(NpcStaging.bystanders(day, false).isEmpty(), "Bystanders stay inside when it rains");
+            int sheltered = day == 1 ? 2 : day >= 2 && day <= 4 ? 5 : 0;
+            check(NpcStaging.bystanders(day, false).size() == sheltered, "A few Bystanders shelter from the rain on Day " + day);
             int count = day == 1 ? 2 : day >= 2 && day <= 4 ? 7 : 0;
             check(NpcStaging.bystanders(day, true).size() == count, "Dry-weather Bystander count on Day " + day);
             var mechanic = NpcStaging.boatMechanic(day, shop);
@@ -461,7 +509,7 @@ public final class StoryRunnerChecks {
                     "The mechanic stays at the upgrade trigger and looks at Carlo at interaction range");
                 var distant = NpcStaging.boatMechanic(day, VillageLayout.LANDING);
                 check(distant.x() == mechanic.x() && distant.z() == mechanic.z() && distant.look() == NpcStaging.Look.AHEAD,
-                    "The mechanic stays put and looks ahead when Carlo is away");
+                    "The mechanic stays put at his work and looks ahead when Carlo is away");
             }
         }
         check(VillageLayout.walkable(shop.x(), shop.z()) && shop.x() < -20.6f && Math.abs(shop.z()) < 9
@@ -478,20 +526,34 @@ public final class StoryRunnerChecks {
             "The Day 1 pair talks and listens");
         var neighbours = StoryRunner.load(3).land(3).neighbours();
         for (var resident : pair) checkBystanderMark(resident, neighbours);
+        checkGroup(pair);
         for (int day = 2; day <= 4; day++) {
-            var people = NpcStaging.bystanders(day, true);
-            check(people.stream().map(NpcStaging.Pose::phase).distinct().count() == people.size(),
-                "Each Bystander starts at a different clip phase");
-            checkGroup(people.subList(0, 2));
-            checkGroup(people.subList(2, 5));
-            checkGroup(people.subList(5, 7));
-            for (var resident : people) checkBystanderMark(resident, neighbours);
+            for (float clock : new float[]{0, 17.5f, 61}) {
+                var people = NpcStaging.bystanders(day, true, false, clock);
+                check(people.stream().map(NpcStaging.Pose::phase).distinct().count() == people.size(),
+                    "Each Bystander plays at a different clip phase");
+                checkGroup(members(people, "ecru-sando", "ochre-tee", "brick-jersey"));
+                if (day == 3) checkGroup(members(people, "salt-towel", "pandan-brim"));
+                for (var resident : people) checkBystanderMark(resident, neighbours);
+            }
+            var sheltered = NpcStaging.bystanders(day, false);
+            checkGroup(members(sheltered, "salt-towel", "pandan-brim"));
+            checkGroup(members(sheltered, "ecru-sando", "ochre-tee", "brick-jersey"));
         }
     }
 
-    private static void checkBystanderMark(NpcStaging.Pose resident, java.util.List<AshoreDirector.Neighbour> neighbours) {
-        check(resident.look() == NpcStaging.Look.AHEAD && resident.phase() <= -1 && resident.phase() > -2,
-            "Bystanders loop their clips without tracking Carlo");
+    private static java.util.List<NpcStaging.Pose> members(java.util.List<NpcStaging.Pose> people, String... ids) {
+        var wanted = java.util.List.of(ids);
+        var group = people.stream().filter(person -> wanted.contains(person.id())).toList();
+        check(group.size() == ids.length, "The group " + wanted + " is out together");
+        return group;
+    }
+
+    static void checkBystanderMark(NpcStaging.Pose resident, java.util.List<AshoreDirector.Neighbour> neighbours) {
+        boolean looping = resident.phase() <= -1 && resident.phase() > -2;
+        boolean placing = resident.move() == NpcStaging.Move.PLACE && resident.phase() >= 0 && resident.phase() < 1;
+        check(resident.look() == NpcStaging.Look.AHEAD && (looping || placing),
+            "Bystanders loop their clips, or play one reach, without tracking Carlo");
         // Sample the space occupied around each mark as well as the mark itself.
         for (float dx : new float[]{-.4f, 0, .4f}) for (float dz : new float[]{-.4f, 0, .4f}) {
             float x = resident.x() + dx, z = resident.z() + dz;
@@ -847,14 +909,14 @@ public final class StoryRunnerChecks {
         var oldNames = java.util.regex.Pattern.compile("\\b(?:tatay|tay|nanay|nay)\\b", java.util.regex.Pattern.CASE_INSENSITIVE);
         var living = java.util.regex.Pattern.compile("\\b(?:augustin|father|dad)\\b", java.util.regex.Pattern.CASE_INSENSITIVE);
         for (int day = 1; day <= 5; day++) {
-            var script = FatherVoice.loadScript(day);
+            var script = AugustinVoice.loadScript(day);
             for (String key : script.stringPropertyNames()) {
                 String value = script.getProperty(key);
                 check(!oldNames.matcher(value).find(), "Day " + day + " " + key + " still says Tatay or Nanay: " + value);
                 if (day > 1) check(!living.matcher(value).find(), "Papa speaks or is named after Day 1: " + key + "=" + value);
             }
         }
-        var day2 = FatherVoice.loadScript(2);
+        var day2 = AugustinVoice.loadScript(2);
         check(day2.getProperty("day.story").startsWith("A year after Papa's death"), "Day 2 marks Papa's death");
     }
 
@@ -865,7 +927,7 @@ public final class StoryRunnerChecks {
         check(game.weatherLabel().equals("Calm and dry"), "Day 5 HUD starts with a dry dawn");
         var stormName = java.util.regex.Pattern.compile("\\b(?:typhoon|mariana)\\b",
             java.util.regex.Pattern.CASE_INSENSITIVE);
-        var script = FatherVoice.loadScript(5);
+        var script = AugustinVoice.loadScript(5);
         for (String key : script.stringPropertyNames()) {
             if (key.startsWith("scene.radio-found.")) continue;
             check(!stormName.matcher(script.getProperty(key)).find(), "Day 5 script reveals the storm in " + key);

@@ -1,6 +1,6 @@
 """Fetch pinned source clips listed in a sources.json into a pool folder and check SHA-256.
 
-Run: python fetch_sources.py --sources examples/father-idle-dock/sources.json --pool build/animation/pool
+Run: python fetch_sources.py --sources examples/augustin-idle-dock/sources.json --pool build/animation/pool
 
 Files already in the pool with the right hash are not downloaded again.
 A wrong hash is an error; the file is never overwritten.

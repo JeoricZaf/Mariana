@@ -1,0 +1,49 @@
+{
+  "idle-subtle": {
+    "standing_leg_motion_fraction": 0.45
+  },
+  "walk": {
+    "follow_ground_contact": true
+  },
+  "turn-right-90": {
+    "follow_ground_contact": true,
+    "foot_travel_m": 0.24
+  },
+  "turn-left-90": {
+    "follow_ground_contact": true,
+    "raised_sole_max_m": 0.075,
+    "joint_rotation_limits": {"pelvis": 115}
+  },
+  "turn-left-180": {
+    "follow_ground_contact": true,
+    "foot_travel_m": 0.41,
+    "joint_rotation_limits": {"pelvis": 180.01}
+  },
+  "yes": {
+    "standing_leg_motion_fraction": 0.12
+  },
+  "head-nod": {
+    "standing_leg_motion_fraction": 0.12
+  },
+  "reject": {
+    "standing_leg_motion_fraction": 0.12,
+    "elbow_max_flexion_degrees": 124
+  },
+  "confused": {
+    "standing_leg_motion_fraction": 0.12,
+    "elbow_max_flexion_degrees": 106,
+    "joint_rotation_limits": {"upperarm": 136}
+  },
+  "clapping": {
+    "standing_leg_motion_fraction": 0.12
+  },
+  "fishing-cast": {
+    "standing_leg_motion_fraction": 0.5,
+    "elbow_max_flexion_degrees": 108,
+    "follow_ground_contact": true,
+    "foot_travel_m": 0.10
+  },
+  "fishing-reel": {
+    "standing_leg_motion_fraction": 0.12
+  }
+}

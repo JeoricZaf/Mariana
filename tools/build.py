@@ -11,6 +11,18 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = "com.mariana.DesktopLauncher"
+# Tool checks that need no display. test_agent.py and test_debug_mode.py need OpenGL 4.3; run them by hand.
+TOOL_CHECKS = (
+    ["-m", "unittest", "discover", "-s", "tools", "-p", "test_graphify.py"],
+    ["-m", "unittest", "discover", "-s", "tools", "-p", "test_boat_materials.py"],
+    ["-m", "unittest", "discover", "-s", "tools", "-p", "test_build_workflow.py"],
+    ["-m", "unittest", "discover", "-s", "tools", "-p", "test_story_brief.py"],
+    ["-m", "unittest", "discover", "-s", "tools", "-p", "test_inspect_shots.py"],
+    ["-m", "unittest", "discover", "-s", "tools/asset_pipeline", "-p", "test_*.py"],
+    ["-m", "unittest", "tools/asset_pipeline/animation/test_animation_pipeline.py"],
+    # Audits source coverage and checks exported house meshes for z-fighting.
+    ["tools/asset_pipeline/pipeline.py", "validate"],
+)
 
 def compile_java(source_files, target, classpath):
     target.mkdir(parents=True, exist_ok=True)
@@ -31,7 +43,7 @@ def manifest_line(name, value):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--test", action="store_true", help="Run deterministic pure-Java game model checks")
+    parser.add_argument("--test", action="store_true", help="Run the game model checks and the tool checks CI runs")
     destination = parser.add_mutually_exclusive_group()
     destination.add_argument("--output-dir", type=Path, help="Place classes, tests and JAR below this directory")
     destination.add_argument("--root", action="store_true", help="Explicitly rebuild the root distribution JAR")
@@ -64,11 +76,19 @@ def main():
     manifest += manifest_line("Class-Path", " ".join(p.as_posix().replace(" ", "%20") for p in classpath))
     manifest += "\r\n"
     jar = output / "mariana.jar"
-    with zipfile.ZipFile(jar, "w", zipfile.ZIP_DEFLATED) as archive:
+    # Writing into a running game's JAR succeeds and corrupts that game, so build
+    # beside it and swap: Windows refuses the swap while the JAR is held open.
+    staged = output / "mariana.jar.tmp"
+    with zipfile.ZipFile(staged, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("META-INF/MANIFEST.MF", manifest)
         for path in sorted(classes.rglob("*")):
             if path.is_file():
                 archive.write(path, path.relative_to(classes).as_posix())
+    try:
+        os.replace(staged, jar)
+    except PermissionError:
+        staged.unlink(missing_ok=True)
+        raise SystemExit(str(jar) + " is in use; close the running game and build again")
     print("Built " + str(jar))
     if args.test:
         tests = output / "build" / "test-classes"
@@ -79,7 +99,14 @@ def main():
         test_tmp.mkdir(parents=True, exist_ok=True)
         command = ["java", "-Djava.io.tmpdir=" + str(test_tmp), "-ea", "-cp", str(tests) + os.pathsep + str(classes) + os.pathsep + cp,
                    "com.mariana.model.GameSessionTests"]
-        raise SystemExit(subprocess.run(command, cwd=ROOT).returncode)
+        failed = subprocess.run(command, cwd=ROOT).returncode
+        for check in TOOL_CHECKS:
+            result = subprocess.run([sys.executable, *check], cwd=ROOT, capture_output=True, text=True)
+            print(("PASS " if result.returncode == 0 else "FAIL ") + " ".join(check))
+            if result.returncode:
+                print(result.stdout + result.stderr)
+                failed = failed or result.returncode
+        raise SystemExit(failed)
 
 if __name__ == "__main__":
     main()

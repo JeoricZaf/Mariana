@@ -45,8 +45,6 @@ python tools/asset_pipeline/pipeline.py package "$OUT/boat" --output "$OUT/boat-
 
 After exporting the boat, rebake the runtime atlas as described in `src/main/resources/models/boat/TEXTURE_SOURCES.md` and copy the three resulting files into `src/main/resources/models/boat/`. Saving in Blender alone does not update the game.
 
-`--asset-id`: ASCII letters, digits, hyphens, underscores. `--frame` defaults to 1. Invalid input or a failing external tool exits with status 2.
-
 ## Export contract
 
 - Blender `(x, y, z)` metres map to runtime `(y, z, x)`; scene `scale_length` and all world transforms are baked in. No recentering or rescaling.
@@ -55,15 +53,9 @@ After exporting the boat, rebake the runtime atlas as described in `src/main/res
 - Rejected: hidden objects, instances, animation, drivers, constraints, shape keys, particle/armature/geometry-nodes/simulation modifiers, missing UVs or materials, transparency, emission, non-PNG or escaping image paths.
 - Whole-asset bounds are not walkable bounds. No collision, spawn or interaction data is exported.
 
-Bundle layout: `manifest.json` (schema 1, SHA-256 of every file), `source/asset.blend`, `source/README.md`, `source/textures/`, `runtime/<id>.g3dj`, `runtime/textures/<sha256>.png`.
-
 ## Tests
 
-```bash
-python -m unittest discover -s tools/asset_pipeline -p 'test_*.py'
-```
-
-Blender-backed tests skip unless these are set; a skip is not a pass. Use a disposable copy of the source directory as `ASSET_PIPELINE_SOURCE`.
+`python tools/build.py --test` runs these tests and the source coverage audit. Blender-backed tests skip unless these are set; a skip is not a pass. Use a disposable copy of the source directory as `ASSET_PIPELINE_SOURCE`.
 
 ```bash
 ASSET_PIPELINE_BLENDER="$BLENDER" ASSET_PIPELINE_SOURCE=<copy>/Philippine_Fishing_Boat.blend \

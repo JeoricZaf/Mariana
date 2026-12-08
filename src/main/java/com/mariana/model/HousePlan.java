@@ -63,6 +63,8 @@ public final class HousePlan {
         SIDE_TABLE(Room.LIVING, .22f, .64f, 2.34f, 2.68f, .61f),
         TV_CABINET(Room.LIVING, 3.094f, 3.53f, 2.325f, 3.375f, 1.5f),
         ENTRY_CONSOLE(Room.LIVING, 2.74f, 3.48f, .19f, .565f, 1.14f),
+        // Two-door fridge beside the water dispenser, facing the dining area.
+        FRIDGE(Room.KITCHEN, 2.79f, 3.24f, 4.2705f, 4.827f, 1.476f),
         SHOE_RACK(Room.LIVING, .66f, 1.34f, .19f, .52f, .83f),
         FAN(Room.LIVING, .25f, .59f, .50f, .86f, 1.32f),
         PARENTS_BED(Room.BEDROOM, 3.94f, 5.83f, 2.13f, 3.28f, .95f),

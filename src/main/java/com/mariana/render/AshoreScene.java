@@ -156,11 +156,11 @@ final class AshoreScene implements Disposable {
                     : pose.seating() > 0 ? 0 : SLAB;
                 NpcActor actor = actors.stage("house", pose, floor, actTime);
                 housePeople.put(pose.cast(), actor);
-                if (pose.cast() == Cast.MARIA && cast.cake() == Cake.HELD) actor.cakePosition(platter);
             }
             for (Pose pose : cast.people()) {
                 NpcActor actor = housePeople.get(pose.cast());
                 actor.lookAt(houseGaze(pose.look(), camera), dt);
+                if (pose.cast() == Cast.MARIA && cast.cake() == Cake.HELD) actor.cakePosition(platter);
                 batch.render(actor.instance(), room);
             }
             switch (cast.cake()) {
@@ -350,16 +350,20 @@ final class AshoreScene implements Disposable {
             var carlo = state.villagePosition;
             boolean child = state.morning.withPapa();
             gaze.set(carlo.x(), outdoorFloor(carlo) + (child ? EyeHeight.CHILD_STANDING : EyeHeight.ADULT_STANDING), carlo.z());
-            Pose pose = child ? NpcStaging.shoreFather(state.morning) : state.morning.neighbourPose();
+            Pose pose = child ? NpcStaging.shoreAugustin(state.morning) : state.morning.neighbourPose();
             if (pose != null) actors.person(batch, light, "village", pose, VillageLayout.ground(pose.x(), pose.z()),
                 state.cutsceneOpening ? 0 : dt, pose.look() == Look.CARLO ? gaze : null);
+            for (Pose bystander : NpcStaging.bystanders(state.day, state.rain == 0f, true, state.morning.clock()))
+                actors.person(batch, light, "village", bystander, VillageLayout.ground(bystander.x(), bystander.z()),
+                    state.cutsceneOpening ? 0 : dt, null);
             return;
         }
         var carlo = state.villagePosition;
         gaze.set(carlo.x(), outdoorFloor(carlo) + EyeHeight.ADULT_STANDING, carlo.z());
-        for (Pose pose : NpcStaging.bystanders(state.day, state.rain == 0f))
+        float clock = state.ashore != null ? state.ashore.clock() : state.time;
+        for (Pose pose : NpcStaging.bystanders(state.day, state.rain == 0f, false, clock))
             actors.person(batch, light, "village", pose, VillageLayout.ground(pose.x(), pose.z()), dt, null);
-        Pose mechanic = NpcStaging.boatMechanic(state.day, carlo);
+        Pose mechanic = NpcStaging.boatMechanic(state.day, carlo, clock);
         if (mechanic != null)
             actors.person(batch, light, "village", mechanic, VillageLayout.ground(mechanic.x(), mechanic.z()), dt,
                 mechanic.look() == Look.CARLO ? gaze : null);

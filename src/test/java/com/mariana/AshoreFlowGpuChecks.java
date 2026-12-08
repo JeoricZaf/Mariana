@@ -17,7 +17,7 @@ import static com.mariana.MarianaGame.HomecomingView.*;
 /**
  * Drives the real game through Day 1's ride home and a full Day 2 loop:
  * morning card, waking, the boat, the haul page, the ride home, the house scenes, the picture and the bed.
- * Captures land in build/ashore-flow/. Run: java -cp build/dev/build/test-classes;build/dev/build/classes;lib/* com.mariana.AshoreFlowGpuChecks
+ * Captures land in build/ashore-flow/; each run first deletes the PNGs already there. Run: java -cp build/dev/build/test-classes;build/dev/build/classes;lib/* com.mariana.AshoreFlowGpuChecks
  */
 public final class AshoreFlowGpuChecks extends ApplicationAdapter {
     private record Step(String name, BooleanSupplier ready, Runnable action) {}
@@ -151,6 +151,8 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
     @Override public void create(){
         try{
             root=Files.createDirectories(Path.of(System.getProperty("ashore.captures","build/ashore-flow")));
+            // Start from an empty sheet: leftover shots from older builds would be reviewed as current.
+            try(var stale=Files.newDirectoryStream(root,"*.png")){for(Path shot:stale)Files.delete(shot);}
             Path run=Files.createTempDirectory(Files.createDirectories(Path.of("build/ashore-flow/run")),"save-");
             game=new MarianaGame(run.resolve("save.properties"),run,false,true,false,null,
                 new SettingsStore(run.resolve("settings.properties")),new GameSettings().with(GameSettings.Key.MSAA,0));
@@ -188,7 +190,7 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         });
         morningFrame("00c-day1-breakfast", "breakfast");
         then("Breakfast Cutscene ends",()->view()==VILLAGE,()->{});
-        walkHouse("Walk to the kitchen", 2.60f, -4.05f);
+        walkHouse("Walk to the kitchen", 2.53f, -3.66f);
         then("Reject bucket while looking away",()->{
             var spot=session().morning().spots().stream().filter(s->s.id().equals("bucket")).findFirst().orElseThrow();
             float x=spot.x()-.38f,z=spot.z()-.18f;
@@ -219,7 +221,7 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         morningFrame("00e-day1-shore-meeting", "morning-shore");
         then("Day 1 boards with Papa",()->session().phase()==GameSession.Phase.PLAYING&&fadeClear(),()->{});
         then("Day 1 boat line resumes",
-            () -> ((FatherVoice)get("father")).line().equals("Look at that. Sogod, before the sun comes up."),
+            () -> ((AugustinVoice)get("augustin")).line().equals("Look at that. Sogod, before the sun comes up."),
             () -> System.out.printf(java.util.Locale.ROOT, "Day 1 Morning to first line at sea: %.1f seconds%n",
                 (float)get("visualTime")));
 
@@ -521,12 +523,8 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
             // The title card masks the deck. Capture that beat's world at the report eye for comparison.
             captureWorld("34-day5-deck-under-title",radioView);
         });
-        // The ride home from Carlo's seat, then black with the epilogue and the credits.
-        endingFrames(EndingDirector.Beat.CROSSING, .50f);
-        endingFrames(EndingDirector.Beat.ARRIVAL, .30f, .80f);
-        endingFrames(EndingDirector.Beat.DOCKING, .50f);
+        // Straight from the title card to the epilogue on black.
         endingFrames(EndingDirector.Beat.FADE, .50f);
-        endingFrames(EndingDirector.Beat.CREDITS, .50f);
     }
 
     /** Every Spot of the day's Morning, so the front door and the bangka open. */

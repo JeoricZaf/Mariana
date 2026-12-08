@@ -1,17 +1,21 @@
 """Generate high-resolution illustrated Decal & Print Atlas (2048x2048) and woven Banig PBR set (1024x1024).
 
-Uses NumPy + Python stdlib only (no Pillow required), matching make_textures.py so it runs cleanly
-inside Blender's bundled Python or standalone Python.
+Uses NumPy + Python stdlib for drawing, matching make_textures.py. The photographic tiles read the
+originals in `../originals/` (see PROVENANCE.md) through Pillow, or through `bpy` inside Blender.
 
 Atlas Layout for `home-decals` (4x4 grid of 512x512 tiles, row 0 = top of PNG / Blender V 0.75..1.00):
   Row 0: (0,0) family_portrait   (1,0) coastal_seascape  (2,0) last_supper_altar  (3,0) calendar_nov
+         (photo)                 (photo)                 (Batoni print)
   Row 1: (0,1) wall_clock        (1,1) tv_screen         (2,1) radio_front        (3,1) stove_top_panel
   Row 2: (0,2) tide_chart_poster (1,2) rice_sack_print   (2,2) diploma_cert       (3,2) pantry_labels (4 bands)
-  Row 3: (0,3) book_notebook     (1,3) mirror_glass      (2,3) welcome_plaque     (3,3) kids_sea_drawing
+  Row 3: (0,3) book_notebook     (1,3) fridge_magnets    (2,3) welcome_plaque     (3,3) kids_sea_drawing
+The (1,1) TV tile holds the news and weather feeds; (1,3) packs the fridge-door decals (FRIDGE_DECALS).
 """
 from __future__ import annotations
 
 import math
+from pathlib import Path
+
 import numpy as np
 
 ATLAS_SIZE = 2048
@@ -221,161 +225,188 @@ def _add_paper_grain(rng: np.random.Generator, c, h, strength=0.025):
 # ---------------------------------------------------------------------------
 # 16 Individual 512x512 Decal Tiles
 # ---------------------------------------------------------------------------
-def _tile_family_portrait(rng, yy, xx):
-    """(0,0) Warm vintage coastal Filipino family portrait by a bangka and Trintsera bay."""
-    c, r, m, h, ao = _make_canvas(CELL, bg=(0.90, 0.87, 0.79), rough=0.45)
-    # Archival cream mat border -> inner photo area (32..480)
-    px0, py0, px1, py1 = 36, 36, 476, 476
-    # Warm sunlit coastal sky gradient
-    t_sky = np.clip((yy - py0) / 220.0, 0.0, 1.0)
-    sky_r = 0.78 + 0.14 * t_sky
-    sky_g = 0.74 + 0.08 * t_sky
-    sky_b = 0.65 - 0.06 * t_sky
-    in_photo = (xx >= px0) & (xx < px1) & (yy >= py0) & (yy < py1)
-    c[in_photo, 0] = sky_r[in_photo]
-    c[in_photo, 1] = sky_g[in_photo]
-    c[in_photo, 2] = sky_b[in_photo]
-    # Distant Leyte hills
-    hill_y = 218.0 - 24.0 * np.exp(-((xx - 165.0) / 90.0) ** 2) - 18.0 * np.exp(-((xx - 355.0) / 110.0) ** 2)
-    _blend(c, (0.43, 0.47, 0.46), (in_photo & (yy >= hill_y) & (yy < 240)).astype(np.float32))
-    # Shimmering coastal sea
-    sea = in_photo & (yy >= 232) & (yy < 330)
-    wave = 0.03 * np.sin(xx * 0.08 + yy * 0.25)
-    c[sea, 0] = np.clip(0.32 + wave[sea], 0, 1)
-    c[sea, 1] = np.clip(0.46 + wave[sea], 0, 1)
-    c[sea, 2] = np.clip(0.49 + wave[sea], 0, 1)
-    # Sandy shore foreground
-    shore = in_photo & (yy >= 325)
-    c[shore] = (0.68, 0.62, 0.51)
-    # Wooden bangka silhouette behind family on left
-    _poly(c, yy, xx, [(56, 310), (220, 314), (206, 336), (76, 334)], (0.34, 0.28, 0.22))
-    _line(c, yy, xx, 52, 306, 130, 326, 4.0, (0.45, 0.37, 0.29))
-    # Overhanging palm fronds top-right
-    for ang, ln in ((2.4, 150), (2.7, 135), (2.95, 115), (2.15, 125)):
-        _line(c, yy, xx, 474, 48, 474 + math.cos(ang) * ln, 48 + math.sin(ang) * ln, 8.0, (0.25, 0.34, 0.22))
-    # Family of 4 standing together (warm vintage sepia-tinted tones):
-    # Father (tall, left-center, striped coastal shirt)
-    _ellipse(c, yy, xx, 178, 395, 44, 92, (0.30, 0.41, 0.48))
-    for sy in range(320, 465, 16):
-        _rect(c, 138, sy, 218, sy + 5, (0.82, 0.78, 0.70), alpha=0.55)
-    _ellipse(c, yy, xx, 178, 266, 26, 32, (0.64, 0.46, 0.35))  # face
-    _ellipse(c, yy, xx, 178, 245, 27, 15, (0.17, 0.14, 0.12))  # hair
-    # Mother (right-center, warm terracotta-ochre floral dress)
-    _ellipse(c, yy, xx, 302, 405, 42, 86, (0.64, 0.36, 0.28))
-    _ellipse(c, yy, xx, 302, 282, 23, 29, (0.68, 0.50, 0.39))  # face
-    _ellipse(c, yy, xx, 302, 268, 29, 26, (0.16, 0.13, 0.12), alpha=0.85)
-    _ellipse(c, yy, xx, 302, 286, 21, 25, (0.68, 0.50, 0.39))  # face over hair
-    # Older boy (center-left front, blue tee)
-    _ellipse(c, yy, xx, 236, 432, 30, 62, (0.31, 0.48, 0.58))
-    _ellipse(c, yy, xx, 236, 344, 20, 24, (0.67, 0.49, 0.38))
-    _ellipse(c, yy, xx, 236, 328, 21, 11, (0.16, 0.13, 0.12))
-    # Younger boy (center-right front, sage shirt)
-    _ellipse(c, yy, xx, 368, 444, 26, 52, (0.44, 0.55, 0.44))
-    _ellipse(c, yy, xx, 368, 368, 18, 21, (0.68, 0.51, 0.40))
-    _ellipse(c, yy, xx, 368, 354, 19, 10, (0.17, 0.14, 0.12))
-    # Warm vintage sepia photo wash + subtle corner vignette
-    dist_c = np.sqrt(((xx - 256) / 235.0) ** 2 + ((yy - 256) / 235.0) ** 2)
-    vig = np.clip(1.0 - 0.22 * (dist_c ** 2), 0.72, 1.0)
-    c[in_photo] = np.clip(c[in_photo] * vig[in_photo, None] * np.array([1.03, 0.99, 0.91]), 0, 1)
-    # Re-stamp clean crisp archival cream mat border + inner bevel line
-    _border(c, 0, 0, CELL, CELL, 36, (0.91, 0.88, 0.81), h=h, hv=0.58)
-    _border(c, 34, 34, 478, 478, 3, (0.62, 0.56, 0.47), h=h, hv=0.42)
-    r[in_photo] = 0.26  # satin photo glass sheen
-    _add_paper_grain(rng, c, h, 0.018)
+# ---------------------------------------------------------------------------
+# Photographic originals (assets/source/houses/barangay-house/originals/, see PROVENANCE.md)
+# ---------------------------------------------------------------------------
+ORIGINALS_DIR = Path(__file__).resolve().parent.parent / "originals"
+
+
+def _load_original(name: str) -> np.ndarray:
+    """Load an 8-bit sRGB original as float RGB (row 0 = top). Pillow outside Blender, bpy inside it."""
+    path = ORIGINALS_DIR / name
+    try:
+        from PIL import Image  # type: ignore
+    except ImportError:
+        import bpy  # type: ignore
+
+        img = bpy.data.images.load(str(path), check_existing=False)
+        try:
+            w, h = img.size
+            px = np.empty(w * h * img.channels, dtype=np.float32)
+            img.pixels.foreach_get(px)
+            arr = px.reshape(h, w, img.channels)[::-1, :, :3].copy()
+        finally:
+            bpy.data.images.remove(img)
+        return arr
+    with Image.open(path) as im:
+        return np.asarray(im.convert("RGB"), dtype=np.float32) / 255.0
+
+
+def _area_weights(n_out: int, n_in: int) -> np.ndarray:
+    """Row-stochastic resampling matrix: box-area average when shrinking, linear when enlarging."""
+    wts = np.zeros((n_out, n_in), dtype=np.float32)
+    edges = np.linspace(0.0, float(n_in), n_out + 1)
+    for i in range(n_out):
+        a, b = edges[i], edges[i + 1]
+        if b - a <= 1.0:
+            c = 0.5 * (a + b) - 0.5
+            j0 = int(math.floor(c))
+            t = c - j0
+            wts[i, min(max(j0, 0), n_in - 1)] += 1.0 - t
+            wts[i, min(max(j0 + 1, 0), n_in - 1)] += t
+        else:
+            for j in range(int(math.floor(a)), min(int(math.ceil(b)), n_in)):
+                wts[i, j] = min(b, j + 1.0) - max(a, float(j))
+            wts[i] /= wts[i].sum()
+    return wts
+
+
+def _resize(img: np.ndarray, w: int, h: int) -> np.ndarray:
+    wy = _area_weights(h, img.shape[0])
+    wx = _area_weights(w, img.shape[1])
+    if img.ndim == 2:
+        return (wy @ img @ wx.T).astype(np.float32)
+    return np.stack([wy @ img[..., k] @ wx.T for k in range(img.shape[2])], axis=-1).astype(np.float32)
+
+
+def _crop_aspect(img: np.ndarray, aspect: float, bias_x: float = 0.5, bias_y: float = 0.5) -> np.ndarray:
+    """Crop to width/height `aspect`; bias 0..1 picks which part of the trimmed axis survives."""
+    h, w = img.shape[:2]
+    if w / h > aspect:
+        cw = int(round(h * aspect))
+        x0 = int(round((w - cw) * bias_x))
+        return img[:, x0:x0 + cw]
+    ch = int(round(w / aspect))
+    y0 = int(round((h - ch) * bias_y))
+    return img[y0:y0 + ch]
+
+
+def _face_canvas(aspect: float, base: int = CELL) -> tuple[int, int]:
+    """Canvas size whose proportions match the physical face the tile is UV-stretched onto."""
+    return (int(round(base * aspect)), base) if aspect >= 1.0 else (base, int(round(base / aspect)))
+
+
+def _grid(w: int, h: int) -> tuple[np.ndarray, np.ndarray]:
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    return yy, xx
+
+
+def _print_tone(img: np.ndarray, warm=(1.04, 0.99, 0.88), fade: float = 0.05, sat: float = 0.86) -> np.ndarray:
+    """Natural photo-print toning: softened saturation, lifted blacks and a warm aged-paper cast."""
+    lum = img @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+    out = lum[..., None] + (img - lum[..., None]) * sat
+    out = out * np.asarray(warm, dtype=np.float32)
+    return np.clip(fade + out * (1.0 - fade), 0.0, 1.0)
+
+
+def _vignette(img: np.ndarray, strength: float) -> np.ndarray:
+    h, w = img.shape[:2]
+    yy, xx = _grid(w, h)
+    d = ((xx - w * 0.5) / (w * 0.5)) ** 2 + ((yy - h * 0.5) / (h * 0.5)) ** 2
+    return img * np.clip(1.0 - strength * d, 0.0, 1.0)[..., None]
+
+
+def _tile_from_canvas(rng, c, r, h, grain: float = 0.012):
+    """Squeeze a face-proportioned canvas into a 512x512 atlas tile (the face UVs undo the squeeze)."""
+    c = _resize(c, CELL, CELL)
+    r = _resize(r, CELL, CELL)
+    h = _resize(h, CELL, CELL)
+    m = np.zeros((CELL, CELL), dtype=np.float32)
+    ao = np.ones((CELL, CELL), dtype=np.float32)
+    _add_paper_grain(rng, c, h, grain)
     return c, r, m, h, ao
+
+
+# Inner (art) proportions of the framed pictures in build_barangay_house.py: (width - 2 * frame) / (height - 2 * frame)
+FAMILY_PHOTO_ASPECT = (0.42 - 0.052) / (0.30 - 0.052)
+SEASCAPE_ASPECT = (0.40 - 0.052) / (0.30 - 0.052)
+ALTAR_PRINT_ASPECT = (0.30 - 0.052) / (0.36 - 0.052)
+# TV feed quad (Y 0.666 m x Z 0.402 m) and its atlas sub-rectangles in tile (1,1), in tile pixels
+TV_FEED_ASPECT = 0.666 / 0.402
+TV_FEED_X = (0.045 * CELL, 0.955 * CELL)
+TV_NEWS_Y = (0.025 * CELL, 0.435 * CELL)
+TV_WEATHER_Y = (0.50 * CELL, 0.907 * CELL)
+
+
+def _tile_family_portrait(rng, yy, xx):
+    """(0,0) Staged family photo (Augustin, Maria, Vincent) on warm photo paper, aspect preserved."""
+    fw, fh = _face_canvas(FAMILY_PHOTO_ASPECT)
+    paper = np.array([0.93, 0.905, 0.835], dtype=np.float32)
+    c = np.empty((fh, fw, 3), dtype=np.float32)
+    c[:] = paper
+    r = np.full((fh, fw), 0.55, dtype=np.float32)
+    h = np.full((fh, fw), 0.52, dtype=np.float32)
+    photo = _load_original("family-photo-staged.png")
+    border = int(round(fh * 0.055))
+    ph = fh - 2 * border
+    pw = int(round(ph * photo.shape[1] / photo.shape[0]))  # keep 4:3, never squash faces
+    if pw > fw - 2 * border:
+        pw = fw - 2 * border
+        ph = int(round(pw * photo.shape[0] / photo.shape[1]))
+    x0, y0 = (fw - pw) // 2, (fh - ph) // 2
+    img = _vignette(_print_tone(_resize(photo, pw, ph), warm=(1.05, 0.99, 0.87), fade=0.045, sat=0.84), 0.16)
+    c[y0:y0 + ph, x0:x0 + pw] = img
+    r[y0:y0 + ph, x0:x0 + pw] = 0.30  # satin print
+    h[y0:y0 + ph, x0:x0 + pw] = 0.50
+    # Faint yellowing towards the paper edge
+    gy, gx = _grid(fw, fh)
+    edge = np.minimum(np.minimum(gx, fw - 1 - gx), np.minimum(gy, fh - 1 - gy)) / (fh * 0.08)
+    c *= (1.0 - 0.05 * np.clip(1.0 - edge, 0.0, 1.0))[..., None] * np.array([1.0, 0.99, 0.95], dtype=np.float32)
+    return _tile_from_canvas(rng, c, r, h, 0.010)
 
 
 def _tile_coastal_seascape(rng, yy, xx):
-    """(1,0) Painted Trintsera golden-dusk seascape with bangka & coconut palms."""
-    c, r, m, h, ao = _make_canvas(CELL, bg=(0.88, 0.85, 0.78), rough=0.62)
-    px0, py0, px1, py1 = 28, 28, 484, 484
-    in_p = (xx >= px0) & (xx < px1) & (yy >= py0) & (yy < py1)
-    # Layered dusk sunset sky (slate-blue top -> dusty coral -> golden horizon)
-    ty = np.clip((yy - py0) / 255.0, 0.0, 1.0)
-    sr = 0.24 + 0.58 * (ty ** 1.1) + 0.10 * np.sin(ty * math.pi)
-    sg = 0.34 + 0.34 * (ty ** 1.2) + 0.08 * np.sin(ty * math.pi)
-    sb = 0.48 + 0.04 * (1.0 - ty) - 0.14 * (ty ** 2)
-    c[in_p, 0] = np.clip(sr[in_p], 0, 1)
-    c[in_p, 1] = np.clip(sg[in_p], 0, 1)
-    c[in_p, 2] = np.clip(sb[in_p], 0, 1)
-    # Glowing low sun + soft halo
-    _ellipse(c, yy, xx, 285, 250, 74, 74, (0.95, 0.76, 0.46), alpha=0.35)
-    _ellipse(c, yy, xx, 285, 250, 32, 32, (0.98, 0.88, 0.64), alpha=0.95)
-    # Soft painted dusk cloud streaks
-    for cx, cy, rx, ry, col in (
-        (145, 118, 92, 16, (0.85, 0.60, 0.46)),
-        (365, 140, 82, 14, (0.88, 0.65, 0.48)),
-        (230, 175, 110, 12, (0.92, 0.72, 0.50)),
-    ):
-        _ellipse(c, yy, xx, cx, cy, rx, ry, col, alpha=0.55)
-    # Distant Leyte island headland silhouettes
-    h1 = 278.0 - 48.0 * np.exp(-((xx - 120.0) / 88.0) ** 2) - 26.0 * np.exp(-((xx - 210.0) / 60.0) ** 2)
-    h2 = 282.0 - 34.0 * np.exp(-((xx - 418.0) / 80.0) ** 2)
-    _blend(c, (0.22, 0.25, 0.32), (in_p & (yy >= h1) & (yy < 285)).astype(np.float32))
-    _blend(c, (0.28, 0.29, 0.34), (in_p & (yy >= h2) & (yy < 285)).astype(np.float32))
-    # Deep teal-indigo bay water with golden sun reflection ripples
-    water = in_p & (yy >= 280)
-    wt = np.clip((yy - 280.0) / 204.0, 0.0, 1.0)
-    rip = np.sin(yy * 0.55 + np.sin(xx * 0.04) * 3.0) * 0.5 + 0.5
-    sun_col = np.exp(-((xx - 285.0) / (28.0 + 48.0 * wt)) ** 2) * (0.45 + 0.55 * rip)
-    c[water, 0] = np.clip(0.14 + 0.08 * (1 - wt[water]) + 0.76 * sun_col[water], 0, 1)
-    c[water, 1] = np.clip(0.29 + 0.10 * (1 - wt[water]) + 0.52 * sun_col[water], 0, 1)
-    c[water, 2] = np.clip(0.36 + 0.08 * (1 - wt[water]) + 0.14 * sun_col[water], 0, 1)
-    # Outrigger bangka silhouette in mid-ground
-    _poly(c, yy, xx, [(165, 355), (332, 358), (310, 380), (190, 378)], (0.11, 0.11, 0.13))
-    _line(c, yy, xx, 130, 372, 365, 376, 4.0, (0.14, 0.13, 0.14))  # bamboo katig outrigger
-    _ellipse(c, yy, xx, 245, 340, 12, 18, (0.12, 0.11, 0.13))  # fisherman torso
-    _ellipse(c, yy, xx, 245, 319, 8, 8, (0.12, 0.11, 0.13))    # head
-    _poly(c, yy, xx, [(230, 316), (260, 316), (245, 306)], (0.16, 0.14, 0.12))  # salakot hat
-    # Framing foreground coconut palm trunk & fronds on left
-    _line(c, yy, xx, 48, 482, 86, 175, 16.0, (0.13, 0.11, 0.10))
-    for ang, ln in ((-0.45, 130), (-0.05, 145), (0.35, 125), (-0.95, 110), (2.75, 95), (2.35, 90)):
-        _line(c, yy, xx, 86, 175, 86 + math.cos(ang) * ln, 175 + math.sin(ang) * ln, 9.0, (0.13, 0.18, 0.13))
-    # Subtle canvas weave normal + cream painted border
-    weave = (np.sin(xx * 1.1) * np.sin(yy * 1.1)) * 0.03
-    h[in_p] = np.clip(0.50 + weave[in_p], 0, 1)
-    _border(c, 0, 0, CELL, CELL, 28, (0.90, 0.86, 0.78), h=h, hv=0.58)
-    _border(c, 26, 26, 486, 486, 3, (0.52, 0.44, 0.34), h=h, hv=0.40)
-    _add_paper_grain(rng, c, h, 0.022)
-    return c, r, m, h, ao
+    """(1,0) Framed sunset seascape print (CC0 photograph) with a cream print border."""
+    fw, fh = _face_canvas(SEASCAPE_ASPECT)
+    c = np.empty((fh, fw, 3), dtype=np.float32)
+    c[:] = (0.90, 0.87, 0.80)
+    r = np.full((fh, fw), 0.60, dtype=np.float32)
+    h = np.full((fh, fw), 0.55, dtype=np.float32)
+    border = int(round(fh * 0.035))
+    pw, ph = fw - 2 * border, fh - 2 * border
+    photo = _crop_aspect(_load_original("coastal-seascape.jpg"), pw / ph, bias_x=0.5)
+    img = _vignette(_print_tone(_resize(photo, pw, ph), warm=(1.03, 0.99, 0.92), fade=0.035, sat=0.92), 0.12)
+    c[border:border + ph, border:border + pw] = img
+    r[border:border + ph, border:border + pw] = 0.34
+    h[border:border + ph, border:border + pw] = 0.50
+    _border(c, border - 2, border - 2, fw - border + 2, fh - border + 2, 2, (0.52, 0.45, 0.36))
+    return _tile_from_canvas(rng, c, r, h, 0.012)
 
 
 def _tile_last_supper_altar(rng, yy, xx):
-    """(2,0) Traditional gilded Filipino Catholic home devotion print (Sacred Heart / Holy Cross)."""
-    c, r, m, h, ao = _make_canvas(CELL, bg=(0.24, 0.16, 0.11), rough=0.42)
-    # Ornate gilded inner arch background (warm candlelit ochre-gold)
-    _rect(c, 26, 26, 486, 486, (0.76, 0.62, 0.34), r=r, rv=0.35, m=m, mv=0.35, h=h, hv=0.60)
-    _rect(c, 42, 42, 470, 470, (0.28, 0.20, 0.14), r=r, rv=0.55, m=m, mv=0.05, h=h, hv=0.46)
-    # Radiant sunburst rays behind central figure
-    ang = np.arctan2(yy - 210.0, xx - 256.0)
-    dist = np.sqrt((xx - 256.0) ** 2 + (yy - 210.0) ** 2)
-    rays = (np.sin(ang * 24.0) * 0.5 + 0.5) * np.exp(-dist / 175.0)
-    in_art = (xx >= 48) & (xx < 464) & (yy >= 48) & (yy < 464)
-    c[in_art, 0] = np.clip(0.32 + 0.58 * rays[in_art], 0, 1)
-    c[in_art, 1] = np.clip(0.24 + 0.48 * rays[in_art], 0, 1)
-    c[in_art, 2] = np.clip(0.16 + 0.22 * rays[in_art], 0, 1)
-    # Golden halo ring
-    _ellipse(c, yy, xx, 256, 178, 72, 72, (0.92, 0.78, 0.42), alpha=0.88, m=m, mv=0.45, h=h, hv=0.58)
-    _ring(c, yy, xx, 256, 178, 56, 68, (0.78, 0.58, 0.24), alpha=0.95)
-    # Reverent robed figure (ivory inner robe + deep crimson & cobalt-navy mantle)
-    _poly(c, yy, xx, [(140, 464), (372, 464), (336, 275), (176, 275)], (0.86, 0.81, 0.71))
-    _poly(c, yy, xx, [(136, 464), (242, 464), (222, 278), (174, 286)], (0.62, 0.19, 0.17))
-    _poly(c, yy, xx, [(270, 464), (376, 464), (338, 286), (290, 278)], (0.18, 0.28, 0.44))
-    # Head & hair silhouette
-    _ellipse(c, yy, xx, 256, 198, 44, 52, (0.28, 0.18, 0.12))
-    _ellipse(c, yy, xx, 256, 192, 30, 38, (0.78, 0.62, 0.49))
-    _ellipse(c, yy, xx, 256, 218, 22, 16, (0.30, 0.20, 0.14), alpha=0.75)
-    # Sacred Heart emblem in center chest with tiny golden cross above
-    _ellipse(c, yy, xx, 256, 336, 24, 28, (0.76, 0.18, 0.16), h=h, hv=0.60)
-    _rect(c, 251, 286, 261, 316, (0.94, 0.80, 0.36), m=m, mv=0.55)
-    _rect(c, 241, 294, 271, 303, (0.94, 0.80, 0.36), m=m, mv=0.55)
-    # Ornate gold corner flourishes & border
-    _border(c, 26, 26, 486, 486, 10, (0.82, 0.68, 0.36), h=h, hv=0.64)
-    _border(c, 42, 42, 470, 470, 4, (0.86, 0.72, 0.40), h=h, hv=0.60)
-    for cx, cy in ((56, 56), (456, 56), (56, 456), (456, 456)):
-        _ellipse(c, yy, xx, cx, cy, 12, 12, (0.86, 0.72, 0.40), m=m, mv=0.45)
-    _add_paper_grain(rng, c, h, 0.018)
-    return c, r, m, h, ao
+    """(2,0) Batoni's Sacred Heart of Jesus (public domain) as a varnished print in a gilt slip."""
+    fw, fh = _face_canvas(ALTAR_PRINT_ASPECT)
+    c = np.empty((fh, fw, 3), dtype=np.float32)
+    c[:] = (0.66, 0.52, 0.26)
+    r = np.full((fh, fw), 0.34, dtype=np.float32)
+    h = np.full((fh, fw), 0.62, dtype=np.float32)
+    gilt = int(round(fw * 0.030))
+    pw, ph = fw - 2 * gilt, fh - 2 * gilt
+    art = _crop_aspect(_load_original("jesus-christ-altar.jpg"), pw / ph, bias_y=0.35)
+    img = _resize(art, pw, ph)
+    # Aged varnish: warm amber cast, softened highlights, darker edges
+    img = np.clip(img * np.array([1.02, 0.96, 0.82], dtype=np.float32) + np.array([0.025, 0.018, 0.0], dtype=np.float32), 0.0, 1.0)
+    img = _vignette(img ** 1.04, 0.22)
+    c[gilt:gilt + ph, gilt:gilt + pw] = img
+    r[gilt:gilt + ph, gilt:gilt + pw] = 0.28  # glossy varnish
+    h[gilt:gilt + ph, gilt:gilt + pw] = 0.50
+    _border(c, 0, 0, fw, fh, max(2, gilt // 3), (0.80, 0.66, 0.34), h=h, hv=0.68)
+    _border(c, gilt - 3, gilt - 3, fw - gilt + 3, fh - gilt + 3, 3, (0.44, 0.33, 0.15), h=h, hv=0.44)
+    out = _tile_from_canvas(rng, c, r, h, 0.010)
+    in_art = np.zeros((fh, fw), dtype=np.float32)
+    in_art[gilt:gilt + ph, gilt:gilt + pw] = 1.0
+    out[2][:] = _resize(0.42 * (1.0 - in_art), CELL, CELL)  # gilt slip reads as metal leaf
+    return out
 
 
 def _tile_calendar_nov(rng, yy, xx):
@@ -464,58 +495,110 @@ def _tile_wall_clock(rng, yy, xx):
     return c, r, m, h, ao
 
 
+def _crt(c: np.ndarray, yy: np.ndarray, xx: np.ndarray) -> None:
+    """Subtle CRT scanlines, phosphor bloom on bright areas, corner falloff and glass glare."""
+    h, w = c.shape[:2]
+    c *= (0.90 + 0.10 * (0.5 + 0.5 * np.cos(yy * math.pi * 0.5)))[..., None]
+    c[:] = np.clip(c * 1.06 + 0.02, 0.0, 1.0)
+    d = ((xx - w * 0.5) / (w * 0.5)) ** 2 + ((yy - h * 0.5) / (h * 0.5)) ** 2
+    c *= np.clip(1.0 - 0.18 * d ** 1.5, 0.0, 1.0)[..., None]
+    glare = np.exp(-(((xx + yy * 0.7 - w * 0.62) / (w * 0.09)) ** 2)) * 0.06
+    c[:] = np.clip(c + glare[..., None], 0.0, 1.0)
+
+
+def _feed_weather(w: int, h: int) -> np.ndarray:
+    """PAGASA-style Visayas satellite advisory with a storm track, live clock and ticker."""
+    yy, xx = _grid(w, h)
+    sat = _crop_aspect(_load_original("weather-satellite.jpg"), w / h, bias_x=0.5, bias_y=0.45)
+    c = _resize(sat, w, h)
+    c = np.clip((c - 0.04) * 1.10, 0.0, 1.0)
+    # Faint lat/long graticule
+    for gx in range(int(w * 0.08), w, int(w * 0.16)):
+        _rect(c, gx, 0, gx + 1, h, (0.75, 0.82, 0.90), alpha=0.22)
+    for gy in range(int(h * 0.10), h, int(h * 0.18)):
+        _rect(c, 0, gy, w, gy + 1, (0.75, 0.82, 0.90), alpha=0.22)
+    # Forecast cone and storm track approaching from the Pacific (east = right)
+    track = [(w * 0.97, h * 0.30), (w * 0.84, h * 0.36), (w * 0.72, h * 0.41), (w * 0.61, h * 0.45)]
+    cone = [(w * 0.97, h * 0.26), (w * 0.60, h * 0.36), (w * 0.56, h * 0.47), (w * 0.60, h * 0.55), (w * 0.97, h * 0.34)]
+    _poly(c, yy, xx, cone, (0.98, 0.80, 0.30), alpha=0.16)
+    for (x0, y0), (x1, y1) in zip(track[:-1], track[1:]):
+        for k in range(6):
+            t0, t1 = k / 6.0, (k + 0.55) / 6.0
+            _line(c, yy, xx, x0 + (x1 - x0) * t0, y0 + (y1 - y0) * t0, x0 + (x1 - x0) * t1, y0 + (y1 - y0) * t1,
+                  3.0, (0.98, 0.94, 0.86))
+    for px, py in track[1:]:
+        _ring(c, yy, xx, px, py, 5, 8, (0.96, 0.30, 0.20))
+    tx, ty = track[0]
+    tx -= w * 0.02
+    _ring(c, yy, xx, tx, ty, 9, 15, (0.96, 0.24, 0.16))
+    for k in range(2):
+        a0 = k * math.pi
+        _line(c, yy, xx, tx + math.cos(a0) * 12, ty + math.sin(a0) * 12,
+              tx + math.cos(a0 + 0.9) * 26, ty + math.sin(a0 + 0.9) * 26, 5.0, (0.96, 0.24, 0.16))
+    # Station bug + live clock
+    s = max(2, int(round(h / 140)))
+    _rect(c, w * 0.03, h * 0.05, w * 0.03 + 6 * s * 7 + 4 * s, h * 0.05 + 11 * s, (0.78, 0.13, 0.12), alpha=0.95)
+    _draw_text(c, "PAGASA", w * 0.03 + 2 * s, h * 0.05 + 2 * s, s, (0.98, 0.97, 0.95))
+    _rect(c, w * 0.80, h * 0.05, w * 0.97, h * 0.05 + 11 * s, (0.05, 0.10, 0.20), alpha=0.85)
+    _draw_text(c, "6:42 PM", w * 0.885, h * 0.05 + 2 * s, s, (0.98, 0.96, 0.88), center=True)
+    # Lower-third chyron
+    y_band = h * 0.70
+    _rect(c, 0, y_band, w, h * 0.905, (0.04, 0.12, 0.27), alpha=0.92)
+    _rect(c, 0, y_band, w, y_band + s, (0.96, 0.70, 0.22))
+    tab = 6 * 6 * (s + 1) + 3 * s
+    _rect(c, w * 0.025, y_band + 4 * s, w * 0.025 + tab, y_band + 16 * s, (0.78, 0.13, 0.12))
+    _draw_text(c, "BABALA", w * 0.025 + 2 * s, y_band + 6 * s, s + 1, (0.98, 0.97, 0.95))
+    _draw_text(c, "PAGASA WEATHER ADVISORY", w * 0.045 + tab, y_band + 5 * s, s + 1, (0.98, 0.98, 0.96))
+    _draw_text(c, "VISAYAS / SOGOD BAY", w * 0.045 + tab, y_band + 17 * s, s, (0.96, 0.78, 0.36))
+    # Ticker
+    _rect(c, 0, h * 0.905, w, h, (0.92, 0.91, 0.88))
+    _draw_text(c, "SIGNAL NO. 1 - SOUTHERN LEYTE - SMALL BOATS STAY ASHORE", w * 0.02, h * 0.905 + 3 * s, s, (0.08, 0.12, 0.22))
+    _crt(c, yy, xx)
+    return c
+
+
+def _feed_news(w: int, h: int) -> np.ndarray:
+    """Local evening news: live coastal shot behind a studio frame, map inset and lower-third chyron."""
+    yy, xx = _grid(w, h)
+    sea = _crop_aspect(_load_original("coastal-seascape.jpg"), w / h, bias_x=0.42)
+    c = np.clip(_resize(sea, w, h) * 0.88 + 0.01, 0.0, 1.0)
+    # Studio window frame: dark set pieces at both edges with a lit strip
+    _rect(c, 0, 0, w * 0.035, h, (0.06, 0.08, 0.13))
+    _rect(c, w * 0.965, 0, w, h, (0.06, 0.08, 0.13))
+    _rect(c, w * 0.035, 0, w * 0.040, h, (0.40, 0.58, 0.80), alpha=0.8)
+    _rect(c, w * 0.960, 0, w * 0.965, h, (0.40, 0.58, 0.80), alpha=0.8)
+    # Map inset (real satellite) upper right
+    ix0, iy0, ix1, iy1 = int(w * 0.60), int(h * 0.12), int(w * 0.93), int(h * 0.56)
+    sat = _crop_aspect(_load_original("weather-satellite.jpg"), (ix1 - ix0) / (iy1 - iy0), bias_x=0.55, bias_y=0.55)
+    _rect(c, ix0 - 4, iy0 - 4, ix1 + 4, iy1 + 4, (0.94, 0.95, 0.97))
+    c[iy0:iy1, ix0:ix1] = _resize(sat, ix1 - ix0, iy1 - iy0)
+    s = max(2, int(round(h / 140)))
+    _rect(c, ix0, iy1 - 12 * s, ix1, iy1, (0.04, 0.12, 0.27), alpha=0.88)
+    _draw_text(c, "SOGOD BAY", (ix0 + ix1) * 0.5, iy1 - 10 * s, s, (0.98, 0.96, 0.90), center=True)
+    # Channel bug
+    _rect(c, w * 0.06, h * 0.06, w * 0.06 + 13 * 6 * s, h * 0.06 + 11 * s, (0.04, 0.12, 0.27), alpha=0.9)
+    _draw_text(c, "BAYBAYON TV", w * 0.06 + 2 * s, h * 0.06 + 2 * s, s, (0.98, 0.96, 0.90))
+    # Lower third
+    y0 = h * 0.68
+    _rect(c, w * 0.035, y0, w * 0.965, y0 + 20 * s, (0.96, 0.96, 0.95))
+    _rect(c, w * 0.035, y0, w * 0.17, y0 + 20 * s, (0.80, 0.12, 0.11))
+    _draw_text(c, "LIVE", w * 0.1025, y0 + 4 * s, s + 1, (0.99, 0.98, 0.96), center=True)
+    _draw_text(c, "BALITA SA BAYBAYON - LIVE", w * 0.19, y0 + 4 * s, s + 1, (0.05, 0.12, 0.26))
+    _rect(c, w * 0.035, y0 + 20 * s, w * 0.965, y0 + 33 * s, (0.04, 0.12, 0.27))
+    _draw_text(c, "SOUTHERN LEYTE - 6:42 PM", w * 0.19, y0 + 23 * s, s, (0.96, 0.78, 0.36))
+    _crt(c, yy, xx)
+    return c
+
+
 def _tile_tv_screen(rng, yy, xx):
-    """(1,1) Glossy dark TV screen showing muted evening coastal sea/weather broadcast."""
-    c, r, m, h, ao = _make_canvas(CELL, bg=(0.09, 0.12, 0.16), rough=0.14, metal=0.08)
-    # Subtle studio dark-blue screen background
-    _rect(c, 22, 24, 490, 444, (0.12, 0.19, 0.28), r=r, rv=0.14)
-    # Stylized coastal weather map (Visayas / Leyte sea contour)
-    _ellipse(c, yy, xx, 240, 215, 175, 120, (0.15, 0.28, 0.40))
-    # Landmass blobs (Leyte, Bohol, Cebu silhouettes)
-    _poly(c, yy, xx, [(270, 115), (332, 130), (350, 245), (318, 305), (272, 265)], (0.36, 0.50, 0.34))
-    _poly(c, yy, xx, [(145, 245), (235, 232), (242, 298), (160, 308)], (0.38, 0.51, 0.36))
-    _poly(c, yy, xx, [(102, 122), (162, 110), (138, 222), (96, 205)], (0.35, 0.48, 0.34))
-    # Weather swirl / wind arrow & bright golden sun icon top-right
-    _ring(c, yy, xx, 305, 240, 12, 17, (0.94, 0.74, 0.30))
-    _ellipse(c, yy, xx, 420, 110, 24, 24, (0.95, 0.78, 0.36))
-    _ellipse(c, yy, xx, 404, 128, 30, 16, (0.86, 0.89, 0.92))
-    # Lower-third broadcast news banner
-    _rect(c, 22, 368, 490, 444, (0.10, 0.20, 0.34))
-    _rect(c, 22, 368, 490, 376, (0.84, 0.56, 0.20))
-    _rect(c, 36, 386, 134, 426, (0.74, 0.18, 0.16))
-    _draw_text(c, "LIVE", 85, 396, 3, (0.96, 0.96, 0.94), center=True)
-    _draw_text(c, "VISAYAS WEATHER", 152, 390, 3, (0.94, 0.94, 0.90))
-    _draw_text(c, "TRINTSERA BAY 29C", 152, 420, 2, (0.82, 0.88, 0.92))
-    # Gentle CRT/LCD scanlines
-    scan = 0.93 + 0.07 * np.sin(yy * 1.6)
-    c[24:444, 22:490] *= scan[24:444, 22:490, None]
-    # Diagonal glass reflection glare
-    glare = np.exp(-(((xx + yy * 0.65 - 320.0) / 55.0) ** 2)) * 0.14
-    c[24:444, 22:490] = np.clip(c[24:444, 22:490] + glare[24:444, 22:490, None], 0.0, 1.0)
-    # Dark TV bezel & lower indicator LED + tiny channel button dots
-    _border(c, 0, 0, CELL, CELL, 22, (0.11, 0.12, 0.14), h=h, hv=0.58)
-    _rect(c, 0, 444, CELL, CELL, (0.12, 0.13, 0.15), r=r, rv=0.40)
-    _ellipse(c, yy, xx, 462, 476, 7, 7, (0.28, 0.84, 0.36))  # green power LED
-    for bx in (210, 236, 262, 288):
-        _rect(c, bx - 7, 470, bx + 7, 482, (0.34, 0.36, 0.38))
-    # Stack two 16:9 feeds in the atlas tile. Each uses the full screen at runtime.
-    news, nr, nm, nh, nao = _make_canvas(CELL, bg=(0.09, 0.15, 0.27), rough=0.18, metal=0.08)
-    _rect(news, 22, 24, 490, 444, (0.12, 0.26, 0.43))
-    _ellipse(news, yy, xx, 317, 201, 143, 139, (0.17, 0.35, 0.55))
-    _ring(news, yy, xx, 317, 201, 130, 136, (0.24, 0.43, 0.64))
-    _ellipse(news, yy, xx, 146, 294, 96, 98, (0.18, 0.20, 0.27))
-    _ellipse(news, yy, xx, 147, 181, 46, 58, (0.72, 0.47, 0.34))
-    _ellipse(news, yy, xx, 148, 143, 47, 28, (0.16, 0.13, 0.15))
-    _poly(news, yy, xx, [(120, 235), (152, 276), (178, 234), (194, 285), (104, 285)], (0.83, 0.85, 0.90))
-    _rect(news, 26, 345, 486, 431, (0.08, 0.16, 0.32))
-    _rect(news, 26, 345, 486, 353, (0.76, 0.22, 0.18))
-    _draw_text(news, "EVENING NEWS", 256, 367, 5, (0.98, 0.96, 0.88), center=True)
-    _draw_text(news, "SOUTHERN LEYTE", 256, 409, 3, (0.80, 0.88, 0.99), center=True)
-    for atlas, studio in zip((c, r, m, h, ao), (news, nr, nm, nh, nao)):
-        weather = atlas[24:444:2].copy()
-        atlas[:256] = studio[0:CELL:2]
-        atlas[256:466] = weather
-        atlas[466:] = weather[-1]
+    """(1,1) Two broadcast feeds stacked in the tile; the feed quads map each to the whole screen."""
+    c, r, m, h, ao = _make_canvas(CELL, bg=(0.05, 0.06, 0.08), rough=0.14, metal=0.08)
+    fw, fh = _face_canvas(TV_FEED_ASPECT, base=CELL * 2)
+    rx0, rx1 = int(math.floor(TV_FEED_X[0])) - 3, int(math.ceil(TV_FEED_X[1])) + 3
+    for feed, (ry0, ry1) in ((_feed_news(fw, fh), TV_NEWS_Y), (_feed_weather(fw, fh), TV_WEATHER_Y)):
+        y0, y1 = int(math.floor(ry0)) - 3, int(math.ceil(ry1)) + 3
+        c[y0:y1, rx0:rx1] = _resize(feed, rx1 - rx0, y1 - y0)
+        r[y0:y1, rx0:rx1] = 0.12
     return c, r, m, h, ao
 
 
@@ -740,25 +823,90 @@ def _tile_book_notebook(rng, yy, xx):
     return c, r, m, h, ao
 
 
-def _tile_mirror_glass(rng, yy, xx):
-    """(1,3) Realistic silvered bathroom/bedroom wall mirror with sky-mist sheen & edge patina."""
-    c, r, m, h, ao = _make_canvas(CELL, bg=(0.74, 0.79, 0.81), rough=0.08, metal=0.88)
-    # Soft vertical cool sky/room reflection gradient
-    ty = yy / float(CELL)
-    c[..., 0] = 0.78 - 0.16 * ty
-    c[..., 1] = 0.83 - 0.15 * ty
-    c[..., 2] = 0.86 - 0.14 * ty
-    # Crisp diagonal light reflection streaks
-    s1 = np.exp(-(((xx + yy * 0.85 - 350.0) / 42.0) ** 2)) * 0.16
-    s2 = np.exp(-(((xx + yy * 0.85 - 455.0) / 18.0) ** 2)) * 0.11
-    c[:] = np.clip(c + (s1 + s2)[..., None], 0.0, 1.0)
-    # Subtle salt-air coastal foxing patina right along outer border
-    edge = np.minimum(np.minimum(xx, CELL - 1 - xx), np.minimum(yy, CELL - 1 - yy))
-    patina = np.clip((22.0 - edge) / 22.0, 0.0, 1.0)
-    _blend(c, (0.48, 0.49, 0.46), patina * 0.45)
-    r[:] = np.clip(0.08 + patina * 0.42, 0.06, 0.60)
-    m[:] = np.clip(0.88 - patina * 0.35, 0.40, 0.90)
-    _border(c, 0, 0, CELL, CELL, 8, (0.56, 0.58, 0.56))
+# Fridge-door decals packed in tile (1,3), in tile pixels (x0, y0, x1, y1). build_barangay_house.py sizes each
+# decal box to the same proportions so nothing is stretched.
+FRIDGE_DECALS: dict[str, tuple[int, int, int, int]] = {
+    "fridge_badge": (16, 16, 496, 76),
+    "fridge_list": (16, 96, 200, 336),
+    "fridge_photo": (220, 96, 380, 216),
+    "fridge_calendar": (220, 236, 360, 436),
+    "fridge_sogod": (400, 96, 496, 192),
+    "fridge_leyte": (400, 212, 496, 308),
+    "fridge_drawing": (16, 356, 200, 496),
+    "fridge_fish": (380, 336, 496, 452),
+}
+
+
+def _tile_fridge_magnets(rng, yy, xx):
+    """(1,3) Fridge door details: brand badge, grocery list, photo, calendar and souvenir magnets."""
+    c, r, m, h, ao = _make_canvas(CELL, bg=(0.90, 0.88, 0.82), rough=0.45)
+    # Brand badge: brushed chrome plate with recessed lettering
+    x0, y0, x1, y1 = FRIDGE_DECALS["fridge_badge"]
+    _rect(c, x0, y0, x1, y1, (0.70, 0.71, 0.70), r=r, rv=0.24, m=m, mv=0.85, h=h, hv=0.62)
+    brush = rng.normal(0.0, 0.02, size=(y1 - y0, 1)).astype(np.float32)
+    c[y0:y1, x0:x1] = np.clip(c[y0:y1, x0:x1] + brush[..., None], 0.0, 1.0)
+    _border(c, x0, y0, x1, y1, 4, (0.46, 0.47, 0.47), h=h, hv=0.70)
+    _draw_text(c, "ARCTICO 2-DOOR", (x0 + x1) * 0.5, y0 + 16, 4, (0.16, 0.18, 0.21), center=True, h=h, hv=0.40)
+    # Lined grocery list held by a red round magnet
+    x0, y0, x1, y1 = FRIDGE_DECALS["fridge_list"]
+    _rect(c, x0, y0, x1, y1, (0.96, 0.95, 0.89), r=r, rv=0.80)
+    for ly in range(y0 + 42, y1 - 8, 22):
+        _rect(c, x0 + 8, ly, x1 - 8, ly + 2, (0.62, 0.74, 0.86))
+    _rect(c, x0 + 22, y0, x0 + 24, y1, (0.86, 0.46, 0.44))
+    for i, word in enumerate(("BIGAS", "ITLOG", "SARDINAS", "KAPE", "ASUKAL", "SABON", "TOYO")):
+        _draw_text(c, word, x0 + 32, y0 + 26 + i * 22, 2, (0.14, 0.22, 0.46))
+    _ellipse(c, yy, xx, (x0 + x1) * 0.5, y0 + 14, 13, 13, (0.80, 0.16, 0.14), h=h, hv=0.80, r=r, rv=0.30)
+    # Family snapshot magnet (staged family photo) with white print border
+    x0, y0, x1, y1 = FRIDGE_DECALS["fridge_photo"]
+    _rect(c, x0, y0, x1, y1, (0.95, 0.94, 0.90), r=r, rv=0.40)
+    photo = _crop_aspect(_load_original("family-photo-staged.png"), (x1 - x0 - 16) / (y1 - y0 - 16))
+    c[y0 + 8:y1 - 8, x0 + 8:x1 - 8] = _print_tone(_resize(photo, x1 - x0 - 16, y1 - y0 - 16), fade=0.06, sat=0.80)
+    r[y0 + 8:y1 - 8, x0 + 8:x1 - 8] = 0.25
+    # Sari-sari store calendar magnet
+    x0, y0, x1, y1 = FRIDGE_DECALS["fridge_calendar"]
+    _rect(c, x0, y0, x1, y1, (0.97, 0.96, 0.92))
+    _rect(c, x0, y0, x1, y0 + 46, (0.18, 0.40, 0.30))
+    _draw_text(c, "ALING NENA", (x0 + x1) * 0.5, y0 + 8, 2, (0.98, 0.96, 0.86), center=True)
+    _draw_text(c, "SARI-SARI", (x0 + x1) * 0.5, y0 + 26, 2, (0.96, 0.84, 0.40), center=True)
+    _draw_text(c, "NOV 2026", (x0 + x1) * 0.5, y0 + 56, 2, (0.70, 0.18, 0.14), center=True)
+    for row in range(5):
+        for col in range(7):
+            day = row * 7 + col + 1
+            if day > 30:
+                continue
+            gx, gy = x0 + 8 + col * 18, y0 + 80 + row * 22
+            _draw_text(c, str(day), gx + 9, gy, 1, (0.70, 0.18, 0.14) if col == 0 else (0.18, 0.20, 0.22), center=True)
+    # Souvenir magnets
+    x0, y0, x1, y1 = FRIDGE_DECALS["fridge_sogod"]
+    _rect(c, x0, y0, x1, y1, (0.20, 0.52, 0.66), h=h, hv=0.70, r=r, rv=0.30)
+    _rect(c, x0, y0 + 56, x1, y1, (0.86, 0.78, 0.58), h=h, hv=0.70)
+    _ellipse(c, yy, xx, x0 + 66, y0 + 24, 12, 12, (0.98, 0.84, 0.36))
+    _draw_text(c, "SOGOD", (x0 + x1) * 0.5, y0 + 68, 2, (0.18, 0.24, 0.30), center=True)
+    _border(c, x0, y0, x1, y1, 4, (0.94, 0.93, 0.88), h=h, hv=0.75)
+    x0, y0, x1, y1 = FRIDGE_DECALS["fridge_leyte"]
+    _rect(c, x0, y0, x1, y1, (0.74, 0.20, 0.17), h=h, hv=0.70, r=r, rv=0.30)
+    _draw_text(c, "I", (x0 + x1) * 0.5, y0 + 12, 3, (0.98, 0.96, 0.90), center=True)
+    _ellipse(c, yy, xx, (x0 + x1) * 0.5 - 7, y0 + 50, 9, 9, (0.98, 0.96, 0.90))
+    _ellipse(c, yy, xx, (x0 + x1) * 0.5 + 7, y0 + 50, 9, 9, (0.98, 0.96, 0.90))
+    _poly(c, yy, xx, [((x0 + x1) * 0.5 - 16, y0 + 53), ((x0 + x1) * 0.5 + 16, y0 + 53), ((x0 + x1) * 0.5, y0 + 70)], (0.98, 0.96, 0.90))
+    _draw_text(c, "LEYTE", (x0 + x1) * 0.5, y0 + 76, 2, (0.98, 0.96, 0.90), center=True)
+    # Child's crayon boat drawing
+    x0, y0, x1, y1 = FRIDGE_DECALS["fridge_drawing"]
+    _rect(c, x0, y0, x1, y1, (0.97, 0.96, 0.92))
+    _rect(c, x0 + 6, y0 + 84, x1 - 6, y1 - 6, (0.40, 0.66, 0.80))
+    _poly(c, yy, xx, [(x0 + 50, y0 + 80), (x0 + 140, y0 + 80), (x0 + 126, y0 + 100), (x0 + 64, y0 + 100)], (0.70, 0.34, 0.20))
+    _poly(c, yy, xx, [(x0 + 96, y0 + 24), (x0 + 96, y0 + 78), (x0 + 136, y0 + 74)], (0.98, 0.97, 0.92))
+    _line(c, yy, xx, x0 + 96, y0 + 22, x0 + 96, y0 + 80, 3.0, (0.30, 0.22, 0.16))
+    _ellipse(c, yy, xx, x0 + 30, y0 + 28, 14, 14, (0.96, 0.80, 0.26))
+    _draw_text(c, "PAPA", x0 + 140, y0 + 14, 2, (0.20, 0.30, 0.60), center=True)
+    # Fish-shaped souvenir magnet
+    x0, y0, x1, y1 = FRIDGE_DECALS["fridge_fish"]
+    _rect(c, x0, y0, x1, y1, (0.90, 0.88, 0.82))
+    _ellipse(c, yy, xx, x0 + 52, y0 + 58, 40, 24, (0.96, 0.66, 0.20), h=h, hv=0.75, r=r, rv=0.28)
+    _poly(c, yy, xx, [(x0 + 88, y0 + 58), (x1 - 4, y0 + 34), (x1 - 4, y0 + 82)], (0.92, 0.50, 0.16), h=h, hv=0.72)
+    _ellipse(c, yy, xx, x0 + 30, y0 + 52, 5, 5, (0.08, 0.08, 0.10))
+    _draw_text(c, "BAKUNAWA", (x0 + x1) * 0.5, y0 + 92, 1, (0.18, 0.24, 0.30), center=True)
+    _add_paper_grain(rng, c, h, 0.012)
     return c, r, m, h, ao
 
 
@@ -844,7 +992,7 @@ def gen_home_decals(rng: np.random.Generator, height_to_normal, pack_surface, to
         [_tile_family_portrait, _tile_coastal_seascape, _tile_last_supper_altar, _tile_calendar_nov],
         [_tile_wall_clock, _tile_tv_screen, _tile_radio_front, _tile_stove_top_panel],
         [_tile_tide_chart_poster, _tile_rice_sack_print, _tile_diploma_cert, _tile_pantry_labels],
-        [_tile_book_notebook, _tile_mirror_glass, _tile_welcome_plaque, _tile_kids_sea_drawing],
+        [_tile_book_notebook, _tile_fridge_magnets, _tile_welcome_plaque, _tile_kids_sea_drawing],
     ]
 
     for row in range(4):

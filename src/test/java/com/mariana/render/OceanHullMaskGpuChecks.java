@@ -33,7 +33,8 @@ public final class OceanHullMaskGpuChecks extends ApplicationAdapter {
         String fragment=Gdx.files.internal("shaders/ocean.frag").readString()
             .replace("#include balance-waves.glsl",Gdx.files.internal("shaders/balance-waves.glsl").readString()).replace("#include coast.glsl",Gdx.files.internal("shaders/coast.glsl").readString())
             .replace("#include owl_surf.glsl",Gdx.files.internal("shaders/owl_surf.glsl").readString())
-            .replace("#include atmosphere.glsl",Gdx.files.internal("shaders/atmosphere.glsl").readString());
+            .replace("#include atmosphere.glsl",Gdx.files.internal("shaders/atmosphere.glsl").readString())
+            .replace("#include underwater.glsl",Gdx.files.internal("shaders/underwater.glsl").readString());
         // Retain the production fragment path, but turn any surviving fragment green.
         fragment=fragment.replace("void main() {","void oceanMain() {")+"\nvoid main(){oceanMain();fragColor=vec4(0,1,0,1);}\n";
         ShaderProgram.pedantic=false;ShaderProgram shader=new ShaderProgram(vertex,fragment);
