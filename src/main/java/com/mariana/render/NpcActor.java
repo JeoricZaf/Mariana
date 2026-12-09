@@ -1,6 +1,8 @@
 package com.mariana.render;
 
+import com.badlogic.gdx.graphics.g3d.Environment;
 import com.badlogic.gdx.graphics.g3d.Model;
+import com.badlogic.gdx.graphics.g3d.ModelBatch;
 import com.badlogic.gdx.graphics.g3d.ModelInstance;
 import com.badlogic.gdx.graphics.g3d.model.Node;
 import com.badlogic.gdx.math.MathUtils;
@@ -61,7 +63,8 @@ final class NpcActor {
     private static final float BLINK = .17f, LID_CLOSED = 34f;
     static final float CHILD_FLOOR_LIFT = .050f, CHILD_FLOOR_PITCH = 7f;
     private final Profile profile;
-    private final ModelInstance body;
+    private final ModelInstance body, hat;
+    private final Matrix4 hatOffset;
     private final PoseGate gate;
     private final TurnAnimation animation;
     private final Node head, leftHand, rightHand;
@@ -76,11 +79,15 @@ final class NpcActor {
     private float gazeYaw, gazePitch, gazeWeight;
     private float nextBlink, blinkElapsed = BLINK;
 
-    NpcActor(Model model, Profile profile) {
+    NpcActor(Model model, Profile profile) { this(model, profile, null); }
+
+    NpcActor(Model model, Profile profile, Model hatModel) {
         this.profile = profile;
         body = new ModelInstance(model);
+        hat = hatModel == null ? null : new ModelInstance(hatModel);
         gate = new PoseGate(profile.model, body);
         head = bone("head");
+        hatOffset = hat == null ? null : AugustinActor.hatOffset(head);
         gaze = new Gaze(bone("spine_03"), bone("neck_01"), head);
         leftHand = bone("hand_l");
         rightHand = bone("hand_r");
@@ -96,6 +103,14 @@ final class NpcActor {
     }
 
     ModelInstance instance() { return body; }
+
+    void draw(ModelBatch batch, Environment light) {
+        batch.render(body, light);
+        if (hat != null) {
+            hat.transform.set(body.transform).mul(head.globalTransform).mul(hatOffset);
+            batch.render(hat, light);
+        }
+    }
 
     void update(Pose pose, float floor, float dt) {
         gate.release();

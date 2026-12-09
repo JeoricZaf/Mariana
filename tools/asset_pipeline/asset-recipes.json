@@ -54,7 +54,7 @@
       "runtime": "prop/papa-hat/**",
       "status": "recipe",
       "source": "prop/papa-hat/papa-hat.blend",
-      "note": "Papa's mended buri hat hanging on a nail by its chin cord (Artifact); paint.py and model.py regenerate it."
+      "note": "Papa's mended buri hat: Hung on a nail (Artifact, Days 2-5) and Worn on Day 1 (no nail); paint.py and model.py regenerate both."
     },
     {
       "runtime": "prop/old-calendar/**",

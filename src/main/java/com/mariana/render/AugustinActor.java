@@ -1,6 +1,8 @@
 package com.mariana.render;
 
+import com.badlogic.gdx.graphics.g3d.Environment;
 import com.badlogic.gdx.graphics.g3d.Model;
+import com.badlogic.gdx.graphics.g3d.ModelBatch;
 import com.badlogic.gdx.graphics.g3d.ModelInstance;
 import com.badlogic.gdx.graphics.g3d.model.Animation;
 import com.badlogic.gdx.graphics.g3d.model.Node;
@@ -26,6 +28,9 @@ import java.util.Random;
  */
 final class AugustinActor {
     static final String PATH = "models/characters/fisherman-bangka.g3db";
+    static final String HAT_PATH = "models/prop/papa-hat/papa-hat-worn.g3db";
+    /** Band-base seating above the head bone origin in upright head space, tilted slightly back over his hair. */
+    private static final float HAT_Y = .084f, HAT_Z = 0f, HAT_PITCH = -5f;
     /** Measured in assets/source/characters/fisherman-bangka/seat.json. */
     static final float SIT_SEAT_Y = .428503f;
     static final int BLINK_SIGN = 1;
@@ -33,7 +38,8 @@ final class AugustinActor {
     private static final float EYE_REACH = 26;
     private static final float BLINK = .17f, LID_CLOSED = 34, WINK = .42f;
 
-    private final ModelInstance body;
+    private final ModelInstance body, hat;
+    private final Matrix4 hatOffset;
     private final PoseGate gate;
     private final TurnAnimation animation;
     private final Node head, footL, footR;
@@ -53,11 +59,15 @@ final class AugustinActor {
     private final Random random = new Random(7);
     private float blink = 1, nextBlink = 2.5f, wink = 1, weight = 1;
     private int seen = -1, winks = -1;
-    AugustinActor(Model model) {
+    AugustinActor(Model model) { this(model, null); }
+
+    AugustinActor(Model model, Model hatModel) {
         body = new ModelInstance(model);
+        hat = hatModel == null ? null : new ModelInstance(hatModel);
         for (Clip clip : Clip.values())
             if (model.getAnimation(clip.id) == null) throw new IllegalStateException("Augustin's model has no clip " + clip.id);
         head = node("head");
+        hatOffset = hatOffset(head);
         gaze = new Gaze(node("spine_03"), node("neck_01"), head);
         head.globalTransform.getRotation(headBind, true);
         lidL = new PosedBone(node("eyelid_upper_l"));
@@ -79,6 +89,20 @@ final class AugustinActor {
     }
 
     ModelInstance instance() { return body; }
+
+    void draw(ModelBatch batch, Environment light) {
+        batch.render(body, light);
+        if (hat != null) {
+            hat.transform.set(body.transform).mul(head.globalTransform).mul(hatOffset);
+            batch.render(hat, light);
+        }
+    }
+
+    /** Bone-local transform that seats the worn buri hat upright on Augustin's head bone. */
+    static Matrix4 hatOffset(Node head) {
+        Quaternion invBind = head.globalTransform.getRotation(new Quaternion(), true).conjugate();
+        return new Matrix4().rotate(invBind).translate(0, HAT_Y, HAT_Z).rotate(Vector3.X, HAT_PITCH);
+    }
 
     /** Day 1 ride home: on the starboard bench just ahead of the engine, within reach of its throttle. */
     static final float ENGINE_SEAT_X = -.43f, ENGINE_SEAT_Z = BoatDeck.ENGINE_Z - .35f, ENGINE_SEAT_Y = 1.03f;
