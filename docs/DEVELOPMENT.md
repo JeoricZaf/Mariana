@@ -26,7 +26,7 @@ python tools/playtest.py      # builds a disposable JAR and runs it; or double-c
 
 This uses `build/playtest-save/` and `build/playtest-settings/`. Close one playtest before starting another. Launchers run `java -Xmx3G`: the village map needs a heap above the JVM default.
 
-Options: `--save-dir <dir>` (save as `<dir>/save.properties`), `--settings-dir <dir>`, `--size WxH`, `--mute`, `--smoke`, `--screenshots <dir>`. `--smoke` stores saves under the screenshot directory regardless of `--save-dir`.
+Options forwarded to the game: `--save-dir <dir>` (save as `<dir>/save.properties`), `--settings-dir <dir>`, `--size WxH`, `--mute`. `playtest.py` always enables `--cheats`; `--smoke` and `--screenshots <dir>` cannot combine with `--cheats` and require running `mariana.jar` directly (`--smoke` stores saves under the screenshot directory regardless of `--save-dir`).
 
 ## Package
 
@@ -35,7 +35,7 @@ python tools/build.py --root
 python tools/package_dev.py --output build/Mariana_Developer.zip
 ```
 
-`tools/package.py` is the game-only exporter; `--help` lists each script's options. Documentation-only changes do not need a rebuild.
+`tools/package_dev.py --help` lists its options. `tools/package.py` packages the root JAR, source, docs, and libraries into `../output/Mariana_Java_Game.zip` (no CLI flags). Documentation-only changes do not need a rebuild.
 
 ## Save compatibility
 

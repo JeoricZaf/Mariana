@@ -16,9 +16,11 @@ python assets/source/trintsera/make_layout.py
 - Collision uses wall/post envelopes, not roof overhangs. Houses, stairs, posts, beached boats, rocks, gear, racks and utility poles block; low scrub does not.
 - Do not include sandbox water or `boat_hero`; the renderer owns water and the player boat at (9.0774, -6), yaw 90.
 
-## Village model
+## Village model (legacy G3DJ fallback)
 
-Contract for the village model: one model, 12 original tileable 256 x 256 RGB diffuse PNGs plus solid materials, no normal/roughness/specular textures, no animation. Building walls, steps and frames stay within the six game footprints (eaves may overhang). Fences and shed posts use the shared colliders. Bench gear sits on the water side, clear of the moored boat. Fishing props and plants are placed beyond the walkable limits.
+The active runtime village bundle (`src/main/resources/models/trintsera/village.g3db` and `village.manifest.json`) is authored in `assets/source/villages/trintsera/village_game.blend` and exported with `tools/asset_pipeline/village_export.py`; see `assets/source/villages/ASSET_CONTRACT.md` and `tools/asset_pipeline/VILLAGE_EXPORT.md`.
+
+The steps below apply only to the legacy static `village.g3dj` fallback: one model, 12 original tileable 256 x 256 RGB diffuse PNGs plus solid materials, no normal/roughness/specular textures, no animation. Building walls, steps and frames stay within the six game footprints (eaves may overhang). Fences and shed posts use the shared colliders. Bench gear sits on the water side, clear of the moored boat. Fishing props and plants are placed beyond the walkable limits.
 
 ## Rebuild and validate
 
