@@ -13,7 +13,8 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * First-person captures of every Artifact from where Carlo uses it, on Day 1 (child eye height) and Day 2.
+ * First-person captures of every Artifact from where Carlo uses it, on Day 1 (child eye height) and Day 2,
+ * plus the Day 4 exam result.
  * Each capture first checks that Carlo's sight picks that Artifact, so its prompt is on screen.
  * Captures land in build/artifacts-shots/; each run first deletes the PNGs already there.
  * Run: java -cp build/dev/build/test-classes;build/dev/build/classes;lib/* com.mariana.ArtifactsGpuChecks
@@ -33,7 +34,8 @@ public final class ArtifactsGpuChecks extends ApplicationAdapter {
         new Shot("08-day2-papa-hat", 2, true, "papa-hat"),
         new Shot("09-day2-old-calendar", 2, true, "old-calendar"),
         new Shot("10-day2-brownout-notice", 2, true, "brownout-notice"),
-        new Shot("11-day2-flood-line", 2, true, "flood-line"));
+        new Shot("11-day2-flood-line", 2, true, "flood-line"),
+        new Shot("12-day4-exam-result", 4, true, "exam-result"));
     private static final int SETTLE_FRAMES = 12;
 
     private MarianaGame game;
