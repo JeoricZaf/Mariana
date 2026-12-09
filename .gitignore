@@ -27,7 +27,10 @@
 /assets/source/fish/*/staged/
 /assets/source/fish/snapshot-v1/
 
-# Local Gradle and Python caches.
+# Local Gradle, Python, worktree, and crash-log files.
+.claude/worktrees/
+hs_err_pid*.log
+replay_pid*.log
 .gradle/
 __pycache__/
 *.py[cod]
@@ -35,9 +38,6 @@ __pycache__/
 # macOS metadata.
 .DS_Store
 ._*
-
-# The Jar file
-/mariana.jar
 
 .lwjgl/
 
