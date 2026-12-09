@@ -30,9 +30,9 @@ Natural surfaces should look plausible, not uniformly weathered. Avoid treating 
 
 Use the owner's existing boat as the starting asset, subject to improvements:
 
-`C:\Users\Nathaniel\Desktop\USC COLLEGE\OOP\3d models\Philippine_Fishing_Boat.blend`
+`assets/source/boat/originals/Philippine_Fishing_Boat.blend`
 
-The same directory contains `Philippine_Fishing_Boat.gltf`, its `.bin`, seven texture PNGs, a preview and scripts. The source README reports Blender metres, +X toward the bow, +Z up, about 12.96 m hull length and 7.74 m overall beam including outriggers. Verify dimensions and scale against the actual file and engine before choosing transforms. Inspect original provenance and license/attribution; retain source files and credit appropriately. Work on a project-owned copy; do not overwrite the user's source or its scripts/exports.
+The same folder contains `Philippine_Fishing_Boat.gltf`, its `.bin`, seven texture PNGs, a preview and scripts. The source README reports Blender metres, +X toward the bow, +Z up, about 12.96 m hull length and 7.74 m overall beam including outriggers. Verify dimensions and scale against the actual file and engine before choosing transforms. Inspect original provenance and license/attribution; retain source files and credit appropriately. Keep the supplied files in `originals/` byte-exact; work on a project-owned copy and do not overwrite them or their scripts/exports.
 
 The new hull appears narrower than the current boat. Match player walkable boundaries to the actual usable deck/hull rather than the overall outrigger width. Align spawn, camera, interaction targets, hazards and collision as needed, and verify reachable interactions and safe movement at edges; do not assume the apparent width or adjust bounds blindly. Preserve the boat's recognizable identity while improving it.
 
