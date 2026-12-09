@@ -87,3 +87,29 @@ class BuildWorkflowTests(TestCase):
                  mock.patch.object(playtest.subprocess, 'run', return_value=SimpleNamespace(returncode=1)) as run:
                 self.assertEqual(playtest.main(), 1)
                 self.assertEqual(run.call_count, 1)
+
+    def test_compile_java_uses_argfile_and_cleans_it_up(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            target = root / 'build/classes'
+            sources = [root / f'src/File{i}.java' for i in range(5)]
+            captured = {}
+
+            def fake_run(cmd, cwd=None):
+                captured['cmd'] = cmd
+                argfile = Path(cmd[-1][1:])
+                captured['argfile'] = argfile
+                captured['content'] = argfile.read_text(encoding='utf-8')
+                return SimpleNamespace(returncode=0)
+
+            with mock.patch.object(build, 'ROOT', root), \
+                 mock.patch.object(build.shutil, 'which', return_value='javac'), \
+                 mock.patch.object(build.subprocess, 'run', side_effect=fake_run):
+                build.compile_java(sources, target, str(root / 'lib/a.jar'))
+
+            self.assertEqual(len(captured['cmd']), 2)
+            self.assertEqual(captured['cmd'][0], 'javac')
+            self.assertTrue(captured['cmd'][1].startswith('@'))
+            self.assertFalse(captured['argfile'].exists())
+            for source in sources:
+                self.assertIn(source.as_posix(), captured['content'])

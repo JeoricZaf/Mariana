@@ -24,4 +24,4 @@ python tools/asset_pipeline/pipeline.py probe-libgdx $bundle --jar lib/gdx-1.14.
 | `manifest.json` | `assets/source/realistic/sogod-bay/manifest.json` |
 | `source/asset.blend` | `assets/source/realistic/sogod-bay/source/asset.blend` |
 | `source/README.md` | `assets/source/realistic/sogod-bay/PROVENANCE.md` |
-| `runtime/islands-sogod-bay.g3dj` | `src/main/resources/models/realistic/islands-sogod-bay.g3dj` |
+| `runtime/islands-sogod-bay.g3dj` (pack via `tools/asset_pipeline/pack_g3dj.py`) | `src/main/resources/models/realistic/islands-sogod-bay.g3db` |

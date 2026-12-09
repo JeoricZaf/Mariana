@@ -1,6 +1,6 @@
 # Blender asset pipeline
 
-Offline, headless Blender to static G3DJ (version 0.1). The runtime has no glTF loader.
+Offline, headless Blender to static G3DJ (version 0.1) via `tools/asset_pipeline/pipeline.py`. The runtime has no glTF loader. Kind-specific exporters and PBR contracts live under `assets/source/<kind>/`.
 
 ## Requirements
 
@@ -43,13 +43,13 @@ python tools/asset_pipeline/pipeline.py probe-libgdx "$OUT/boat" --jar lib/gdx-1
 python tools/asset_pipeline/pipeline.py package "$OUT/boat" --output "$OUT/boat-review.zip" --allow-unverified-license
 ```
 
-After exporting the boat, rebake the runtime atlas as described in `src/main/resources/models/boat/TEXTURE_SOURCES.md` and copy the three resulting files into `src/main/resources/models/boat/`. Saving in Blender alone does not update the game.
+After exporting the boat, pack `boat.g3dj` to `boat.g3db` with `tools/asset_pipeline/pack_g3dj.py`, rebake the runtime atlas as described in `src/main/resources/models/boat/TEXTURE_SOURCES.md`, and promote the resulting binary and textures into `src/main/resources/models/boat/`. Saving in Blender alone does not update the game.
 
 ## Export contract
 
 - Blender `(x, y, z)` metres map to runtime `(y, z, x)`; scene `scale_length` and all world transforms are baked in. No recentering or rescaling.
 - Viewport-evaluated modifiers; triangulated; UV `(u, 1-v)`; deindexed, split at 65,535 vertices per mesh.
-- Materials: opaque Principled BSDF, constant Base Color or one PNG image texture on Base Color (`//textures/...` or `//originals/textures/...`). Roughness and metallic are recorded in the manifest only; there are no normal maps or PBR in this format.
+- Materials: opaque Principled BSDF, constant Base Color or one PNG image texture on Base Color (`//textures/...` or `//originals/textures/...`). Roughness and metallic are recorded in the manifest only; this static `pipeline.py` exporter writes diffuse-only materials (PBR `-color`/`-surface`/`-normal` maps are emitted by the kind-specific exporters documented under `assets/source/`).
 - Rejected: hidden objects, instances, animation, drivers, constraints, shape keys, particle/armature/geometry-nodes/simulation modifiers, missing UVs or materials, transparency, emission, non-PNG or escaping image paths.
 - Whole-asset bounds are not walkable bounds. No collision, spawn or interaction data is exported.
 

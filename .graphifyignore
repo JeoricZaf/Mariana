@@ -8,7 +8,6 @@
 /.graphify-runtime/
 /docs/
 /*.md
-/previews/
 /lib/
 /third-party-licenses/
 /third-party-sources/
