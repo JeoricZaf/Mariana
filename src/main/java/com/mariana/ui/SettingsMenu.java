@@ -26,7 +26,9 @@ public final class SettingsMenu {
     private void bind(int code){if(code==Input.Keys.K){message="K is reserved for the FPS HUD.";return;}try{edit.draft(edit.draft().bind(capturing,code));capturing=null;message="Binding changed. Apply to use it.";}catch(IllegalArgumentException e){message=e.getMessage();}}
     public static String binding(GameSettings s,GameSettings.Action a){int c=s.binding(a);return c<0?switch(c){case -1->"Left click";case -2->"Right click";case -3->"Middle click";default->"Mouse "+(-c);}:Objects.toString(Input.Keys.toString(c),"Key "+c);}
     public void draw(GameHud hud){
-        hud.sheet(70,30,1140,660);hud.text("display","Settings",108,659,36,PAPER);hud.text("Tab / arrows navigate   Enter changes   Esc cancels",480,651,14,MUTED);
+        hud.sheet(70,30,1140,660);
+        hud.text("display","Settings",108,659,36,PAPER);
+        hud.text("Tab / arrows navigate   Enter changes   Esc cancels",780,643,14,MUTED);
         if(edit.trial()){
             hud.wrap("Keep this display? Reverting in "+edit.seconds(System.nanoTime())+" seconds.",140,530,980,25,GOLD);
             hud.wrap("Enter or choose Keep. Escape, Cancel, or timeout restores the previous settings.",140,460,980,18,PAPER);
@@ -57,6 +59,7 @@ public final class SettingsMenu {
             if(hud.button("Reset bindings","",636,194,518,38,true,false)){edit.draft(s.resetBindings());capturing=null;}
             hud.text("K toggles the FPS HUD in-game",126,242,14,MUTED);
         }
+        hud.inkRule(126,184,1028,MUTED,.24f);
         hud.wrap(message,126,169,1028,14,GOLD);
         if(hud.button("Apply","",126,66,322,58,capturing==null,true))host.apply();
         if(hud.button("Cancel / Back","Esc",468,66,322,58,true,false)){capturing=null;host.cancel();}

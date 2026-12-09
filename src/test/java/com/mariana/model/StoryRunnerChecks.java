@@ -551,7 +551,8 @@ public final class StoryRunnerChecks {
 
     static void checkBystanderMark(NpcStaging.Pose resident, java.util.List<AshoreDirector.Neighbour> neighbours) {
         boolean looping = resident.phase() <= -1 && resident.phase() > -2;
-        boolean placing = resident.move() == NpcStaging.Move.PLACE && resident.phase() >= 0 && resident.phase() < 1;
+        boolean placing = (resident.move() == NpcStaging.Move.PLACE || resident.move() == NpcStaging.Move.PICKUP)
+            && resident.phase() >= 0 && resident.phase() < 1;
         check(resident.look() == NpcStaging.Look.AHEAD && (looping || placing),
             "Bystanders loop their clips, or play one reach, without tracking Carlo");
         // Sample the space occupied around each mark as well as the mark itself.

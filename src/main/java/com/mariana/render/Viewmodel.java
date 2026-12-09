@@ -20,6 +20,8 @@ final class Viewmodel {
     Viewmodel(ModelInstance motion) {this.motion=motion;animation=new AnimationController(motion);}
     String tool() {return tool;}
     float phase() {return phase;}
+    /** The clip playing now, such as "hammer-work". */
+    String clip() {return clip;}
 
     void update(PerspectiveCamera camera,SceneState state,float dt,float bucketPhase,Matrix4 boat) {
         dt=MathUtils.clamp(dt,0,.1f);
@@ -36,14 +38,14 @@ final class Viewmodel {
         String action="idle";
         if(tool.equals("ROD"))action=state.charging?"charge":castTime<.55f?"cast":state.reeling?"reel":"idle";
         else if(tool.equals("HAMMER")&&(state.workAmount>0||state.swingKick>0))action="work";
-        else if(tool.equals("BUCKET")&&(state.bailing&&state.flood>0||state.swingKick>0))action="bail";
+        else if(tool.equals("BUCKET")&&(state.bucketCycling||state.swingKick>0))action="bail";
         else if(tool.equals("SPEAR")&&state.spearKick>0)action="thrust";
         String next=tool.toLowerCase()+"-"+action;
         if(!next.equals(clip)) {
             animation.animate(next,-1,1,null,.12f);clip=next;
         }
         animation.update(dt);
-        if(action.equals("bail"))animation.current.time=(state.bailing&&state.flood>0?bucketPhase:1-state.swingKick)*animation.current.duration;
+        if(action.equals("bail"))animation.current.time=(state.bucketCycling?bucketPhase:1-state.swingKick)*animation.current.duration;
         if(action.equals("work")&&state.workAmount==0)animation.current.time=(1-state.swingKick)*animation.current.duration;
         if(action.equals("charge"))animation.current.time=MathUtils.clamp(state.castCharge,0,.999f)*animation.current.duration;
         if(action.equals("thrust"))animation.current.time=(1-MathUtils.clamp(state.spearKick,0,1))*animation.current.duration;

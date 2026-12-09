@@ -73,8 +73,8 @@ final class WaterFlows implements Disposable {
         }
         if(bucketVisible) {
             body.set(bucket.transform).mul(bucket.getNode("body").globalTransform);
-            bucketWater.advance(dt,phase,s.bailing&&s.flood>0,body);
-            if(s.bailing&&phase>.08f&&phase<.26f) {
+            bucketWater.advance(dt,phase,s.bucketCycling,body);
+            if(s.bucketCycling&&s.flood>0&&phase>.08f&&phase<.26f) {
                 body.getTranslation(a).mul(inverseBoat);ripples.disturb(a.x,a.z,.20f,-dt*.20f);
             }
             BucketWater.mouth(mouth,body);
@@ -148,7 +148,7 @@ final class WaterFlows implements Disposable {
         }
         lastTime=s.time;
         bucketStart=used/STRIDE;
-        if(bucketVisible&&s.bailing&&s.flood>0)bucketSurface(bucket);
+        if(bucketVisible&&s.bucketCycling)bucketSurface(bucket);
         if(used>0)mesh.setVertices(vertices,0,used);
     }
 

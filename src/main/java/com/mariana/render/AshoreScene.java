@@ -55,11 +55,11 @@ final class AshoreScene implements Disposable {
     private final Model halfPaintedModel;
     private final Model notebookClosedModel, notebookOpenModel;
     private final Model fryingPanModel, dinnerPlateModel, riceBowlModel, cookedFishModel;
-    private final Model paintCanModel, paintbrushModel;
+    private final Model paintCanModel, paintbrushModel, examResultModel;
     private final ModelInstance banner, halfPaintedBanner, kitchenBucket;
     private final ModelInstance notebookClosed, notebookOpen;
     private final ModelInstance fryingPan, dinnerPlate, riceBowl, cookedFish;
-    private final ModelInstance paintCan, paintbrush;
+    private final ModelInstance paintCan, paintbrush, examResultPrint;
     private final float kitchenBucketY;
     private final Vector3 gaze = new Vector3(), platter = new Vector3();
     private final EnumMap<Cast, NpcActor> housePeople = new EnumMap<>(Cast.class);
@@ -82,7 +82,7 @@ final class AshoreScene implements Disposable {
         this.actors = actors;
         bannerModel = assets.loadPath("models/prop/vincent-banner/vincent-banner-finished.g3db");
         banner = new ModelInstance(bannerModel);
-        banner.transform.setToTranslation(FRONT_X + .035f, HOUSE_Y + 2.34f, HOUSE_Z - ENTRY_X)
+        banner.transform.setToTranslation(FRONT_X + .035f, HOUSE_Y + 2.47f, HOUSE_Z - ENTRY_X)
             .rotate(Vector3.Y, 90);
         halfPaintedModel = Gdx.files.internal(BANNER_MODEL).exists() ? assets.loadPath(BANNER_MODEL) : null;
         halfPaintedBanner = halfPaintedModel == null ? null : new ModelInstance(halfPaintedModel);
@@ -102,6 +102,8 @@ final class AshoreScene implements Disposable {
         paintCan = new ModelInstance(paintCanModel);
         paintbrushModel = assets.loadPath("models/prop/paintbrush/paintbrush.g3db");
         paintbrush = new ModelInstance(paintbrushModel);
+        examResultModel = assets.loadPath("models/prop/exam-result/exam-result.g3db");
+        examResultPrint = new ModelInstance(examResultModel);
         kitchenBucket = new ModelInstance(bucket);
         kitchenBucketY = SLAB - kitchenBucket.calculateBoundingBox(new BoundingBox()).min.y;
         yard.set(yardFill);
@@ -188,10 +190,6 @@ final class AshoreScene implements Disposable {
             default -> { }
         }
         batch.end();
-        if (state.morning != null && state.day == 4) {
-            actors.sign(camera, "BOARD EXAM|RESULTS", EXAM_RESULT_X - .006f, EXAM_RESULT_Y + .130f,
-                EXAM_RESULT_Z, .00045f, -90, .029f);
-        }
         if (night && opening > .97f) actors.pageLabel(camera, TABLE.x + .01f, TABLE_TOP + .027f, TABLE.z + .078f);
     }
 
@@ -242,8 +240,6 @@ final class AshoreScene implements Disposable {
                     box(batch, room, paper, MorningDirector.BANNER_X, TABLE_TOP + .004f, MorningDirector.BANNER_Z, .96f, .008f, .34f);
                     box(batch, room, tarp, MorningDirector.BANNER_X - .18f, TABLE_TOP + .010f, MorningDirector.BANNER_Z, .40f, .004f, .07f);
                 }
-                place(batch, paintCan, TABLE.x - .36f, TABLE_TOP, TABLE.z + .21f, 25f);
-                place(batch, paintbrush, TABLE.x - .12f, TABLE_TOP, TABLE.z + .21f, -12f);
             }
             case 4 -> examResult(batch);
             case 5 -> {
@@ -255,17 +251,9 @@ final class AshoreScene implements Disposable {
         }
     }
 
+    /** The printed results Maria framed, on the wall where the frame's back meets it. */
     private void examResult(ModelBatch batch) {
-        float x = EXAM_RESULT_X, y = EXAM_RESULT_Y, z = EXAM_RESULT_Z;
-        box(batch, room, trim, x + .011f, y, z, .024f, .38f, .29f);
-        box(batch, room, paper, x, y, z, .006f, .35f, .26f);
-        box(batch, room, tarp, x - .004f, y + .102f, z, .002f, .072f, .232f);
-        box(batch, room, tarp, x - .004f, y - .032f, z, .002f, .020f, .205f);
-        for (int row = 0; row < 5; row++) {
-            float lineY = y + .034f - row * .038f;
-            box(batch, room, trim, x - .006f, lineY, z + .043f, .002f, .004f, .112f);
-            box(batch, room, trim, x - .006f, lineY, z - .073f, .002f, .004f, .052f);
-        }
+        place(batch, examResultPrint, EXAM_RESULT_X + .006f, EXAM_RESULT_Y, EXAM_RESULT_Z, -90f);
     }
 
     private void place(ModelBatch batch, ModelInstance item, float x, float y, float z, float yaw) {
@@ -346,6 +334,7 @@ final class AshoreScene implements Disposable {
 
     void village(ModelBatch batch, Environment light, SceneState state, float dt) {
         batch.render(exterior(state), light);
+        if (state.titleBackdrop) return;
         if (state.morning != null) {
             var carlo = state.villagePosition;
             boolean child = state.morning.withPapa();
@@ -372,10 +361,6 @@ final class AshoreScene implements Disposable {
         for (Pose pose : state.ashore.villageCast())
             actors.person(batch, light, "village", pose, VillageLayout.ground(pose.x(), pose.z()), dt,
                 pose.look() == Look.CARLO ? gaze : null);
-    }
-
-    void banner(PerspectiveCamera camera, SceneState state) {
-        actors.sign(camera, state.ashore.banner(), FRONT_X+.061f, HOUSE_Y+2.41f, HOUSE_Z-ENTRY_X, .00153f, 90, .103f);
     }
 
     private static void box(ModelBatch batch, Environment light, ModelInstance item,
@@ -408,6 +393,7 @@ final class AshoreScene implements Disposable {
         cookedFishModel.dispose();
         paintCanModel.dispose();
         paintbrushModel.dispose();
+        examResultModel.dispose();
         cube.dispose();
         sphere.dispose();
         cylinder.dispose();

@@ -57,7 +57,7 @@ final class NpcActor {
     private static final float BLEND_SECONDS = .16f;
     /** Moves that keep both feet on the floor, so the gate checks the soles against it. */
     private static final Set<Move> STANDING = EnumSet.of(Move.IDLE, Move.TALK, Move.WALK, Move.TURN, Move.HOLD,
-        Move.CARRY, Move.PLACE, Move.FOLD_ARMS, Move.LISTEN, Move.NOD, Move.GREET, Move.CROUCH, Move.WALK_RELAXED);
+        Move.CARRY, Move.PLACE, Move.FOLD_ARMS, Move.LISTEN, Move.NOD, Move.GREET, Move.CROUCH, Move.WALK_RELAXED, Move.PICKUP);
     private static final float BLINK = .17f, LID_CLOSED = 34f;
     static final float CHILD_FLOOR_LIFT = .050f, CHILD_FLOOR_PITCH = 7f;
     private final Profile profile;

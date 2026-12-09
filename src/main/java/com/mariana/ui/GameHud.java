@@ -23,13 +23,13 @@ import com.badlogic.gdx.utils.viewport.ScreenViewport;
 
 /** Immediate-mode presentation; never changes money, catches or campaign state. */
 public final class GameHud implements Disposable {
-    public static final Color INK = Color.valueOf("10232E");
-    public static final Color PANEL = Color.valueOf("203C4A");
-    public static final Color PAPER = Color.valueOf("E8E4D6");
-    public static final Color MUTED = Color.valueOf("B6C8C7");
-    public static final Color GOLD = Color.valueOf("E6B56B");
-    public static final Color TEAL = Color.valueOf("91C7BB");
-    public static final Color RED = Color.valueOf("FF9A84");
+    public static final Color INK = CoastalStyle.SLATE;
+    public static final Color PANEL = CoastalStyle.SLATE_LIGHT;
+    public static final Color PAPER = CoastalStyle.IVORY;
+    public static final Color MUTED = CoastalStyle.MIST;
+    public static final Color GOLD = CoastalStyle.AMBER;
+    public static final Color TEAL = CoastalStyle.SEAFOAM;
+    public static final Color RED = CoastalStyle.CORAL;
     private final SpriteBatch batch = new SpriteBatch();
     /** Default sprite shading, with alpha thinned near the screen centre so the fishing line stays readable. */
     private static final String SPLASH_FRAGMENT="#ifdef GL_ES\nprecision mediump float;\n#endif\n"
@@ -43,10 +43,12 @@ public final class GameHud implements Disposable {
     private final BitmapFont fishingBody, fishingBold;
 
     private final Texture pixel, disk, cursor, emergencyVeil, fishingVeil, rainSplashTexture;
+    private final Texture roundTexture, smallRoundTexture, ringTexture, smallRingTexture, circleRing, diamondTexture, logoShadowTexture;
+    /** Rounded card fill and its hairline border, tinted per use; no textured panels anywhere. */
+    private final NinePatch roundFill, roundEdge, smallFill, smallEdge;
     private final CoastalArt art=new CoastalArt();
-    private final NinePatch menuSurface=new NinePatch(art.panel,64,64,64,64);
     private boolean paperMode, menuMode;
-    private static final Color PEN=Color.valueOf("3A3833"), PENCIL=Color.valueOf("706B5D");
+    private static final Color PEN=CoastalStyle.NOTEBOOK_INK, PENCIL=CoastalStyle.NOTEBOOK_PENCIL;
     private static final Color MENU_IVORY=Color.valueOf("FFF1D6"), JOURNAL_INK=Color.valueOf("315F62");
 
     private static final Color FLOOD_BLUE=Color.valueOf("4F9DCE");
@@ -96,6 +98,51 @@ public final class GameHud implements Disposable {
 
         emergencyVeil=createEmergencyVeil();
         fishingVeil=createFishingVeil();
+        int r=(int)CoastalStyle.RADIUS,sr=(int)CoastalStyle.SMALL_RADIUS;
+        roundTexture=roundedTexture(r*2+4,r,0);ringTexture=roundedTexture(r*2+4,r,1.4f);
+        smallRoundTexture=roundedTexture(sr*2+4,sr,0);smallRingTexture=roundedTexture(sr*2+4,sr,1.25f);
+        roundFill=new NinePatch(roundTexture,r+1,r+1,r+1,r+1);roundEdge=new NinePatch(ringTexture,r+1,r+1,r+1,r+1);
+        smallFill=new NinePatch(smallRoundTexture,sr+1,sr+1,sr+1,sr+1);smallEdge=new NinePatch(smallRingTexture,sr+1,sr+1,sr+1,sr+1);
+        circleRing=shapeTexture(64,(x,y)->{float d=(float)Math.hypot(x,y);return d<=31&&d>=25;});
+        diamondTexture=shapeTexture(64,(x,y)->Math.abs(x)+Math.abs(y)<=31);
+        logoShadowTexture=createLogoShadow();
+    }
+    private interface Shape { boolean inside(float x,float y); }
+    /** An antialiased white mask, 4x4 supersampled, centred on the texture. */
+    private static Texture shapeTexture(int size,Shape shape) {
+        Pixmap mask=new Pixmap(size,size,Pixmap.Format.RGBA8888);
+        mask.setBlending(Pixmap.Blending.None);
+        float c=size/2f;
+        for(int y=0;y<size;y++)for(int x=0;x<size;x++) {
+            int hits=0;
+            for(int sy=0;sy<4;sy++)for(int sx=0;sx<4;sx++)if(shape.inside(x+(sx+.5f)/4-c,y+(sy+.5f)/4-c))hits++;
+            mask.setColor(1,1,1,hits/16f);mask.drawPixel(x,y);
+        }
+        Texture texture=new Texture(mask);mask.dispose();
+        texture.setFilter(Texture.TextureFilter.Linear,Texture.TextureFilter.Linear);
+        return texture;
+    }
+    /** A rounded square of {@code radius}; with {@code stroke} > 0 only its border ring. */
+    private static Texture roundedTexture(int size,float radius,float stroke) {
+        float half=size/2f-.5f;
+        return shapeTexture(size,(x,y)->{
+            float qx=Math.abs(x)-(half-radius),qy=Math.abs(y)-(half-radius);
+            float outside=(float)Math.hypot(Math.max(qx,0),Math.max(qy,0))+Math.min(Math.max(qx,qy),0)-radius;
+            return outside<=0&&(stroke<=0||outside>=-stroke);
+        });
+    }
+    /** A soft elliptical shade that keeps the ivory logo legible over bright sky without a box. */
+    private static Texture createLogoShadow() {
+        Pixmap mask=new Pixmap(128,48,Pixmap.Format.RGBA8888);
+        mask.setBlending(Pixmap.Blending.None);
+        for(int y=0;y<48;y++)for(int x=0;x<128;x++) {
+            float dx=(x-63.5f)/64f,dy=(y-23.5f)/24f,d=dx*dx+dy*dy;
+            float a=MathUtils.clamp(1-d,0,1);
+            mask.setColor(CoastalStyle.SLATE.r,CoastalStyle.SLATE.g,CoastalStyle.SLATE.b,a*a);mask.drawPixel(x,y);
+        }
+        Texture texture=new Texture(mask);mask.dispose();
+        texture.setFilter(Texture.TextureFilter.Linear,Texture.TextureFilter.Linear);
+        return texture;
     }
     private static Texture createEmergencyVeil() {
         Pixmap mask=new Pixmap(48,24,Pixmap.Format.RGBA8888);
@@ -206,15 +253,25 @@ public final class GameHud implements Disposable {
             rect(from,y+surface-1.5f,step+.1f,1.5f,PAPER,.35f*level);
         }
     }
+    /** A small rounded slate card with a hairline border: rows, stats and compact surfaces. */
     public void panel(float x,float y,float w,float h,float alpha) {
-        rect(x,y,w,h,INK,alpha);
-        rect(x,y+h-1,w,1,PAPER,alpha*.16f);
+        surface(smallFill,smallEdge,x,y,w,h,INK,alpha*.82f,PAPER,alpha*CoastalStyle.HAIRLINE);
+    }
+    /** A rounded translucent card: the shared surface of every HUD readout and sheet. */
+    public void card(float x,float y,float w,float h,float alpha) {
+        surface(roundFill,roundEdge,x,y,w,h,INK,alpha*CoastalStyle.CARD,PAPER,alpha*CoastalStyle.HAIRLINE);
+    }
+    private void surface(NinePatch fill,NinePatch edge,float x,float y,float w,float h,Color tint,float fillAlpha,Color line,float lineAlpha) {
+        float min=fill==smallFill?CoastalStyle.SMALL_RADIUS*2+2:CoastalStyle.RADIUS*2+2;
+        if(w<min||h<min){fill=smallFill;edge=smallEdge;}
+        if(fillAlpha>0){batch.setColor(tint.r,tint.g,tint.b,MathUtils.clamp(fillAlpha,0,1));fill.draw(batch,x,y,w,h);}
+        if(lineAlpha>0){batch.setColor(line.r,line.g,line.b,MathUtils.clamp(lineAlpha,0,1));edge.draw(batch,x,y,w,h);}
     }
     public void statusMetric(String label,String value,float x,float y,float width) {
         panel(x,y,width,74,.85f);
-        rect(x,y,2,74,TEAL,.65f);
-        text("bold",label,x+18,y+61,15,TEAL);
-        text("bold",value,x+18,y+34,25,PAPER);
+        rect(x+10,y+16,2,42,TEAL,.75f);
+        text("bold",label,x+22,y+61,14,TEAL);
+        text("bold",value,x+22,y+34,25,PAPER);
     }
     public void frameStats(FrameStats stats, float y) {
         if(stats.size()==0)return;
@@ -284,7 +341,7 @@ public final class GameHud implements Disposable {
         font.draw(batch,fpsText,x,y,width,Align.right,false);
     }
     public void hudPanel(float x,float y,float w,float h,float alpha) {
-        horizontalGradient(x,y,w,h,INK,alpha*.78f,alpha*.38f);
+        card(x,y,w,h,alpha*.85f);
     }
     public void titlePlaque(float x,float y,float w,float h) {
         inkRule(x,y+h*.15f,w*.6f,TEAL,.7f);
@@ -292,8 +349,9 @@ public final class GameHud implements Disposable {
     /** Shared chart-table treatment for menus; the live sea remains visible at the edges. */
     public void sheet(float x,float y,float w,float h) {
         paperMode=false;menuMode=false;
-        dim(.38f);
-        batch.setColor(1,1,1,.94f);menuSurface.draw(batch,x,y,w,h);
+        dim(CoastalStyle.SHEET_DIM);
+        surface(roundFill,roundEdge,x,y,w,h,INK,.9f,PAPER,.24f);
+        rect(x+CoastalStyle.RADIUS*2,y+h-1.5f,Math.min(160,w-CoastalStyle.RADIUS*4),1.5f,TEAL,.55f);
     }
     public void waves(float x,float y,float width,Color color) {
         for(int row=0;row<3;row++) for(int i=0;i<24;i++) {
@@ -328,12 +386,184 @@ public final class GameHud implements Disposable {
     public void text(String type,String text,float x,float top,float size,Color color) {
         if(inventory!=null)inventory.text(text);
         BitmapFont f=font(type,size);
-        if(!paperMode){f.setColor(INK.r,INK.g,INK.b,color.a*.8f);f.draw(batch,text,x+1,top-1);}
+        if(menuMode) {
+            // Menus sit straight on the scene: a soft halo keeps ivory text legible over foam and cloud.
+            f.setColor(INK.r,INK.g,INK.b,color.a*.22f);
+            for(int i=0;i<8;i++)f.draw(batch,text,x+MathUtils.cosDeg(i*45)*1.8f,top+MathUtils.sinDeg(i*45)*1.8f);
+            f.setColor(INK.r,INK.g,INK.b,color.a*.6f);f.draw(batch,text,x+1.2f,top-1.6f);
+        } else if(!paperMode){f.setColor(INK.r,INK.g,INK.b,color.a*.8f);f.draw(batch,text,x+1,top-1);}
         f.setColor(color); f.draw(batch,text,x,top);
     }
     public void centered(String type,String text,float x,float top,float size,Color color) {
         if(inventory!=null)inventory.text(text);
-        BitmapFont f=font(type,size); f.setColor(color); layout.setText(f,text); f.draw(batch,layout,x-layout.width/2,top);
+        BitmapFont f=font(type,size);
+        if(menuMode){layout.setText(f,text);float w=layout.width;text(type,text,x-w/2,top,size,color);return;}
+        f.setColor(color); layout.setText(f,text); f.draw(batch,layout,x-layout.width/2,top);
+    }
+
+    /**
+     * A brief gameplay hint, centred above the crosshair line (for example why Finish Day or bailing
+     * did nothing). {@code alpha} fades it out. Styling hook for the coastal UI pass.
+     */
+    private final Color noticeColor=new Color();
+    public void gameplayNotice(String text,float alpha) {
+        if(text==null||text.isEmpty()||alpha<=0)return;
+        if(inventory!=null)inventory.text(text);
+        BitmapFont f=font("body",15);
+        layout.setText(f,text);
+        float w=layout.width+52;
+        // Above the crosshair: clear of the cast charge, the interaction prompt and the line band below it.
+        card(640-w/2,404,w,38,alpha);
+        rect(640-w/2+14,404+12,2,14,GOLD,alpha*.9f);
+        centered("body",text,640,431,15,noticeColor.set(PAPER.r,PAPER.g,PAPER.b,alpha));
+    }
+
+    public void diamond(float cx,float cy,float size,Color color,float alpha) {
+        batch.setColor(color.r,color.g,color.b,alpha*color.a);batch.draw(diamondTexture,cx-size/2,cy-size/2,size,size);
+    }
+    private void ringMark(float cx,float cy,float size,Color color,float alpha) {
+        batch.setColor(color.r,color.g,color.b,alpha);batch.draw(circleRing,cx-size/2,cy-size/2,size,size);
+    }
+
+    /**
+     * The objective tracker: a light card in the top-left listing what the day asks of Carlo now. Required
+     * lines carry a ring that fills with a sea-foam tick when done; optional lines an amber diamond, the
+     * same mark as the world waypoint. Returns the card's bottom edge.
+     */
+    public float objectiveTracker(com.mariana.model.ObjectiveTracker.Snapshot tracker,String heading,float x,float top,float alpha) {
+        if(tracker==null||tracker.empty()||alpha<=0)return top;
+        float lineSize=15,lineHeight=25,padX=16,width=0;
+        BitmapFont f=font("body",lineSize);
+        for(var line:tracker.objectives()){layout.setText(f,line.text());width=Math.max(width,layout.width);}
+        layout.setText(font("bold",12),heading.toUpperCase(java.util.Locale.ROOT));
+        width=Math.max(width+(26),layout.width)+padX*2;
+        width=Math.min(width,420);
+        float height=34+tracker.objectives().size()*lineHeight+6;
+        float y=top-height;
+        card(x,y,width,height,alpha*.8f);
+        text("bold",heading.toUpperCase(java.util.Locale.ROOT),x+padX,top-11,12,fade(TEAL,alpha));
+        rect(x+padX,top-30,28,1.2f,TEAL,.5f*alpha);
+        float lineTop=top-38;
+        for(var line:tracker.objectives()) {
+            float cy=lineTop-lineHeight*.5f+2;
+            if(line.status()) {
+                circle(x+padX+6,cy,2.5f,MUTED,alpha);
+            } else if(line.optional()) {
+                diamond(x+padX+6,cy,11,GOLD,line.done()?alpha*.5f:alpha);
+                if(line.done())check(x+padX+6,cy,alpha);
+            } else if(line.done()) {
+                circle(x+padX+6,cy,7,TEAL,alpha);
+                check(x+padX+6,cy,alpha);
+            } else ringMark(x+padX+6,cy,14,PAPER,.8f*alpha);
+            Color ink=line.done()?fade(MUTED,.85f*alpha):fade(line.optional()?SAND:PAPER,alpha);
+            text("body",line.text(),x+padX+22,lineTop-4,lineSize,ink);
+            lineTop-=lineHeight;
+        }
+        return y;
+    }
+    private void check(float cx,float cy,float alpha) {
+        line(cx-3.6f,cy+.2f,cx-1,cy-2.6f,1.8f,INK,alpha);
+        line(cx-1,cy-2.6f,cx+3.8f,cy+2.8f,1.8f,INK,alpha);
+    }
+    public static final Color SAND=CoastalStyle.SAND;
+    private final Color fadeColor=new Color();
+    private Color fade(Color color,float alpha){return fadeColor.set(color.r,color.g,color.b,color.a*alpha);}
+
+    /**
+     * A world waypoint already projected to window pixels (origin bottom-left). On screen it is an amber
+     * diamond pin with its label; off screen, or behind Carlo, it rests on the nearest safe edge with a
+     * chevron pointing the way.
+     */
+    public void waypoint(float screenX,float screenY,boolean behind,String label,String detail,float alpha) {
+        if(alpha<=0)return;
+        Vector2 at=viewport.unproject(new Vector2(screenX,Gdx.graphics.getHeight()-screenY));
+        float minX=left()+46,maxX=left()+viewport.getWorldWidth()-46,minY=bottom()+130,maxY=bottom()+viewport.getWorldHeight()-120;
+        float dx=at.x-640,dy=at.y-360;
+        if(behind){dx=-dx;dy=-dy;if(Math.abs(dx)<1&&Math.abs(dy)<1)dy=-1;dy=Math.min(dy,-Math.abs(dx)*.2f);}
+        boolean onScreen=!behind&&at.x>=minX&&at.x<=maxX&&at.y>=minY&&at.y<=maxY;
+        float px=at.x,py=at.y;
+        if(!onScreen) {
+            float scale=Float.MAX_VALUE;
+            if(dx>0)scale=Math.min(scale,(maxX-640)/dx);if(dx<0)scale=Math.min(scale,(minX-640)/dx);
+            if(dy>0)scale=Math.min(scale,(maxY-360)/dy);if(dy<0)scale=Math.min(scale,(minY-360)/dy);
+            if(scale==Float.MAX_VALUE)scale=0;
+            px=640+dx*scale;py=360+dy*scale;
+        }
+        float bob=onScreen?MathUtils.sin(System.nanoTime()*1e-9f*2.2f)*2.5f:0;
+        circle(px,py+bob,15,INK,.45f*alpha);
+        diamond(px,py+bob,22,GOLD,alpha);
+        diamond(px,py+bob,10,MENU_IVORY,alpha);
+        if(!onScreen) {
+            float angle=MathUtils.atan2(dy,dx);
+            float cx=px+MathUtils.cos(angle)*22,cy=py+MathUtils.sin(angle)*22;
+            float back=angle+MathUtils.PI,spread=.65f;
+            line(cx,cy,cx+MathUtils.cos(back-spread)*9,cy+MathUtils.sin(back-spread)*9,2.2f,GOLD,alpha);
+            line(cx,cy,cx+MathUtils.cos(back+spread)*9,cy+MathUtils.sin(back+spread)*9,2.2f,GOLD,alpha);
+        }
+        layout.setText(font("bold",13),label);
+        float w=layout.width+24, h=detail.isEmpty()?26:44;
+        float lx=MathUtils.clamp(px-w/2,minX-30,maxX+30-w), top=py+bob-22;
+        card(lx,top-h,w,h,alpha*.95f);
+        centered("bold",label,lx+w/2,top-7,13,fade(GOLD,alpha));
+        if(!detail.isEmpty())centered("body",detail,lx+w/2,top-25,12,fade(PAPER,.85f*alpha));
+    }
+
+    /** What the interact key does here: a centred pill sized to its words, its bottom edge at {@code y}. */
+    public void prompt(String text,float center,float y) {
+        BitmapFont f=font("bold",17);layout.setText(f,text);
+        float w=Math.max(220,layout.width+56),h=42;
+        card(center-w/2,y,w,h,.88f);
+        centered("bold",text,center,y+h/2+layout.height/2,17,PAPER);
+    }
+
+    /** The Finish Day hint: muted with a lock note while the day's goal is unmet, bright once M will end it. */
+    public void finishDayHint(String key,boolean ready) {
+        float x=1104,y=24,w=150,h=44;
+        surface(roundFill,roundEdge,x,y,w,h,INK,ready?.66f:.38f,ready?TEAL:PAPER,ready?.6f:.14f);
+        Color ink=ready?PAPER:fade(MUTED,.72f);
+        key(key,x+12,y+8,ink);
+        text("bold","Finish Day",x+52,y+(ready?29:33),16,ink);
+        if(!ready)text("body","Goal not met",x+52,y+15,11,fade(MUTED,.7f));
+    }
+
+    /**
+     * A spoken line as a warm subtitle: a soft rounded card sized to the line, the speaker as a small amber
+     * caption above it. {@code top} is the caption's baseline top; {@code shown} letters are visible.
+     */
+    public void dialogue(String speaker,String line,int shown,float top,float alpha) {
+        if(alpha<=0)return;
+        float width=860,size=21;
+        BitmapFont f=font("body",size);
+        layout.setText(f,line,PAPER,width,Align.center,true);
+        float textWidth=0;for(var run:layout.runs)textWidth=Math.max(textWidth,run.width);
+        float textHeight=layout.height;
+        float cardW=Math.min(width+48,Math.max(textWidth+64,220)),cardH=textHeight+50;
+        float cardTop=top+12;
+        card(640-cardW/2,cardTop-cardH,cardW,cardH,alpha*.78f);
+        String name=speaker.toUpperCase(java.util.Locale.ROOT);
+        if(!name.isEmpty()) {
+            centered("bold",name,640,top,12,fade(GOLD,alpha));
+            layout.setText(font("bold",12),name);
+            float half=layout.width/2+12;
+            rect(640-half-22,top-6,16,1.2f,GOLD,.6f*alpha);rect(640+half+6,top-6,16,1.2f,GOLD,.6f*alpha);
+        }
+        centeredWrap("body",line,shown,640,top-20,width,size,fade(PAPER,alpha));
+    }
+
+    /**
+     * The Morning's Skip control in the bottom-right corner. Clickable when {@code clickable}; on foot,
+     * with the cursor captured, it shows the Esc hint instead. Returns true on a click.
+     */
+    public boolean skipCorner(boolean clickable) {
+        // Mouse only: it never takes keyboard focus, so Enter or Space on the Morning card still wakes Carlo.
+        float x=1150,y=24,w=106,h=40;
+        if(inventory!=null) {Vector2 a=viewport.project(new Vector2(x,y+h)),b=viewport.project(new Vector2(x+w,y));inventory.button("Skip",a.x,Gdx.graphics.getHeight()-a.y,b.x-a.x,a.y-b.y,clickable&&interactive);}
+        boolean hover=clickable&&interactive&&mouse.x>=x&&mouse.x<=x+w&&mouse.y>=y&&mouse.y<=y+h;
+        surface(roundFill,roundEdge,x,y,w,h,hover?PANEL:INK,hover?.88f:.55f,hover?TEAL:PAPER,hover?.6f:CoastalStyle.HAIRLINE);
+        if(clickable)centered(hover?"bold":"body","Skip",x+w/2,y+27,15,hover?MENU_IVORY:PAPER);
+        else {key("Esc",x+10,y+6,PAPER);text("body","Skip",x+52,y+27,15,PAPER);}
+        if(hover&&clicked){clicked=false;return true;}
+        return false;
     }
 
     /** A compact, right-aligned alert with soft shading against bright sky and water. */
@@ -361,7 +591,7 @@ public final class GameHud implements Disposable {
         return left;
     }
     void fishingShade(float x,float y,float width,float height) {
-        batch.setColor(Color.WHITE);batch.draw(fishingVeil,x,y,width,height);
+        card(x,y,width,height,.92f);
     }
     void fishingBand(float x,float y,float width,float height) {
         image(art.fishingBand,x,y,width,height,.7f);
@@ -464,6 +694,16 @@ public final class GameHud implements Disposable {
         float size = baseSize * Math.min(1,(w-labelInset-18)/Math.max(1,layout.width));
         float top=y+h-(sub.isEmpty()?(h-size*.76f)/2:10);
         if(paperMode || hasValue) rect(x+12,y,w-24,1,paperMode?PEN:MUTED,paperMode?.12f:.1f);
+        if(!paperMode) {
+            boolean lit=enabled&&(hover||focused);
+            if(menuMode) {
+                // Title and pause menus stay text over the scene: a small amber marker shows the choice.
+                if(lit)diamond(x+labelInset-11,top-size*.36f,9,GOLD,1);
+            } else if(!hasValue||lit) {
+                surface(smallFill,smallEdge,x,y,w,h,lit?PANEL:INK,lit?.82f:hasValue?.0f:.46f,
+                    lit||primary&&enabled||selected?TEAL:PAPER,lit?.7f:primary&&enabled||selected?.45f:CoastalStyle.HAIRLINE*.8f);
+            }
+        }
         if(hasValue) {
             String value=label.substring(split+2);
             float available=w*.44f-24;
@@ -472,8 +712,8 @@ public final class GameHud implements Disposable {
             text(type,name,x+18,top,14,fg);
             text("body",value,x+w*.56f,top,valueSize,enabled?TEAL:MUTED);
         } else text(type,label,x+labelInset,top,size,fg);
-        if(!sub.isEmpty())text(sub,x+18,y+20,12,paperMode?PENCIL:MUTED);
-        if(enabled && (selected || focused)) {
+        if(!sub.isEmpty())text(sub,x+18,menuMode?top-size-3:y+20,12,paperMode?PENCIL:menuMode?SAND:MUTED);
+        if(enabled && (paperMode ? selected || focused : selected && !menuMode)) {
             Color ink = paperMode ? (selected ? JOURNAL_INK : PEN) : (selected ? TEAL : MENU_IVORY);
 
             rect(x+labelInset,y+5,Math.min(labelWidth,selected?112:56),2,ink,1);
@@ -482,7 +722,7 @@ public final class GameHud implements Disposable {
         return false;
     }
     public void key(String key,float x,float y,Color color) {
-        rect(x,y,30,28,INK,.9f);rect(x,y,30,1,color,.8f);
+        surface(smallFill,smallEdge,x,y,30,28,INK,.82f,color,.55f*color.a);
         centered("bold",key,x+15,y+20,13,color);
     }
     public void fishIcon(float x,float y,float size,Color color) {
@@ -513,7 +753,14 @@ public final class GameHud implements Disposable {
     public void menuStyle(boolean value){menuMode=value;if(value)paperMode=false;}
     public void dim(float alpha){rect(left(),bottom(),viewport.getWorldWidth(),viewport.getWorldHeight(),INK,alpha);}
     public void logo(float x,float y,float width) {
-        image(art.logo,x,y,width,width*art.logo.getRegionHeight()/art.logo.getRegionWidth(),1);
+        logo(x,y,width,0);
+    }
+    /** The bangka logo; {@code shade} adds a soft, borderless shadow so ivory strokes read over bright sky. */
+    public void logo(float x,float y,float width,float shade) {
+        float height=width*art.logo.getRegionHeight()/art.logo.getRegionWidth();
+        if(shade>0){batch.setColor(1,1,1,shade);batch.draw(logoShadowTexture,x-width*.08f,y-height*.35f,width*1.16f,height*1.7f);}
+        if(shade>0){batch.setColor(INK.r,INK.g,INK.b,.55f*shade);batch.draw(art.logo,x+1.5f,y-2,width,height);}
+        image(art.logo,x,y,width,height,1);
     }
     public void journal(float x,float y,float w,float h) {
         dim(.35f);image(art.book,x,y,w,h,1);paperMode=true;menuMode=false;
@@ -560,5 +807,5 @@ public final class GameHud implements Disposable {
         }
     }
 
-    public void dispose() { batch.dispose();body.dispose();bold.dispose();display.dispose();pixel.dispose();disk.dispose();art.dispose();hand.dispose();cursor.dispose();fishingBody.dispose();fishingBold.dispose();emergencyVeil.dispose();fishingVeil.dispose();rainSplashTexture.dispose();splashShader.dispose(); }
+    public void dispose() { roundTexture.dispose();smallRoundTexture.dispose();ringTexture.dispose();smallRingTexture.dispose();circleRing.dispose();diamondTexture.dispose();logoShadowTexture.dispose();batch.dispose();body.dispose();bold.dispose();display.dispose();pixel.dispose();disk.dispose();art.dispose();hand.dispose();cursor.dispose();fishingBody.dispose();fishingBold.dispose();emergencyVeil.dispose();fishingVeil.dispose();rainSplashTexture.dispose();splashShader.dispose(); }
 }

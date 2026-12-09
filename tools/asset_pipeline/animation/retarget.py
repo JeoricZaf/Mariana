@@ -367,8 +367,11 @@ def retarget(args, profile):
             twist.keyframe_insert("rotation_quaternion", frame=frame, group=name)
         pelvis = rig.pose.bones[pelvis_name]
         world_vertical = rest[pelvis_name].to_3x3().inverted() @ Vector((0, 0, 1))
-        height_delta = (axis @ (sample[source_pelvis].translation - samples[0][source_pelvis].translation)).z * scale
-        pelvis.location = world_vertical * height_delta
+        travel = axis @ (sample[source_pelvis].translation - samples[0][source_pelvis].translation) * scale
+        if not profile.get("keep_pelvis_horizontal"):
+            # Horizontal pelvis travel is root motion; a planted-foot squat keeps it so the hips sit back.
+            travel = Vector((0, 0, travel.z))
+        pelvis.location = rest[pelvis_name].to_3x3().inverted() @ travel
         pelvis_local[frame] = pelvis.location.copy()
         pelvis.keyframe_insert("location", frame=frame, group=pelvis_name)
         bpy.context.view_layer.update()

@@ -41,6 +41,10 @@ public final class SceneState {
     public boolean spearEquipped;
     public float spearKick;
     public float swingKick;
+    /** Carlo faces aft while bailing: the bucket's stroke runs toward the stern, in front of him. */
+    public boolean bailAft;
+    /** Set by the renderer: a bucket stroke is under way (it finishes even after bailing stops). */
+    public boolean bucketCycling;
     public float repairProgress;
     /** A hidden-tools deck view, such as the tally, still travels with the hull. */
     public boolean deckCamera;
@@ -54,6 +58,8 @@ public final class SceneState {
     public com.mariana.model.AugustinRoutine.Pose augustinPose = new com.mariana.model.AugustinRoutine().pose();
     public int augustinWinks;
     public boolean shore;
+    /** The title screen's view of the village: houses and the moored bangka only, no people at all. */
+    public boolean titleBackdrop;
     /** Carlo is inside the family home; the camera is in house-local metres. */
     public boolean indoors;
     public com.mariana.model.HousePlan.Doors houseDoors;

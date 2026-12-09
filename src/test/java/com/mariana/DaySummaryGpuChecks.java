@@ -86,7 +86,7 @@ public final class DaySummaryGpuChecks extends ApplicationAdapter {
                 campaign.startDay();campaign.finishDay();campaign.settle();campaign.beginNextDay();campaign.startDay();
                 check(campaign.dayNumber()==2&&campaign.phase()==GameSession.Phase.PLAYING,"Campaign reaches Day 2");set("previousPhase",campaign.phase());
                 catches.addAll(DaySummaryChecks.fixture().reservedFish());catches.addAll(DaySummaryChecks.fixture().soldFish());
-                call("finishDay");balance=campaign.coins();
+                campaign.finishDay();balance=campaign.coins(); /* setup shortcut past the Story catch goal, as skip fishing */
             }
             if(frame==9)set("filmTime",1f); // Allow the opening settle to finish before the fresh skip press.
             if(frame==12){

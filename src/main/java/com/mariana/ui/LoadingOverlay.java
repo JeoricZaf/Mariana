@@ -18,21 +18,15 @@ import com.badlogic.gdx.utils.Disposable;
  * resolution and can be adjusted independently:
  * <ul>
  *   <li>Pure black backdrop ({@code #000000})</li>
- *   <li>Centered sea-ink radial glow ({@code rgba(16, 35, 46, 0.42)} fading to transparent at 82%)</li>
+ *   <li>Centered coastal slate radial glow fading to transparent at 82%</li>
  *   <li>Optional centered Mariana logo ({@code assets/coastal/mariana-logo.png})</li>
- *   <li>Bottom-right 3-line seafoam wave indicator ({@code #91C7BB}) moving uniformly in lockstep</li>
+ *   <li>Bottom-right seafoam wave indicator moving uniformly in lockstep</li>
  * </ul>
  */
 public final class LoadingOverlay implements Disposable {
-    private static final float GLOW_R = 16f / 255f;
-    private static final float GLOW_G = 35f / 255f;
-    private static final float GLOW_B = 46f / 255f;
     private static final float GLOW_MAX_ALPHA = 0.42f;
     private static final float GLOW_FALLOFF_RADIUS = 0.82f;
 
-    private static final float WAVE_R = 145f / 255f;
-    private static final float WAVE_G = 199f / 255f;
-    private static final float WAVE_B = 187f / 255f;
     private static final float[] WAVE_ROW_ALPHAS = {0.90f, 0.58f, 0.32f};
     private static final float WAVE_AMP_RATIO = 1.8f / 22f;
     private static final float WAVE_FREQ = 0.24f;
@@ -159,7 +153,8 @@ public final class LoadingOverlay implements Disposable {
                     float midU = (i - 0.5f) / WAVE_SEGMENTS;
                     float segAlpha = baseAlpha * edgeTaper(midU);
                     if (segAlpha > 0.002f) {
-                        shapes.setColor(WAVE_R, WAVE_G, WAVE_B, segAlpha);
+                    Color seafoam = CoastalStyle.SEAFOAM;
+                    shapes.setColor(seafoam.r, seafoam.g, seafoam.b, segAlpha);
                         shapes.rectLine(prevX, prevY, x, y, halfThickness * 2f);
                     }
                 }
@@ -193,26 +188,13 @@ public final class LoadingOverlay implements Disposable {
 
     private TextureRegion resolveLogo() {
         if (logoRegion != null) return logoRegion;
-        if (Gdx.files == null || !Gdx.files.internal("assets/coastal/mariana-logo.png").exists()) {
+        if (Gdx.files == null || !Gdx.files.internal(CoastalArt.LOGO_PATH).exists()) {
             return null;
         }
-        Pixmap pixels = new Pixmap(Gdx.files.internal("assets/coastal/mariana-logo.png"));
+        Pixmap pixels = new Pixmap(Gdx.files.internal(CoastalArt.LOGO_PATH));
         ownedLogoTexture = new Texture(pixels, true);
         ownedLogoTexture.setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear);
-        int left = pixels.getWidth(), top = pixels.getHeight(), right = 0, bottom = 0;
-        for (int py = 0; py < pixels.getHeight(); py++) {
-            for (int px = 0; px < pixels.getWidth(); px++) {
-                if ((pixels.getPixel(px, py) & 255) > 16) {
-                    left = Math.min(left, px);
-                    top = Math.min(top, py);
-                    right = Math.max(right, px);
-                    bottom = Math.max(bottom, py);
-                }
-            }
-        }
-        logoRegion = right >= left && bottom >= top
-            ? new TextureRegion(ownedLogoTexture, left, top, right - left + 1, bottom - top + 1)
-            : new TextureRegion(ownedLogoTexture);
+        logoRegion = CoastalArt.trim(ownedLogoTexture, pixels, 0, 0, pixels.getWidth(), pixels.getHeight());
         pixels.dispose();
         return logoRegion;
     }
@@ -228,7 +210,8 @@ public final class LoadingOverlay implements Disposable {
                 float dist = (float) Math.sqrt(dx * dx + dy * dy);
                 float t = Math.max(0f, Math.min(1f, 1f - dist / GLOW_FALLOFF_RADIUS));
                 float a = GLOW_MAX_ALPHA * t * t;
-                pm.setColor(GLOW_R, GLOW_G, GLOW_B, a);
+                Color slate = CoastalStyle.SLATE;
+                pm.setColor(slate.r, slate.g, slate.b, a);
                 pm.drawPixel(x, y);
             }
         }

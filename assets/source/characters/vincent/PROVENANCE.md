@@ -20,3 +20,5 @@ The `sleeping` Action is a 4.0 s looping side-sleeping pose with subtle ribcage/
 | elvs_male_trouser | Elvaerwyn | CC-BY | [Pack](https://static.makehumancommunity.org/assets/assetpacks/pants02.html) |
 | elvs_short_side_do | Elvaerwyn | CC-BY | [Pack](https://static.makehumancommunity.org/assets/assetpacks/hair02.html) |
 | namuhekam_male_polo_shirt | namuhekam | CC0 | [Pack](https://static.makehumancommunity.org/assets/assetpacks/shirts01.html) |
+
+The graduation gown, shirt, tie, mortarboard and tassel in vincent-toga.blend are original geometry made for Mariana by build_toga.py.

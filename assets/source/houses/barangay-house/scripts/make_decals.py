@@ -1076,3 +1076,44 @@ def gen_banig_weave(rng: np.random.Generator, size: int, fbm, height_to_normal, 
     metal = np.zeros_like(rough)
     ao = np.clip(0.95 - gap * 0.25 - (1.0 - reed_h) * 0.10, 0.58, 1.0)
     return color, pack_surface(rough, metal, ao), normal
+
+
+# ---------------------------------------------------------------------------
+# Wall prints: a 2048x2048 2x2 atlas of 1024 px cells for the framed prints read up close
+# ---------------------------------------------------------------------------
+PRINTS_DIR = Path(__file__).resolve().parent.parent / "prints"
+PRINT_ATLAS_SIZE = 2048
+PRINT_CELL = 1024
+# (col, row) of each print; row 0 is the top of the PNG. make_prints.py paints them at their frames' proportions.
+WALL_PRINTS = {"calendar-nov": (0, 0), "katibayan": (1, 0), "tide-chart": (0, 1)}
+
+
+def _load_print(name: str) -> np.ndarray:
+    global ORIGINALS_DIR
+    saved, ORIGINALS_DIR = ORIGINALS_DIR, PRINTS_DIR
+    try:
+        return _load_original(name)
+    finally:
+        ORIGINALS_DIR = saved
+
+
+def gen_wall_prints(rng: np.random.Generator, height_to_normal, pack_surface, to_u8_color):
+    """Pack the Pillow-painted prints (see make_prints.py) into the `wall-prints` atlas with paper PBR channels.
+
+    Each print is squeezed into its square cell; the frame's face UVs restore its proportions.
+    """
+    size, cell = PRINT_ATLAS_SIZE, PRINT_CELL
+    color = np.full((size, size, 3), 0.92, dtype=np.float32)
+    lum = np.full((size, size), 0.92, dtype=np.float32)
+    for name, (col, row) in WALL_PRINTS.items():
+        img = _resize(_load_print(name + ".png"), cell, cell)
+        y0, x0 = row * cell, col * cell
+        color[y0:y0 + cell, x0:x0 + cell] = img
+        lum[y0:y0 + cell, x0:x0 + cell] = img @ np.array([0.30, 0.59, 0.11], dtype=np.float32)
+    grain = rng.normal(0.0, 1.0, size=(size, size)).astype(np.float32)
+    # Matte uncoated paper with slightly glossier ink; printed ink sits a hair proud of the sheet.
+    rough = np.clip(0.80 - 0.10 * (1.0 - lum) + 0.02 * grain, 0.0, 1.0)
+    metal = np.zeros((size, size), dtype=np.float32)
+    ao = np.ones((size, size), dtype=np.float32)
+    height = np.clip(0.50 + 0.012 * grain + 0.02 * (1.0 - lum), 0.0, 1.0)
+    return to_u8_color(color), pack_surface(rough, metal, ao), height_to_normal(height, strength=0.8)

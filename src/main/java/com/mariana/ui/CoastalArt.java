@@ -14,13 +14,14 @@ import java.util.Map;
 
 /** Original bitmap artwork, kept separate from layout and live game data. */
 final class CoastalArt implements Disposable {
+    static final String LOGO_PATH = "assets/coastal/mariana-logo.png";
     private final List<Texture> textures=new ArrayList<>();
     private final Map<String,TextureRegion> icons=new HashMap<>();
     private final EnumMap<Fish.Species,TextureRegion> fish=new EnumMap<>(Fish.Species.class);
-    final TextureRegion book, paper, logo, panel;
+    final TextureRegion book, paper, logo;
     final TextureRegion fishingBand, fishingMouse;
     CoastalArt() {
-        book=load("journal-book");paper=load("ledger-paper");logo=load("mariana-logo");panel=load("menu-panel");
+        book=load("journal-book");paper=load("ledger-paper");logo=loadRegion(LOGO_PATH);
         fishingBand=load("fishing-band");fishingMouse=load("fishing-mouse");
         fish.put(Fish.Species.SARDINE,load("fish-sardine"));
         fish.put(Fish.Species.ROUND_SCAD,load("fish-round-scad"));
@@ -49,11 +50,14 @@ final class CoastalArt implements Disposable {
         textures.add(texture);return texture;
     }
     private TextureRegion load(String name) {
-        Pixmap pixels=new Pixmap(Gdx.files.internal("assets/coastal/"+name+".png"));
+        return loadRegion("assets/coastal/"+name+".png");
+    }
+    private TextureRegion loadRegion(String path) {
+        Pixmap pixels=new Pixmap(Gdx.files.internal(path));
         TextureRegion result=trim(texture(pixels),pixels,0,0,pixels.getWidth(),pixels.getHeight());
         pixels.dispose();return result;
     }
-    private static TextureRegion trim(Texture texture,Pixmap pixels,int x,int y,int width,int height) {
+    static TextureRegion trim(Texture texture,Pixmap pixels,int x,int y,int width,int height) {
         int left=x+width,top=y+height,right=x,bottom=y;
         for(int py=y;py<y+height;py++)for(int px=x;px<x+width;px++)if((pixels.getPixel(px,py)&255)>16) {
             left=Math.min(left,px);top=Math.min(top,py);right=Math.max(right,px);bottom=Math.max(bottom,py);

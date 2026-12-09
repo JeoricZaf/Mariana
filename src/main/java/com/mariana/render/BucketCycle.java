@@ -21,11 +21,26 @@ public final class BucketCycle {
         return t*t*t*(10+t*(-15+6*t));
     }
     private static float followThrough(float p) {return softRamp(p,.54f,.64f)-softRamp(p,.64f,.76f);}
+    /** A scoop under way: it keeps going to the end of its throw even if bailing stops mid-stroke. */
+    public boolean running() { return scooping; }
+    /** Stops at once: the tool was put away, Carlo braced, or a film took over. */
+    public void reset() { phase=0; scooping=false; scoopStarted=pourStarted=false; }
+    /**
+     * {@code active} is whether Carlo is bailing this frame. A stroke that has started always plays to
+     * its end, so a short click, a frame without a fixed step, or the last water leaving the bilge never
+     * cuts the scoop off; once it wraps, it rests until bailing resumes.
+     */
     public boolean advance(float dt,boolean active) {
         scoopStarted=pourStarted=false;
-        if(!active) {phase=0;scooping=false;return false;}
+        if(!active&&!scooping) {phase=0;return false;}
         if(!Float.isFinite(dt)||dt<=0)return false;
         float previous=phase, next=phase+dt/PERIOD;
+        if(!active&&next>=1f) {
+            pourStarted=crossed(previous,Math.min(next,.999f),POUR_START);
+            boolean impact=previous<.90f;
+            reset();
+            return impact;
+        }
         scoopStarted=!scooping||next>=1f;
         pourStarted=crossed(previous,next,POUR_START);
         scooping=true;
@@ -41,7 +56,11 @@ public final class BucketCycle {
     private static float lift(float p) {return .32f*(1-ramp(p,0,.16f))+swing(p)-.68f*ramp(p,.84f,1);}
     static float gripX(float p,float inboard,float side) {return inboard+(side*POUR_X-inboard)*reach(p);}
     // Default first-person forward is -Z.
-    static float gripZ(float p,float playerZ) {return playerZ-.85f-.4f*reach(p);}
+    static float gripZ(float p,float playerZ) {return gripZ(p,playerZ,-1);}
+    /** {@code along} is -1 when Carlo faces toward the bow, +1 toward the stern: the stroke stays in front of him. */
+    /** Farthest the stroke runs along the boat from where Carlo stands. */
+    static final float STROKE_LENGTH=.85f+.4f*1.03f;
+    static float gripZ(float p,float playerZ,float along) {return playerZ+along*(.85f+.4f*reach(p));}
     static float gripY(float p,float scoopY) {
         return scoopY+(APEX_Y-scoopY)*lift(p)+.015f*followThrough(p);
     }

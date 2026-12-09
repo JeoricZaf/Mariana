@@ -15,6 +15,7 @@ public final class DayOneEndGpuChecks extends ApplicationAdapter {
     private MarianaGame game;
     private Path root;
     private int frame, homeFrame=-1;
+    private boolean wentHome;
     private DebugController clock;
     private Object get(String name) throws Exception {var f=MarianaGame.class.getDeclaredField(name);f.setAccessible(true);return f.get(game);}
     private void call(String name) throws Exception {var m=MarianaGame.class.getDeclaredMethod(name);m.setAccessible(true);m.invoke(game);}
@@ -45,10 +46,20 @@ public final class DayOneEndGpuChecks extends ApplicationAdapter {
             check(!augustin.moment().equals("day_end")&&!augustin.act().equals("shoulder"),"Day 1 never plays the farewell");
             if(frame==450){
                 check(session.dayNumber()==1&&session.phase()==GameSession.Phase.PLAYING,"Campaign Day 1 is playing");
-                capture("day-1-fishing-end");call("finishDay");
+                capture("day-1-fishing-end");session.finishDay(); /* setup shortcut past the Story catch goal, as skip fishing */
             }
             if(frame==451)check(get("homecoming")==CINEMATIC&&!skip.active(),"Day 1 finish rides home without a summary");
             if(frame==900)capture("day-1-boat-home");
+            if(!wentHome&&get("homecoming")==VILLAGE&&session.ashore().walkingHome()
+                &&get("fadeAction")==null&&(float)get("ashoreReveal")==0) {
+                // AshoreFlowGpuChecks exercises the walk. This check resumes at the front door.
+                var position=MarianaGame.class.getDeclaredField("villagePosition");
+                position.setAccessible(true);
+                position.set(game,AshoreDirector.toWorld(HousePlan.ENTRY_X,HousePlan.PORCH_Z));
+                call("interactAshore");
+                check(get("fadeAction")!=null,"The front door leads to the home scenes");
+                wentHome=true;
+            }
             if(homeFrame<0&&get("homecoming")==ASHORE_FILM){
                 homeFrame=frame;
                 check(session.story().sceneId().equals("arrive-home"),"Carlo and Papa arrive home");

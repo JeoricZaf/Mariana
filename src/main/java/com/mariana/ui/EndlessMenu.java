@@ -10,10 +10,9 @@ import java.util.List;
 
 /** Front-end panels for an Endless run. This class presents data only; the game owns all state changes. */
 public final class EndlessMenu {
-    private static final Color INK = Color.valueOf("10232E");
-    private static final Color TEAL = Color.valueOf("91C7BB");
-    private static final Color GOLD = Color.valueOf("E6B56B");
-    private static final Color FAINT = Color.valueOf("B6C8C7");
+    private static final Color TEAL = CoastalStyle.SEAFOAM;
+    private static final Color GOLD = CoastalStyle.AMBER;
+    private static final Color FAINT = CoastalStyle.MIST;
 
     public record DifficultyResult(EndlessDifficulty difficulty, boolean start, boolean back) {}
 
@@ -23,7 +22,6 @@ public final class EndlessMenu {
 
     public DifficultyResult drawDifficulty(GameHud h, boolean inputReady) {
         h.sheet(125, 58, 1030, 604);
-        h.menuStyle(true);
         h.text("display", "Endless", 174, 615, 44, GameHud.PAPER);
         h.text("body", "Choose a difficulty", 177, 555, 23, FAINT);
 
@@ -33,9 +31,9 @@ public final class EndlessMenu {
             EndlessDifficulty mode = modes[i];
             boolean active = selected == mode;
             float rowY = y - i * 88;
-            h.panel(176, rowY, 928, 70, active ? .96f : .72f);
-            h.rect(176, rowY, 4, 70, active ? TEAL : FAINT, active ? 1 : .35f);
-            h.text("bold", mode.title(), 203, rowY + 48, 22, active ? GOLD : Color.valueOf("FFF1D6"));
+            h.card(176, rowY, 928, 70, active ? 1 : .55f);
+            if (active) h.circle(190, rowY + 41, 3, TEAL, 1);
+            h.text("bold", mode.title(), 203, rowY + 48, 22, active ? TEAL : GameHud.PAPER);
             h.text("body", description(mode), 203, rowY + 24, 15, FAINT);
             if (h.button("Select " + mode.title(), "", 875, rowY + 11, 194, 46,
                     inputReady, false) && inputReady) selected = mode;
@@ -49,7 +47,6 @@ public final class EndlessMenu {
     public SummaryAction drawSummary(GameHud h, EndlessRunStats.Snapshot s, int balance, EndlessDifficulty difficulty,
                                      FailureCause failure, boolean inputReady) {
         h.sheet(70, 38, 1140, 644);
-        h.menuStyle(true);
         h.text("bold", "Endless / " + difficulty.title(), 108, 648, 16, TEAL);
         h.text("display", failure == null ? "Run ended" : "Lost at sea", 108, 617, 36, GameHud.PAPER);
         h.text("body", failure == null ? "Balance  PHP " + balance : failureLabel(failure) + "  /  Balance  PHP " + balance,
@@ -61,7 +58,7 @@ public final class EndlessMenu {
         stat(h, "DAYS COMPLETED", Integer.toString(s.daysCompleted()), 944, 479);
 
         h.text("bold", "CATCH BY SPECIES", 112, 447, 16, TEAL);
-        h.inkRule(112, 425, 500, INK, .32f);
+        h.inkRule(112, 425, 500, FAINT, .22f);
         List<Fish.Species> species = Fish.Species.active();
         for (int i = 0; i < species.size(); i++) {
             Fish.Species fish = species.get(i);
@@ -72,17 +69,17 @@ public final class EndlessMenu {
         }
 
         h.text("bold", "UPGRADES", 666, 447, 16, TEAL);
-        h.inkRule(666, 425, 500, INK, .32f);
+        h.inkRule(666, 425, 500, FAINT, .22f);
         if (s.upgradesAcquired() == 0) h.text("body", "No upgrades acquired", 670, 397, 16, FAINT);
         List<UpgradeId> upgradeIds = List.of(UpgradeId.values());
         int shown = 0;
         for (UpgradeId upgrade : upgradeIds) {
             int levels = s.upgradeCounts().getOrDefault(upgrade, 0);
             if (levels == 0) continue;
-            h.text("body", upgrade.title() + "  ×" + levels, 670, 397 - shown * 37, 16, Color.valueOf("FFF1D6"));
+            h.text("body", upgrade.title() + "  ×" + levels, 670, 397 - shown * 37, 16, GameHud.PAPER);
             shown++;
         }
-        h.inkRule(110, 158, 1060, INK, .2f);
+        h.inkRule(110, 158, 1060, FAINT, .2f);
         if (h.button("Sail again", "", 110, 80, 270, 58, inputReady, true)) return SummaryAction.NEW_RUN;
         if (h.button("Return to title", "", 405, 80, 300, 58, inputReady, false)) return SummaryAction.MAIN_MENU;
         if (h.button("Quit game", "", 730, 80, 270, 58, inputReady, false)) return SummaryAction.QUIT;

@@ -118,7 +118,10 @@ public final class HullWaterRenderChecks extends ApplicationAdapter {
             renderer.render(camera,scene,0);flowVertices();
             if(GL11.glGetError()!=GL11.GL_NO_ERROR)throw new AssertionError("Full flood / wave flow GL error");
             scene.waveImpact=0;
-            scene.leaks.clear();scene.bailing=false;scene.time+=2;
+            scene.leaks.clear();scene.bailing=false;
+            // A released stroke finishes its throw (it never cuts off mid-scoop), then the bucket rests.
+            for(int i=0;i<15;i++){scene.time+=.1f;renderer.render(camera,scene,0);}
+            scene.time+=2;
             renderer.render(camera,scene,0);
             if(flowVertices().length!=0)throw new AssertionError("Patched leak or finished pour retained water geometry");
             System.out.println("Patched leak and completed bucket trail retired");

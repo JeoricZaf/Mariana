@@ -35,6 +35,7 @@
     "crouch-idle",
     "sit-ground-idle",
     "fixing-kneeling",
-    "walk-relaxed"
+    "walk-relaxed",
+    "pick-up"
   ]
 }

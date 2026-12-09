@@ -8,7 +8,7 @@ import static com.mariana.ui.GameHud.*;
 
 /** Presentation-only notebook. Opening and reading never changes catch records. */
 public final class CatchLogMenu {
-    private static final Color PEN=Color.valueOf("293D44"), FAINT=Color.valueOf("60716D");
+    private static final Color PEN=CoastalStyle.NOTEBOOK_INK, FAINT=CoastalStyle.NOTEBOOK_PENCIL;
     private Fish.Species selected=Fish.Species.SARDINE;
     private boolean sources;
     public void open(CatchLog log) {
@@ -23,6 +23,7 @@ public final class CatchLogMenu {
         h.text("hand","Mariana / Catch log",118,626,32,PEN);
         long discovered=Fish.Species.active().stream().filter(s->session.catchLog().entry(s)!=null).count();
         h.text("Fish groups found  "+discovered+" / "+Fish.Species.active().size(),120,578,15,PEN);
+        h.inkRule(120,552,459,PEN,.22f);
         List<Fish.Species> list=new ArrayList<>(Fish.Species.active());
         for(var e:session.catchLog().entries())if(!list.contains(e.species()))list.add(e.species());
         // Six active groups, followed by preserved legacy records on a separate page.

@@ -35,7 +35,6 @@ public final class DaySummaryMenu {
             int missing=required-tally.settlement().foodReserved();
             h.text("The family provision was "+missing+" fish below the target.",110,104,16,MUTED);
         }
-        h.panel(902,69,268,46,.9f);
         return h.button(tally.complete()?"Begin return trip":"Show totals","",902,69,268,46,inputReady,true);
     }
 

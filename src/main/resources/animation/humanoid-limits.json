@@ -1,7 +1,7 @@
 {
   "schema": "mariana-humanoid-limits/1",
   "units": "Angles in degrees, speeds in degrees per second, accelerations in degrees per second squared, lengths in metres unless a key says it is a fraction of a bone length.",
-  "calibration": "Hip, ankle, shoulder, wrist and forearm limits are fitted to the shipped clips judged sound (plus about 5 deg). Clips left outside on purpose and corrected at runtime: walk-carry (hip extension past 45 deg) and Augustin's confused (upper-arm roll past 85 deg). Forearm roll past 25 deg passes to the wrist and knee counter-roll to the foot, so place, hold and yes keep their pose. Fingers, spine, neck, eyes, knees and elbow flexion use anatomical ranges; finger middle and end joints allow 20 deg of roll for the bind pose's own splay.",
+  "calibration": "Hip, ankle, shoulder, wrist and forearm limits are fitted to the shipped clips judged sound (plus about 5 deg). The hip's forward swing and inward twist also cover the Bystanders' pick-up squat. Clips left outside on purpose and corrected at runtime: walk-carry (hip extension past 45 deg) and Augustin's confused (upper-arm roll past 85 deg). Forearm roll past 25 deg passes to the wrist and knee counter-roll to the foot, so place, hold and yes keep their pose. Fingers, spine, neck, eyes, knees and elbow flexion use anatomical ranges; finger middle and end joints allow 20 deg of roll for the bind pose's own splay.",
   "conventions": "Swing keys name the body direction the bone's tip moves toward, measured on the bind pose: forward, back, up, down, left, right, or out/in (away from or toward the midline, by side). Twist ranges are written for the left side and midline, as rotation about the bone's tip-pointing long axis by the right-hand rule; right-side bones mirror them.",
 
   "bodyFrame": {"up": ["pelvis", "neck_01"], "left": ["thigh_r", "thigh_l"], "forward": ["foot_l", "ball_l"]},
@@ -41,7 +41,7 @@
      "swing": {"down": 75, "up": 70, "forward": 52, "back": 37}, "twist": [-90, 90], "maxSpeed": 1800, "maxAccel": 120000},
 
     {"bones": ["thigh_*"], "type": "ball",
-     "swing": {"forward": 121, "back": 45, "out": 75, "in": 30}, "shape": {"forward/out": 4, "forward/in": 1, "back/out": 1.2}, "twist": [-57, 35], "maxSpeed": 1200, "maxAccel": 90000},
+     "swing": {"forward": 125, "back": 45, "out": 75, "in": 30}, "shape": {"forward/out": 4, "forward/in": 1, "back/out": 1.2}, "twist": [-74, 35], "maxSpeed": 1200, "maxAccel": 90000},
     {"bones": ["calf_*"], "type": "hinge", "flexToward": "back", "zero": "straight", "offAxis": "parent",
      "flex": [0, 155], "twistExcess": "child:foot_*", "twist": [0, 0], "maxSpeed": 1800, "maxAccel": 90000},
     {"bones": ["foot_*"], "type": "ball",

@@ -89,7 +89,10 @@ public final class GameSessionTests {
         run("flood surface fits measured hull and rises monotonically with bounded motion", GameSessionTests::floodSurface);
         run("shallow hull water forms a localized pool that expands with flooding", GameSessionTests::floodFootprint);
         run("hull water slosh follows tilt with delay and settles", GameSessionTests::floodSlosh);
-        run("bucket cycles progress through scoop lift throw and reset", GameSessionTests::bucketCycle);
+        run("bucket cycles progress through scoop lift throw and finish a started stroke", GameSessionTests::bucketCycle);
+        run("hotkey gating, Morning skip, sprint, Finish Day gate, skip day and bailing over the rail", WaveOneGameplayChecks::verify);
+        run("objective tracker lists Morning, at sea and Ashore goals; the upgrades waypoint is Day 2 only", ObjectiveTrackerChecks::verify);
+        run("hammer head lands on the repair spot at each strike", com.mariana.render.HammerStrikeChecks::verify);
         run("water jets conserve discharge and follow gravity to impact", com.mariana.render.WaterFlowChecks::verify);
         run("typhoon ingress counts only active rain time across a large step", GameSessionTests::rainAccounting);
         run("ocean inverse FFT matches direct inverse DFT", com.mariana.render.SpectralTransformChecks::verify);
@@ -646,9 +649,17 @@ public final class GameSessionTests {
         check((boolean)scoopStarted.invoke(cycle)&&!(boolean)pourStarted.invoke(cycle),"Holding bailing cues the next scoop");
         advance.invoke(cycle,0f,true);
         check(!(boolean)scoopStarted.invoke(cycle)&&!(boolean)pourStarted.invoke(cycle),"A stationary frame does not replay water cues");
+        var running=type.getMethod("running");
+        float held=(float)phase.invoke(cycle);
         advance.invoke(cycle,.1f,false);
-        check((float)phase.invoke(cycle)==0f,"Releasing bailing resets the cycle");
+        check((boolean)running.invoke(cycle)&&(float)phase.invoke(cycle)>held,"Releasing mid-stroke finishes the scoop and throw");
+        advance.invoke(cycle,2f,false);
+        check(!(boolean)running.invoke(cycle)&&(float)phase.invoke(cycle)==0f,"Once the stroke wraps the bucket rests");
+        advance.invoke(cycle,.1f,false);
         check(!(boolean)scoopStarted.invoke(cycle)&&!(boolean)pourStarted.invoke(cycle),"An inactive bucket stays silent");
+        advance.invoke(cycle,.3f,true);
+        type.getMethod("reset").invoke(cycle);
+        check(!(boolean)running.invoke(cycle)&&(float)phase.invoke(cycle)==0f,"Putting the bucket away stops at once");
     }
     @SuppressWarnings("unchecked")
     private static List<Hazard> activeHazardList(GameSession game) throws ReflectiveOperationException {

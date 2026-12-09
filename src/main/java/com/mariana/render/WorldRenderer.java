@@ -230,6 +230,11 @@ public final class WorldRenderer implements Disposable {
     private final HullWaterMotion hullWaterMotion=new HullWaterMotion();
     private final HullRipples hullRipples=new HullRipples();
     private final BucketCycle bucketCycle=new BucketCycle();
+    private float strokeX, strokeZ, strokeSide=1, strokeAlong=-1;
+    private float hammerEngage, hammerDt;
+    private boolean hammerAimed;
+    private final float[] hammerOffset=new float[3];
+    private final Vector3 hammerHead=new Vector3(), hammerTarget=new Vector3();
     private final WaterFlows flows;
     private int width = 1280, height = 720;
     private boolean disposed;
@@ -440,6 +445,26 @@ public final class WorldRenderer implements Disposable {
         try {renderWorld(gameplayCamera,state,dt);rendered=true;}
         finally {if(scaled){if(rendered)worldTarget.end(state.submersion(),wetness,state.endingProgress,quality);else worldTarget.abort();}}
     }
+    /**
+     * While Carlo hammers a leak or the bow planks, carry the hammer out so its head lands on that spot
+     * at every strike of the work loop, then ease it back to his hand. The spot is boat-local.
+     */
+    private void aimHammer(SceneState state) {
+        boolean striking=state.toolTarget&&!state.cinematic&&(state.workAmount>0||state.swingKick>0);
+        if(state.toolTarget) {
+            hammerTarget.set(state.toolTargetX,state.toolTargetY,state.toolTargetZ).mul(boatTransform);
+            hammerAimed=true;
+        }
+        hammerEngage=HammerStrike.engage(hammerEngage,striking,hammerDt);
+        var impact=hammer.getNode("impact");
+        if(hammerEngage<=0||!hammerAimed||impact==null)return;
+        impact.globalTransform.getTranslation(hammerHead).mul(hammer.transform);
+        float phase="hammer-work".equals(viewmodel.clip())?viewmodel.phase():0;
+        HammerStrike.offset(hammerOffset,hammerHead.x,hammerHead.y,hammerHead.z,
+            hammerTarget.x,hammerTarget.y,hammerTarget.z,phase,hammerEngage);
+        hammer.transform.trn(hammerOffset[0],hammerOffset[1],hammerOffset[2]);
+    }
+
     public boolean bucketScoopStarted() { return bucketCycle.scoopStarted(); }
     public boolean bucketPourStarted() { return bucketCycle.pourStarted(); }
 
@@ -536,7 +561,17 @@ public final class WorldRenderer implements Disposable {
         hullWaterMotion.advance(seaDt,boatMatrix[Matrix4.M10]/Math.max(.1f,boatMatrix[Matrix4.M11]),
                 boatMatrix[Matrix4.M12]/Math.max(.1f,boatMatrix[Matrix4.M11]));
         hullRipples.advance(seaDt,state.flood);
-        bucketCycle.advance(seaDt,state.bailing&&!state.cinematic);
+        boolean strokeWasRunning=bucketCycle.running();
+        if(state.cinematic||!"BUCKET".equals(state.equippedTool)||state.braceAmount>0)bucketCycle.reset();
+        else bucketCycle.advance(seaDt,state.bailing);
+        state.bucketCycling=bucketCycle.running();
+        if(state.bucketCycling&&(!strokeWasRunning||bucketCycle.scoopStarted())) {
+            // Each stroke keeps the rail, side and direction it started from, even if Carlo steps away mid-throw.
+            strokeX=state.playerX;strokeZ=state.playerZ;strokeSide=state.playerX<0?-1:1;
+            float reachAft=strokeZ+BucketCycle.STROKE_LENGTH;
+            strokeAlong=state.bailAft&&reachAft<BoatDeck.ENGINE_Z-BoatDeck.ENGINE_HALF_Z?1:-1; // aft strokes stay clear of the engine
+        }
+        hammerDt=seaDt;
         float pull=state.fishOnLine?MathUtils.clamp(state.lineTension,0,1):state.bite?.18f:0;
         float landing=MathUtils.sin(MathUtils.clamp(state.reelKick,0,1)*MathUtils.PI);
         rodTension=MathUtils.lerp(rodTension,Math.max(pull,landing*.85f),1-(float)Math.exp(-seaDt*12f));
@@ -555,16 +590,16 @@ public final class WorldRenderer implements Disposable {
         boolean showSpear=freeHands&&"SPEAR".equals(viewmodel.tool());
         boolean showHammer=freeHands&&"HAMMER".equals(viewmodel.tool());
         boolean showRod=freeHands&&state.rodVisible&&"ROD".equals(viewmodel.tool());
-        boolean bucketAction=showBucket&&state.bailing&&state.flood>.0001f;
+        boolean bucketAction=showBucket&&state.bucketCycling;
         if(showBucket) {
             viewmodel.place(bucket);
             if(bucketAction) {
                 float phase=bucketCycle.phase();
-                float side=state.playerX<0?-1:1;
+                float side=strokeSide;
                 // One boat-relative grip path owns the action, including clearance and the return.
-                float gripX=BucketCycle.gripX(phase,MathUtils.clamp(state.playerX+side*.12f,-.42f,.42f),side);
-                float scoopY=BucketCycle.scoopY(FloodSurface.height(state.flood,state.time,0,state.playerX,state.playerZ));
-                bucket.transform.set(boatTransform).translate(gripX,BucketCycle.gripY(phase,scoopY),BucketCycle.gripZ(phase,state.playerZ))
+                float gripX=BucketCycle.gripX(phase,MathUtils.clamp(strokeX+side*.12f,-.42f,.42f),side);
+                float scoopY=BucketCycle.scoopY(FloodSurface.height(state.flood,state.time,0,strokeX,strokeZ));
+                bucket.transform.set(boatTransform).translate(gripX,BucketCycle.gripY(phase,scoopY),BucketCycle.gripZ(phase,strokeZ,strokeAlong))
                     .rotate(Vector3.Y,-side*90).translate(-.025f,-.584f,0);
                 bucket.getNode("body").rotation.set(Vector3.X,-BucketCycle.tilt(phase));
                 bucket.calculateTransforms();
@@ -818,6 +853,7 @@ public final class WorldRenderer implements Disposable {
                 foreground.add(bucket);
             } else if (showHammer) {
                 viewmodel.place(hammer);
+                aimHammer(state);
                 foreground.add(hammer);
             } else if (showSpear) {
                 viewmodel.place(spear);
@@ -840,7 +876,6 @@ public final class WorldRenderer implements Disposable {
         if(bucketAction)collectSurface(bucket);
         weatherIndex=new WeatherSurfaces.Index(weatherObstacles);
         if (state.rain>.03f) drawRain(camera,state,state.rain);
-        if(state.shore&&state.ashore!=null&&!state.ashore.banner().isEmpty())shoreStory().banner(camera,state);
         if (!foreground.isEmpty()) {
             // Keep the existing comfortable held-tool depth layer after weather collision collection.
             Gdx.gl.glClear(GL20.GL_DEPTH_BUFFER_BIT);

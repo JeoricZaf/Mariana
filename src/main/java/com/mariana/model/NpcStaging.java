@@ -19,7 +19,9 @@ public final class NpcStaging {
         JOG("jog"), HOLD("hold"), CARRY("walk-carry"), PLACE("place"),
         FOLD_ARMS("idle-foldarms"), LISTEN("idle-listening"), NOD("head-nod"), GREET("greeting"),
         CROUCH("crouch-idle"), SIT_GROUND("sit-ground-idle"), KNEEL("fixing-kneeling"),
-        WALK_RELAXED("walk-relaxed"), SLEEP("sleeping");
+        WALK_RELAXED("walk-relaxed"), SLEEP("sleeping"),
+        /** A knee-bent squat to the ground and back up; a timed action like PLACE. */
+        PICKUP("pick-up");
 
         public final String clip;
         Move(String clip) { this.clip = clip; }
@@ -31,13 +33,15 @@ public final class NpcStaging {
     public record House(List<Pose> people, Cake cake) {}
 
     private static final Set<Move> FAMILY_MOVES = EnumSet.range(Move.IDLE, Move.PLACE);
-    private static final Set<Move> BYSTANDER_MOVES = EnumSet.complementOf(EnumSet.of(Move.SLEEP));
+    private static final Set<Move> BYSTANDER_MOVES = EnumSet.complementOf(EnumSet.of(Move.SLEEP, Move.PICKUP));
 
     /** The clips a character model carries. Maria, the Neighbours and Augustin have only the family set. */
     public static Set<Move> moves(String model) {
         return switch (model) {
-            case "ecru-sando", "ochre-tee", "sea-glass-dress", "brick-jersey", "indigo-blouse", "silt-shirt" ->
-                BYSTANDER_MOVES;
+            case "ecru-sando", "ochre-tee", "sea-glass-dress", "brick-jersey", "indigo-blouse" -> BYSTANDER_MOVES;
+            // The shore crews and the boat mechanic set things down on the ground with a real squat.
+            case "silt-shirt" -> union(BYSTANDER_MOVES, Move.PICKUP);
+            case "pandan-brim", "salt-towel" -> union(FAMILY_MOVES, Move.PICKUP);
             case "vincent-child" -> union(FAMILY_MOVES, Move.SIT_GROUND);
             case "vincent", "vincent-shorts" -> union(FAMILY_MOVES, Move.SLEEP);
             default -> FAMILY_MOVES;

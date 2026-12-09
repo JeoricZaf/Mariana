@@ -98,5 +98,15 @@
     "license_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/LICENSE-CC0.MD",
     "format": "glb",
     "sha256": "8262507f43549549daedc4c660ee68d0aec56748140d4e81fd82b2315d37c70b"
+  },
+  {
+    "file": "pick-up.glb",
+    "raw_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/pick-up.glb",
+    "repository": "https://github.com/Mesh2Motion/mesh2motion-app",
+    "license": "CC0-1.0",
+    "attribution_requirement": "None",
+    "license_url": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/LICENSE-CC0.MD",
+    "format": "glb",
+    "sha256": "e7cce9330a8402d733e06c60291667316182bf3f66b0e247478dfc66ebd75ff4"
   }
 ]

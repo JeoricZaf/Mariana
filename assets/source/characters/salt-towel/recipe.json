@@ -41,6 +41,7 @@
     "jog",
     "hold",
     "walk-carry",
-    "place"
+    "place",
+    "pick-up"
   ]
 }
