@@ -33,5 +33,22 @@
     "sit-ground-idle",
     "fixing-kneeling",
     "walk-relaxed"
-  ]
+  ],
+  "face": {
+    "head-oval": 0.3,
+    "lr-eye-scale-incr": 0.3,
+    "nose-point-up": 0.3,
+    "nose-scale-horiz-decr": 0.2,
+    "lr-cheek-volume-incr": 0.3,
+    "chin-height-decr": 0.1,
+    "mouth-scale-horiz-decr": 0.2,
+    "mouth-upperlip-volume-incr": 0.2,
+    "lr-ear-scale-decr": 0.2
+  },
+  "skin_detail": {
+    "tone": {
+      "lightness": -0.12,
+      "warmth": 0.04
+    }
+  }
 }

@@ -37,5 +37,33 @@
     "fixing-kneeling",
     "walk-relaxed",
     "pick-up"
-  ]
+  ],
+  "face": {
+    "head-fat-incr": 0.7,
+    "head-scale-horiz-incr": 0.2,
+    "lr-cheek-volume-incr": 0.6,
+    "neck-double-incr": 0.6,
+    "chin-width-incr": 0.3,
+    "nose-scale-horiz-incr": 0.5,
+    "nose-volume-incr": 0.4,
+    "nose-flaring-incr": 0.3,
+    "lr-eye-scale-decr": 0.3,
+    "lr-eye-bag-incr": 0.3,
+    "mouth-lowerlip-volume-incr": 0.3,
+    "mouth-upperlip-volume-incr": 0.3,
+    "eyebrows-trans-down": 0.2
+  },
+  "skin_detail": {
+    "tone": {
+      "lightness": -0.14,
+      "warmth": 0.03
+    },
+    "stubble": {
+      "density": 0.35,
+      "strength": 0.4
+    },
+    "moustache": {
+      "density": 0.95
+    }
+  }
 }

@@ -2,13 +2,14 @@
 
 `sea-glass-dress.blend` is the assembled Mariana character from the character pack.
 It contains the editable skinned body, packed maps and the Actions listed in `recipe.json`.
-Blender file SHA-256 `442d454d767c1f8831ce0dbaaff8d4040802161286d8444b0cc9b9133b404222`.
+Blender file SHA-256 `70fbf1acc532912ea4d2d9e0bbdcf6bc03f663f46d82098e2bb8c44be62770fb`.
 
 Export with the character pack’s `character_pipeline.py export`, passing the Blender path, this blend and each listed Action.
 Pack the staged G3DJ with the game’s `tools/asset_pipeline/pack_g3dj.py`.
 
 Base, rig and CC0 system parts come from [MakeHuman MPFB](https://github.com/makehumancommunity/mpfb2/tree/9de0707fdc88438d7c53a1a2ac7937d9221e2431) and the [MakeHuman system asset pack](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html).
 The project supplies the skin art and baked face detail.
+The face shape uses CC0 [MPFB face targets](https://github.com/makehumancommunity/mpfb2/tree/9de0707fdc88438d7c53a1a2ac7937d9221e2431/src/mpfb/data/targets) listed under `face` in `recipe.json`. The pack's `skin_detail.py` paints the `skin_detail` tone, stubble, moustache, age spots and moles onto the project skin art.
 
 The family and Neighbour clip sources are in [Mannequin sources](../mannequin/PROVENANCE.md).
 

@@ -35,5 +35,31 @@
     "sit-ground-idle",
     "fixing-kneeling",
     "walk-relaxed"
-  ]
+  ],
+  "face": {
+    "head-round": 0.3,
+    "lr-cheek-volume-incr": 0.3,
+    "nose-scale-horiz-incr": 0.3,
+    "nose-point-up": 0.3,
+    "nose-scale-vert-decr": 0.2,
+    "lr-ear-flap-incr": 0.4,
+    "lr-ear-scale-incr": 0.2,
+    "lr-eye-scale-incr": 0.2,
+    "chin-height-decr": 0.2,
+    "mouth-upperlip-volume-incr": 0.2
+  },
+  "skin_detail": {
+    "tone": {
+      "lightness": 0.1,
+      "warmth": 0.02
+    },
+    "moles": [
+      {
+        "at": [
+          -0.42,
+          7.05
+        ]
+      }
+    ]
+  }
 }

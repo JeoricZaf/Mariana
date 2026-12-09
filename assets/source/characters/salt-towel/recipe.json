@@ -43,5 +43,35 @@
     "walk-carry",
     "place",
     "pick-up"
-  ]
+  ],
+  "face": {
+    "head-round": 0.4,
+    "lr-eye-trans-out": 0.25,
+    "nose-scale-horiz-incr": 0.4,
+    "nose-scale-vert-decr": 0.3,
+    "nose-point-up": 0.3,
+    "lr-ear-flap-incr": 0.5,
+    "chin-height-decr": 0.2,
+    "chin-width-decr": 0.2,
+    "lr-cheek-volume-incr": 0.3,
+    "eyebrows-angle-up": 0.2
+  },
+  "skin_detail": {
+    "tone": {
+      "lightness": -0.06,
+      "warmth": 0.03
+    },
+    "stubble": {
+      "density": 0.3,
+      "strength": 0.35
+    },
+    "moles": [
+      {
+        "at": [
+          -0.3,
+          6.75
+        ]
+      }
+    ]
+  }
 }

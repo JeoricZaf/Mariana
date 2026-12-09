@@ -1,8 +1,8 @@
 {
   "file": "salt-towel.blend",
-  "source_artifact": "Mariana character pack cast Part 1 editable motion export",
-  "sha256": "4d8e891966ab3ec70dc3c9f9266bfb975c5fc7ca204567f044be2488a6e4f163",
-  "size_bytes": 17563786,
+  "source_artifact": "Mariana character pack face-variety rebuild on the Part 1 Actions",
+  "sha256": "7f1967519c679049694a2deea985d4bb89b0997edfd9a1be0909d9c0a60f3e87",
+  "size_bytes": 18203474,
   "runtime_actions": [
     "idle-subtle",
     "idle-talking",

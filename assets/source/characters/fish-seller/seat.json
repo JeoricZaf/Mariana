@@ -2,7 +2,7 @@
   "slug": "fish-seller",
   "units": "m",
   "axes": "runtime Y up, +Z forward",
-  "bindHeight": 1.5844296362483874,
+  "bindHeight": 1.585408,
   "standingHeight": 1.561809843115043,
   "seatY": 0.4048974812030792,
   "EDGE_Z": 0.09610919654369354,

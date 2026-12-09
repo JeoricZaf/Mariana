@@ -1,8 +1,8 @@
 {
   "file": "dock-worker.blend",
-  "source_artifact": "Mariana character pack cast Part 1 editable motion export",
-  "sha256": "a0748b4111151410efd0d7e3532a17f24b4373f0c5acc1200170b82896d3a2be",
-  "size_bytes": 19101025,
+  "source_artifact": "Mariana character pack face-variety rebuild on the Part 1 Actions",
+  "sha256": "8da5f53e82c09008862359128555b6d1ef63c85950c16b10104015d2d2933ead",
+  "size_bytes": 19572511,
   "runtime_actions": [
     "idle-subtle",
     "idle-talking",

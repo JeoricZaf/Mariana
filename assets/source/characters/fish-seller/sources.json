@@ -1,8 +1,8 @@
 {
   "file": "fish-seller.blend",
-  "source_artifact": "Mariana character pack cast Part 1 editable motion export",
-  "sha256": "608ef86aa61d4e5431e0157ca2cf066caab6f45ddefd0a601144e97e2759ec9b",
-  "size_bytes": 21492509,
+  "source_artifact": "Mariana character pack face-variety rebuild on the Part 1 Actions",
+  "sha256": "44b2061b495f8ad9d085af7d1095c4d089cae887b579af3f0b3634042c0ef380",
+  "size_bytes": 21900334,
   "runtime_actions": [
     "idle-subtle",
     "idle-talking",

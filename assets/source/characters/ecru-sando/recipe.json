@@ -34,5 +34,35 @@
     "sit-ground-idle",
     "fixing-kneeling",
     "walk-relaxed"
-  ]
+  ],
+  "face": {
+    "head-age-incr": 0.5,
+    "lr-cheek-volume-decr": 0.7,
+    "lr-cheek-bones-incr": 0.5,
+    "nose-scale-vert-incr": 0.3,
+    "nose-volume-incr": 0.3,
+    "nose-point-down": 0.4,
+    "lr-eye-bag-incr": 0.6,
+    "lr-ear-scale-incr": 0.5,
+    "lr-ear-lobe-incr": 0.5,
+    "chin-prominent-decr": 0.3,
+    "mouth-upperlip-volume-decr": 0.3,
+    "mouth-lowerlip-volume-decr": 0.2
+  },
+  "skin_detail": {
+    "tone": {
+      "lightness": 0.02
+    },
+    "stubble": {
+      "density": 0.55,
+      "strength": 0.45,
+      "colour": [
+        140,
+        134,
+        128
+      ],
+      "shadow": 0.0
+    },
+    "age_spots": 1.2
+  }
 }
