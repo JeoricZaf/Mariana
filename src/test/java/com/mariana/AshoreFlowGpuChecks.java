@@ -226,7 +226,7 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
                 (float)get("visualTime")));
 
         // Day 1: no haul page; the boy rides home beside Papa, then the home films and the time skip.
-        then("day 1 fishing",frames(30),()->{set("previousPhase",GameSession.Phase.PLAYING);call("finishDay");});
+        then("day 1 fishing",frames(30),()->{set("previousPhase",GameSession.Phase.PLAYING);session().finishDay(); /* setup shortcut past the Story catch goal, as skip fishing */});
         then("day 1 ride home",frames(3),()->check(view()==CINEMATIC,"Day 1 skips the summary and rides home"));
         then("day 1 film open",frames(40),()->capture("01-day1-boat-home-with-papa"));
         then("day 1 near shore",()->director.debugSeekShot(4));
@@ -309,7 +309,7 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
                 @SuppressWarnings("unchecked") var catches=(List<Fish>)f.get(session());
                 catches.addAll(DaySummaryChecks.fixture().reservedFish());catches.addAll(DaySummaryChecks.fixture().soldFish());
             } catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
-            set("previousPhase",GameSession.Phase.PLAYING);call("finishDay");
+            set("previousPhase",GameSession.Phase.PLAYING);session().finishDay(); /* setup shortcut past the Story catch goal, as skip fishing */
         });
 
         // Haul page with savings, then the ride home and the shore beside the moored bangka.
@@ -545,7 +545,7 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         then("woken",()->(float)get("wakeTime")==0,()->{});
         morningSpots("Morning");
         then("to the bangka",()->{set("villagePosition",VillageLayout.LANDING);set("yaw",90f);call("interactAshore");});
-        then("at sea",()->session().phase()==GameSession.Phase.PLAYING,()->{set("previousPhase",GameSession.Phase.PLAYING);call("finishDay");});
+        then("at sea",()->session().phase()==GameSession.Phase.PLAYING,()->{set("previousPhase",GameSession.Phase.PLAYING);session().finishDay(); /* setup shortcut past the Story catch goal, as skip fishing */});
         then("haul",()->view()==SUMMARY,()->((DaySummary)get("daySummary")).revealAll());
         then("press enter",frames(5),()->pressEnter=true);
         then("film",()->view()==CINEMATIC,()->{pressEnter=false;director.debugSeekShot(5);});

@@ -35,7 +35,7 @@ public final class FishingWeatherGpuChecks extends ApplicationAdapter {
             camera.direction.set(-1,-.15f,0).nor();camera.update();
             var hud=(GameHud)get("hud");
             // Use a real hooked fish and replace only its randomized challenge to test physical click edges.
-            session=new GameSession(27);session.startDay();
+            session=GameSession.startStory(27,2);session.skipMorning();
             FishView fish=session.fish().get(0);float z=Math.max(-3,Math.min(3.2f,fish.z()));
             check(session.beginCast(0,z,BoatDeck.shade(0,z)),"Click fixture starts cast");
             float distance=(float)Math.hypot(fish.x(),fish.z()-z);

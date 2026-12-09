@@ -107,6 +107,7 @@ MATERIAL_SPECS = [
     ("Mat_Home_Decals", "home-decals", 1.00, (0.85, 0.82, 0.76, 1.0), 0.65, 0.00),
     ("Mat_Int_Terrazzo_Tile", "int-terrazzo-tile", 1.60, (0.59, 0.56, 0.48, 1.0), 0.76, 0.00),
     ("Mat_Banig_Weave", "banig-weave", 0.72, (0.76, 0.69, 0.55, 1.0), 0.85, 0.00),
+    ("Mat_Wall_Prints", "wall-prints", 1.00, (0.90, 0.88, 0.82, 1.0), 0.78, 0.00),
 ]
 MAT_TILE_M = {name: tile for name, _, tile, _, _, _ in MATERIAL_SPECS}
 MAT_SLUGS = {name: slug for name, slug, _, _, _, _ in MATERIAL_SPECS}
@@ -150,6 +151,19 @@ DECAL_ATLAS: dict[str, tuple[float, float, float, float]] = {
     "book_notebook": atlas_cell(0, 3),
     "welcome_plaque": atlas_cell(2, 3),
     "kids_sea_drawing": atlas_cell(3, 3),
+}
+
+
+def print_cell(col: int, row: int, pad: float = 0.002) -> tuple[float, float, float, float]:
+    """Blender UV rect (u0, v0, u1, v1) for cell (col, row) of the 2x2 `wall-prints` atlas (row 0 = top)."""
+    return (col * 0.5 + pad, 1.0 - (row + 1) * 0.5 + pad, (col + 1) * 0.5 - pad, 1.0 - row * 0.5 - pad)
+
+
+# High-resolution framed prints (make_prints.py -> make_decals.gen_wall_prints).
+PRINT_ATLAS: dict[str, tuple[float, float, float, float]] = {
+    "calendar_nov": print_cell(0, 0),
+    "diploma_cert": print_cell(1, 0),
+    "tide_chart_poster": print_cell(0, 1),
 }
 # Fridge-door decals packed in tile (1,3): pixel rects (x0, y0, x1, y1) of the 512 px tile, as in make_decals.FRIDGE_DECALS
 FRIDGE_DECAL_PX = {
@@ -2580,15 +2594,15 @@ def build_interior_furniture(col: bpy.types.Collection, mats: dict[str, bpy.type
 
     # Two framed family portraits on divider wall above TV (clear of stud at Y=2.75!)
     add_framed_picture(bm_mw, "X-", 3.558, 2.48, 1.66, 0.42, 0.30, 0, 8, DECAL_ATLAS["family_portrait"])
-    add_framed_picture(bm_mw, "X-", 3.558, 3.00, 1.66, 0.32, 0.25, 0, 8, DECAL_ATLAS["diploma_cert"])
+    add_framed_picture(bm_mw, "X-", 3.558, 3.00, 1.66, 0.32, 0.25, 0, 9, PRINT_ATLAS["diploma_cert"])
 
     # Classic Filipino wall calendar on divider wall toward kitchen/CR (cleanly spaced from CR jamb at Y=3.60)
-    add_decal_box(bm_mw, 3.538, 3.556, 3.24, 3.46, 1.48, 1.84, "xmin", 1, 8, DECAL_ATLAS["calendar_nov"])
+    add_decal_box(bm_mw, 3.538, 3.556, 3.24, 3.46, 1.48, 1.84, "xmin", 1, 9, PRINT_ATLAS["calendar_nov"])
 
     # Left wall coastal framed picture & round wall clock between Left Window & Kitchen (Y: 3.05..3.76)
     add_framed_picture(bm_mw, "X+", 0.188, 3.22, 1.66, 0.40, 0.30, 0, 8, DECAL_ATLAS["coastal_seascape"])
     # Tide & lunar poster on the kitchen back wall between the studs at X=2.48 and X=3.05, above the water stand
-    add_framed_picture(bm_mw, "Y-", HOUSE_D - WALL_T - 0.036, 2.765, 1.79, 0.40, 0.40, 0, 8, DECAL_ATLAS["tide_chart_poster"])
+    add_framed_picture(bm_mw, "Y-", HOUSE_D - WALL_T - 0.036, 2.765, 1.79, 0.40, 0.40, 0, 9, PRINT_ATLAS["tide_chart_poster"])
     # Hand-painted "Maligayang Pagdating" plaque over the front door, between the studs at X=1.42 and X=2.58
     add_framed_picture(bm_mw, "Y+", WALL_T + 0.036, 2.00, 2.42, 0.34, 0.34, 0, 8, DECAL_ATLAS["welcome_plaque"])
     # Round wooden wall clock at Y=3.68, Z=1.74
@@ -2608,7 +2622,7 @@ def build_interior_furniture(col: bpy.types.Collection, mats: dict[str, bpy.type
         [
             "Mat_Wood_Framing", "Mat_Bed_Pillow", "Mat_Plastic_Coastal_Blue", "Mat_Terracotta_Accent",
             "Mat_Bed_Blanket_Parents", "Mat_Metal_Hardware", "Mat_Ceramic_Enamel", "Mat_Bed_Mattress",
-            "Mat_Home_Decals",
+            "Mat_Home_Decals", "Mat_Wall_Prints",
         ],
     )
 
@@ -2987,7 +3001,7 @@ def _collect_faces(objs: list[bpy.types.Object]) -> dict:
                 "obj": oi, "island": (oi, isl), "simple": sizes[isl] <= 8, "face": f.index,
                 "verts": [v.index for v in f.verts], "pts": pts, "n": n,
                 "c": sum(pts, Vector()) / len(pts), "area": f.calc_area(),
-                "decal": mname == "Mat_Home_Decals" or obj.name in ("TV_News", "TV_Weather"),
+                "decal": mname in ("Mat_Home_Decals", "Mat_Wall_Prints") or obj.name in ("TV_News", "TV_Weather"),
             })
         bm.free()
     nrm = np.array([f["n"][:] for f in faces])

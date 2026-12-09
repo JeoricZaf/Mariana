@@ -464,6 +464,18 @@ public final class GameSession {
         return true;
     }
 
+    /**
+     * Skip the Morning: whatever is playing ends, the Morning's required Spots and its leaving scene count
+     * as done, and Carlo is at sea. Works from the Morning card too. Optional Spots stay unplayed.
+     */
+    public boolean skipMorning() {
+        if (practiceMode || endlessMode() || phase != Phase.STORY) return false;
+        if (morning == null && !morningPlayed && !wakeForMorning()) return false;
+        if (morning != null) morning.skip();
+        startDay();
+        return phase == Phase.PLAYING;
+    }
+
     public void reachShore() {
         if (settlement == null || endlessMode()) return;
         if (practiceMode) story.fire("shore");
@@ -773,6 +785,16 @@ public final class GameSession {
 
     public void bailWater(float dt) { pump(dt); }
 
+    /**
+     * Carlo bails with the bucket at (x, z) on the deck, facing yaw: water only leaves the bilge when he
+     * stands at a rail and faces out over it. Returns whether he could throw it over the side.
+     */
+    public boolean bailOverRail(float dt, float x, float z, float yawDegrees) {
+        if (!BoatDeck.bailingPoint(x, z) || !BoatDeck.facingWater(x, z, yawDegrees)) return false;
+        pump(dt);
+        return true;
+    }
+
     private void removeResolvedHazards(boolean survived) {
         if (endlessMode() && survived) {
             for (Hazard hazard : activeHazards)
@@ -818,6 +840,42 @@ public final class GameSession {
     /** Developer shortcut, available only in the isolated practice model. */
     public boolean finishPracticeDay() {
         return practiceMode&&finishDay();
+    }
+
+    /**
+     * What a Story day still asks for before Carlo may head home early with Finish Day (M); empty when
+     * he may. Practice and Endless are never held back. The day's catch goal must be met, and on Day 4
+     * the fish without a name must be aboard, since the brothers' scene ashore turns to its sketch.
+     * The Day 3 tuna stays optional: the village has lines for either outcome.
+     */
+    public String finishDayShortfall() {
+        if (phase != Phase.PLAYING || practiceMode || endlessMode()) return "";
+        int missing = Math.max(0, foodTarget() - catchCount());
+        boolean oddFishMissing = dayNumber == 4 && !strangeFishAboard();
+        if (missing == 0 && !oddFishMissing) return "";
+        String fish = missing + " more fish";
+        if (missing > 0 && oddFishMissing) return "Catch " + fish + " and the strange fish before heading home.";
+        if (missing > 0) return "Catch " + fish + " before heading home.";
+        return "Catch the strange fish before heading home.";
+    }
+
+    /** Whether the fish without a name is in today's catch. */
+    public boolean strangeFishAboard() {
+        return catches.stream().anyMatch(fish -> fish.species() == Fish.Species.UNIDENTIFIED);
+    }
+
+    /** Finish Day as the player asks for it: refused while {@link #finishDayShortfall()} names something. */
+    public boolean finishDayEarly() {
+        return finishDayShortfall().isEmpty() && finishDay();
+    }
+
+    /**
+     * Developer bypass: ends the day whatever the quota, settling the actual catch. From the Morning it
+     * first skips the Morning, so the day still goes through settlement and the ride home.
+     */
+    public boolean forceFinishDay() {
+        if (phase == Phase.STORY && !skipMorning()) return false;
+        return finishDay();
     }
 
     /** End the active day with the catch already aboard. */

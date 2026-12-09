@@ -27,6 +27,8 @@ public final class NpcModelChecks {
     private static final Set<String> CHILD_CLIPS = clips(Move.IDLE, Move.PLACE, Move.SIT_GROUND);
     private static final Set<String> VINCENT_CLIPS = clips(Move.IDLE, Move.PLACE, Move.SLEEP);
     private static final Set<String> BYSTANDER_CLIPS = clips(Move.IDLE, Move.WALK_RELAXED);
+    private static final Set<String> SHORE_CREW_CLIPS = clips(Move.IDLE, Move.PLACE, Move.PICKUP);
+    private static final Set<String> MECHANIC_CLIPS = clips(Move.IDLE, Move.WALK_RELAXED, Move.PICKUP);
     private static final Set<String> ACTING_BONES = Set.of("head", "eyelid_upper_l", "eyelid_upper_r");
     private static final Set<String> REQUIRED_NODES = Set.of(
         "pelvis", "spine_03", "neck_01", "head", "hand_l", "hand_r", "middle_01_l", "middle_01_r");
@@ -58,7 +60,9 @@ public final class NpcModelChecks {
             var required = switch (profile) {
                 case VINCENT_CHILD -> CHILD_CLIPS;
                 case VINCENT, VINCENT_SHORTS -> VINCENT_CLIPS;
-                case ECRU_SANDO, OCHRE_TEE, SEA_GLASS_DRESS, BRICK_JERSEY, INDIGO_BLOUSE, SILT_SHIRT -> BYSTANDER_CLIPS;
+                case ECRU_SANDO, OCHRE_TEE, SEA_GLASS_DRESS, BRICK_JERSEY, INDIGO_BLOUSE -> BYSTANDER_CLIPS;
+                case SILT_SHIRT -> MECHANIC_CLIPS;
+                case PANDAN_BRIM, SALT_TOWEL -> SHORE_CREW_CLIPS;
                 default -> FAMILY_CLIPS;
             };
             check(clips.equals(required), path + " has clips " + clips);

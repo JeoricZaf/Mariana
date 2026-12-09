@@ -18,12 +18,16 @@ public final class CoastalUiGpuChecks extends ApplicationAdapter {
     private Object get(String name) throws Exception {var f=MarianaGame.class.getDeclaredField(name);f.setAccessible(true);return f.get(game);}
     private void set(String name,Object value) throws Exception {var f=MarianaGame.class.getDeclaredField(name);f.setAccessible(true);f.set(game,value);}
     private void call(String name) throws Exception {var m=MarianaGame.class.getDeclaredMethod(name);m.setAccessible(true);m.invoke(game);}
+    private void dayTwoMorningCard() throws Exception {
+        var start=MarianaGame.class.getDeclaredMethod("startStoryDay",int.class);
+        start.setAccessible(true);start.invoke(game,2);set("firstMorningCard",8f);
+    }
     private void capture(String name) {
         Pixmap pixels=Pixmap.createFromFrameBuffer(0,0,Gdx.graphics.getBackBufferWidth(),Gdx.graphics.getBackBufferHeight());
         try {PixmapIO.writePNG(Gdx.files.absolute(root.resolve(name+".png").toString()),pixels,-1,true);}finally{pixels.dispose();}
     }
     private static void check(boolean value,String message){if(!value)throw new AssertionError(message);}
-    private void renderFishingInput(int key,boolean freshPress,boolean click) {
+    private void renderInput(int key,boolean freshPress,boolean click) {
         Input original=Gdx.input;
         Gdx.input=(Input)Proxy.newProxyInstance(Input.class.getClassLoader(),new Class[]{Input.class},(p,m,a)->switch(m.getName()) {
             case "isKeyPressed" -> (int)a[0]==key;
@@ -93,12 +97,24 @@ public final class CoastalUiGpuChecks extends ApplicationAdapter {
                 check((boolean)get("cursorCaptured"),"Fishing captures the cursor");
                 check(session.beginCast(BoatDeck.SPAWN_X,BoatDeck.SPAWN_Z,true),"Start fishing before pressing D");
             }
-            if(frame>=17&&frame<=19)renderFishingInput(Input.Keys.D,frame==17,frame==19);
-            else if(frame==20)renderFishingInput(Input.Keys.M,true,false);
+            if(frame==20)session.cancelFishing();
+            if(frame==22||frame==23){dayTwoMorningCard();session=(GameSession)get("session");}
+            if(frame==23)renderInput(Input.Keys.ESCAPE,true,false);
+            if(frame>=17&&frame<=19)renderInput(Input.Keys.D,frame==17,frame==19);
+            else if(frame==20||frame==21)renderInput(Input.Keys.M,true,false);
+            else if(frame==22)renderInput(-1,false,true);
+            else if(frame==23)renderInput(-1,false,true);
             else game.render();
             if(frame>=17&&frame<=18)check(session.phase()==GameSession.Phase.PLAYING,"Holding D keeps the day active");
             if(frame==19)check(session.phase()==GameSession.Phase.PLAYING,"Captured fishing click cannot activate Finish Day");
-            if(frame==20)check(session.phase()==GameSession.Phase.SHOP,"Pressing M settles the active day");
+            if(frame==20) {
+                check(session.phase()==GameSession.Phase.PLAYING,"M leaves an unfinished Story day active");
+                var land=GameSession.class.getDeclaredMethod("landCatch",Fish.class);land.setAccessible(true);
+                while(session.foodUnits()<session.foodTarget())land.invoke(session,new Fish(9000+session.catchCount(),Fish.Species.SARDINE));
+            }
+            if(frame==21)check(session.phase()==GameSession.Phase.SHOP,"M settles the day once the goal is met");
+            if(frame==22)check(session.morning()!=null&&get("fadeAction")==null,"Unpaused Morning card has no visible Skip button");
+            if(frame==23)check(session.morning()==null&&get("fadeAction")!=null,"Clicking Skip in the Escape pause menu begins the fade to the bangka");
             switch(frame) {
                 case 0 -> capture("title");case 1 -> capture("hud");case 2 -> capture("catch-log");
                 case 4 -> capture("settings");case 5 -> capture("pause");case 6 -> capture("discovery");
@@ -117,7 +133,7 @@ public final class CoastalUiGpuChecks extends ApplicationAdapter {
             if(frame>=9&&frame<=14)capture("large-text-"+Fish.Species.active().get(frame-9).name().toLowerCase());
             if(frame==15)capture("sources");
             if(frame==16)capture("undiscovered");
-            if(frame++==20){System.out.println("PASS coastal UI modal ownership, fishing input, and rendering");Gdx.app.exit();}
+            if(frame++==23){System.out.println("PASS coastal UI modal ownership, Morning Skip, fishing input, and rendering");Gdx.app.exit();}
         } catch(Exception e){throw new IllegalStateException(e);}finally{busy=false;}
     }
     @Override public void dispose(){if(game!=null)game.dispose();}

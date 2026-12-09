@@ -18,7 +18,13 @@
       "runtime": "prop/vincent-banner/**",
       "status": "recipe",
       "source": "prop/vincent-banner/vincent-banner.blend",
-      "note": "Vincent's cloth banner with Finished and Half-painted collections."
+      "note": "Vincent's printed congratulations tarpaulin: hung (Finished) and folded on the table (Half-painted)."
+    },
+    {
+      "runtime": "prop/exam-result/**",
+      "status": "recipe",
+      "source": "prop/exam-result/exam-result.blend",
+      "note": "Framed Board Exam Results printout for the Day 4 Morning; paint.py and model.py regenerate it."
     },
     {
       "runtime": "prop/notebook-closed/**",
@@ -30,7 +36,7 @@
       "runtime": "prop/notebook-open/**",
       "status": "recipe",
       "source": "prop/notebook-open/notebook-open.blend",
-      "note": "Open notebook with brown leather cover retinted to match notebook-closed (CC0 Innerscene base)."
+      "note": "Open notebook with brown leather cover retinted to match notebook-closed (CC0 Innerscene base); paint.py and uv_pages.py draw Carlo's pencil-and-ink pages."
     },
     {
       "runtime": "prop/bangka-engine/**",

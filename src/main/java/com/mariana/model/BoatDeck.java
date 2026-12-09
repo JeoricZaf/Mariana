@@ -60,4 +60,29 @@ public final class BoatDeck {
     }
     public static boolean shade(float x,float z) { return Math.abs(x)<1.05f&&z>.22f&&z<3.95f; }
     public static boolean bailingPoint(float x,float z) { return contains(x,z)&&(Math.abs(x)>=.28f||z< -2.65f); }
+    /** A side rail is within arm's reach from here; at the bow tip only the bow counts. */
+    static final float RAIL_X=.28f, BOW_RAIL_Z=-2.65f, STERN_RAIL_Z=3.0f;
+    /**
+     * How far past parallel to the rail Carlo may face and still throw over it: about 15 degrees. The
+     * outward cone is therefore wide (about 105 degrees either side of straight out), so looking along
+     * the rail toward the bow or stern still works, while facing back into the bangka does not.
+     */
+    public static final float BAIL_TOLERANCE=.26f;
+    /**
+     * Carlo faces the water: his view, flattened onto the deck, points out over the nearest rail rather
+     * than back across the bangka's centre line. yaw uses the camera convention (0 looks toward the bow,
+     * -Z; 90 looks to starboard, +X).
+     */
+    public static boolean facingWater(float x,float z,float yawDegrees) {
+        if(!Float.isFinite(x)||!Float.isFinite(z)||!Float.isFinite(yawDegrees))return false;
+        return outwardFacing(x,z,yawDegrees)>=-BAIL_TOLERANCE;
+    }
+    /** 1 looking straight out over the nearest rail, 0 along it, -1 straight back into the bangka. */
+    static float outwardFacing(float x,float z,float yawDegrees) {
+        double yaw=Math.toRadians(yawDegrees);
+        float fx=(float)Math.sin(yaw), fz=(float)-Math.cos(yaw);
+        float lateral=Math.abs(x)>=RAIL_X?Math.signum(x)*fx:-1;
+        float end=z<=BOW_RAIL_Z?-fz:z>=STERN_RAIL_Z?fz:-1;
+        return Math.max(lateral,end);
+    }
 }

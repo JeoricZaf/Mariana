@@ -64,7 +64,7 @@ final class VillageRoutines {
             float px = leg.walking() ? previous.x() + (leg.x() - previous.x()) * progress : leg.x();
             float pz = leg.walking() ? previous.z() + (leg.z() - previous.z()) * progress : leg.z();
             float facing = angle(previous.yaw(), leg.yaw(), ease(t / TURN_SECONDS));
-            float phase = leg.move() == Move.PLACE ? Math.min(.999f, progress)
+            float phase = leg.move() == Move.PLACE || leg.move() == Move.PICKUP ? Math.min(.999f, progress)
                 : -1 - fraction(offset + index * .37f);
             return new Pose(id, Cast.NEIGHBOUR, id, px, pz, facing, 0, leg.move(), phase, look);
         }
@@ -152,7 +152,7 @@ final class VillageRoutines {
                     new Member("ochre-tee", -20.1f, -20.5f), new Member("brick-jersey", -19.4f, -19.29f)));
                 people.add(laneWalker("indigo-blouse", clock, Move.CARRY, -16, -26, -16, -16, .61f));
                 people.add(new Rounds(-21.5f, 7.5f, 180).walk(Move.WALK_RELAXED, -21.5f, 2.0f)
-                    .stay(Move.KNEEL, 6, 270).stay(Move.PLACE, 2.4f).walk(Move.CARRY, -21.5f, 7.5f)
+                    .stay(Move.KNEEL, 6, 270).stay(Move.KNEEL, 2.4f).walk(Move.CARRY, -21.5f, 7.5f)
                     .stay(Move.SIT_GROUND, 7, 90).stay(Move.IDLE, 2, 180)
                     .sample("sea-glass-dress", clock, .12f, Look.AHEAD));
                 people.addAll(group(clock, 6.5f, .55f, PAIR,
@@ -161,8 +161,8 @@ final class VillageRoutines {
             default -> {
                 // Day 4: the storm is coming, so the shore secures boats and the tindahan worries.
                 people.add(shoreCarrier(clock, -8.0f, -10.5f, -16.5f, .33f));
-                people.add(new Rounds(-6.5f, -12.0f, 90).stay(Move.HOLD, 4).stay(Move.PLACE, 2.4f)
-                    .stay(Move.IDLE, 2, 60).stay(Move.PLACE, 2.4f, 90)
+                people.add(new Rounds(-6.5f, -12.0f, 90).stay(Move.HOLD, 4).stay(Move.PICKUP, 2.4f)
+                    .stay(Move.IDLE, 2, 60).stay(Move.PICKUP, 2.4f, 90)
                     .sample("pandan-brim", clock, .81f, Look.AHEAD));
                 people.addAll(tindahan(clock, WORRY, .52f));
                 people.add(laneWalker("indigo-blouse", clock, Move.CARRY, -25, -21, -17, -21, .09f));
@@ -180,12 +180,12 @@ final class VillageRoutines {
     }
 
     private static Pose netMender(float clock, float x, float z, float offset) {
-        return new Rounds(x, z, 90).stay(Move.HOLD, 4).stay(Move.PLACE, 2.5f).stay(Move.IDLE, 3, 60)
-            .stay(Move.PLACE, 2.5f, 90).sample("pandan-brim", clock, offset, Look.AHEAD);
+        return new Rounds(x, z, 90).stay(Move.HOLD, 4).stay(Move.PICKUP, 2.5f).stay(Move.IDLE, 3, 60)
+            .stay(Move.PICKUP, 2.5f, 90).sample("pandan-brim", clock, offset, Look.AHEAD);
     }
 
     private static Pose shoreCarrier(float clock, float x, float fromZ, float toZ, float offset) {
-        return new Rounds(x, fromZ, 180).walk(Move.CARRY, x, toZ).stay(Move.PLACE, 2.4f, 90)
+        return new Rounds(x, fromZ, 180).walk(Move.CARRY, x, toZ).stay(Move.PICKUP, 2.4f, 90)
             .stay(Move.IDLE, 2, 0).walk(Move.WALK, x, fromZ).stay(Move.HOLD, 3, 90).stay(Move.IDLE, 2)
             .sample("salt-towel", clock, offset, Look.AHEAD);
     }
@@ -207,7 +207,7 @@ final class VillageRoutines {
                 heading(carlo.x() - shop.x(), carlo.z() - shop.z()), 0, Move.IDLE, -1.86f, Look.CARLO);
         }
         return new Rounds(shop.x(), shop.z(), 270).stay(Move.KNEEL, 7).stay(Move.IDLE, 3, 90)
-            .stay(Move.HOLD, 4).stay(Move.CROUCH, 5, 270).stay(Move.PLACE, 2.4f)
+            .stay(Move.HOLD, 4).stay(Move.CROUCH, 5, 270).stay(Move.PICKUP, 2.4f)
             .sample("silt-shirt", clock, .86f, Look.AHEAD);
     }
 

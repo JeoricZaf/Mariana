@@ -35,7 +35,18 @@ public final class DeveloperCommands {
         Map.entry("targets","Sight: targets [id-prefix]; visible village sample or up to32 manifest matches; select/inspect full id"),Map.entry("select","Sight: select <id>|none|pick (crosshair; village bounds ray)"),
         Map.entry("scenario","Setup: scenario calm|rough|fishing|practice:1..5; replaces isolated session"),
         Map.entry("reset","Setup: repeat seeded recipe, or reload saved sandbox campaign checkpoint"),Map.entry("spawn","Setup: spawn leak|wave|shark|heatwave|typhoon|bird (normal eligibility/caps)"),
-        Map.entry("skip","Setup: skip fishing (real settlement/history, no invented catch)")));
+        Map.entry("skip","Setup: skip fishing (end the day now with the actual catch; same as before) | skip day (alias: skip fishing force) bypasses the Story catch goal and Day 4 strange fish that block Finish Day (M), skipping the Morning first if needed, then settles the actual catch and rides home")));
+    /** What a {@code skip} command ends. */
+    public enum Skip { FISHING, DAY }
+    /** Parses the argument of {@code skip}: {@code fishing}, {@code day} or {@code fishing force}. */
+    public static Skip skip(String argument) {
+        String value=argument==null?"":argument.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("\\s+"," ");
+        return switch(value) {
+            case "fishing" -> Skip.FISHING;
+            case "day", "fishing force" -> Skip.DAY;
+            default -> throw new IllegalArgumentException("skip fishing | skip day (alias: skip fishing force)");
+        };
+    }
     private final BiFunction<String,String,Object> handler;
     private final ArrayDeque<String> recent=new ArrayDeque<>();
     public DeveloperCommands(BiFunction<String,String,Object> handler) { this.handler=handler; }

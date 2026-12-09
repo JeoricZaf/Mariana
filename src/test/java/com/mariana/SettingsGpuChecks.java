@@ -3,6 +3,8 @@ package com.mariana;
 import com.badlogic.gdx.*;
 import com.badlogic.gdx.backends.lwjgl3.*;
 import com.badlogic.gdx.graphics.*;
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.utils.viewport.Viewport;
 import com.mariana.model.*;
 import com.mariana.ui.SettingsMenu;
 import java.nio.file.*;
@@ -16,11 +18,18 @@ public final class SettingsGpuChecks extends ApplicationAdapter {
     private boolean rendering;
     private Input actualInput,proxyInput;
     private int inputKey=-1;
+    private Vector2 click;
 
     private final Path root=Path.of(System.getProperty("settings.output","build/verification/2026-11-02-settings/integration"));
     private Object field(String name) throws Exception {var f=MarianaGame.class.getDeclaredField(name);f.setAccessible(true);return f.get(game);}
     private void call(String name) throws Exception {var m=MarianaGame.class.getDeclaredMethod(name);m.setAccessible(true);m.invoke(game);}
     private SettingsEdit edit() throws Exception{return (SettingsEdit)field("settingsEdit");}
+    private Vector2 screenPoint(float x,float y) throws Exception {
+        Object hud=field("hud");
+        var viewport=hud.getClass().getDeclaredField("viewport");viewport.setAccessible(true);
+        var screen=((Viewport)viewport.get(hud)).project(new Vector2(x,y));
+        return screen.set(screen.x,Gdx.graphics.getHeight()-screen.y);
+    }
     private static void check(boolean v,String m){if(!v)throw new AssertionError(m);}
     @Override public void create(){
         try{java.nio.file.Files.createDirectories(root);store=new SettingsStore(root.resolve("settings.properties"));store.save(new GameSettings());game=new MarianaGame(root.resolve("save.properties"),root,false,true,false,null,store,store.load());game.create();game.resize(1280,720);call("openSettings");
@@ -31,7 +40,7 @@ public final class SettingsGpuChecks extends ApplicationAdapter {
             }
             actualInput=Gdx.input;proxyInput=(Input)java.lang.reflect.Proxy.newProxyInstance(Input.class.getClassLoader(),new Class[]{Input.class},(proxy,method,args)->{
                 if(method.getName().equals("isKeyJustPressed"))return (int)args[0]==inputKey;
-                if(frame==40){if(method.getName().equals("getX"))return 160;if(method.getName().equals("getY"))return 596;if(method.getName().equals("isButtonJustPressed"))return (int)args[0]==Input.Buttons.LEFT;}
+                if(click!=null){if(method.getName().equals("getX"))return Math.round(click.x);if(method.getName().equals("getY"))return Math.round(click.y);if(method.getName().equals("isButtonJustPressed"))return (int)args[0]==Input.Buttons.LEFT;}
                 try{return method.invoke(actualInput,args);}catch(java.lang.reflect.InvocationTargetException e){throw e.getCause();}
             });
         }catch(Exception e){throw new IllegalStateException(e);}
@@ -70,7 +79,6 @@ public final class SettingsGpuChecks extends ApplicationAdapter {
             }
             if(frame==34){var practice=MarianaGame.class.getDeclaredMethod("startPractice",int.class);practice.setAccessible(true);practice.invoke(game,5);((GameSession)field("session")).startDay();}
             if(frame==35)inputKey=Input.Keys.ESCAPE;
-            if(frame==36)inputKey=Input.Keys.F1;
             if(frame==37)call("closeSettings");
             if(frame==39){call("openSettings");edit.draft(edit.confirmed().with(FSR,4).withDisplay(new GameSettings.Display(false,960,540,0,0)));}
             if(frame==41){call("revertSettings");edit.draft(edit.confirmed().with(FSR,4));call("applySettings");check(store.load().get(FSR)==4,"FSR Performance applied and persisted");}
@@ -83,6 +91,7 @@ public final class SettingsGpuChecks extends ApplicationAdapter {
             }
             if(frame==44||frame==46)inputKey=Input.Keys.Z;
             if(frame==47){call("openSettings");edit.draft(edit.confirmed().with(FSR,0).with(AMBIENT_OCCLUSION,1));call("applySettings");check(store.load().get(FSR)==0&&store.load().get(AMBIENT_OCCLUSION)==1&&!edit.trial(),"FSR Off and AO Low persisted without display trial");call("closeSettings");}
+            click=switch(frame){case 36->screenPoint(180,295);case 40->screenPoint(220,95);default->null;};
             Gdx.input=proxyInput;game.render();Gdx.input=actualInput;
             if(frame==20||frame==21||frame==23||frame==34||frame==43||frame==47){
                 var hud=field("hud");var vf=hud.getClass().getDeclaredField("viewport");vf.setAccessible(true);var vp=(com.badlogic.gdx.utils.viewport.Viewport)vf.get(hud);

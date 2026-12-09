@@ -683,6 +683,11 @@ def gen_home_decals(rng: np.random.Generator):
     return make_decals.gen_home_decals(rng, height_to_normal, pack_surface, to_u8_color)
 
 
+def gen_wall_prints(rng: np.random.Generator):
+    import make_decals
+    return make_decals.gen_wall_prints(rng, height_to_normal, pack_surface, to_u8_color)
+
+
 def gen_banig_weave(rng: np.random.Generator):
     import make_decals
     return make_decals.gen_banig_weave(rng, SIZE, fbm, height_to_normal, pack_surface, to_u8_color)
@@ -712,6 +717,7 @@ GENERATORS = {
     "screen-dark": (2020, gen_screen_dark),
     "home-decals": (2121, gen_home_decals),
     "banig-weave": (2222, gen_banig_weave),
+    "wall-prints": (2424, gen_wall_prints),
 }
 
 

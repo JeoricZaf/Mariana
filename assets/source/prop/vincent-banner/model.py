@@ -7,7 +7,7 @@ import bpy
 from mathutils import Vector
 
 HERE = Path(__file__).resolve().parent
-WIDTH, HEIGHT = 2.77, .34
+WIDTH, HEIGHT = 2.40, .62  # the printed tarpaulin; paint.py uses the same
 
 
 def collection(name):
@@ -106,24 +106,27 @@ def finished(group, mat, brass, twine):
             cylinder(group, "Tarp tie", twine, .0028, (front + .006, across, z), tie, 8)
 
 
-def half_painted(group, plain, painted):
-    # One full-width section is visible. The rest doubles back underneath it.
-    span = .96 / WIDTH
-    start = .153
+FOLDED_LENGTH, FOLDED_DEPTH = .80, .31
+
+
+def half_painted(group, printed):
+    """The printed tarpaulin, just unpacked: folded in half across its height and in three along its length.
+
+    The top layer shows the upper half of the print's right end, Vincent's portrait and laurels, face up.
+    """
+    span = FOLDED_LENGTH / WIDTH
     for layer in range(3):
         lift = .0045 + layer * .0045
 
         def fold(u, v):
             curl = .009 * math.exp(-u / .045) + .012 * math.exp((u - 1) / .043)
-            ripple = .0026 * math.sin(13 * u + 4 * v) * (.5 + abs(v - .5))
-            return ((v - .5) * HEIGHT, (u - .5) * .96, lift + curl + ripple)
+            hem = .010 * math.exp((v - 1) / .05)  # the fold across the print's middle rolls under
+            ripple = .0022 * math.sin(13 * u + 4 * v) * (.5 + abs(v - .5))
+            return ((v - .5) * FOLDED_DEPTH, (u - .5) * FOLDED_LENGTH, lift + curl + hem + ripple)
 
-        if layer == 2:
-            uv = lambda u, v: (start + span * u, 1 - v)
-        else:
-            uv = lambda u, v: (1 - span * u, 1 - v)
-        surface("Folded tarp" if layer < 2 else "Paint in progress", group,
-                plain if layer < 2 else painted, fold, uv)
+        start = 1 - span * (3 - layer)
+        uv = lambda u, v, start=start: (start + span * u, 1 - .5 * v)
+        surface("Folded tarp" if layer < 2 else "Unpacked print", group, printed, fold, uv)
 
 
 def review(output):
@@ -167,12 +170,11 @@ def review(output):
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:]
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    plain = material("Navy tarp", (1, 1, 1), texture="tarp-color.png")
-    painted = material("Painted tarp", (1, 1, 1), texture="tarp-painted-color.png")
+    printed = material("Printed tarp", (1, 1, 1), .62, texture="tarp-color.png")
     brass = material("Dull brass", (.38, .25, .09), .52, .73)
-    finished(collection("Finished"), plain, brass, material("Abaca ties", (.45, .34, .19)))
+    finished(collection("Finished"), printed, brass, material("Abaca ties", (.45, .34, .19)))
     group = collection("Half-painted")
-    half_painted(group, plain, painted)
+    half_painted(group, printed)
     bpy.context.preferences.filepaths.save_version = 0
     bpy.ops.wm.save_as_mainfile(filepath=str(HERE / "vincent-banner.blend"), compress=True)
     if args:

@@ -13,6 +13,7 @@ The supplied GLBs are preserved byte-for-byte in `originals/`.
 - [`sitting-enter.glb`](https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/sitting-enter.glb)
 - [`sitting-talking.glb`](https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/sitting-talking.glb)
 - [`jog.glb`](https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/jog.glb)
+- [`pick-up.glb`](https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/2609e0345371763c4c390f751d79021285da04b1/static/assets/human/animations/pick-up.glb): the Bystanders' knee-bent ground pick-up (`Move.PICKUP`).
 
 `mannequin.blend` imports the Mesh2Motion model and omits the unskinned preview sphere.
 `jog.blend` preserves the stock jog and adds vertical pelvis keys at the two ground contacts.

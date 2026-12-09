@@ -96,18 +96,6 @@ final class EndingActors implements Disposable {
         type.end();
     }
 
-    void pageLabel(PerspectiveCamera camera, float x, float y, float z) {
-        type.setProjectionMatrix(camera.combined);
-        Gdx.gl.glEnable(GL20.GL_DEPTH_TEST);
-        Gdx.gl.glDepthFunc(GL20.GL_LEQUAL);
-        lettering.setToTranslation(x,y,z).rotate(Vector3.Y,90).rotate(Vector3.X,-90).scale(.0012f,.0012f,.0012f);
-        type.setTransformMatrix(lettering);
-        type.begin();
-        text.setText(font,"???",INK,0,Align.left,false);
-        font.draw(type,text,-text.width/2,0);
-        type.end();
-    }
-
     void sign(PerspectiveCamera camera, String value, float x, float y, float z,
               float scale, float yaw, float lineSpace) {
         sign(camera, value, x, y, z, scale, yaw, lineSpace, 1);

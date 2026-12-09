@@ -16,7 +16,7 @@ public final class MorningDirector {
     public static final Point AUGUSTIN_AT_SHORE = new Point(VillageLayout.LANDING.x() + .45f, VillageLayout.LANDING.z());
     /** Day 1's bucket waits in the kitchen; on later days Papa's bucket stands by the front door. */
     public static final float BUCKET_X = 2.31f, BUCKET_Z = -4.03f, DOOR_BUCKET_X = 1.15f, DOOR_BUCKET_Z = -.70f;
-    /** Day 3: the half-painted banner lies flat on the back half of the dining table, clear of the breakfast plate. */
+    /** Day 3: the printed tarpaulin banner lies flat on the back half of the dining table, clear of the breakfast plate. */
     public static final float BANNER_X = HousePlan.Fixture.TABLE.x, BANNER_Z = HousePlan.Fixture.TABLE.z - .12f;
     static final String WAKE = "morning-wake", SHORE = "morning-shore", LAUNCH = "morning-launch",
         NEIGHBOUR = "morning-neighbour";
@@ -132,6 +132,25 @@ public final class MorningDirector {
         start(LAUNCH);
         return true;
     }
+
+    /** Skip: finish what is playing, then mark the wake, every required Spot and the leaving scene done. */
+    void skip() {
+        finishScenes();
+        story.fire(WAKE);
+        finishScenes();
+        for (Spot spot : spots) {
+            if (!spot.required() || story.anyCompletedFor(spot.trigger())) continue;
+            story.fire(spot.trigger());
+            finishScenes();
+        }
+        story.fire(withPapa() ? SHORE : LAUNCH);
+        finishScenes();
+        augustinExitTime = AUGUSTIN_EXIT_SECONDS;
+        activeSpot = null;
+        sceneTime = beatTime = 0;
+    }
+
+    private void finishScenes() { while (story.kind() != null) story.advanceLine(); }
 
     public boolean atBangka(Point position) {
         return !withPapa() && !AshoreDirector.indoors(position) && position.near(VillageLayout.LANDING, VillageLayout.REACH);

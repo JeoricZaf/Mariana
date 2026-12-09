@@ -52,6 +52,8 @@ public final class CutsceneCameraChecks {
                         throw new AssertionError(scene.ashore.shot() + " snaps between gaze targets");
                     previous = new Vector3(camera.direction);
                     float height = day == 1 ? EyeHeight.CHILD_STANDING : EyeHeight.ADULT_SEATED;
+                    // Day 4: Carlo stands while he talks with Vincent, then sits for the news.
+                    if (day == 4 && scene.ashore.shot().equals("brothers-catch-up")) height = EyeHeight.ADULT_STANDING;
                     if (day == 4 && !scene.ashore.shot().equals("brothers-catch-up")) {
                         height = EyeHeight.ADULT_SEATED;
                         if (Math.abs(camera.position.x-HousePlan.NEWS_SEAT_X) > .01f
