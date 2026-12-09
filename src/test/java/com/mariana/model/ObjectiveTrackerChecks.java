@@ -75,13 +75,14 @@ public final class ObjectiveTrackerChecks {
         game.skipMorning();
         var snapshot = ObjectiveTracker.of(game, null, false);
         check(snapshot.part() == ObjectiveTracker.Part.AT_SEA && snapshot.heading().equals("At sea"), "At sea part");
-        check(snapshot.objectives().get(0).text().equals("Catch Goal  0 / 10") && !snapshot.objectives().get(0).done(),
-            "The catch goal leads the at sea tracker");
+        check(snapshot.objectives().get(0).text().equals("Family provision  0 g / 600 g") && !snapshot.objectives().get(0).done(),
+            "The family provision leads the at sea tracker");
+        check(has(snapshot, "Catch worth PHP 0   /   bills PHP 110"), "The bills show beside the catch's worth");
         check(!has(snapshot, "Head home when you're ready"), "No heading home before the goal");
         check(snapshot.waypoint() == null, "At sea has no waypoint");
-        land(game, Fish.Species.SARDINE, 10);
+        land(game, Fish.Species.SARDINE, 7);
         snapshot = ObjectiveTracker.of(game, null, false);
-        check(line(snapshot, "Catch Goal  10 / 10").done(), "The goal ticks off once met");
+        check(line(snapshot, "Family provision  600 g / 600 g").done(), "The provision ticks off once covered");
         check(has(snapshot, "Head home when you're ready"), "Then the tracker says Carlo may head home");
 
         GameSession three = GameSession.startStory(304, 3);
@@ -92,7 +93,7 @@ public final class ObjectiveTrackerChecks {
         practice.startPracticeDay(2);
         practice.startDay();
         var practiceSnapshot = ObjectiveTracker.of(practice, null, false);
-        check(practiceSnapshot.part() == ObjectiveTracker.Part.AT_SEA && has(practiceSnapshot, "Catch Goal  0 / 10"), "Practice keeps the catch goal");
+        check(practiceSnapshot.part() == ObjectiveTracker.Part.AT_SEA && has(practiceSnapshot, "Family provision  0 g / 600 g"), "Practice keeps the family provision");
 
         GameSession endless = GameSession.startEndless(306, EndlessDifficulty.EASY);
         endless.startDay();
@@ -103,7 +104,7 @@ public final class ObjectiveTrackerChecks {
     private static void strangeFish() throws Exception {
         GameSession four = GameSession.startStory(307, 4);
         four.skipMorning();
-        land(four, Fish.Species.SARDINE, four.foodTarget());
+        land(four, Fish.Species.SARDINE, (four.need().foodGrams() + Fish.Species.SARDINE.typicalGrams() - 1) / Fish.Species.SARDINE.typicalGrams());
         var snapshot = ObjectiveTracker.of(four, null, false);
         check(!line(snapshot, "Catch the strange fish").done() && !has(snapshot, "Head home when you're ready"),
             "Day 4 waits for the fish without a name, as Finish Day does");
@@ -116,7 +117,9 @@ public final class ObjectiveTrackerChecks {
     private static GameSession evening(long seed, int day) {
         GameSession game = GameSession.startStory(seed, day);
         game.skipMorning();
-        check(game.forceFinishDay() && game.phase() == GameSession.Phase.SHOP, "Day " + day + " settles");
+        check(game.forceFinishDay() && (game.phase() == GameSession.Phase.SHOP || game.awaitingShoreChoice()), "Day " + day + " ends");
+        if (game.awaitingShoreChoice()) game.settle();
+        check(game.phase() == GameSession.Phase.SHOP, "Day " + day + " settles");
         game.reachShore();
         check(game.ashore() != null, "Day " + day + " lands ashore");
         return game;

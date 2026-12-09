@@ -176,7 +176,7 @@ public final class AugustinVoice {
             default -> { }
         }
         if (s.catchCount() > lastCatches) say(lastCatches == 0 ? "first_catch" : "catch");
-        if (!fed && s.foodUnits() >= s.foodTarget()) fed = say("all_caught");
+        if (!fed && s.provisionCovered()) fed = say("all_caught");
         int leaks = leaks(s);
         if (leaks > lastLeaks) say("leak");
         else if (leaks < lastLeaks) say("leak_fixed");

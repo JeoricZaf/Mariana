@@ -67,7 +67,14 @@ public final class ObjectiveTracker {
             lines.add(Objective.task(spot.prompt(), done));
         }
         if (ready) lines.add(Objective.task(morning.withPapa() ? "Meet Papa at the shore" : "Walk down to the bangka", false));
+        lines.add(Objective.status(tonight(session.need())));
         return new Snapshot(Part.MORNING, "Morning", lines, null);
+    }
+
+    /** What the household needs from today's catch, as the Morning shows it. */
+    static String tonight(Household.Need need) {
+        return "Tonight: " + Fish.weightLabel(need.foodGrams()) + " for the family"
+            + (need.bills() > 0 ? "   /   bills PHP " + need.bills() : "");
     }
 
     private static Snapshot atSea(GameSession session) {
@@ -76,13 +83,16 @@ public final class ObjectiveTracker {
             lines.add(Objective.status("Catch  " + session.catchCount() + "   /   PHP " + session.catchValue()));
             return new Snapshot(Part.AT_SEA, "At sea", lines, null);
         }
-        int target = session.foodTarget(), caught = session.catchCount();
-        lines.add(Objective.task("Catch Goal  " + Math.min(caught, target) + " / " + target, caught >= target));
+        int target = session.need().foodGrams(), caught = session.catchGrams();
+        boolean covered = session.provisionCovered();
+        lines.add(Objective.task("Family provision  " + Fish.weightLabel(Math.min(caught, target)) + " / " + Fish.weightLabel(target), covered));
+        if (session.need().bills() > 0)
+            lines.add(Objective.status("Catch worth PHP " + session.catchValue() + "   /   bills PHP " + session.need().bills()));
         if (session.dayNumber() == 3 && !session.practiceMode())
             lines.add(Objective.optional("Tuna for Vincent", session.tunaCaughtOnDayThree()));
         if (session.dayNumber() == 4 && !session.practiceMode())
             lines.add(Objective.task("Catch the strange fish", session.strangeFishAboard()));
-        if (caught >= target && session.finishDayShortfall().isEmpty())
+        if (covered && session.finishDayShortfall().isEmpty())
             lines.add(Objective.task("Head home when you're ready", false));
         return new Snapshot(Part.AT_SEA, "At sea", lines, null);
     }

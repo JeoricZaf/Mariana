@@ -23,7 +23,7 @@ _Avoid_: Brother, little brother
 ## The day
 
 **Day**:
-One of the five playable days. Each has its own fish target, weather and story.
+One of the five playable days. Each has its own family provision, bills, weather and story.
 _Avoid_: Level, chapter, stage
 
 **Morning**:
@@ -123,3 +123,31 @@ _Avoid_: Long-tail, prop shaft
 **Crate**:
 The fish crate on the bangka's deck where Carlo puts his catch.
 _Avoid_: Box, cooler
+
+## Disasters and the household
+
+**The Director**:
+The rule that paces disasters at sea. It reads how much trouble Carlo is in, sends disasters until that trouble reaches the Day's ceiling, holds that peak, then gives a quiet stretch before building again. Later Days and harder Endless runs have a higher ceiling, shorter quiet stretches and more disasters at once. It stays out of Day 1 and waits for the storm on Day 5.
+_Avoid_: AI Director, spawner, event scheduler
+
+**Family provision**:
+The fish the family needs for the table that evening, in kilos. It is set at dawn from who is home and from yesterday: half of a shortfall carries over, half of a surplus eases it.
+_Avoid_: Catch Goal, quota, fish target
+
+**Bills**:
+What the household pays from the wallet at the shore after the sale: fuel and ice every Day from Day 2, and the electric bill on Day 4. What the wallet cannot cover is owed the next Day.
+_Avoid_: Costs, expenses, debt
+
+**Keep / Sell**:
+The choice on the Daily catch report: each fish is kept for the family provision or sold. On Day 3 the last tuna is always kept for Vincent.
+_Avoid_: Reserve, surplus split
+
+## Endless
+
+**Best runs**:
+The ten best Endless runs for each difficulty, kept in their own file apart from the Checkpoint. A run ranks by Days completed, then PHP earned before bills, then fish landed.
+_Avoid_: Leaderboard, high scores
+
+**Today's sea**:
+An Endless choice where everyone gets the same sea for that date. Its runs rank on their own Best runs.
+_Avoid_: Daily seed, daily challenge

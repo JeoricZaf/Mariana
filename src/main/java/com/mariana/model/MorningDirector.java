@@ -34,6 +34,8 @@ public final class MorningDirector {
     static final Set<String> MARIA_SPOTS = Set.of("breakfast", "banner", "dinner", "talk-to-mama", "tv");
     private final HouseChores chores = new HouseChores();
     private Spot activeSpot;
+    /** Extra triggers fired with a Spot's own, such as the household's shortfall line after breakfast. */
+    private final java.util.Map<String, String> alongside = new java.util.HashMap<>();
     private Point carlo, position;
     private float sceneTime, beatTime, augustinExitTime, daylight, clock;
 
@@ -140,7 +142,7 @@ public final class MorningDirector {
         finishScenes();
         for (Spot spot : spots) {
             if (!spot.required() || story.anyCompletedFor(spot.trigger())) continue;
-            story.fire(spot.trigger());
+            fireWith(spot.trigger());
             finishScenes();
         }
         story.fire(withPapa() ? SHORE : LAUNCH);
@@ -247,7 +249,22 @@ public final class MorningDirector {
 
     private void start(String trigger) {
         sceneTime = beatTime = 0;
-        story.fire(trigger);
+        fireWith(trigger);
+    }
+
+    private void fireWith(String trigger) {
+        String extra = alongside.get(trigger);
+        if (extra == null) story.fire(trigger);
+        else story.fire(trigger, extra);
+    }
+
+    /**
+     * The household's Morning: Maria's line after breakfast when yesterday left the family short, and
+     * Carlo's on waking when bills are still owed. Only scenes the Day's script defines play.
+     */
+    void household(boolean familyShort, boolean billsOwed) {
+        if (familyShort) alongside.put("spot-breakfast", "morning-family-short");
+        if (billsOwed) story.fire("morning-bills-owed");
     }
 
     public boolean cutsceneActive() { return !scene().isEmpty(); }

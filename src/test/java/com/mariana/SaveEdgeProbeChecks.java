@@ -48,7 +48,7 @@ public final class SaveEdgeProbeChecks {
             reject(dir,"required",valid.replaceAll("(?m)^seed=.*(?:\\R|$)",""));
             reject(dir,"negative",replace(valid,"coins=0","coins=-1"));
             reject(dir,"max-int",replace(valid,"coins=0","coins=2147483647"));
-            reject(dir,"unknown-schema",replace(valid,"schema=3","schema=999"));
+            reject(dir,"unknown-schema",replace(valid,"schema=4","schema=999"));
         } finally { Files.deleteIfExists(save); }
         System.out.println("PASS SaveEdgeProbeChecks");
     }

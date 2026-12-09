@@ -51,7 +51,7 @@ public final class DaySummaryChecks {
         var slow=start(result);slow.update(2);check(!slow.update(0).tick(),"Slow frames do not queue ticks");
         for(int quantity:new int[]{0,2,5}) {
             List<Fish> fish=new ArrayList<>();for(int i=0;i<quantity;i++)fish.add(new Fish(i,Fish.Species.SARDINE));
-            var noSale=start(SettlementPlanner.plan(fish,5,0));
+            var noSale=start(SettlementPlanner.plan(fish,5_000,0));
             check(noSale.duration()<4.5,"Shorter zero-income reveal");
             check(!noSale.update(10).complete()&&noSale.complete()&&noSale.displayedIncome()==0,"No celebratory cash sound without earnings");
         }

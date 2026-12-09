@@ -309,7 +309,7 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
                 @SuppressWarnings("unchecked") var catches=(List<Fish>)f.get(session());
                 catches.addAll(DaySummaryChecks.fixture().reservedFish());catches.addAll(DaySummaryChecks.fixture().soldFish());
             } catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
-            set("previousPhase",GameSession.Phase.PLAYING);session().finishDay(); /* setup shortcut past the Story catch goal, as skip fishing */
+            set("previousPhase",GameSession.Phase.PLAYING);session().finishDay();session().settle(); /* setup shortcut past the Story goal and the keep-or-sell page, as skip fishing */
         });
 
         // Haul page with savings, then the ride home and the shore beside the moored bangka.
@@ -545,7 +545,7 @@ public final class AshoreFlowGpuChecks extends ApplicationAdapter {
         then("woken",()->(float)get("wakeTime")==0,()->{});
         morningSpots("Morning");
         then("to the bangka",()->{set("villagePosition",VillageLayout.LANDING);set("yaw",90f);call("interactAshore");});
-        then("at sea",()->session().phase()==GameSession.Phase.PLAYING,()->{set("previousPhase",GameSession.Phase.PLAYING);session().finishDay(); /* setup shortcut past the Story catch goal, as skip fishing */});
+        then("at sea",()->session().phase()==GameSession.Phase.PLAYING,()->{set("previousPhase",GameSession.Phase.PLAYING);session().finishDay();session().settle(); /* setup shortcut past the Story goal and the keep-or-sell page, as skip fishing */});
         then("haul",()->view()==SUMMARY,()->((DaySummary)get("daySummary")).revealAll());
         then("press enter",frames(5),()->pressEnter=true);
         then("film",()->view()==CINEMATIC,()->{pressEnter=false;director.debugSeekShot(5);});

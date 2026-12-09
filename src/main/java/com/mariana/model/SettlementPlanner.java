@@ -1,66 +1,95 @@
 package com.mariana.model;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Reserves physical fish first; only the unreserved surplus becomes coins. */
+/**
+ * Settles a Day's catch at the shore: the fish Carlo keeps feed the family, every other fish is sold,
+ * and the bills come out of the wallet after the sale. Food is counted in grams.
+ */
 public final class SettlementPlanner {
+    /** Weights are compared in 10 g steps so the cheapest-keep search stays small. */
+    private static final int STEP = 10;
+
     private SettlementPlanner() {}
 
+    /** The suggested split with no bills: the cheapest fish that cover the provision. */
     public static Settlement plan(List<Fish> catchFish, int foodRequired, int startingBalance) {
-        if (foodRequired < 0 || startingBalance < 0) throw new IllegalArgumentException("Negative settlement input");
-        List<Fish> sorted = new ArrayList<>(catchFish);
-        sorted.sort(Comparator.comparingInt(Fish::saleValue).thenComparingInt(Fish::id));
-        Set<Integer> ids = new HashSet<>();
-        for (Fish fish : sorted)
-            if (!ids.add(fish.id())) throw new IllegalArgumentException("Duplicate fish id");
-        int available = sorted.stream().mapToInt(Fish::foodValue).sum();
-        if (available < foodRequired)
-            return new Settlement(false, sorted, List.of(), available, foodRequired, 0, startingBalance);
-
-        // Whole fish cannot be split; a 0/1 DP minimizes reserved value, maximizing surplus income.
-        int largestFish = sorted.stream().mapToInt(Fish::foodValue).max().orElse(1);
-        int limit = Math.min(available, foodRequired + largestFish - 1);
-        Selection[] best = new Selection[limit + 1];
-        best[0] = new Selection(0, List.of());
-        for (Fish fish : sorted) {
-            for (int food = limit - fish.foodValue(); food >= 0; food--) {
-                if (best[food] == null) continue;
-                int next = food + fish.foodValue();
-                int cost = best[food].cost + fish.saleValue();
-                List<Fish> selection = new ArrayList<>(best[food].fish);
-                selection.add(fish);
-                if (best[next] == null || cost < best[next].cost
-                    || (cost == best[next].cost && selection.size() < best[next].fish.size()))
-                    best[next] = new Selection(cost, List.copyOf(selection));
-            }
-        }
-        int food = foodRequired;
-        Selection selected = null;
-        for (int amount = foodRequired; amount <= limit; amount++) {
-            if (best[amount] != null && (selected == null || best[amount].cost < selected.cost)) {
-                selected = best[amount];
-                food = amount;
-            }
-        }
-        if (selected == null) throw new IllegalStateException("A feasible food allocation was not found");
-        List<Fish> reserved = selected.fish;
-        Set<Integer> reservedIds = new HashSet<>();
-        reserved.forEach(f -> reservedIds.add(f.id()));
-        List<Fish> sold = new ArrayList<>();
-        int income = 0;
-        for (Fish fish : sorted) {
-            if (!reservedIds.contains(fish.id())) {
-                sold.add(fish);
-                income += fish.saleValue();
-            }
-        }
-        return new Settlement(true, reserved, sold, food, foodRequired, income,
-            Math.addExact(startingBalance, income));
+        return settle(catchFish, suggestKeep(catchFish, foodRequired, Set.of()), foodRequired, 0, startingBalance);
     }
 
-    private record Selection(int cost, List<Fish> fish) {}
+    /**
+     * The fish to keep so the family gets at least {@code foodRequired} grams while the sale loses as little
+     * PHP as possible. Fish in {@code mustKeep} are always kept. If the catch cannot cover the provision,
+     * every fish is kept.
+     */
+    public static Set<Integer> suggestKeep(List<Fish> catchFish, int foodRequired, Set<Integer> mustKeep) {
+        if (foodRequired < 0) throw new IllegalArgumentException("Negative provision");
+        requireUnique(catchFish);
+        Set<Integer> kept = new LinkedHashSet<>();
+        int need = foodRequired;
+        List<Fish> free = new ArrayList<>();
+        for (Fish fish : catchFish) {
+            if (mustKeep.contains(fish.id())) { kept.add(fish.id()); need -= fish.grams(); }
+            else free.add(fish);
+        }
+        if (need <= 0) return kept;
+        int available = free.stream().mapToInt(Fish::grams).sum();
+        if (available < need) { free.forEach(f -> kept.add(f.id())); return kept; }
+
+        // 0/1 knapsack over 10 g steps (weights rounded down, so the kept fish always reach the need):
+        // best[g] is the least PHP given up to keep at least g steps, capped at the target.
+        int target = (need + STEP - 1) / STEP;
+        int n = free.size();
+        long[] best = new long[target + 1];
+        java.util.Arrays.fill(best, Long.MAX_VALUE);
+        best[0] = 0;
+        boolean[][] take = new boolean[n][target + 1];
+        int[][] from = new int[n][target + 1];
+        for (int i = 0; i < n; i++) {
+            Fish fish = free.get(i);
+            int w = fish.grams() / STEP;
+            long[] next = best.clone();
+            for (int f = 0; f <= target; f++) {
+                if (best[f] == Long.MAX_VALUE) continue;
+                int t = Math.min(target, f + w);
+                long cost = best[f] + fish.saleValue();
+                if (cost < next[t]) { next[t] = cost; take[i][t] = true; from[i][t] = f; }
+            }
+            best = next;
+        }
+        if (best[target] == Long.MAX_VALUE) { free.forEach(f -> kept.add(f.id())); return kept; }
+        for (int i = n - 1, g = target; i >= 0; i--) {
+            if (!take[i][g]) continue;
+            kept.add(free.get(i).id());
+            g = from[i][g];
+        }
+        return kept;
+    }
+
+    /** Settles the catch with the given fish kept and the rest sold, then pays what the bills it can. */
+    public static Settlement settle(List<Fish> catchFish, Set<Integer> keptIds, int foodRequired, int billsDue, int startingBalance) {
+        if (foodRequired < 0 || billsDue < 0 || startingBalance < 0) throw new IllegalArgumentException("Negative settlement input");
+        requireUnique(catchFish);
+        Set<Integer> ids = new HashSet<>();
+        catchFish.forEach(f -> ids.add(f.id()));
+        if (!ids.containsAll(keptIds)) throw new IllegalArgumentException("Kept fish are not in the catch");
+        List<Fish> reserved = new ArrayList<>(), sold = new ArrayList<>();
+        int food = 0, income = 0;
+        for (Fish fish : catchFish) {
+            if (keptIds.contains(fish.id())) { reserved.add(fish); food += fish.grams(); }
+            else { sold.add(fish); income += fish.saleValue(); }
+        }
+        int afterSale = Math.addExact(startingBalance, income);
+        int paid = Math.min(billsDue, afterSale);
+        return new Settlement(food >= foodRequired, reserved, sold, food, foodRequired, income, afterSale - paid, billsDue, paid);
+    }
+
+    private static void requireUnique(List<Fish> fish) {
+        Set<Integer> ids = new HashSet<>();
+        for (Fish f : fish) if (!ids.add(f.id())) throw new IllegalArgumentException("Duplicate fish id");
+    }
 }

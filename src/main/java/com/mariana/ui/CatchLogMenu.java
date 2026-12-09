@@ -66,7 +66,8 @@ public final class CatchLogMenu {
         } else if (selected == Fish.Species.UNIDENTIFIED) {
             h.fishSketch(selected, 696, 472, 458, PEN);
             h.handWrap("I've never seen one of these in Sogod Bay.", 704, 351, 438, 22, PEN);
-            h.text("uibold", "First catch: Day " + entry.firstDay(), 704, 116, 13f, FAINT);
+            h.text("uibold", "First catch: Day " + entry.firstDay()
+                + (entry.recordGrams() > 0 ? "   |   " + Fish.weightLabel(entry.recordGrams()) : ""), 704, 116, 13f, FAINT);
         } else {
             FishGuide.Page page = FishGuide.page(selected);
             h.text("uibold", page.group(), 700, 582, 13.5f, PAPER_TEAL);
@@ -92,7 +93,8 @@ public final class CatchLogMenu {
                 }
                 h.inkRule(704, 132, 438, PEN, .24f);
                 h.text("ui", "First catch: " + (entry.firstDay() == 0 ? "unknown (earlier save)" : "Day " + entry.firstDay())
-                    + "   |   Recorded: " + entry.count(), 704, 118, 12.5f, FAINT);
+                    + "   |   Recorded: " + entry.count()
+                    + (entry.recordGrams() > 0 ? "   |   Heaviest: " + Fish.weightLabel(entry.recordGrams()) : ""), 704, 118, 12.5f, FAINT);
             }
             if (h.tealButton(sources ? "Back to field notes" : "Sources and reading", "", 914, 68, 232, 34, true)) sources = !sources;
         }

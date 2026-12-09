@@ -192,7 +192,7 @@ def load_days(story_dir: Path = STORY_DIR, day_config_java: Path = DAY_CONFIG_JA
 def _format_config(cfg: dict | None, day_num: int, day5_ramp: dict[str, float]) -> str:
     if not cfg:
         return ""
-    text = f"target={cfg['foodTarget']} fish, storm={cfg['baseStorm']:.2f}, maxHazards={cfg['maxHazards']}"
+    text = f"typical catch={cfg['foodTarget']} fish, storm={cfg['baseStorm']:.2f}, maxHazards={cfg['maxHazards']}"
     if day_num == 5 and day5_ramp:
         parts = []
         if "DAY_FIVE_DRIZZLE" in day5_ramp:

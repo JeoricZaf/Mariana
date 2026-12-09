@@ -30,7 +30,7 @@ public final class DaySelectChecks {
     private static void fairCatches() {
         for (int day = 1; day <= 5; day++) {
             List<Fish.Species> fish = GameSession.fairCatch(day);
-            check(fish.size() == DayConfig.forDay(day).foodTarget(), "Day " + day + " fair catch meets its catch goal");
+            check(fish.size() == DayConfig.forDay(day).typicalCatch(), "Day " + day + " fair catch meets its catch goal");
             Fish.Species story = Ocean.storyCatch(day);
             for (Fish.Species species : fish)
                 check(species == story || Ocean.storySpeciesWeights(day).containsKey(species),
@@ -60,14 +60,25 @@ public final class DaySelectChecks {
         List<FamilyDay> history = game.family().history();
         check(history.size() == day - 1 && game.family().allDaysFed(), "Every earlier day fed the family" + at);
         int income = 0, landed = 0;
+        FamilyDay previous = null;
+        check(game.family().unpaidBills() == 0, "A fair run paid every bill" + at);
         for (int earlier = 1; earlier < day; earlier++) {
             FamilyDay fed = history.get(earlier - 1);
-            check(fed.day() == earlier && fed.provided() == fed.target() && fed.target() >= 3 && fed.target() <= 5,
-                "Day " + earlier + " met its family target" + at);
-            List<Fish.Species> fish = GameSession.fairCatch(earlier);
-            landed += fish.size();
-            // The family keeps the cheapest fish (all PHP 50 here); the rest is sold.
-            income += fish.stream().mapToInt(Fish.Species::saleValue).sum() - 50 * fed.target();
+            Household.Need need = Household.forDay(earlier, previous, 0);
+            check(fed.day() == earlier && fed.byWeight() && fed.target() == need.foodGrams() && fed.provided() >= fed.target(),
+                "Day " + earlier + " met its family provision" + at);
+            List<Fish.Species> species = GameSession.fairCatch(earlier);
+            landed += species.size();
+            // The family keeps the suggested cheapest cover (and Day 3's tuna); the rest is sold, then the bills paid.
+            List<Fish> fish = new java.util.ArrayList<>();
+            for (Fish.Species s : species) fish.add(new Fish(fish.size() + 1, s));
+            var mustKeep = earlier == 3 ? java.util.Set.of(fish.stream().filter(f -> f.species() == Fish.Species.TUNA).findFirst().orElseThrow().id())
+                : java.util.Set.<Integer>of();
+            var kept = SettlementPlanner.suggestKeep(fish, need.foodGrams(), mustKeep);
+            check(fish.stream().filter(f -> kept.contains(f.id())).mapToInt(Fish::grams).sum() == fed.provided(),
+                "Day " + earlier + " kept the suggested fish" + at);
+            income += fish.stream().filter(f -> !kept.contains(f.id())).mapToInt(Fish::saleValue).sum() - need.bills();
+            previous = fed;
         }
         int spent = 0;
         for (UpgradeId id : UpgradeId.values())
@@ -119,11 +130,12 @@ public final class DaySelectChecks {
         for (UpgradeId id : UpgradeId.values())
             for (int level = 0; level < day5.upgradeLevel(id); level++) spent += id.costAtLevel(level);
         check(spent > 0 && levels.get(UpgradeId.CRATE) == 0, "Day 5 arrives with bought upgrades, never the retired crate");
-        check(day5.coins() == 450 && levels.equals(Map.of(UpgradeId.ROD, 1, UpgradeId.HULL, 1, UpgradeId.PUMP, 2,
-            UpgradeId.CRATE, 0, UpgradeId.ROOF, 1)), "Day 5 for every seed: PHP 450, rod 1, hull 1, pump 2, roof 1");
+        // Re-pinned for the per-kilo economy with bills (was PHP 450 and pump 2 under whole-fish prices).
+        check(day5.coins() == 643 && levels.equals(Map.of(UpgradeId.ROD, 1, UpgradeId.HULL, 1, UpgradeId.PUMP, 1,
+            UpgradeId.CRATE, 0, UpgradeId.ROOF, 1)), "Day 5 for every seed: PHP 643, rod 1, hull 1, pump 1, roof 1");
         GameSession day3 = GameSession.startStory(72831L, 3);
-        check(day3.coins() == 50 && day3.upgradeLevel(UpgradeId.PUMP) == 1 && day3.upgradeLevel(UpgradeId.ROD) == 0,
-            "Day 3 for every seed: PHP 50, pump 1");
+        boolean noUpgrades = java.util.Arrays.stream(UpgradeId.values()).allMatch(id -> day3.upgradeLevel(id) == 0);
+        check(day3.coins() == 189 && noUpgrades, "Day 3 for every seed: PHP 189, nothing affordable yet (was PHP 50, pump 1)");
         check(day5.catchLog().entries().size() == 7, "Day 5 notebook has all six fish and the unnamed one");
     }
 
@@ -132,7 +144,7 @@ public final class DaySelectChecks {
             GameSession evening = GameSession.startStoryEvening(7, day);
             check(evening.dayNumber() == day && evening.phase() == GameSession.Phase.SHOP, "Day " + day + " evening");
             check(evening.family().history().size() == day && evening.family().allDaysFed(), "Day " + day + " evening fed the family");
-            check(evening.catchCount() == DayConfig.forDay(day).foodTarget(), "Day " + day + " evening keeps its fair catch");
+            check(evening.catchCount() == DayConfig.forDay(day).typicalCatch(), "Day " + day + " evening keeps its fair catch");
             evening.reachShore();
             check(evening.ashore() != null, "Day " + day + " evening can step ashore");
         }

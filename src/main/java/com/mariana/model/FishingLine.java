@@ -6,19 +6,22 @@ public final class FishingLine {
     private final Ocean ocean;
     private final FishingRod rod;
     private FishingState state=FishingState.NONE;
-    private float charge,originX,originZ,baitX,baitZ,flight,age,biteSeconds,tension,pull,distance,over,slack;
+    private float charge,originX,originZ,baitX,baitZ,flight,age,biteSeconds,pull,distance;
     private float fightSeconds;
     private FishingChallenge challenge;
     private Ocean.Swimmer fish;
     private Fish landed;
+    private int grams;
     private boolean reeling;
     private String feedback="";
     private FishingView.Outcome outcome=FishingView.Outcome.NONE;
     private int outcomes;
     public FishingLine(Ocean ocean,FishingRod rod) {this.ocean=ocean;this.rod=rod;}
     public FishingView view() {return new FishingView(state,charge,state==FishingState.CASTING?Math.min(1,age/flight):1,baitX,baitZ,
-        fish==null?-1:fish.id,fish==null?Fish.Species.SMALL:fish.species,biteSeconds,tension,pull,distance,feedback,
-        challenge==null?FishingChallenge.inactive():challenge.view(),fightSeconds,outcome,outcomes);}
+        fish==null?-1:fish.id,fish==null?Fish.Species.SMALL:fish.species,biteSeconds,
+        challenge==null?0:challenge.tension(),pull,challenge==null?distance:challenge.lineOut(distance),feedback,
+        challenge==null?FishingChallenge.inactive():challenge.view(),fightSeconds,outcome,outcomes,
+        state==FishingState.HOOKED?grams:0);}
     public boolean begin(float x,float z) {
         if(state!=FishingState.NONE||!BoatDeck.contains(x,z))return false;
         originX=x;originZ=z;charge=age=0;state=FishingState.CHARGING;return true;
@@ -69,32 +72,22 @@ public final class FishingLine {
         }
         if(state==FishingState.HOOKED) {
             fightSeconds+=dt;
-            pull=.5f+.5f*(float)Math.sin(fightSeconds*2.1f+fish.id*.83f);
-            if(challenge.mode().usesTension()) updateTension(dt);
-            else apply(challenge.update(dt));
+            pull=challenge.pull(fightSeconds,fish.id);
+            apply(challenge.step(dt,fightSeconds,pull,reeling,rod));
         }
     }
-    private void updateTension(float dt) {
-        challenge.update(dt);
-        boolean fine = challenge.mode()==FishingChallenge.Mode.FINE_TENSION;
-        float rate = reeling ? (.24f+.24f*pull)*(1-rod.level()*.1f) : -.50f+.12f*pull;
-        tension=Math.max(0,Math.min(1,tension+dt*rate*(fine?.60f:1f)));
-        float upperLimit=challenge.targetEnd();
-        float lowerLimit=challenge.targetStart();
-        over=tension>upperLimit?over+dt:0;
-        slack=tension<lowerLimit?slack+dt:0;
-        float strainGrace=fine?2.8f:.8f, slackGrace=fine?3.8f:1.8f;
-        if(over>=strainGrace||slack>=slackGrace) {
-            fail(over>=strainGrace?"The strained line broke. Release sooner.":"Slack line: the fish shook the hook.");
-            return;
-        }
-        distance=Math.max(1.35f,distance+dt*(reeling?-rod.reelSpeed():.18f*pull));
-        if(distance<=1.35f) landFish();
-    }
+    /** Hooks a typical-weight fish; tests and tools use this to pick the fight. */
     boolean hook(FishingChallenge.Mode mode, int reactionSeed) {
+        return state==FishingState.BITE&&hook(mode,reactionSeed,fish.species.typicalGrams());
+    }
+    /** Hooks the biting fish at the given weight; its size and species set how hard it fights. */
+    boolean hook(FishingChallenge.Mode mode, int reactionSeed, int grams) {
         if(state!=FishingState.BITE)return false;
-        state=FishingState.HOOKED;fish.activity=FishView.Activity.HOOKED;tension=.32f;age=0;
-        challenge=new FishingChallenge(mode,rod.level(),reactionSeed);
+        Fish.Species species=fish.species;
+        if(!species.validGrams(grams))throw new IllegalArgumentException("Fish weight outside its species range");
+        state=FishingState.HOOKED;fish.activity=FishView.Activity.HOOKED;age=0;this.grams=grams;
+        challenge=FishingChallenge.of(mode,rod.level(),reactionSeed,species.effort(grams),species.fight().runs());
+        challenge.hooked(distance);
         feedback=challenge.instruction();return true;
     }
     boolean press(FishingChallenge.Control control) {
@@ -110,6 +103,8 @@ public final class FishingLine {
             case MISSED -> fail(challenge.mode()==FishingChallenge.Mode.RHYTHM
                 ? "Missed beat. The fish slipped away." : "Missed the band. The fish slipped away.");
             case TIMEOUT -> fail("Too slow. The fish slipped away.");
+            case SNAPPED -> fail("The strained line broke. Release sooner.");
+            case SLACKED -> fail("Slack line: the fish shook the hook.");
         }
     }
     private void fail(String reason) {
@@ -119,15 +114,15 @@ public final class FishingLine {
         cancel(); outcome=result; outcomes++; feedback=text;
     }
     private void landFish() {
-        landed=new Fish(fish.id,fish.species);
+        landed=new Fish(fish.id,fish.species,grams);
         ocean.remove(fish.id);fish=null;
-        end(FishingView.Outcome.LANDED,landed.name()+" landed.");
+        end(FishingView.Outcome.LANDED,landed.name()+" landed, "+landed.weightLabel()+".");
     }
     public void reel(boolean held) {reeling=held;}
     public Fish takeCatch() {Fish result=landed;landed=null;return result;}
     public void cancel() {
         if(fish!=null)fish.activity=FishView.Activity.SWIMMING;
         fish=null;challenge=null;state=FishingState.NONE;
-        biteSeconds=distance=charge=age=tension=pull=over=slack=fightSeconds=0;reeling=false;
+        biteSeconds=distance=charge=age=pull=fightSeconds=0;grams=0;reeling=false;
     }
 }

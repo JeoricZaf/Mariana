@@ -83,22 +83,24 @@ public final class WaveOneGameplayChecks {
         GameSession story = GameSession.startStory(43, 2);
         story.skipMorning();
         check(story.phase() == GameSession.Phase.PLAYING, "Day 2 at sea");
-        check(story.finishDayShortfall().equals("Catch 10 more fish before heading home."), "Unmet goal names the fish still needed");
+        check(story.finishDayShortfall().equals("Catch 600 g more for the family before heading home."), "Unmet provision names the weight still needed");
         check(!story.finishDayEarly() && story.phase() == GameSession.Phase.PLAYING, "M is refused while the goal is unmet");
-        land(story, Fish.Species.SARDINE, 9);
-        check(story.finishDayShortfall().startsWith("Catch 1 more fish"), "The count follows the catch");
+        land(story, Fish.Species.SARDINE, 6);
+        check(story.finishDayShortfall().equals("Catch 60 g more for the family before heading home."), "The weight follows the catch");
         land(story, Fish.Species.SARDINE, 1);
-        check(story.finishDayShortfall().isEmpty() && story.finishDayEarly() && story.phase() == GameSession.Phase.SHOP,
-            "Once the goal is met, M settles the day");
+        check(story.finishDayShortfall().isEmpty() && story.finishDayEarly() && story.awaitingShoreChoice(),
+            "Once the provision is covered, M heads ashore to keep or sell");
+        story.settle();
+        check(story.phase() == GameSession.Phase.SHOP, "The choice settles the day");
 
         GameSession three = GameSession.startStory(44, 3);
         three.skipMorning();
-        land(three, Fish.Species.SARDINE, three.foodTarget());
+        land(three, Fish.Species.SARDINE, (three.need().foodGrams() + Fish.Species.SARDINE.typicalGrams() - 1) / Fish.Species.SARDINE.typicalGrams());
         check(three.finishDayShortfall().isEmpty(), "The Day 3 tuna stays optional");
 
         GameSession four = GameSession.startStory(45, 4);
         four.skipMorning();
-        land(four, Fish.Species.SARDINE, four.foodTarget());
+        land(four, Fish.Species.SARDINE, (four.need().foodGrams() + Fish.Species.SARDINE.typicalGrams() - 1) / Fish.Species.SARDINE.typicalGrams());
         check(four.finishDayShortfall().equals("Catch the strange fish before heading home."), "Day 4 waits for the fish without a name");
         check(!four.finishDayEarly(), "Day 4 M is refused without the strange fish");
         land(four, Fish.Species.UNIDENTIFIED, 1);
@@ -117,11 +119,12 @@ public final class WaveOneGameplayChecks {
         GameSession story = GameSession.startStory(46, 3);
         story.skipMorning();
         check(!story.finishDayShortfall().isEmpty(), "Day 3 starts short of its goal");
-        check(story.forceFinishDay() && story.phase() == GameSession.Phase.SHOP && story.settlement() != null,
-            "skip day settles the day past an unmet goal");
+        check(story.forceFinishDay() && story.awaitingShoreChoice(), "skip day ends the day past an unmet goal");
+        story.settle();
+        check(story.phase() == GameSession.Phase.SHOP && story.settlement() != null, "skip day settles with the suggested keep-or-sell split");
 
         GameSession morning = GameSession.startStory(47, 2);
-        check(morning.forceFinishDay() && morning.phase() == GameSession.Phase.SHOP, "skip day from the Morning skips it and settles");
+        check(morning.forceFinishDay() && morning.awaitingShoreChoice(), "skip day from the Morning skips it to the shore");
     }
 
     private static void morningSkip(int day) throws Exception {
@@ -145,6 +148,8 @@ public final class WaveOneGameplayChecks {
             check(game.phase() == GameSession.Phase.WON, "Day 5 still reaches its ending");
             return;
         }
+        check(game.phase() == GameSession.Phase.SHOP || day >= 2 && game.awaitingShoreChoice(), "Day " + day + " settles or waits to keep or sell");
+        if (game.awaitingShoreChoice()) game.settle();
         check(game.phase() == GameSession.Phase.SHOP, "Day " + day + " settles");
         game.reachShore();
         var ashore = game.ashore();
