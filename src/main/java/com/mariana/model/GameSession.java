@@ -494,8 +494,8 @@ public final class GameSession {
     }
 
     /**
-     * Skip the Morning: whatever is playing ends, the Morning's required Spots and its leaving scene count
-     * as done, and Carlo is at sea. Works from the Morning card too. Optional Spots stay unplayed.
+     * Skip the Morning: whatever is playing ends, the Morning's required Tasks and its leaving scene count
+     * as done, and Carlo is at sea. Works from the Morning card too. Optional Tasks and Artifacts stay unplayed.
      */
     public boolean skipMorning() {
         if (practiceMode || endlessMode() || phase != Phase.STORY) return false;

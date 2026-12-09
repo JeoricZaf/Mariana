@@ -60,11 +60,11 @@ public final class ObjectiveTracker {
         StoryRunner story = session.story();
         List<Objective> lines = new ArrayList<>();
         boolean ready = true;
-        for (AshoreDirector.Spot spot : morning.spots()) {
-            if (!spot.required()) continue;
-            boolean done = story.anyCompletedFor(spot.trigger());
+        for (Task task : morning.tasks()) {
+            if (!task.required()) continue;
+            boolean done = story.anyCompletedFor(task.trigger());
             ready &= done;
-            lines.add(Objective.task(spot.prompt(), done));
+            lines.add(Objective.task(task.prompt(), done));
         }
         if (ready) lines.add(Objective.task(morning.withPapa() ? "Meet Papa at the shore" : "Walk down to the bangka", false));
         lines.add(Objective.status(tonight(session.need())));
@@ -106,18 +106,18 @@ public final class ObjectiveTracker {
             lines.add(Objective.task("Walk home with Papa", false));
         } else if (session.dayNumber() != 1 || home.dayOneFinished()) {
             boolean ready = true;
-            List<Objective> spots = new ArrayList<>();
-            for (AshoreDirector.Spot spot : home.spots()) {
-                if (!spot.required()) continue;
-                boolean done = !story.hasUnfiredSceneFor(spot.trigger());
+            List<Objective> tasks = new ArrayList<>();
+            for (Task task : home.tasks()) {
+                if (!task.required()) continue;
+                boolean done = !story.hasUnfiredSceneFor(task.trigger());
                 ready &= done;
-                spots.add(Objective.task(spot.prompt(), done));
+                tasks.add(Objective.task(task.prompt(), done));
             }
             // Day 3 the village gathers outside: the way home is the house with Vincent's banner.
             boolean banner = !indoors && home.village();
             if (banner) lines.add(Objective.task("Go home to the house with Vincent's banner", false));
             else if (!indoors && !ready) lines.add(Objective.task("Go home to your family", false));
-            lines.addAll(spots);
+            lines.addAll(tasks);
             if (home.bedReady() && !banner) lines.add(Objective.task(indoors ? "Get some sleep" : "Go home and get some sleep", false));
         }
         Waypoint waypoint = null;

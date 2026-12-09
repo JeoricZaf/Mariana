@@ -143,7 +143,7 @@ public final class AugustinVoiceChecks {
             "The shipped Day 1 script has no farewell to play");
         for (String key : dad.keys()) {
             if (key.equals("scenes") || key.startsWith("scene.") || key.startsWith("day.")) continue;
-            if (key.startsWith("morning.") || key.startsWith("spot.")) continue;
+            if (key.startsWith("morning.") || key.startsWith("task.")) continue;
             String moment = key.contains(".") ? key.substring(0, key.lastIndexOf('.')) : key;
             boolean known = key.equals("speaker") || moment.equals("card") || moment.equals("later") || AugustinVoice.MOMENTS.contains(moment);
             check(known, "story/day1.properties: unknown moment '" + key + "' (spelling?)");

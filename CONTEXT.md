@@ -82,7 +82,7 @@ _Avoid_: Dialogue, message
 
 **Beat**:
 One step of a scripted moment: a piece of a line shown after the one before it, or one step of the ending film.
-_Avoid_: Using "beat" for spots, neighbours or tap marks
+_Avoid_: Using "beat" for Tasks, Artifacts, neighbours or tap marks
 
 **Voice blip**:
 The short made-up syllable a speaker makes while their line types out. One plays on every second letter. Each speaker's sound is set only by gender and age, so Carlo, Vincent and Maria sound different on Day 1 than later. Carlo has voice blips too.
@@ -94,9 +94,13 @@ _Avoid_: Beat
 
 ## Ashore interactions
 
-**Spot**:
-A place inside the house Carlo can interact with. A required Spot must be used before Carlo can leave the house in the morning or go to bed in the evening. A Spot can start a cutscene or a monologue, whether it is required or optional.
-_Avoid_: Prop, hotspot, beat
+**Task**:
+Something Carlo does in the house, such as eating with Mama or talking to Vincent. A required Task must be done before he can leave in the morning or go to bed. It can start a cutscene or a monologue.
+_Avoid_: Spot, chore, hotspot, objective
+
+**Artifact**:
+An object placed in the world that shows something from the family's past. It never starts a cutscene and is never required. Some give Carlo one Monologue line when he looks at them; others are just there to be noticed.
+_Avoid_: Prop, collectible, lore item
 
 **Neighbour**:
 A villager Carlo can talk to when ashore.

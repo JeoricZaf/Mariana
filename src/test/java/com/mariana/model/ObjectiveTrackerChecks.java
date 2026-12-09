@@ -41,15 +41,15 @@ public final class ObjectiveTrackerChecks {
         check(snapshot.part() == ObjectiveTracker.Part.MORNING && snapshot.heading().equals("Morning"), "Morning part");
         check(!line(snapshot, "Eat breakfast with Mama").done() && !line(snapshot, "Take Vincent's notebook").done(),
             "Required Morning Spots start open");
-        check(!has(snapshot, "Look at Papa's bucket"), "Optional Morning Spots stay off the tracker");
+        check(!has(snapshot, "Look at Papa's bucket"), "Artifacts stay off the tracker");
         check(!has(snapshot, "Walk down to the bangka"), "The bangka waits for the required Spots");
         check(snapshot.waypoint() == null, "Mandatory objectives carry no world waypoint");
 
         StoryRunner story = game.story();
         while (story.kind() != null) story.advanceLine();
-        for (var spot : game.morning().spots()) {
-            if (!spot.required()) continue;
-            story.fire(spot.trigger());
+        for (var task : game.morning().tasks()) {
+            if (!task.required()) continue;
+            story.fire(task.trigger());
             while (story.kind() != null) story.advanceLine();
         }
         snapshot = ObjectiveTracker.of(game, inside, false);
@@ -62,9 +62,9 @@ public final class ObjectiveTrackerChecks {
         first.wakeForMorning();
         StoryRunner firstStory = first.story();
         while (firstStory.kind() != null) firstStory.advanceLine();
-        for (var spot : first.morning().spots()) {
-            if (!spot.required()) continue;
-            firstStory.fire(spot.trigger());
+        for (var task : first.morning().tasks()) {
+            if (!task.required()) continue;
+            firstStory.fire(task.trigger());
             while (firstStory.kind() != null) firstStory.advanceLine();
         }
         check(has(ObjectiveTracker.of(first, inside, false), "Meet Papa at the shore"), "Day 1 Carlo meets Papa at the shore");

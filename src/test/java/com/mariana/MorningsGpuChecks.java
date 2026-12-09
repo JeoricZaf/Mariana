@@ -13,7 +13,7 @@ import java.util.function.BooleanSupplier;
 import static com.mariana.MarianaGame.HomecomingView.*;
 
 /**
- * Drives the real game through every day's Morning: the house before dawn, a Spot, the walk past the
+ * Drives the real game through every day's Morning: the house before dawn, a Task, the walk past the
  * Neighbour, the bangka, then the first frame at sea. Day 2 is walked on foot end to end and timed.
  * Captures land in build/mornings-phase1/; each run first deletes the PNGs already there. Run:
  * java -cp build/dev/build/test-classes;build/dev/build/classes;lib/* com.mariana.MorningsGpuChecks
@@ -56,23 +56,24 @@ public final class MorningsGpuChecks extends ApplicationAdapter {
     private void stand(float houseX,float houseZ,float yaw,float pitch) {
         set("villagePosition",AshoreDirector.toWorld(houseX,houseZ));set("yaw",yaw);set("pitch",pitch);
     }
-    private void lookAt(AshoreDirector.Spot spot) {
-        int day=session().dayNumber();
-        float x=AshoreDirector.houseX(position()),z=AshoreDirector.houseZ(position());
-        float tx=spot.x(),tz=spot.z(),ty=.72f;
-        switch(spot.id()) {
-            case "bucket" -> {tx=day==1?MorningDirector.BUCKET_X:MorningDirector.DOOR_BUCKET_X;tz=day==1?MorningDirector.BUCKET_Z:MorningDirector.DOOR_BUCKET_Z;ty=.36f;}
-            case "notebook" -> {if(day==2){tx=5.442f;tz=-1.665f;ty=.66f;}else if(day==5){tx=HousePlan.Fixture.TABLE.x-.10f;tz=HousePlan.Fixture.TABLE.z+.16f;ty=HousePlan.TABLE_TOP;}}
-            case "banner" -> {tx=MorningDirector.BANNER_X;tz=MorningDirector.BANNER_Z;ty=HousePlan.TABLE_TOP;}
-            case "vincent-bed" -> {tx=HousePlan.Fixture.BOYS_BED.x;tz=HousePlan.Fixture.BOYS_BED.z;ty=HousePlan.BOYS_BED_MATTRESS_Y;}
-            case "exam-result" -> {tx=HousePlan.EXAM_RESULT_X;tz=HousePlan.EXAM_RESULT_Z;ty=HousePlan.EXAM_RESULT_Y+.10f;}
-            case "family-picture" -> ty=1.55f;
-            default -> { }
-        }
-        float eye=HousePlan.SLAB+(day==1?com.mariana.render.EyeHeight.CHILD_STANDING:com.mariana.render.EyeHeight.ADULT_STANDING);
-        float dx=tx-x,dz=tz-z;
-        set("yaw",(float)Math.toDegrees(Math.atan2(dz,dx)));
-        set("pitch",(float)Math.toDegrees(Math.atan2(ty-eye,Math.hypot(dx,dz))));
+    /** Stands Carlo where he uses a Task or Artifact, looking at its centre. */
+    private void lookAt(Reach.Target target) {
+        var at=target.standing();
+        float eye=eye(target);
+        float[] aim=Reach.aim(target.place(),at.x(),eye,at.z(),target.bounds());
+        set("villagePosition",target.world());set("yaw",aim[0]);set("pitch",aim[1]);
+    }
+    private float eye(Reach.Target target) {
+        var at=target.standing();
+        return Reach.eye(session().dayNumber())+(target.place().indoors()?HousePlan.SLAB:VillageLayout.ground(at.x(),at.z()));
+    }
+    private Reach.Sight sight(Reach.Target target) {
+        return session().morning().sight(position(),(float)get("yaw"),(float)get("pitch"),eye(target));
+    }
+    private Reach.Target target(String id) {
+        var morning=session().morning();
+        return java.util.stream.Stream.concat(morning.tasks().stream(),morning.artifacts().stream())
+            .filter(t->t.id().equals(id)).findFirst().orElseThrow();
     }
     private void face(VillageLayout.Point target) {
         var p=position();
@@ -121,14 +122,14 @@ public final class MorningsGpuChecks extends ApplicationAdapter {
         then("Day "+day+" door open",()->session().houseDoors().angle(HousePlan.Door.BEDROOM)==HousePlan.Door.OPEN_ANGLE,()->{});
     }
 
-    /** Uses a Spot from where Carlo stands; Cutscenes are captured partway through. */
-    private void useSpot(int day,String id,boolean film) {
+    /** Uses a Task or Artifact from where Carlo stands for it; Cutscenes are captured partway through. */
+    private void use(int day,String id,boolean film) {
         then("Day "+day+" use "+id,frames(3),()->{
-            var target=session().morning().spots().stream().filter(s->s.id().equals(id)).findFirst().orElseThrow();
-            if(!id.equals("breakfast")&&!id.equals("vincent"))lookAt(target);
-            float eye=HousePlan.SLAB+(day==1?com.mariana.render.EyeHeight.CHILD_STANDING:com.mariana.render.EyeHeight.ADULT_STANDING);
-            var spot=session().morning().nearbySpot(position(),(float)get("yaw"),(float)get("pitch"),eye);
-            check(spot!=null&&spot.id().equals(id),"Day "+day+" prompts "+id+" here, got "+(spot==null?"none":spot.id()));
+            var target=target(id);
+            lookAt(target);
+            var sight=sight(target);
+            check(sight!=null&&sight.looking()&&sight.target().id().equals(id),
+                "Day "+day+" prompts "+id+" here, got "+(sight==null?"none":sight.target().id()));
             call("interactAshore");
         });
         if(film) {
@@ -200,7 +201,7 @@ public final class MorningsGpuChecks extends ApplicationAdapter {
 
         // Day 2, on foot: notebook in the bedroom, the door, breakfast, the call-back-free door, the lane, the bangka.
         startDay(2);
-        useSpot(2,"notebook",false);
+        use(2,"notebook",false);
         openBedroomDoor(2);
         walkHouse("Day 2 front door early",HousePlan.ENTRY_X,HousePlan.ENTRY_Z);
         then("Day 2 call-back",frames(3),()->{
@@ -210,11 +211,11 @@ public final class MorningsGpuChecks extends ApplicationAdapter {
         then("Day 2 call-back line",frames(30),()->capture("day2-02b-door-call-back"));
         then("Day 2 call-back ends",()->session().story().kind()==null,()->{});
         walkHouse("Day 2 to the bucket",1.10f,-1.15f);
-        useSpot(2,"bucket",false);
+        use(2,"bucket",false);
         walkHouse("Day 2 to breakfast",1.94f,-2.60f);
         then("Frame the breakfast plate",()->stand(2.30f,-3.38f,164,-39));
         then("Day 2 breakfast serving before",frames(5),()->capture("day2-breakfast-serving-before"));
-        useSpot(2,"breakfast",true);
+        use(2,"breakfast",true);
         then("Frame the empty plate",()->stand(2.30f,-3.38f,164,-39));
         then("Day 2 breakfast serving after",()->(float)get("letterboxHeight")==0,
             ()->capture("day2-breakfast-serving-after"));
@@ -228,15 +229,15 @@ public final class MorningsGpuChecks extends ApplicationAdapter {
         then("Day 2 boarding line",()->view()==ASHORE_FILM&&session().morning().sceneTime()>=1f,()->capture("day2-06-bangka-click"));
         atSea(2);
 
-        // Day 1: the house before dawn, a Spot and the shore with Papa.
+        // Day 1: the house before dawn, a Task and the shore with Papa.
         startDay(1);
         walkHouse("Day 1 to Vincent",1.25f,-1.83f);
-        useSpot(1,"vincent",true);
+        use(1,"vincent",true);
         walkHouse("Day 1 to breakfast",1.94f,-2.60f);
-        useSpot(1,"breakfast",false);
+        use(1,"breakfast",false);
         then("Day 1 breakfast ends",()->view()==VILLAGE&&!session().morning().cutsceneActive(),()->{});
         walkHouse("Day 1 to the bucket",2.53f,-3.66f);
-        useSpot(1,"bucket",false);
+        use(1,"bucket",false);
         then("Day 1 bucket ends",()->view()==VILLAGE&&!session().morning().cutsceneActive(),()->{});
         leaveHouse(1,false);
         then("Day 1 near the shore",()->set("villagePosition",new VillageLayout.Point(-12,-6)));
@@ -251,31 +252,31 @@ public final class MorningsGpuChecks extends ApplicationAdapter {
             if(d==5) {
                 then("Day 5 look at the bed",()->stand(4.75f,-1.53f,90,-42));
                 then("Day 5 Vincent asleep",frames(4),()->{
-                    check(session().morning().nearbySpot(position())==null,"Sleeping Vincent has no prompt");
+                    var near=session().morning().sight(position(),(float)get("yaw"),(float)get("pitch"),HousePlan.SLAB+Reach.ADULT_EYE);
+                    check(near==null||near.target() instanceof Artifact,"Sleeping Vincent has no prompt");
                     capture("day5-02-vincent-asleep");
                 });
             }
             openBedroomDoor(d);
-            var spots=new ArrayList<AshoreDirector.Spot>();
-            then("Day "+d+" spots",()->spots.addAll(session().morning().spots()));
+            var targets=new ArrayList<Reach.Target>();
+            then("Day "+d+" Tasks and Artifacts",()->{
+                targets.addAll(session().morning().tasks());
+                session().morning().artifacts().stream()
+                    .filter(a->a.id().equals("vincent-bed")||a.id().equals("exam-result")).forEach(targets::add);
+            });
             for(int i=0;i<(d==5?2:3);i++) {
                 int index=i;
-                then("Day "+d+" spot "+i,()->{
-                    var s=spots.get(index);
-                    if(s.id().equals("exam-result"))stand(s.x(),s.z(),0,29);
-                    else stand(s.x(),s.z(),180,-8);
-                });
-                then("Day "+d+" use spot "+i,frames(3),()->{
-                    var s=spots.get(index);
-            lookAt(s);
-            float eye=HousePlan.SLAB+(d==1?com.mariana.render.EyeHeight.CHILD_STANDING:com.mariana.render.EyeHeight.ADULT_STANDING);
-            check(session().morning().nearbySpot(position(),(float)get("yaw"),(float)get("pitch"),eye)==s,"Day "+d+" prompts "+s.id());
-                    if(s.id().equals("vincent-bed")||s.id().equals("exam-result"))capture("day"+d+"-02-spot-"+s.id());
+                then("Day "+d+" use "+i,frames(3),()->{
+                    var t=targets.get(index);
+                    lookAt(t);
+                    var sight=sight(t);
+                    check(sight!=null&&sight.looking()&&sight.target().equals(t),"Day "+d+" prompts "+t.id());
+                    if(t.id().equals("vincent-bed")||t.id().equals("exam-result"))capture("day"+d+"-02-spot-"+t.id());
                     call("interactAshore");
                 });
-                then("Day "+d+" spot "+i+" film",()->!session().morning().cutsceneActive()&&session().story().kind()!=StoryRunner.Kind.CUTSCENE
-                    ||session().morning().sceneTime()>=1.6f,()->{if(session().morning().cutsceneActive())capture("day"+d+"-02-spot-"+spots.get(index).id());});
-                then("Day "+d+" spot "+i+" ends",()->view()==VILLAGE&&session().story().kind()==null,()->{});
+                then("Day "+d+" use "+i+" film",()->!session().morning().cutsceneActive()&&session().story().kind()!=StoryRunner.Kind.CUTSCENE
+                    ||session().morning().sceneTime()>=1.6f,()->{if(session().morning().cutsceneActive())capture("day"+d+"-02-spot-"+targets.get(index).id());});
+                then("Day "+d+" use "+i+" ends",()->view()==VILLAGE&&session().story().kind()==null,()->{});
             }
             if(d==5) {
                 // Mid-Morning reload: reload the checkpoint saved at wakeUp before boarding -> lands on the boat.
