@@ -20,9 +20,16 @@ final class CoastalArt implements Disposable {
     private final EnumMap<Fish.Species,TextureRegion> fish=new EnumMap<>(Fish.Species.class);
     final TextureRegion book, paper, logo;
     final TextureRegion fishingBand, fishingMouse;
+    final TextureRegion inkWashStrip, boatWash, promptWash, toolTile, toolTileActive, thoughtStrip;
     CoastalArt() {
         book=load("journal-book");paper=load("ledger-paper");logo=loadRegion(LOGO_PATH);
         fishingBand=load("fishing-band");fishingMouse=load("fishing-mouse");
+        inkWashStrip=loadFull("ink-wash-strip");
+        boatWash=loadFull("boat-wash");
+        promptWash=loadFull("prompt-wash");
+        toolTile=loadFull("tool-tile");
+        toolTileActive=loadFull("tool-tile-active");
+        thoughtStrip=loadFull("thought-strip");
         fish.put(Fish.Species.SARDINE,load("fish-sardine"));
         fish.put(Fish.Species.ROUND_SCAD,load("fish-round-scad"));
         fish.put(Fish.Species.MACKEREL,load("fish-mackerel"));
@@ -51,6 +58,11 @@ final class CoastalArt implements Disposable {
     }
     private TextureRegion load(String name) {
         return loadRegion("assets/coastal/"+name+".png");
+    }
+    private TextureRegion loadFull(String name) {
+        Pixmap pixels=new Pixmap(Gdx.files.internal("assets/coastal/"+name+".png"));
+        TextureRegion result=new TextureRegion(texture(pixels));
+        pixels.dispose();return result;
     }
     private TextureRegion loadRegion(String path) {
         Pixmap pixels=new Pixmap(Gdx.files.internal(path));

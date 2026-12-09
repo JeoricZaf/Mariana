@@ -3,41 +3,60 @@ package com.mariana.ui;
 import com.badlogic.gdx.graphics.Color;
 
 /**
- * The one palette and set of measures every player-facing surface shares: soft translucent slate cards
- * with hairline ivory borders and gentle rounded corners, warm ivory text, sea-foam and amber accents.
- * No textured panels: surfaces are drawn as plain rounded shapes over the live scene.
+ * Shared Hybrid C two-material oceanic harbor palette and geometry constants:
+ * deep harbor slate-navy chrome with salt ivory, sea-foam and sunlit brass over
+ * the live 3D scene; weathered harbor chart paper printed in deep sailor's ink
+ * and maritime teal for full-screen ledger sheets.
  */
 public final class CoastalStyle {
     private CoastalStyle() {}
 
-    /** Deep coastal slate: the fill of cards and pills, and the text shadow. */
-    public static final Color SLATE = Color.valueOf("0E2230");
-    /** A lifted slate for hovered and selected surfaces. */
-    public static final Color SLATE_LIGHT = Color.valueOf("1D3A49");
-    /** Warm ivory: body text and hairline borders. */
-    public static final Color IVORY = Color.valueOf("FFF4E0");
-    /** Soft sand ivory: secondary text on dark surfaces. */
-    public static final Color SAND = Color.valueOf("EADFC8");
-    /** Sea mist: muted captions and disabled controls. */
-    public static final Color MIST = Color.valueOf("B3C7C6");
-    /** Sea-foam: the main accent (progress, done ticks, selection). */
-    public static final Color SEAFOAM = Color.valueOf("8FD6C6");
-    /** Warm amber: optional goals, the waypoint and headings that need warmth. */
-    public static final Color AMBER = Color.valueOf("F2BC72");
-    /** Soft coral: warnings. */
-    public static final Color CORAL = Color.valueOf("FF9A84");
-    /** Ink and softer pencil for the notebook's paper. */
-    public static final Color NOTEBOOK_INK = Color.valueOf("293D44");
-    public static final Color NOTEBOOK_PENCIL = Color.valueOf("526965");
+    /** Deep harbor slate-navy: live chrome, washes, shadows and left rails. */
+    public static final Color SLATE = Color.valueOf("0C1E2A");
+    /** Darker harbor slate for top/bottom chrome bars and keycap bases. */
+    public static final Color SLATE_DARK = Color.valueOf("091620");
+    /** Lifted harbor slate for hovered chrome and active controls. */
+    public static final Color SLATE_LIGHT = Color.valueOf("1B384A");
+    /** Salt ivory: primary text and crisp strokes on dark surfaces. */
+    public static final Color IVORY = Color.valueOf("FAF5EA");
+    /** Warm off-ivory: secondary copy on dark surfaces. */
+    public static final Color SAND = Color.valueOf("E7DFCE");
+    /** Sea mist: captions, metadata and muted controls on dark surfaces. */
+    public static final Color MIST = Color.valueOf("BDD0D3");
+    /** Sea-foam: live HUD progress, completed ticks and calm hull health. */
+    public static final Color SEAFOAM = Color.valueOf("76C5B5");
+    /** Sunlit brass: headings, compass marks, active highlights and funds. */
+    public static final Color AMBER = Color.valueOf("E4B45A");
+    /** Coral warning: hull danger, shortfall alerts and miss feedback. */
+    public static final Color CORAL = Color.valueOf("E37C68");
 
-    /** Corner radius of cards and sheets, in HUD units. */
-    public static final float RADIUS = 14;
-    /** Corner radius of small controls (key caps, rows). */
-    public static final float SMALL_RADIUS = 7;
+    /** Deep sailor's ink on harbor chart paper and Carlo's notebook. */
+    public static final Color NOTEBOOK_INK = Color.valueOf("1B323F");
+    /** Soft sailor's ink for secondary labels and descriptions on paper. */
+    public static final Color NOTEBOOK_PENCIL = Color.valueOf("4F6570");
+    /** Faint sailor's ink for maxed or disabled labels on paper. */
+    public static final Color PAPER_FAINT = Color.valueOf("7A8B91");
+    /** Maritime teal: primary interactive accent and buttons on paper. */
+    public static final Color PAPER_TEAL = Color.valueOf("1E5A66");
+    /** Highlighted maritime teal for primary button gradients and hover. */
+    public static final Color PAPER_TEAL_HI = Color.valueOf("266E7C");
+    /** Deep maritime teal for button bevels and focused control borders. */
+    public static final Color PAPER_TEAL_DARK = Color.valueOf("144049");
+    /** Antique brass for stat deltas and accents on paper. */
+    public static final Color PAPER_BRASS = Color.valueOf("9C6F22");
+    /** Muted rust warning for unaffordable prices or shortfalls on paper. */
+    public static final Color PAPER_WARN = Color.valueOf("8B4E40");
+    /** Warm sunlit cream for paper keycaps and mechanical control fills. */
+    public static final Color PAPER_CREAM = Color.valueOf("FBF6EA");
+
+    /** Corner radius of chrome panels and cards, in virtual 1280x720 units. */
+    public static final float RADIUS = 6f;
+    /** Corner radius of compact controls and keycaps. */
+    public static final float SMALL_RADIUS = 4f;
     /** Hairline border opacity on dark surfaces. */
-    public static final float HAIRLINE = .2f;
+    public static final float HAIRLINE = .22f;
     /** Card fill opacity over the live scene. */
-    public static final float CARD = .72f;
-    /** Opacity of the whole-screen dim behind a sheet. */
-    public static final float SHEET_DIM = .3f;
+    public static final float CARD = .78f;
+    /** Opacity of the full-screen dim behind full-screen modal sheets. */
+    public static final float SHEET_DIM = .64f;
 }

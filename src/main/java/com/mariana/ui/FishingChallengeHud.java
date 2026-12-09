@@ -6,125 +6,193 @@ import com.mariana.model.FishingChallenge;
 import com.mariana.model.FishingView;
 import com.mariana.model.GameSettings;
 
-/** The live ruler uses the same positions and timing windows as the fishing model. */
+/** Open taut braided fishing line HUD floating in the lower-center focal zone. */
 public final class FishingChallengeHud {
-    private static final float CENTER = 640, LEFT = 518, WIDTH = 244, CARD_BOTTOM = 96;
-    private static final float RULER = CARD_BOTTOM + 76, COUNTDOWN = RULER - 18;
+    private static final float CENTER = 640f, LEFT = 442f, WIDTH = 396f, WASH_BOTTOM = 160f;
+    private static final float RULER = WASH_BOTTOM + 64f, COUNTDOWN = RULER - 24f;
     private static final Color TEXT = CoastalStyle.IVORY;
     private static final Color TRACK = CoastalStyle.MIST;
     private static final Color BAND = CoastalStyle.SEAFOAM;
-    private static final Color CAUTION = CoastalStyle.AMBER;
-    private static final Color MARKER_EDGE = CoastalStyle.SLATE;
+    private static final Color BRASS = CoastalStyle.AMBER;
+    private static final Color CAUTION = CoastalStyle.CORAL;
+    private static final Color OUTLINE = CoastalStyle.SLATE;
+
+    private static int lastPresses = -1;
+    private static float rippleAge = 1f;
+    private static float rippleX = CENTER;
 
     private FishingChallengeHud() {}
 
     public static void draw(GameHud hud, FishingView fish, GameSettings settings) {
         FishingChallenge.View challenge = fish.challenge();
-        if(challenge.mode() == FishingChallenge.Mode.NONE) return;
+        if (challenge.mode() == FishingChallenge.Mode.NONE) {
+            lastPresses = -1;
+            rippleAge = 1f;
+            return;
+        }
 
+        // Track press hits to trigger expanding sea-foam water ripple
+        if (lastPresses >= 0 && challenge.presses() > lastPresses) {
+            rippleAge = 0f;
+            rippleX = at(challenge.mode() == FishingChallenge.Mode.TENSION || challenge.mode() == FishingChallenge.Mode.FINE_TENSION
+                ? fish.tension() : challenge.marker());
+        }
+        lastPresses = challenge.presses();
+        rippleAge = Math.min(1f, rippleAge + 0.045f);
 
-        hud.fishingShade(352,CARD_BOTTOM,576,156);
+        // Open feathered ink wash behind taut fishing line (no hard dialog box)
+        hud.fishingWash(380f, WASH_BOTTOM, 520f, 134f, 0.96f);
+
         String use = SettingsMenu.binding(settings, GameSettings.Action.USE);
         boolean click = settings.binding(GameSettings.Action.USE) == -1;
         String title = challenge.mode().label();
         String prompt = "";
         String keyPrompt = null;
         boolean mousePrompt = false;
-        switch(challenge.mode()) {
+        boolean showMarks = challenge.mode() == FishingChallenge.Mode.MASH
+            || challenge.mode() == FishingChallenge.Mode.ALTERNATE
+            || challenge.mode() == FishingChallenge.Mode.RHYTHM;
+
+        switch (challenge.mode()) {
             case TENSION, FINE_TENSION -> {
                 float tension = fish.tension();
+                boolean hot = tension < challenge.targetStart() || tension > challenge.targetEnd();
                 prompt = tension > challenge.targetEnd() ? "Release to ease off"
-                    : (click ? "Hold" : "Hold " + use) + " to reel. Release to ease off.";
+                    : (click ? "Hold" : "Hold " + use) + " to reel - release to ease off";
                 mousePrompt = click && tension <= challenge.targetEnd();
-                ruler(hud);
+                braidedLine(hud);
                 band(hud, challenge.targetStart(), challenge.targetEnd());
-                marker(hud, tension, tension < challenge.targetStart() || tension > challenge.targetEnd() ? CAUTION : TEXT);
+                float shudder = hot ? MathUtils.sin(System.nanoTime() * 1e-9f * 42f) * 2.2f : 0f;
+                bobber(hud, tension, shudder, hot ? CAUTION : BRASS);
             }
             case TIMING -> {
-                title = "Timing";
-                prompt = click ? "Click within the highlighted band" : "Press " + use + " within the band";
+                title = "Tap mark";
+                prompt = click ? "Click in the glow" : "Press " + use + " in the glow";
                 mousePrompt = click;
-                ruler(hud);
+                braidedLine(hud);
                 band(hud, challenge.targetStart(), challenge.targetEnd());
-                marker(hud, challenge.marker(), TEXT);
+                bobber(hud, challenge.marker(), 0f, BRASS);
             }
             case RHYTHM -> {
-                prompt = (click ? "Click" : "Press " + use) + " as the marker crosses each tap mark";
+                title = "Tap mark";
+                prompt = (click ? "Click" : "Press " + use) + " as the bobber crosses each mark";
                 mousePrompt = click;
-                ruler(hud);
-
+                braidedLine(hud);
                 float tolerance = challenge.beatTolerance();
-                for(float center : challenge.beats()) {
+                for (float center : challenge.beats()) {
                     band(hud, center - tolerance, center + tolerance);
-                    hud.rect(at(center) - 1, RULER - 7, 2, 14, TEXT, 1);
+                    hud.rect(at(center) - 1f, RULER - 9f, 2f, 18f, TEXT, .92f);
                 }
-                marker(hud, challenge.marker(), TEXT);
+                bobber(hud, challenge.marker(), 0f, BRASS);
             }
             case MASH -> {
-
-                prompt = "Left-click rapidly";mousePrompt = true;
-                countMarks(hud, challenge);
+                prompt = "Left-click rapidly";
+                mousePrompt = true;
+                braidedLine(hud);
+                countNodes(hud, challenge);
             }
             case SINGLE_TAP -> keyPrompt = "Space";
             case ALTERNATE -> {
                 boolean left = challenge.nextInput() == FishingChallenge.Control.LEFT;
                 keyPrompt = left ? "A" : "D";
-                countMarks(hud, challenge);
+                braidedLine(hud);
+                countNodes(hud, challenge);
             }
             case RANDOM_KEY -> keyPrompt = challenge.nextInput().label();
             default -> throw new IllegalStateException("Fishing challenge has no display");
         }
-        if(keyPrompt != null) {
-            if(challenge.duration() > 0) countdown(hud, challenge);
-            hud.fishingKeyPrompt(keyPrompt, CENTER, RULER + 34, TEXT, BAND);
+
+        if (rippleAge < 1f) {
+            float r = 10f + rippleAge * 36f;
+            hud.ring(rippleX, RULER, r * 2f, BAND, (1f - rippleAge) * 0.9f);
+        }
+
+        if (keyPrompt != null) {
+            if (challenge.duration() > 0) countdown(hud, challenge);
+            hud.fishingKeyPrompt(keyPrompt, CENTER, RULER + 36f, TEXT, BAND);
             return;
         }
-        if(challenge.mode() == FishingChallenge.Mode.MASH || challenge.mode() == FishingChallenge.Mode.ALTERNATE
-            || challenge.mode() == FishingChallenge.Mode.RHYTHM) {
-            title += "   " + challenge.presses() + " / " + challenge.requiredPresses();
+
+        if (challenge.duration() > 0) countdown(hud, challenge);
+
+        // Top row: serif title + progress mark circles
+        float titleTop = RULER + 48f;
+        if (showMarks && challenge.requiredPresses() > 0) {
+            int req = Math.min(challenge.requiredPresses(), 12);
+            float titleW = hud.textWidth("bold", title, 18.5f);
+            float marksW = req * 11f + Math.max(0, req - 1) * 6f;
+            float totalW = titleW + 14f + marksW;
+            float startX = CENTER - totalW / 2f;
+            hud.text("bold", title, startX, titleTop, 18.5f, TEXT);
+            float mx = startX + titleW + 14f + 5.5f;
+            float my = titleTop - 8f;
+            for (int i = 0; i < req; i++) {
+                boolean hit = i < challenge.presses();
+                if (hit) hud.circle(mx + i * 17f, my, 5.5f, BAND, 1f);
+                else hud.ring(mx + i * 17f, my, 11f, TEXT, .76f);
+            }
+        } else {
+            hud.centered("bold", title, CENTER, titleTop, 18.5f, TEXT);
         }
-        if(challenge.duration() > 0) countdown(hud, challenge);
-        hud.fishingLabel(title, CENTER, RULER + 40, 24, TEXT, true);
-        hud.fishingLabel(prompt, CENTER, RULER - 29, 21, TEXT, false, mousePrompt);
+
+        hud.fishingLabel(prompt, CENTER, WASH_BOTTOM + 28f, 14f, CoastalStyle.SAND, false, mousePrompt);
     }
 
     private static float at(float fraction) {
         return LEFT + WIDTH * MathUtils.clamp(fraction, 0, 1);
     }
 
-    private static void ruler(GameHud hud) {
-        hud.rect(LEFT, RULER - .75f, WIDTH, 1.5f, TRACK, .82f);
-        for(int i = 0; i <= 20; i++) {
-            float height = i % 5 == 0 ? 9 : 5;
-            hud.rect(at(i / 20f) - .75f, RULER - height / 2, 1.5f, height, TRACK, .84f);
+    private static void braidedLine(GameHud hud) {
+        float fadeW = 36f;
+        hud.horizontalGradient(LEFT, RULER - 1f, fadeW, 2f, TEXT, 0f, .52f);
+        hud.rect(LEFT + fadeW, RULER - 1f, WIDTH - fadeW * 2f, 2f, TEXT, .55f);
+        hud.horizontalGradient(LEFT + WIDTH - fadeW, RULER - 1f, fadeW, 2f, TEXT, .52f, 0f);
+        // Subtle quarter ticks along the line
+        for (int i = 1; i <= 3; i++) {
+            float x = at(i / 4f);
+            hud.rect(x - .6f, RULER - 4f, 1.2f, 8f, TRACK, .36f);
         }
     }
 
     private static void band(GameHud hud, float start, float end) {
         float left = at(start), right = at(end);
-        hud.fishingBand(left - 6, RULER - 9, right - left + 12, 18);
-        hud.rect(left, RULER - 2.5f, right - left, 5, BAND, 1);
-        hud.rect(left - .75f, RULER - 5, 1.5f, 10, TEXT, 1);
-        hud.rect(right - .75f, RULER - 5, 1.5f, 10, TEXT, 1);
+        hud.fishingBand(left - 8f, RULER - 14f, Math.max(16f, right - left + 16f), 28f);
+        hud.rect(left, RULER - 2f, Math.max(2f, right - left), 4f, BAND, .95f);
+        hud.rect(left - .75f, RULER - 6f, 1.5f, 12f, TEXT, .88f);
+        hud.rect(right - .75f, RULER - 6f, 1.5f, 12f, TEXT, .88f);
     }
 
-    private static void marker(GameHud hud, float fraction, Color color) {
-        float x = at(fraction);
-        hud.rect(x - 2.5f, RULER - 14, 5, 28, MARKER_EDGE, .95f);
-        hud.rect(x - 1.25f, RULER - 13, 2.5f, 26, color, 1);
+    /** Hand-inked cork/brass bobber gliding along the braided fishing line. */
+    private static void bobber(GameHud hud, float fraction, float shudderX, Color topColor) {
+        float x = at(fraction) + shudderX;
+        // Drop shadow halo
+        hud.circle(x, RULER, 12f, OUTLINE, .45f);
+        // Vertical quill stem
+        hud.rect(x - 1f, RULER - 16f, 2f, 32f, TEXT, .95f);
+        // Outer dark ink rim
+        hud.circle(x, RULER + 2f, 8.6f, OUTLINE, .95f);
+        // Upper brass/cork body
+        hud.circle(x, RULER + 2f, 7.0f, topColor, 1f);
+        // Lower ivory float band
+        hud.rect(x - 5.5f, RULER - 3f, 11f, 3.5f, TEXT, .95f);
+        // Small sea-foam bead at stem base
+        hud.circle(x, RULER - 10f, 3.2f, OUTLINE, .95f);
+        hud.circle(x, RULER - 10f, 2.2f, BAND, 1f);
     }
 
-    private static void countMarks(GameHud hud, FishingChallenge.View challenge) {
-        for(int i = 0; i < challenge.requiredPresses(); i++) {
-            float x = at((i + .5f) / challenge.requiredPresses());
+    private static void countNodes(GameHud hud, FishingChallenge.View challenge) {
+        int total = Math.max(1, challenge.requiredPresses());
+        for (int i = 0; i < total; i++) {
+            float x = at((i + .5f) / total);
             boolean done = i < challenge.presses();
-            hud.rect(x - 9, RULER - 2, 18, 4, done ? BAND : TRACK, done ? 1 : .44f);
+            if (done) hud.circle(x, RULER, 6.5f, BAND, 1f);
+            else hud.ring(x, RULER, 12f, TRACK, .65f);
         }
     }
 
     private static void countdown(GameHud hud, FishingChallenge.View challenge) {
-        float remaining = 1 - MathUtils.clamp(challenge.elapsed() / challenge.duration(), 0, 1);
-        hud.rect(LEFT, COUNTDOWN, WIDTH, 1.5f, TRACK, .3f);
-        hud.rect(LEFT, COUNTDOWN, WIDTH * remaining, 1.5f, remaining < .25f ? CAUTION : TEXT, .85f);
+        float remaining = 1f - MathUtils.clamp(challenge.elapsed() / challenge.duration(), 0, 1);
+        hud.rect(LEFT + 40f, COUNTDOWN, WIDTH - 80f, 2f, TRACK, .24f);
+        hud.rect(LEFT + 40f, COUNTDOWN, (WIDTH - 80f) * remaining, 2f, remaining < .25f ? CAUTION : BAND, .86f);
     }
 }

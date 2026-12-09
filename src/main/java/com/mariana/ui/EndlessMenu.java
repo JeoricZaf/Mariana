@@ -1,19 +1,16 @@
 package com.mariana.ui;
 
-import com.badlogic.gdx.graphics.Color;
 import com.mariana.model.EndlessDifficulty;
-import com.mariana.model.Fish;
 import com.mariana.model.EndlessRunStats;
+import com.mariana.model.Fish;
 import com.mariana.model.GameSession.FailureCause;
 import com.mariana.model.UpgradeId;
 import java.util.List;
 
-/** Front-end panels for an Endless run. This class presents data only; the game owns all state changes. */
-public final class EndlessMenu {
-    private static final Color TEAL = CoastalStyle.SEAFOAM;
-    private static final Color GOLD = CoastalStyle.AMBER;
-    private static final Color FAINT = CoastalStyle.MIST;
+import static com.mariana.ui.GameHud.*;
 
+/** Front-end panels for an Endless run on cohesive harbor ledger sheets. */
+public final class EndlessMenu {
     public record DifficultyResult(EndlessDifficulty difficulty, boolean start, boolean back) {}
 
     public enum SummaryAction { NONE, NEW_RUN, MAIN_MENU, QUIT }
@@ -21,75 +18,87 @@ public final class EndlessMenu {
     private EndlessDifficulty selected = EndlessDifficulty.MEDIUM;
 
     public DifficultyResult drawDifficulty(GameHud h, boolean inputReady) {
-        h.sheet(125, 58, 1030, 604);
-        h.text("display", "Endless", 174, 615, 44, GameHud.PAPER);
-        h.text("body", "Choose a difficulty", 177, 555, 23, FAINT);
+        h.ledgerDialog(136, 62, 1008, 596, "Endless", "Fish, upgrade, and survive");
+
+        h.text("bold", "Choose a difficulty", 180, 566, 17f, PAPER_SOFT);
+        h.rect(180, 540, 920, 1.5f, PAPER_INK, .28f);
 
         EndlessDifficulty[] modes = EndlessDifficulty.values();
-        float y = 412;
+        float startY = 446f;
         for (int i = 0; i < modes.length; i++) {
             EndlessDifficulty mode = modes[i];
             boolean active = selected == mode;
-            float rowY = y - i * 88;
-            h.card(176, rowY, 928, 70, active ? 1 : .55f);
-            if (active) h.circle(190, rowY + 41, 3, TEAL, 1);
-            h.text("bold", mode.title(), 203, rowY + 48, 22, active ? TEAL : GameHud.PAPER);
-            h.text("body", description(mode), 203, rowY + 24, 15, FAINT);
-            if (h.button("Select " + mode.title(), "", 875, rowY + 11, 194, 46,
-                    inputReady, false) && inputReady) selected = mode;
+            float rowY = startY - i * 96f;
+            if (h.paperSelectRow("Select " + mode.title(), 180, rowY, 920, 78, active, inputReady) && inputReady) {
+                selected = mode;
+            }
+            h.text("bold", mode.title(), 216, rowY + 56, 20f, active ? PAPER_TEAL : PAPER_INK);
+            h.text("body", description(mode), 216, rowY + 28, 15.5f, PAPER_SOFT);
+            h.textRight("uibold", active ? "Selected" : "Choose", 1080, rowY + 46, 14f, active ? PAPER_TEAL : PAPER_FAINT);
         }
-        boolean back = h.button("Back", "Esc", 176, 91, 250, 55, inputReady, false);
-        boolean start = h.button("Start Endless", "", 824, 91, 280, 55, inputReady, true);
+
+        // Docked bottom dark chrome bar
+        h.paperMode(false);
+        boolean back = h.chromeButton("Back", "Esc", 156, 70, 148, 32, inputReady, false);
+        boolean start = h.chromeButton("Start Endless", "Enter", 904, 70, 220, 32, inputReady, true);
         return new DifficultyResult(selected, start && inputReady, back && inputReady);
     }
 
-    /** Draws a run recap and returns one requested navigation action. */
+    /** Draws a run recap on a two-column harbor ledger sheet. */
     public SummaryAction drawSummary(GameHud h, EndlessRunStats.Snapshot s, int balance, EndlessDifficulty difficulty,
                                      FailureCause failure, boolean inputReady) {
-        h.sheet(70, 38, 1140, 644);
-        h.text("bold", "Endless / " + difficulty.title(), 108, 648, 16, TEAL);
-        h.text("display", failure == null ? "Run ended" : "Lost at sea", 108, 617, 36, GameHud.PAPER);
-        h.text("body", failure == null ? "Balance  PHP " + balance : failureLabel(failure) + "  /  Balance  PHP " + balance,
-            108, 572, 16, FAINT);
+        String title = failure == null ? "Run ended" : "Lost at sea";
+        String sub = "Endless / " + difficulty.title() + (failure == null ? "" : " / " + failureLabel(failure));
+        h.ledgerShell(title, sub, "Final balance", "PHP " + balance, true);
 
-        stat(h, "FISH LANDED", Integer.toString(s.totalFish()), 110, 479);
-        stat(h, "MONEY EARNED", "PHP " + s.moneyEarned(), 388, 479);
-        stat(h, "DISASTERS SURVIVED", Integer.toString(s.disastersSurvived()), 666, 479);
-        stat(h, "DAYS COMPLETED", Integer.toString(s.daysCompleted()), 944, 479);
+        // Top 4 harbor metric plates
+        float mx = 86f, mw = 264f, gap = 18f;
+        h.statusMetric("Fish landed", Integer.toString(s.totalFish()), mx, 542f, mw);
+        h.statusMetric("Money earned", "PHP " + s.moneyEarned(), mx + (mw + gap), 542f, mw);
+        h.statusMetric("Disasters survived", Integer.toString(s.disastersSurvived()), mx + 2 * (mw + gap), 542f, mw);
+        h.statusMetric("Days completed", Integer.toString(s.daysCompleted()), mx + 3 * (mw + gap), 542f, mw);
 
-        h.text("bold", "CATCH BY SPECIES", 112, 447, 16, TEAL);
-        h.inkRule(112, 425, 500, FAINT, .22f);
+        // Two-column ledger breakdown
+        h.rect(640f, 108f, 1.5f, 412f, PAPER_INK, .24f);
+
+        // Left: Catch by species
+        h.text("bold", "Catch by species", 88f, 514f, 18f, PAPER_INK);
+        h.rect(88f, 488f, 520f, 1.5f, PAPER_INK, .65f);
         List<Fish.Species> species = Fish.Species.active();
         for (int i = 0; i < species.size(); i++) {
             Fish.Species fish = species.get(i);
-            float y = 398 - i * 35;
-            h.fishSketch(fish, 118, y - 15, 44, FAINT);
-            h.text("body", fish.displayName(), 180, y + 3, 17, GameHud.PAPER);
-            h.centered("bold", Integer.toString(s.speciesCounts().getOrDefault(fish, 0)), 574, y + 3, 17, GOLD);
+            float rowTop = 472f - i * 54f;
+            float rowBot = rowTop - 48f;
+            h.rect(88f, rowBot, 520f, 1f, PAPER_INK, .14f);
+            h.fishSketch(fish, 96f, rowBot + 24f, 54f, PAPER_INK);
+            h.text("bold", fish.displayName(), 164f, rowBot + 31f, 16f, PAPER_INK);
+            h.textRight("uibold", Integer.toString(s.speciesCounts().getOrDefault(fish, 0)), 600f, rowBot + 31f, 16.5f, PAPER_TEAL);
         }
 
-        h.text("bold", "UPGRADES", 666, 447, 16, TEAL);
-        h.inkRule(666, 425, 500, FAINT, .22f);
-        if (s.upgradesAcquired() == 0) h.text("body", "No upgrades acquired", 670, 397, 16, FAINT);
-        List<UpgradeId> upgradeIds = List.of(UpgradeId.values());
-        int shown = 0;
-        for (UpgradeId upgrade : upgradeIds) {
-            int levels = s.upgradeCounts().getOrDefault(upgrade, 0);
-            if (levels == 0) continue;
-            h.text("body", upgrade.title() + "  ×" + levels, 670, 397 - shown * 37, 16, GameHud.PAPER);
-            shown++;
+        // Right: Upgrades installed
+        h.text("bold", "Upgrades fitted", 672f, 514f, 18f, PAPER_INK);
+        h.rect(672f, 488f, 520f, 1.5f, PAPER_INK, .65f);
+        if (s.upgradesAcquired() == 0) {
+            h.text("body", "No upgrades acquired on this run.", 674f, 464f, 16f, PAPER_SOFT);
+        } else {
+            int shown = 0;
+            for (UpgradeId upgrade : UpgradeId.values()) {
+                int levels = s.upgradeCounts().getOrDefault(upgrade, 0);
+                if (levels == 0) continue;
+                float ry = 468f - shown * 46f;
+                h.text("bold", upgrade.title(), 674f, ry, 16f, PAPER_INK);
+                h.textRight("uibold", "Tier " + levels, 1188f, ry, 15.5f, PAPER_TEAL);
+                h.rect(672f, ry - 26f, 520f, 1f, PAPER_INK, .14f);
+                shown++;
+            }
         }
-        h.inkRule(110, 158, 1060, FAINT, .2f);
-        if (h.button("Sail again", "", 110, 80, 270, 58, inputReady, true)) return SummaryAction.NEW_RUN;
-        if (h.button("Return to title", "", 405, 80, 300, 58, inputReady, false)) return SummaryAction.MAIN_MENU;
-        if (h.button("Quit game", "", 730, 80, 270, 58, inputReady, false)) return SummaryAction.QUIT;
+
+        // Docked bottom dark chrome bar
+        h.paperMode(false);
+        if (h.chromeButton("Quit game", "", 72f, 29f, 142f, 32f, inputReady, false)) return SummaryAction.QUIT;
+        if (h.chromeButton("Return to title", "", 796f, 29f, 184f, 32f, inputReady, false)) return SummaryAction.MAIN_MENU;
+        if (h.chromeButton("Sail again", "Enter", 994f, 29f, 214f, 32f, inputReady, true)) return SummaryAction.NEW_RUN;
         return SummaryAction.NONE;
-    }
-
-    private static void stat(GameHud h, String label, String value, float x, float y) {
-        h.panel(x, y, 246, 72, .75f);
-        h.text("bold", label, x + 14, y + 58, 14, TEAL);
-        h.text("bold", value, x + 14, y + 33, 24, GameHud.PAPER);
     }
 
     private static String description(EndlessDifficulty difficulty) {
@@ -102,9 +111,9 @@ public final class EndlessMenu {
 
     private static String failureLabel(FailureCause failure) {
         return switch (failure) {
-            case FLOODING -> "The boat sank";
+            case FLOODING -> "The bangka sank";
             case SHARK -> "Shark damage broke the hull";
-            case WAVE -> "The boat capsized";
+            case WAVE -> "The bangka capsized";
             case HEATSTROKE -> "Fatal heat exposure";
             case HULL -> "The hull broke apart";
         };
