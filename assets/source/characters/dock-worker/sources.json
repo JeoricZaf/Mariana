@@ -1,8 +1,8 @@
 {
   "file": "dock-worker.blend",
   "source_artifact": "Mariana character pack face-variety rebuild on the Part 1 Actions",
-  "sha256": "8da5f53e82c09008862359128555b6d1ef63c85950c16b10104015d2d2933ead",
-  "size_bytes": 19572511,
+  "sha256": "08eb303210dbfa67417d233d379ea64c198e50febf57324a7628afbd8023e6e7",
+  "size_bytes": 18669102,
   "runtime_actions": [
     "idle-subtle",
     "idle-talking",

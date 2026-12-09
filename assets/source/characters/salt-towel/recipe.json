@@ -11,7 +11,7 @@
     "elvs_male_trouser_short_2": "silt"
   },
   "hair": "short02",
-  "brows": "eyebrow001",
+  "brows": "eyebrow005",
   "shoes": "elvs_male_flip_flop_sandals1",
   "eyes": "low-poly",
   "wardrobe_detail": "towel",
@@ -46,15 +46,22 @@
   ],
   "face": {
     "head-round": 0.4,
-    "lr-eye-trans-out": 0.25,
-    "nose-scale-horiz-incr": 0.4,
-    "nose-scale-vert-decr": 0.3,
-    "nose-point-up": 0.3,
     "lr-ear-flap-incr": 0.5,
     "chin-height-decr": 0.2,
     "chin-width-decr": 0.2,
     "lr-cheek-volume-incr": 0.3,
-    "eyebrows-angle-up": 0.2
+    "lr-eye-trans-out": 0.8,
+    "lr-eye-height2-incr": 0.5,
+    "lr-eye-height1-incr": 0.4,
+    "lr-eye-corner2-down": 0.3,
+    "lr-eye-eyefold-up": 0.4,
+    "eyebrows-trans-up": 0.5,
+    "nose-scale-horiz-incr": 0.5,
+    "nose-scale-vert-decr": 0.6,
+    "nose-point-up": 0.7,
+    "nose-nostrils-angle-up": 0.6,
+    "nose-width2-incr": 0.3,
+    "nose-greek-decr": 0.5
   },
   "skin_detail": {
     "tone": {
@@ -73,5 +80,6 @@
         ]
       }
     ]
-  }
+  },
+  "brow_detail": {}
 }

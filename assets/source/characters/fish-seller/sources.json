@@ -1,8 +1,8 @@
 {
   "file": "fish-seller.blend",
   "source_artifact": "Mariana character pack face-variety rebuild on the Part 1 Actions",
-  "sha256": "44b2061b495f8ad9d085af7d1095c4d089cae887b579af3f0b3634042c0ef380",
-  "size_bytes": 21900334,
+  "sha256": "6addf09d4fa26d5d2ed712a93034862dfe735a17879f975005e1d9955deaccc9",
+  "size_bytes": 22619602,
   "runtime_actions": [
     "idle-subtle",
     "idle-talking",

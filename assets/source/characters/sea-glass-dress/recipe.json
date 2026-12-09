@@ -36,19 +36,29 @@
   ],
   "face": {
     "head-oval": 0.3,
-    "lr-eye-scale-incr": 0.3,
-    "nose-point-up": 0.3,
-    "nose-scale-horiz-decr": 0.2,
     "lr-cheek-volume-incr": 0.3,
     "chin-height-decr": 0.1,
     "mouth-scale-horiz-decr": 0.2,
     "mouth-upperlip-volume-incr": 0.2,
-    "lr-ear-scale-decr": 0.2
+    "lr-ear-scale-decr": 0.2,
+    "lr-eye-scale-incr": 0.45,
+    "lr-eye-corner1-down": 0.8,
+    "lr-eye-corner2-up": 0.3,
+    "lr-eye-trans-out": 0.3,
+    "eyebrows-angle-up": 0.4,
+    "nose-scale-vert-decr": 0.6,
+    "nose-point-width-incr": 0.6,
+    "nose-greek-decr": 0.8,
+    "nose-compression-compress": 0.4,
+    "nose-point-up": 0.3
   },
   "skin_detail": {
     "tone": {
       "lightness": -0.12,
       "warmth": 0.04
     }
+  },
+  "brow_detail": {
+    "thickness": -1
   }
 }

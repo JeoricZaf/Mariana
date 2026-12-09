@@ -1,8 +1,8 @@
 {
   "file": "madder-wrap.blend",
   "source_artifact": "Mariana character pack face-variety rebuild on the Part 1 Actions",
-  "sha256": "245f4dd9d7bf2d260c4f37e846f6fce311e6d50f8b8426d44c61d0e71f21e04c",
-  "size_bytes": 17527370,
+  "sha256": "55950b6cd73d4b86b0a677c0157375abd53c4cf430a4737c0cfe69f14f5c3e73",
+  "size_bytes": 18153749,
   "runtime_actions": [
     "idle-subtle",
     "idle-talking",
