@@ -193,7 +193,9 @@ public final class MarianaGame extends ApplicationAdapter {
     private List<VillageLayout.Point> houseRoute = List.of();
     private int houseWaypoint;
     private boolean sleepAsked;
-    private AshoreDirector.Spot approachSpot;
+    private Task approachTask;
+    /** A Task or Artifact in reach but not looked at shows its prompt this faintly, without a key. */
+    private static final float FAINT_PROMPT=.42f;
     private final PerspectiveCamera shotPose = new PerspectiveCamera();
     private final PerspectiveCamera filmOrigin = new PerspectiveCamera();
     private final Vector3 filmVector = new Vector3();
@@ -1394,11 +1396,20 @@ public final class MarianaGame extends ApplicationAdapter {
         return standingHouseEye()+bob+jumpHeight+offset;
     }
 
-    private AshoreDirector.Spot eligibleAshoreSpot() {
+    /** Carlo's eye for looking at Tasks and Artifacts: house-local height indoors, village height outdoors. */
+    private float reachEye() {
+        if(AshoreDirector.indoors(villagePosition))return houseEye();
+        float bob=steadyCamera?0:MathUtils.sin(walkTime)*.025f;
+        return AshoreDirector.outdoorFloor(villagePosition)
+            +(firstMorning()?EyeHeight.CHILD_STANDING:EyeHeight.ADULT_STANDING)+bob+jumpHeight;
+    }
+
+    /** The Task or Artifact in reach, and whether Carlo is looking at it. */
+    private Reach.Sight ashoreSight() {
         var morning=session.morning();
-        if(morning!=null)return morning.nearbySpot(villagePosition,yaw,pitch,houseEye());
+        if(morning!=null)return morning.sight(villagePosition,yaw,pitch,reachEye());
         var home=session.ashore();
-        return home==null?null:home.nearbySpot(villagePosition,yaw,pitch,houseEye());
+        return home==null?null:home.sight(villagePosition,yaw,pitch,reachEye());
     }
 
     private void interactAshore() {
@@ -1416,7 +1427,7 @@ public final class MarianaGame extends ApplicationAdapter {
         }
         if(session.morning()!=null) {
             var morning=session.morning();
-            if(morning.useSpot(villagePosition,yaw,pitch,houseEye())) {
+            if(morning.use(villagePosition,yaw,pitch,reachEye())) {
                 if(morning.cutsceneActive())beginMorningFilm();
             } else if(morning.board(villagePosition))beginMorningFilm();
             return;
@@ -1424,10 +1435,11 @@ public final class MarianaGame extends ApplicationAdapter {
         if(walkingHome())return;
         if(session.talkAshore(villagePosition))return;
         var home=session.ashore();
-        var spot=eligibleAshoreSpot();
-        if(spot!=null) {
-            if(home.openingShot(spot).isEmpty())home.use(spot);
-            else approach(spot);
+        var sight=ashoreSight();
+        if(sight!=null&&sight.looking()) {
+            var target=sight.target();
+            if(home.openingShot(target).isEmpty())home.use(target);
+            else if(target instanceof Task task)approach(task);
             return;
         }
         if(sleepAsked) {
@@ -1448,14 +1460,14 @@ public final class MarianaGame extends ApplicationAdapter {
     }
 
     /** Control is taken: Carlo walks to the first shot's eye, then the view settles into it. */
-    private void approach(AshoreDirector.Spot spot) {
-        boolean news=session.ashore().watchingNews(spot);
+    private void approach(Task task) {
+        boolean news=session.ashore().watchingNews(task);
         houseRoute=session.houseRoute(villagePosition,news?HousePlan.NEWS_APPROACH_X:HousePlan.DINNER_APPROACH_X,
             news?HousePlan.NEWS_SEAT_Z:HousePlan.DINNER_APPROACH_Z);
         if(houseRoute.isEmpty())return;
-        houseWaypoint=0;approachSpot=spot;settleTime=0;sleepAsked=false;
+        houseWaypoint=0;approachTask=task;settleTime=0;sleepAsked=false;
         shotPose.viewportWidth=camera.viewportWidth;shotPose.viewportHeight=camera.viewportHeight;
-        HomecomingDirector.houseOpening(shotPose,session.ashore().openingShot(spot));
+        HomecomingDirector.houseOpening(shotPose,session.ashore().openingShot(task));
         beginFilm(false);
         homecoming=HomecomingView.APPROACH;
     }
@@ -1487,7 +1499,7 @@ public final class MarianaGame extends ApplicationAdapter {
             }
             settleTime+=dt;
             if(settleTime<SETTLE)return;
-            session.ashore().use(approachSpot);
+            session.ashore().use(approachTask);
             homecoming=session.ashore().filming()?HomecomingView.ASHORE_FILM:HomecomingView.VILLAGE;
             if(walkingAshore())captureCursor(true);
             return;
@@ -2145,7 +2157,7 @@ public final class MarianaGame extends ApplicationAdapter {
         return !title&&session!=null&&session.phase()==GameSession.Phase.STORY&&!session.practiceMode()&&!session.endlessMode()
             &&!loading.active()&&!timeSkip.active()&&homecoming!=HomecomingView.CINEMATIC;
     }
-    /** Skip: the Morning's required Spots count as done and Carlo fades straight to the bangka at sea. */
+    /** Skip: the Morning's required Tasks count as done and Carlo fades straight to the bangka at sea. */
     private void skipMorning() {
         if(!morningSkippable())return;
         paused=false;fadeAction=null;wakeTime=0;sleepAsked=false;
@@ -2750,7 +2762,8 @@ public final class MarianaGame extends ApplicationAdapter {
 
         if(speaking)return;
         var neighbour=storyVillage()?home.nearby(villagePosition,session.tunaCaughtOnDayThree()):null;
-        var spot=eligibleAshoreSpot();
+        var sight=ashoreSight();
+        var looked=sight!=null&&sight.looking()?sight.target():null;
         String interactKey=key(GameSettings.Action.INTERACT);
         var destination=AshoreDirector.frontDoorDestination(villagePosition);
         var door=nearbyRoomDoor();
@@ -2759,7 +2772,7 @@ public final class MarianaGame extends ApplicationAdapter {
             :walkingHome()?""
             :sleepAsked?"Sleep until tomorrow? (Esc No)"
             :neighbour!=null?"Talk to "+neighbour.name()
-            :spot!=null?spot.prompt()
+            :looked!=null?looked.prompt()
             :bedOffered()?"Go to sleep"
             :morning!=null&&AshoreDirector.indoors(villagePosition)?""
             :morning!=null&&morning.withPapa()?""
@@ -2768,6 +2781,8 @@ public final class MarianaGame extends ApplicationAdapter {
             :evening&&villagePosition.near(VillageLayout.SHOP,VillageLayout.REACH)?"Bangka upgrades"
             :!evening&&villagePosition.near(VillageLayout.LANDING,VillageLayout.REACH)?"Head out to sea"
             :"";
+        // In reach but not looked at: a faint hint, with no key, of what looking at it would offer.
+        if(action.isEmpty()&&sight!=null&&!walkingHome())hud.reticlePrompt(null,sight.target().prompt(),FAINT_PROMPT);
         if(action.isEmpty())return;
         hud.reticlePrompt(interactKey,action,1f);
     }

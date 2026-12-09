@@ -89,10 +89,11 @@ final class RealisticAssets implements Disposable {
             // Skin maps already paint brows; the separate brow mesh floats off the face.
             for (var node : model.nodes) dropBrowParts(node);
         }
+        // Character exporters reserve cutouts for hair and brows; a prop named *-decal is paint whose map carries alpha.
+        boolean decal = file.path().startsWith("models/prop/") && file.nameWithoutExtension().endsWith("-decal");
         for (var material : model.materials) {
-            if (file.path().startsWith("models/characters/") && material.id.startsWith("cutout-")) {
-                // Character exporters reserve cutouts for hair and brows.
-                material.set(FloatAttribute.createAlphaTest(.42f));
+            if (decal || file.path().startsWith("models/characters/") && material.id.startsWith("cutout-")) {
+                material.set(FloatAttribute.createAlphaTest(decal ? .5f : .42f));
                 material.set(new BlendingAttribute(false, GL20.GL_ONE, GL20.GL_ZERO, 1));
             }
         }

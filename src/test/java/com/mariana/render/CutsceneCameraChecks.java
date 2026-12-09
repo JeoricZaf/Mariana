@@ -39,8 +39,8 @@ public final class CutsceneCameraChecks {
                 scene.ashore = game.ashore();
                 if (day == 1) scene.ashore.enterFirstHome();
                 int films = 0;
-                for (int spot = -1; spot < scene.ashore.spots().size(); spot++) {
-                if (spot >= 0) scene.ashore.use(scene.ashore.spots().get(spot));
+                for (int task = -1; task < scene.ashore.tasks().size(); task++) {
+                if (task >= 0) scene.ashore.use(scene.ashore.tasks().get(task));
                 Vector3 previous = null;
                 if (scene.ashore.filming()) films++;
                 while (scene.ashore.filming()) {

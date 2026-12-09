@@ -32,7 +32,7 @@ final class NpcRoutineChecks {
                 "Day " + day + ": Maria starts the Morning on her scripted mark");
 
             morning.follow(OUTDOORS);
-            var before = run(morning::tend, () -> NpcStaging.house(morning), morning.chores(), 110, morning.spots(), day);
+            var before = run(morning::tend, () -> NpcStaging.house(morning), morning.chores(), 110, morning.tasks(), day);
             check(before.stations.containsAll(EnumSet.of(Station.COUNTER, Station.FRIDGE, Station.TABLE)),
                 "Day " + day + ": before breakfast Maria cooks, checks the fridge and lays the table " + before.stations);
             check(Set.copyOf(HouseChores.BEFORE.stream().map(HouseChores.Task::station).filter(s -> s != null).toList())
@@ -41,7 +41,7 @@ final class NpcRoutineChecks {
                 "Day " + day + ": the pre-meal chores vary her clips " + before.moves);
 
             // Carlo comes to the table: she returns to her mark and turns to him.
-            var breakfast = spot(morning.spots(), "breakfast");
+            var breakfast = task(morning.tasks(), "breakfast");
             awayFromMark(morning::tend, morning.chores());
             morning.follow(breakfast.world());
             for (int i = 0; i < 30 * 12 && !morning.chores().atAnchor(); i++) morning.tend(FRAME);
@@ -49,9 +49,9 @@ final class NpcRoutineChecks {
             var waiting = NpcStaging.maria(NpcStaging.house(morning));
             check(morning.chores().atAnchor() && waiting.x() == scripted.x() && waiting.z() == scripted.z()
                 && waiting.look() == Look.CARLO, "Day " + day + ": Maria waits at her mark and looks at Carlo");
-            check(morning.nearbySpot(breakfast.world()) == breakfast, "Day " + day + ": the breakfast Spot stays usable");
+            check(StoryRunnerChecks.sees(morning, breakfast), "Day " + day + ": the breakfast Task stays usable");
 
-            check(morning.useSpot(breakfast.world()) && morning.cutsceneActive(), "Day " + day + ": breakfast starts");
+            check(StoryRunnerChecks.use(morning, breakfast) && morning.cutsceneActive(), "Day " + day + ": breakfast starts");
             check(NpcStaging.maria(NpcStaging.house(morning)).equals(NpcStaging.maria(NpcStaging.scriptedHouse(morning))),
                 "Day " + day + ": the breakfast film holds Maria's scripted pose");
             morning.tend(FRAME);
@@ -61,12 +61,12 @@ final class NpcRoutineChecks {
 
             morning.follow(OUTDOORS);
             if (day == 3) {
-                var banner = spot(morning.spots(), "banner");
-                check(morning.useSpot(banner.world()), "Day 3: the banner film starts");
+                var banner = task(morning.tasks(), "banner");
+                check(StoryRunnerChecks.use(morning, banner), "Day 3: the banner film starts");
                 for (int i = 0; i < 40 && (morning.cutsceneActive() || game.story().kind() != null); i++) morning.advance(15);
                 morning.follow(OUTDOORS);
             }
-            var after = run(morning::tend, () -> NpcStaging.house(morning), morning.chores(), 150, morning.spots(), day);
+            var after = run(morning::tend, () -> NpcStaging.house(morning), morning.chores(), 150, morning.tasks(), day);
             check(after.stations.size() >= 3 && after.stations.contains(Station.COUNTER)
                 && after.stations.contains(Station.FRIDGE), "Day " + day + ": after breakfast she clears and tidies " + after.stations);
             check(after.moves.contains(Move.CARRY) && after.moves.contains(Move.PLACE),
@@ -80,7 +80,7 @@ final class NpcRoutineChecks {
         game.wakeForMorning();
         var morning = game.morning();
         for (int i = 0; i < 40 && (morning.cutsceneActive() || game.story().kind() != null); i++) morning.advance(15);
-        check(morning.useSpot(spot(morning.spots(), "breakfast").world()), "Day 2: breakfast first");
+        check(StoryRunnerChecks.use(morning, task(morning.tasks(), "breakfast")), "Day 2: breakfast first");
         for (int i = 0; i < 40 && (morning.cutsceneActive() || game.story().kind() != null); i++) morning.advance(15);
         morning.follow(OUTDOORS);
         var chores = morning.chores();
@@ -109,10 +109,10 @@ final class NpcRoutineChecks {
         home.follow(VillageLayout.LANDING, OUTDOORS);
         var scripted = NpcStaging.maria(NpcStaging.scriptedHouse(home));
         check(NpcStaging.maria(home.houseCast()).equals(scripted), "Day 2: Maria starts at her dinner chair");
-        var before = run(home::tend, home::houseCast, home.chores(), 110, home.spots(), 2);
+        var before = run(home::tend, home::houseCast, home.chores(), 110, home.tasks(), 2);
         check(before.stations.contains(Station.COUNTER) && before.moves.contains(Move.HOLD),
             "Day 2: Maria cooks before dinner " + before.stations);
-        var dinner = spot(home.spots(), "dinner");
+        var dinner = task(home.tasks(), "dinner");
         home.follow(OUTDOORS, dinner.world());
         for (int i = 0; i < 30 * 12 && !home.chores().atAnchor(); i++) home.tend(FRAME);
         check(home.chores().atAnchor() && NpcStaging.maria(home.houseCast()).seating() > 0,
@@ -123,7 +123,7 @@ final class NpcRoutineChecks {
             "Day 2: the dinner film holds her scripted pose");
         while (home.filming()) home.advance(home.lineDuration() + .01f);
         home.follow(dinner.world(), OUTDOORS);
-        var after = run(home::tend, home::houseCast, home.chores(), 150, home.spots(), 2);
+        var after = run(home::tend, home::houseCast, home.chores(), 150, home.tasks(), 2);
         check(after.stations.contains(Station.TABLE) && after.moves.contains(Move.CARRY),
             "Day 2: Maria clears the table after dinner " + after.stations);
 
@@ -131,7 +131,7 @@ final class NpcRoutineChecks {
         var evening = three.land(3);
         evening.follow(VillageLayout.LANDING, OUTDOORS);
         awayFromMark(evening::tend, evening.chores());
-        var talk = spot(evening.spots(), "talk-to-mama");
+        var talk = task(evening.tasks(), "talk-to-mama");
         check(evening.use(talk) && three.speaker().equals("Maria"), "Day 3: Mama starts talking");
         var at = new Point(evening.chores().x(), evening.chores().z());
         evening.follow(OUTDOORS, talk.world());
@@ -141,17 +141,17 @@ final class NpcRoutineChecks {
             && (talking.move() == Move.TALK || talking.move() == Move.SIT_TALK), "Day 3: Mama talks from where she works");
         while (three.kind() != null) three.advanceLine();
         evening.follow(talk.world(), OUTDOORS);
-        var tidy = run(evening::tend, evening::houseCast, evening.chores(), 120, evening.spots(), 3);
+        var tidy = run(evening::tend, evening::houseCast, evening.chores(), 120, evening.tasks(), 3);
         check(tidy.stations.size() >= 3, "Day 3: after the talk Maria tidies " + tidy.stations);
 
         var four = StoryRunner.load(4).land(4);
         four.follow(VillageLayout.LANDING, OUTDOORS);
-        var waiting = run(four::tend, four::houseCast, four.chores(), 120, four.spots(), 4);
+        var waiting = run(four::tend, four::houseCast, four.chores(), 120, four.tasks(), 4);
         check(waiting.stations.size() >= 2 && !waiting.stations.contains(Station.COUNTER),
-            "Day 4: Maria works around Vincent and his Spot " + waiting.stations);
-        four.use(spot(four.spots(), "vincent"));
+            "Day 4: Maria works around Vincent and his Task " + waiting.stations);
+        four.use(task(four.tasks(), "vincent"));
         while (four.filming()) four.advance(four.lineDuration() + .01f);
-        four.use(spot(four.spots(), "tv"));
+        four.use(task(four.tasks(), "tv"));
         while (four.filming()) four.advance(four.lineDuration() + .01f);
         check(four.powerOut(), "Day 4: the blackout follows the news");
         for (int i = 0; i < 30 * 20; i++) four.tend(FRAME);
@@ -285,7 +285,7 @@ final class NpcRoutineChecks {
 
     /** Tick a house for some seconds; every frame Maria must stand on open floor clear of doors and family. */
     private static Sample run(java.util.function.Consumer<Float> tend, java.util.function.Supplier<NpcStaging.House> house,
-                              HouseChores chores, float seconds, List<AshoreDirector.Spot> spots, int day) {
+                              HouseChores chores, float seconds, List<Task> tasks, int day) {
         var stations = EnumSet.noneOf(Station.class);
         var moves = EnumSet.noneOf(Move.class);
         for (int i = 0; i < seconds / FRAME; i++) {
@@ -306,9 +306,9 @@ final class NpcRoutineChecks {
                 check(Math.hypot(other.x() - maria.x(), other.z() - maria.z()) >= .49, "Day " + day + ": Maria walks around " + other.id());
             var station = chores.station();
             if (station != null && station.at().near(new Point(maria.x(), maria.z()), .01f))
-                for (var spot : spots)
-                    check(Math.hypot(spot.x() - maria.x(), spot.z() - maria.z()) >= .44,
-                        "Day " + day + ": Maria does not work on top of the " + spot.id() + " Spot");
+                for (var task : tasks)
+                    check(Math.hypot(task.bounds().x() - maria.x(), task.bounds().z() - maria.z()) >= .44,
+                        "Day " + day + ": Maria does not work on top of the " + task.id() + " Task");
         }
         return new Sample(stations, moves);
     }
@@ -323,8 +323,8 @@ final class NpcRoutineChecks {
         return move == Move.WALK || move == Move.CARRY;
     }
 
-    private static AshoreDirector.Spot spot(List<AshoreDirector.Spot> spots, String id) {
-        return spots.stream().filter(s -> s.id().equals(id)).findFirst().orElseThrow();
+    private static Task task(List<Task> tasks, String id) {
+        return tasks.stream().filter(task -> task.id().equals(id)).findFirst().orElseThrow();
     }
 
     private static Set<String> ids(List<Pose> people) {

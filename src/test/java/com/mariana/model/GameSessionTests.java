@@ -121,9 +121,10 @@ public final class GameSessionTests {
         run("family fish reserved before surplus sale", GameSessionTests::familyReservation);
         run("day one Augustin script, shipped lines and time skip", AugustinVoiceChecks::verify);
         run("story triggers queue once and expose each line in order", StoryRunnerChecks::verify);
-        run("Day 1 Morning lets Carlo choose Spots and gates the front door and Shore", StoryRunnerChecks::firstMorning);
-        run("Days 2-5 Mornings: wake, Spots, one Neighbour, the bangka, retry and reload at sea", StoryRunnerChecks::laterMornings);
-        run("Morning Spots and triggers never collide with the evening", StoryRunnerChecks::morningTriggersStayInTheMorning);
+        run("Tasks and Artifacts: reach to the object, gaze anywhere on it, faint prompt, usable floor every Day", ReachChecks::verify);
+        run("Day 1 Morning lets Carlo choose Tasks and gates the front door and Shore", StoryRunnerChecks::firstMorning);
+        run("Days 2-5 Mornings: wake, Tasks, one Neighbour, the bangka, retry and reload at sea", StoryRunnerChecks::laterMornings);
+        run("Morning Tasks and triggers never collide with the evening", StoryRunnerChecks::morningTriggersStayInTheMorning);
         run("House door travel, waiting and Day 1 arrival checkpoints", StoryRunnerChecks::houseDoorsAndArrivalSave);
         run("Left click skips cutscene lines after a guard", StoryRunnerChecks::skipLine);
         run("Every speaker has a voice blip and the samples ship", VoiceBlipsChecks::everySpeakerVoiced);
@@ -149,7 +150,7 @@ public final class GameSessionTests {
         run("Day 4 cuts off the TV before any warning", StoryRunnerChecks::weatherHandoff);
         run("present-day scripts reflect Papa's death", StoryRunnerChecks::papaAndMamaNames);
         run("Day 5 HUD and forecast keep the storm unnamed before the radio", StoryRunnerChecks::weatherBeforeRadio);
-        run("Carlo walks bed to door to boat; house spots, bed gate and resume points", StoryRunnerChecks::houseWalk);
+        run("Carlo walks bed to door to boat; house Tasks, bed gate and resume points", StoryRunnerChecks::houseWalk);
         run("session routes day start, catch, and shore to story scenes", GameSessionTests::storyEvents);
         run("Day 3 tuna is catchable and optional", GameSessionTests::tunaGoal);
         run("Day 4 unidentified fish is unique and survives a checkpoint", GameSessionTests::oddFish);

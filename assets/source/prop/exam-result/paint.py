@@ -50,7 +50,7 @@ def make():
     d.line((m, H * .138, W - m, H * .138), fill=navy, width=6)
     d.line((m, H * .146, W - m, H * .146), fill=navy, width=2)
     mp.text(d, (W / 2, H * .180), "CIVIL ENGINEER LICENSURE EXAMINATION", mp.font("sans-bold", H * .025), ink)
-    mp.text(d, (W / 2, H * .207), "Held on NOVEMBER 2026", mp.font("lora", H * .019, "SemiBold"), ink)
+    mp.text(d, (W / 2, H * .207), "Held in NOVEMBER", mp.font("lora", H * .019, "SemiBold"), ink)
     body = ("The Professional Regulation Commission (PRC) announces that 4,618 out of 10,254 passed",
             "the Civil Engineer Licensure Examination given by the Board of Civil Engineering",
             "in Manila and all regional testing centers.")

@@ -131,15 +131,15 @@ public final class WaveOneGameplayChecks {
         GameSession game = GameSession.startStory(500 + day, day);
         check(game.wakeForMorning(), "Day " + day + " wakes into its Morning");
         var morning = game.morning();
-        var spots = morning.spots();
+        var tasks = morning.tasks();
         StoryRunner story = game.story();
         check(game.skipMorning(), "Day " + day + " Morning skips");
         check(game.phase() == GameSession.Phase.PLAYING && game.morning() == null && game.morningPlayed(), "Day " + day + " is at sea");
-        for (var spot : spots)
-            if (spot.required()) check(story.anyCompletedFor(spot.trigger()), "Day " + day + " required Spot " + spot.id() + " counts as done");
+        for (var task : tasks)
+            if (task.required()) check(story.anyCompletedFor(task.trigger()), "Day " + day + " required Task " + task.id() + " counts as done");
         check(story.completed(MorningDirector.WAKE), "Day " + day + " wake scene counts as done");
         check(story.kind() == null || !story.sceneId().startsWith("morning-")
-                && spots.stream().noneMatch(spot -> spot.id().equals(story.sceneId())),
+                && tasks.stream().noneMatch(task -> task.id().equals(story.sceneId())),
             "Day " + day + " nothing from the Morning plays at sea");
         check(!game.skipMorning(), "Day " + day + " Skip does nothing at sea");
 
@@ -155,9 +155,9 @@ public final class WaveOneGameplayChecks {
         var ashore = game.ashore();
         check(ashore != null, "Day " + day + " lands ashore");
         if (day == 1) return; // Day 1's evening is the walk home with Papa and its films
-        for (var spot : ashore.spots()) {
-            if (!spot.required()) continue;
-            check(ashore.use(spot), "Day " + day + " Ashore Spot " + spot.id() + " is usable after a skipped Morning");
+        for (var task : ashore.tasks()) {
+            if (!task.required()) continue;
+            check(ashore.use(task), "Day " + day + " Ashore Task " + task.id() + " is usable after a skipped Morning");
             for (int i = 0; i < 400 && game.story().kind() != null; i++) ashore.advance(1f);
         }
         check(ashore.bedReady(), "Day " + day + " bed is ready after the evening");
@@ -169,7 +169,7 @@ public final class WaveOneGameplayChecks {
         GameSession game = GameSession.startStory(61, 3);
         game.wakeForMorning();
         var morning = game.morning();
-        var breakfast = morning.spots().stream().filter(s -> s.id().equals("breakfast")).findFirst().orElseThrow();
+        var breakfast = morning.tasks().stream().filter(task -> task.id().equals("breakfast")).findFirst().orElseThrow();
         while (game.story().kind() != null) game.story().advanceLine(); // the wake monologue
         game.story().fire(breakfast.trigger());
         check(morning.cutsceneActive(), "Breakfast cutscene is playing");
