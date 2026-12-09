@@ -99,9 +99,10 @@ public final class CoastalUiGpuChecks extends ApplicationAdapter {
             }
             if(frame==20)session.cancelFishing();
             if(frame==22||frame==23){dayTwoMorningCard();session=(GameSession)get("session");}
+            if(frame==23)renderInput(Input.Keys.ESCAPE,true,false);
             if(frame>=17&&frame<=19)renderInput(Input.Keys.D,frame==17,frame==19);
             else if(frame==20||frame==21)renderInput(Input.Keys.M,true,false);
-            else if(frame==22)renderInput(Input.Keys.ENTER,true,false);
+            else if(frame==22)renderInput(-1,false,true);
             else if(frame==23)renderInput(-1,false,true);
             else game.render();
             if(frame>=17&&frame<=18)check(session.phase()==GameSession.Phase.PLAYING,"Holding D keeps the day active");
@@ -112,8 +113,8 @@ public final class CoastalUiGpuChecks extends ApplicationAdapter {
                 while(session.foodUnits()<session.foodTarget())land.invoke(session,new Fish(9000+session.catchCount(),Fish.Species.SARDINE));
             }
             if(frame==21)check(session.phase()==GameSession.Phase.SHOP,"M settles the day once the goal is met");
-            if(frame==22)check(session.morning()!=null&&get("fadeAction")==null,"Enter wakes Carlo without activating Skip");
-            if(frame==23)check(session.morning()==null&&get("fadeAction")!=null,"Clicking corner Skip begins the fade to the bangka");
+            if(frame==22)check(session.morning()!=null&&get("fadeAction")==null,"Unpaused Morning card has no visible Skip button");
+            if(frame==23)check(session.morning()==null&&get("fadeAction")!=null,"Clicking Skip in the Escape pause menu begins the fade to the bangka");
             switch(frame) {
                 case 0 -> capture("title");case 1 -> capture("hud");case 2 -> capture("catch-log");
                 case 4 -> capture("settings");case 5 -> capture("pause");case 6 -> capture("discovery");

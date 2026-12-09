@@ -190,7 +190,6 @@ final class AshoreScene implements Disposable {
             default -> { }
         }
         batch.end();
-        if (night && opening > .97f) actors.pageLabel(camera, TABLE.x + .01f, TABLE_TOP + .027f, TABLE.z + .078f);
     }
 
     /**

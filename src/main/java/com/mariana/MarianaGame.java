@@ -527,8 +527,7 @@ public final class MarianaGame extends ApplicationAdapter {
             else if(showingSummary&&!paused&&!help&&!credits)drawDaySummary();
             else if(showingEnding)drawEndingCutscene();
             else if(showingAshoreFilm) {
-                if(!scene.cutsceneOpening&&!session.story().line().isEmpty())drawStoryLine(storyLineAge(),1,-125);
-                if(session.morning()!=null&&morningSkippable()&&fadeAction==null&&hud.skipCorner(!cursorCaptured))skipMorning();
+                if(!paused&&!help&&!credits&&!scene.cutsceneOpening&&!session.story().line().isEmpty())drawStoryLine(storyLineAge(),1,-125);
             }
             else if(!paused&&!help&&!credits&&session!=null) {
                 switch(session.phase()) {
@@ -1188,7 +1187,7 @@ public final class MarianaGame extends ApplicationAdapter {
             &&previousPhase!=GameSession.Phase.FAILED)return;
         if(catchLogOpen){if(Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))closeCatchLog();return;}
         if(!title&&endingCutscene())return;
-        if(homecoming==HomecomingView.CINEMATIC||homecoming==HomecomingView.ASHORE_FILM||homecoming==HomecomingView.APPROACH
+        if(homecoming==HomecomingView.CINEMATIC||homecoming==HomecomingView.ASHORE_FILM&&(session==null||session.morning()==null)||homecoming==HomecomingView.APPROACH
             ||timeSkip.active()||fadeAction!=null)return;
         if(help){
             if(bindingInputConsumed||settingsMenu.capturing())return;
@@ -1213,7 +1212,7 @@ public final class MarianaGame extends ApplicationAdapter {
             else if(ashore()&&!paused&&!walkingAshore()) {
                 homecoming=HomecomingView.VILLAGE;captureCursor(true);
             }
-            else if(!title&&(isPlaying()||walkingAshore()||session.endlessMode()&&homecoming==HomecomingView.SHOP)){
+            else if(!title&&(isPlaying()||walkingAshore()||morningSkippable()||session.endlessMode()&&homecoming==HomecomingView.SHOP)){
                 paused=!paused;captureCursor(!paused&&(isPlaying()||walkingAshore()));if(paused){hud.resetFocus();saveCheckpoint();}
             }
             else if(homecoming==HomecomingView.SUMMARY)return;
@@ -2099,7 +2098,6 @@ public final class MarianaGame extends ApplicationAdapter {
         hud.centeredWrap("body",session.day().story(),640,372,760,18,fade(MUTED,ramp(t,2.4f,1.4f)));
         // Practice skips the house: one labelled button, also what tools/agent.py clicks.
         if(session.practiceMode()){if(hud.button("Step onto the deck","Begin Day "+session.dayNumber(),440,96,400,62,true,true))beginDay();return;}
-        if(morningSkippable()&&fadeAction==null&&hud.skipCorner(true)){skipMorning();return;}
         if(t<4.2f)return;
         float pulse=.62f+.38f*MathUtils.sin(visualTime*2.1f);
         hud.centered("body",session.practiceMode()?"Click to begin":"Click to wake up",640,124,15,fade(MUTED,ramp(t,4.2f,1.2f)*pulse));
@@ -2367,7 +2365,6 @@ public final class MarianaGame extends ApplicationAdapter {
         List<String> lines=augustin.lines("card");
         for(int i=0;i<lines.size();i++)hud.centered("body",lines.get(i),640,410-i*30,18,fade(MUTED,ramp(t,2.4f+i*1.2f,1.4f)));
         float promptAt=openingAt()+3f;
-        if(morningSkippable()&&fadeAction==null&&hud.skipCorner(true)){skipMorning();return;}
         if(t<promptAt)return;
         float pulse=.62f+.38f*MathUtils.sin(visualTime*2.1f);
         hud.centered("body",augustin.text("card.prompt","Click to begin"),640,124,15,fade(MUTED,ramp(t,promptAt,1.2f)*pulse));
@@ -2673,7 +2670,6 @@ public final class MarianaGame extends ApplicationAdapter {
     }
 
     private void drawVillagePrompt() {
-        if(session.morning()!=null&&!paused&&morningSkippable()&&fadeAction==null&&hud.skipCorner(!cursorCaptured))skipMorning();
         boolean speaking=session.story().kind()==StoryRunner.Kind.MONOLOGUE;
         if(speaking)drawStoryLine(session.story().lineAge(),1,-115);
         if(!walkingAshore()||wakeTime>0||fadeAction!=null||ashoreReveal>0)return;
@@ -2925,7 +2921,7 @@ public final class MarianaGame extends ApplicationAdapter {
             hud.menuStyle(false);
             return;
         }
-        if(hud.button(walkingAshore()?"Return to the village":"Return to the deck","",90,335,420,60,true,true)) {paused=false;captureCursor(true);}
+        if(hud.button(walkingAshore()?"Return to the village":morningSkippable()?"Resume morning":"Return to the deck","",90,335,420,60,true,true)) {paused=false;captureCursor(isPlaying()||walkingAshore());}
 
         if(hud.button("Settings","",90,271,420,48,true,false))openSettings();
         if(hud.button(unreadLog?"Carlo's notebook / new sketch":"Carlo's notebook",session.catchLog().entries().size()+" fish groups sketched",90,210,420,50,true,false))openCatchLog();
@@ -2936,7 +2932,7 @@ public final class MarianaGame extends ApplicationAdapter {
             if(hud.button("Finish Day",ready?"M":"Goal not met",1104,24,150,44,ready,false))finishDay();
         }
         // The Morning's Skip shares Finish Day's corner; the two never show together.
-        if(morningSkippable()&&hud.skipCorner(true)){hud.menuStyle(false);skipMorning();return;}
+        if(morningSkippable()&&hud.skipCorner()){hud.menuStyle(false);skipMorning();return;}
         hud.menuStyle(false);
     }
     private String bindingText(String text){

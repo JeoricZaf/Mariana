@@ -551,17 +551,15 @@ public final class GameHud implements Disposable {
     }
 
     /**
-     * The Morning's Skip control in the bottom-right corner. Clickable when {@code clickable}; on foot,
-     * with the cursor captured, it shows the Esc hint instead. Returns true on a click.
+     * The Morning's Skip control in the pause menu's bottom-right corner. Returns true on a click.
      */
-    public boolean skipCorner(boolean clickable) {
-        // Mouse only: it never takes keyboard focus, so Enter or Space on the Morning card still wakes Carlo.
+    public boolean skipCorner() {
+        // Mouse only: it never takes keyboard focus, so Enter on the pause menu still resumes.
         float x=1150,y=24,w=106,h=40;
-        if(inventory!=null) {Vector2 a=viewport.project(new Vector2(x,y+h)),b=viewport.project(new Vector2(x+w,y));inventory.button("Skip",a.x,Gdx.graphics.getHeight()-a.y,b.x-a.x,a.y-b.y,clickable&&interactive);}
-        boolean hover=clickable&&interactive&&mouse.x>=x&&mouse.x<=x+w&&mouse.y>=y&&mouse.y<=y+h;
+        if(inventory!=null) {Vector2 a=viewport.project(new Vector2(x,y+h)),b=viewport.project(new Vector2(x+w,y));inventory.button("Skip",a.x,Gdx.graphics.getHeight()-a.y,b.x-a.x,a.y-b.y,interactive);}
+        boolean hover=interactive&&mouse.x>=x&&mouse.x<=x+w&&mouse.y>=y&&mouse.y<=y+h;
         surface(roundFill,roundEdge,x,y,w,h,hover?PANEL:INK,hover?.88f:.55f,hover?TEAL:PAPER,hover?.6f:CoastalStyle.HAIRLINE);
-        if(clickable)centered(hover?"bold":"body","Skip",x+w/2,y+27,15,hover?MENU_IVORY:PAPER);
-        else {key("Esc",x+10,y+6,PAPER);text("body","Skip",x+52,y+27,15,PAPER);}
+        centered(hover?"bold":"body","Skip",x+w/2,y+27,15,hover?MENU_IVORY:PAPER);
         if(hover&&clicked){clicked=false;return true;}
         return false;
     }
