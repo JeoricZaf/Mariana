@@ -31,12 +31,12 @@ class StoryBriefTests(TestCase):
                     "day.name=Test Day",
                     "day.story=A fresh test story.",
                     "scenes=prop-note, talk-kuya",
-                    "house.spots=old-photo",
-                    "spot.old-photo=Look at old photo | 1.5 | -2.0",
+                    "house.tasks=old-photo",
+                    "task.old-photo=Look at old photo | living | 1.5 1.2 -2.0 | .3 .3 .05",
                     "shore.neighbours=kuya",
                     "neighbour.kuya=Kuya | -5.0 | 8.0",
                     "scene.prop-note.kind=MONOLOGUE",
-                    "scene.prop-note.trigger=spot-old-photo",
+                    "scene.prop-note.trigger=task-old-photo",
                     "scene.prop-note.line.1=Carlo | Still here.",
                     "scene.talk-kuya.kind=CUTSCENE",
                     "scene.talk-kuya.trigger=neighbour-kuya",
@@ -44,14 +44,28 @@ class StoryBriefTests(TestCase):
                 ]),
                 encoding="utf-8",
             )
+            (story_dir / "artifacts.properties").write_text(
+                "\n".join([
+                    "artifacts=net, hat",
+                    "artifact.net=Look at the net | living | 1 1 -1 | .5 .5 .5",
+                    "artifact.net.line=Carlo | Papa's net.",
+                    "artifact.hat= | living | 2 1.7 -.2 | .3 .3 .1",
+                    "artifact.hat.days=2-5",
+                ]),
+                encoding="utf-8",
+            )
             days, ramp = story_brief.load_days(story_dir=story_dir, day_config_java=story_dir / "missing.java")
             self.assertEqual(len(days), 1)
             self.assertEqual(ramp, {})
             d = days[0]
-            self.assertEqual(d["spots"][0]["id"], "old-photo")
-            self.assertEqual(d["spots"][0]["label"], "Look at old photo")
-            self.assertFalse(d["spots"][0]["required"])
-            self.assertEqual(d["spots"][0]["scenes"], ["prop-note"])
+            self.assertEqual(d["tasks"][0]["id"], "old-photo")
+            self.assertEqual(d["tasks"][0]["label"], "Look at old photo")
+            self.assertEqual((d["tasks"][0]["place"], d["tasks"][0]["y"]), ("living", 1.2))
+            self.assertFalse(d["tasks"][0]["required"])
+            self.assertEqual(d["tasks"][0]["scenes"], ["prop-note"])
+            self.assertEqual([a["id"] for a in d["artifacts"]], ["net"], "the hat is only there from Day 2")
+            self.assertIn({"id": "net", "kind": "MONOLOGUE", "trigger": "artifact-net", "speakers": ["Carlo"],
+                           "lines": [{"speaker": "Carlo", "text": "Papa's net."}]}, d["scenes"])
             self.assertEqual(d["neighbours"][0]["name"], "Kuya")
             self.assertEqual(d["neighbours"][0]["scenes"], ["talk-kuya"])
 

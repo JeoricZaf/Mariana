@@ -110,7 +110,7 @@ public final class CoastalUiGpuChecks extends ApplicationAdapter {
             if(frame==20) {
                 check(session.phase()==GameSession.Phase.PLAYING,"M leaves an unfinished Story day active");
                 var land=GameSession.class.getDeclaredMethod("landCatch",Fish.class);land.setAccessible(true);
-                while(session.foodUnits()<session.foodTarget())land.invoke(session,new Fish(9000+session.catchCount(),Fish.Species.SARDINE));
+                while(!session.provisionCovered())land.invoke(session,new Fish(9000+session.catchCount(),Fish.Species.SARDINE));
             }
             if(frame==21)check(session.phase()==GameSession.Phase.SHOP,"M settles the day once the goal is met");
             if(frame==22)check(session.morning()!=null&&get("fadeAction")==null,"Unpaused Morning card has no visible Skip button");

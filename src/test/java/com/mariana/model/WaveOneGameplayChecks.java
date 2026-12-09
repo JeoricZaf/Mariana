@@ -83,22 +83,24 @@ public final class WaveOneGameplayChecks {
         GameSession story = GameSession.startStory(43, 2);
         story.skipMorning();
         check(story.phase() == GameSession.Phase.PLAYING, "Day 2 at sea");
-        check(story.finishDayShortfall().equals("Catch 10 more fish before heading home."), "Unmet goal names the fish still needed");
+        check(story.finishDayShortfall().equals("Catch 600 g more for the family before heading home."), "Unmet provision names the weight still needed");
         check(!story.finishDayEarly() && story.phase() == GameSession.Phase.PLAYING, "M is refused while the goal is unmet");
-        land(story, Fish.Species.SARDINE, 9);
-        check(story.finishDayShortfall().startsWith("Catch 1 more fish"), "The count follows the catch");
+        land(story, Fish.Species.SARDINE, 6);
+        check(story.finishDayShortfall().equals("Catch 60 g more for the family before heading home."), "The weight follows the catch");
         land(story, Fish.Species.SARDINE, 1);
-        check(story.finishDayShortfall().isEmpty() && story.finishDayEarly() && story.phase() == GameSession.Phase.SHOP,
-            "Once the goal is met, M settles the day");
+        check(story.finishDayShortfall().isEmpty() && story.finishDayEarly() && story.awaitingShoreChoice(),
+            "Once the provision is covered, M heads ashore to keep or sell");
+        story.settle();
+        check(story.phase() == GameSession.Phase.SHOP, "The choice settles the day");
 
         GameSession three = GameSession.startStory(44, 3);
         three.skipMorning();
-        land(three, Fish.Species.SARDINE, three.foodTarget());
+        land(three, Fish.Species.SARDINE, (three.need().foodGrams() + Fish.Species.SARDINE.typicalGrams() - 1) / Fish.Species.SARDINE.typicalGrams());
         check(three.finishDayShortfall().isEmpty(), "The Day 3 tuna stays optional");
 
         GameSession four = GameSession.startStory(45, 4);
         four.skipMorning();
-        land(four, Fish.Species.SARDINE, four.foodTarget());
+        land(four, Fish.Species.SARDINE, (four.need().foodGrams() + Fish.Species.SARDINE.typicalGrams() - 1) / Fish.Species.SARDINE.typicalGrams());
         check(four.finishDayShortfall().equals("Catch the strange fish before heading home."), "Day 4 waits for the fish without a name");
         check(!four.finishDayEarly(), "Day 4 M is refused without the strange fish");
         land(four, Fish.Species.UNIDENTIFIED, 1);
@@ -117,26 +119,27 @@ public final class WaveOneGameplayChecks {
         GameSession story = GameSession.startStory(46, 3);
         story.skipMorning();
         check(!story.finishDayShortfall().isEmpty(), "Day 3 starts short of its goal");
-        check(story.forceFinishDay() && story.phase() == GameSession.Phase.SHOP && story.settlement() != null,
-            "skip day settles the day past an unmet goal");
+        check(story.forceFinishDay() && story.awaitingShoreChoice(), "skip day ends the day past an unmet goal");
+        story.settle();
+        check(story.phase() == GameSession.Phase.SHOP && story.settlement() != null, "skip day settles with the suggested keep-or-sell split");
 
         GameSession morning = GameSession.startStory(47, 2);
-        check(morning.forceFinishDay() && morning.phase() == GameSession.Phase.SHOP, "skip day from the Morning skips it and settles");
+        check(morning.forceFinishDay() && morning.awaitingShoreChoice(), "skip day from the Morning skips it to the shore");
     }
 
     private static void morningSkip(int day) throws Exception {
         GameSession game = GameSession.startStory(500 + day, day);
         check(game.wakeForMorning(), "Day " + day + " wakes into its Morning");
         var morning = game.morning();
-        var spots = morning.spots();
+        var tasks = morning.tasks();
         StoryRunner story = game.story();
         check(game.skipMorning(), "Day " + day + " Morning skips");
         check(game.phase() == GameSession.Phase.PLAYING && game.morning() == null && game.morningPlayed(), "Day " + day + " is at sea");
-        for (var spot : spots)
-            if (spot.required()) check(story.anyCompletedFor(spot.trigger()), "Day " + day + " required Spot " + spot.id() + " counts as done");
+        for (var task : tasks)
+            if (task.required()) check(story.anyCompletedFor(task.trigger()), "Day " + day + " required Task " + task.id() + " counts as done");
         check(story.completed(MorningDirector.WAKE), "Day " + day + " wake scene counts as done");
         check(story.kind() == null || !story.sceneId().startsWith("morning-")
-                && spots.stream().noneMatch(spot -> spot.id().equals(story.sceneId())),
+                && tasks.stream().noneMatch(task -> task.id().equals(story.sceneId())),
             "Day " + day + " nothing from the Morning plays at sea");
         check(!game.skipMorning(), "Day " + day + " Skip does nothing at sea");
 
@@ -145,14 +148,16 @@ public final class WaveOneGameplayChecks {
             check(game.phase() == GameSession.Phase.WON, "Day 5 still reaches its ending");
             return;
         }
+        check(game.phase() == GameSession.Phase.SHOP || day >= 2 && game.awaitingShoreChoice(), "Day " + day + " settles or waits to keep or sell");
+        if (game.awaitingShoreChoice()) game.settle();
         check(game.phase() == GameSession.Phase.SHOP, "Day " + day + " settles");
         game.reachShore();
         var ashore = game.ashore();
         check(ashore != null, "Day " + day + " lands ashore");
         if (day == 1) return; // Day 1's evening is the walk home with Papa and its films
-        for (var spot : ashore.spots()) {
-            if (!spot.required()) continue;
-            check(ashore.use(spot), "Day " + day + " Ashore Spot " + spot.id() + " is usable after a skipped Morning");
+        for (var task : ashore.tasks()) {
+            if (!task.required()) continue;
+            check(ashore.use(task), "Day " + day + " Ashore Task " + task.id() + " is usable after a skipped Morning");
             for (int i = 0; i < 400 && game.story().kind() != null; i++) ashore.advance(1f);
         }
         check(ashore.bedReady(), "Day " + day + " bed is ready after the evening");
@@ -164,7 +169,7 @@ public final class WaveOneGameplayChecks {
         GameSession game = GameSession.startStory(61, 3);
         game.wakeForMorning();
         var morning = game.morning();
-        var breakfast = morning.spots().stream().filter(s -> s.id().equals("breakfast")).findFirst().orElseThrow();
+        var breakfast = morning.tasks().stream().filter(task -> task.id().equals("breakfast")).findFirst().orElseThrow();
         while (game.story().kind() != null) game.story().advanceLine(); // the wake monologue
         game.story().fire(breakfast.trigger());
         check(morning.cutsceneActive(), "Breakfast cutscene is playing");

@@ -2,7 +2,7 @@
   "slug": "brick-jersey",
   "units": "m",
   "axes": "runtime Y up, +Z forward",
-  "bindHeight": 1.6497674800702953,
+  "bindHeight": 1.648061,
   "standingHeight": 1.6324652349576354,
   "seatY": 0.41608279943466187,
   "EDGE_Z": 0.22572000324726105,

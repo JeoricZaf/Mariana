@@ -48,21 +48,22 @@ public final class HouseChores {
         task(Station.DISPENSER, Move.WALK, Move.PLACE, 2.0f, Move.IDLE, 1.6f),
         task(null, Move.WALK, Move.IDLE, 7f));
 
-    /** Carlo this close to her, or to a Spot that stages her, gets her attention. */
+    /** Carlo this close to her, or to a Task that stages her, gets her attention. */
     public static final float NOTICE = 1.8f;
     private static final float RELEASE = 2.4f, WALK_SPEED = .9f, CARRY_SPEED = .75f, TURN_RATE = 260;
-    private static final float FIRST_REST = 4f, SPOT_CLEARANCE = .45f, CAST_CLEARANCE = .6f, CAST_BODY = .5f;
+    private static final float FIRST_REST = 4f, MARK_CLEARANCE = .45f, CAST_CLEARANCE = .6f, CAST_BODY = .5f;
     private static final float MAIN_EDGE = 3.45f;
 
     /**
      * What the house is doing this frame.
      * anchor: Maria's scripted pose; hold: a film or scripted moment pins her there;
      * after: her meal or talk with Carlo is done; talking: she speaks in a monologue;
-     * carlo: Carlo in house metres, or null outdoors; calling: pending Spots whose films stage her;
-     * spots: every Spot and floor prop to keep clear; others: the rest of the family's marks.
+     * carlo: Carlo in house metres, or null outdoors; calling: pending Tasks whose films stage her, where their
+     * object or person is; marks: every Task's object and the floor props, to keep clear; others: the rest of the
+     * family's marks.
      */
     public record Scene(Pose anchor, boolean hold, boolean after, boolean talking, Point carlo,
-                        List<Point> calling, List<Point> spots, List<Point> others) {}
+                        List<Point> calling, List<Point> marks, List<Point> others) {}
 
     private enum Mode { REST, WALK, WORK }
 
@@ -99,7 +100,7 @@ public final class HouseChores {
         if (!Float.isFinite(dt) || dt <= 0) return;
         carlo = next.carlo();
         float distance = carlo == null ? Float.POSITIVE_INFINITY : (float)Math.hypot(carlo.x() - x, carlo.z() - z);
-        boolean called = carlo != null && next.calling().stream().anyMatch(spot -> spot.near(carlo, NOTICE));
+        boolean called = carlo != null && next.calling().stream().anyMatch(mark -> mark.near(carlo, NOTICE));
         if (distance < NOTICE || called) attentive = true;
         else if (distance > RELEASE) attentive = false;
         talking = next.talking();
@@ -315,7 +316,7 @@ public final class HouseChores {
     boolean usable(Station station) {
         Point at = station.at();
         if (!allows(at)) return false;
-        for (Point spot : scene.spots()) if (spot.near(at, SPOT_CLEARANCE)) return false;
+        for (Point mark : scene.marks()) if (mark.near(at, MARK_CLEARANCE)) return false;
         for (Point other : scene.others()) if (other.near(at, CAST_CLEARANCE)) return false;
         return true;
     }

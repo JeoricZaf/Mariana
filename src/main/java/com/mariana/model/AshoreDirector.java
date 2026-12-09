@@ -4,29 +4,23 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Properties;
-import java.util.Set;
 
 import static com.mariana.model.AugustinVoice.required;
 
-/** Advances the home films, the evening's house interactions and the Day 3 neighbours. */
+/** Advances the home films, the evening's Tasks and Artifacts and the Day 3 neighbours. */
 public final class AshoreDirector {
     public static final float FRONT_X = -20.10f, HOUSE_Z = 23.60f;
 
     public record Neighbour(String id, String name, VillageLayout.Point position) {}
-    /** A house-local place Carlo can interact with; it fires the trigger {@code spot-<id>}. */
-    public record Spot(String id, String prompt, float x, float z, boolean required) {
-        public String trigger() { return "spot-" + id; }
-        public VillageLayout.Point world() { return toWorld(x, z); }
-    }
-    public static final float SPOT_REACH = 1.1f, BED_REACH = 1.2f;
+    public static final float BED_REACH = 1.2f;
     /** A Neighbour stops her chores and looks at Carlo within this distance. */
     public static final float NEIGHBOUR_NOTICE = 3f;
-    private static final float LOOK_COS = .82f;
 
     private final StoryRunner story;
     private final int day;
     private final List<Neighbour> neighbours;
-    private final List<Spot> spots;
+    private final List<Task> tasks;
+    private final List<Artifact> artifacts;
     private final String banner;
     private float lineTime, shotTime;
     private record Footstep(VillageLayout.Point at, double distance) {}
@@ -39,11 +33,13 @@ public final class AshoreDirector {
     private VillageLayout.Point carlo;
     private float clock, neighbourClock;
 
-    AshoreDirector(int day, StoryRunner story, List<Neighbour> neighbours, List<Spot> spots, String banner) {
+    AshoreDirector(int day, StoryRunner story, List<Neighbour> neighbours, List<Task> tasks, List<Artifact> artifacts,
+                   String banner) {
         this.day = day;
         this.story = story;
         this.neighbours = neighbours;
-        this.spots = spots;
+        this.tasks = tasks;
+        this.artifacts = artifacts;
         this.banner = banner;
         if (walkingHome()) {
             augustin = new VillageLayout.Point(VillageLayout.LANDING.x()+.52f, VillageLayout.LANDING.z());
@@ -59,25 +55,6 @@ public final class AshoreDirector {
         if (!Float.isFinite(x) || !Float.isFinite(z) || !VillageLayout.walkable(x, z) || !allowsWalking(x, z))
             throw new IllegalArgumentException("Neighbour must stand on a walkable path: " + id);
         return new Neighbour(id, AugustinVoice.plain(fields[0]), new VillageLayout.Point(x, z));
-    }
-
-    static Spot spot(Properties script, String id, Set<String> requiredIds, boolean configured) {
-        String[] fields = required(script, "spot." + id).split("\\|", -1);
-        if (fields.length != 3) throw new IllegalArgumentException("Expected prompt | x | z for spot " + id);
-        float x = Float.parseFloat(fields[1].trim()), z = Float.parseFloat(fields[2].trim());
-        if (!Float.isFinite(x) || !Float.isFinite(z) || !HousePlan.inside(x, z) || !HousePlan.open(x, z))
-            throw new IllegalArgumentException("Spot must stand on open house floor: " + id);
-        boolean required = configured ? requiredIds.contains(id) : hasCutsceneFor(script, id);
-        return new Spot(id, AugustinVoice.plain(fields[0]), x, z, required);
-    }
-
-    private static boolean hasCutsceneFor(Properties script, String id) {
-        for (String scene : script.getProperty("scenes", "").split(",")) {
-            String prefix = "scene." + scene.trim() + ".";
-            if (script.getProperty(prefix + "trigger", "").equals("spot-" + id)
-                    && script.getProperty(prefix + "kind", "").equals("CUTSCENE")) return true;
-        }
-        return false;
     }
 
     public static VillageLayout.Point toWorld(float houseX, float houseZ) {
@@ -152,91 +129,48 @@ public final class AshoreDirector {
 
     int day() { return day; }
 
-    public List<Spot> spots() { return spots; }
+    public List<Task> tasks() { return tasks; }
+    public List<Artifact> artifacts() { return artifacts; }
 
-    /** The closest usable spot. House scenes unlock one at a time, in file order; lore props any time. */
-    public Spot nearbySpot(VillageLayout.Point position) {
-        return nearbySpot(position, 0, 0, 0, false);
-    }
-
-    /** Closest usable Spot within reach and the camera's 3D gaze cone. yaw/pitch use camera degrees; eyeY is house-local. */
-    public Spot nearbySpot(VillageLayout.Point position, float yaw, float pitch, float eyeY) {
-        return nearbySpot(position, yaw, pitch, eyeY, true);
-    }
-
-    private Spot nearbySpot(VillageLayout.Point position, float yaw, float pitch, float eyeY, boolean gaze) {
-        if (story.kind() != null || !indoors(position) || houseX(position) > 3.60f) return null;
-        Spot best = null;
-        double bestDistance = Double.POSITIVE_INFINITY;
+    /**
+     * The Tasks and Artifacts Carlo can use now. House Cutscenes unlock one at a time, in file order; Monologue
+     * Tasks and Artifacts any time, once each.
+     */
+    List<Reach.Target> usable() {
+        if (story.kind() != null) return List.of();
+        var usable = new ArrayList<Reach.Target>();
         boolean sceneOffered = false;
-        for (Spot spot : spots) {
-            boolean scene = story.cutsceneFor(spot.trigger());
-            boolean pending = story.hasUnfiredSceneFor(spot.trigger());
-            if (!pending || scene && sceneOffered) continue;
+        for (Task task : tasks) {
+            boolean scene = story.cutsceneFor(task.trigger());
+            if (!story.hasUnfiredSceneFor(task.trigger()) || scene && sceneOffered) continue;
             if (scene) sceneOffered = true;
-            double distance = dist(position, spot);
-            if (distance <= SPOT_REACH && distance < bestDistance
-                    && (!gaze || !requiresLook(spot) || lookingAt(position, spot, yaw, pitch, eyeY, day))) {
-                best = spot;
-                bestDistance = distance;
-            }
+            usable.add(task);
         }
-        return best;
+        for (Artifact artifact : artifacts) if (story.hasUnfiredSceneFor(artifact.trigger())) usable.add(artifact);
+        return usable;
     }
 
-    static boolean lookingAt(VillageLayout.Point position, Spot spot, float yaw, float pitch, float eyeY, int day) {
-        float[] anchor = lookAnchor(spot, day);
-        float dx = anchor[0] - houseX(position), dz = anchor[2] - houseZ(position), dy = anchor[1] - eyeY;
-        double distance = Math.sqrt(dx*dx + dy*dy + dz*dz);
-        if (distance < .001) return true;
-        double y = Math.toRadians(yaw + 90), p = Math.toRadians(pitch);
-        double fx = Math.sin(y)*Math.cos(p), fy = Math.sin(p), fz = -Math.cos(y)*Math.cos(p);
-        double dot = (fx * dx + fy * dy + fz * dz) / distance;
-        return dot >= LOOK_COS;
+    /** What Carlo can use from here, and whether he is looking at it. Yaw/pitch are camera degrees; see {@link Reach}. */
+    public Reach.Sight sight(VillageLayout.Point position, float yaw, float pitch, float eyeY) {
+        return Reach.sight(usable(), position, yaw, pitch, eyeY);
     }
 
-    private static float[] lookAnchor(Spot spot, int day) {
-        return switch (spot.id()) {
-            case "tv" -> new float[] {HousePlan.TV_X, HousePlan.TV_Y, HousePlan.TV_Z};
-            case "exam-result" -> new float[] {HousePlan.EXAM_RESULT_X, HousePlan.EXAM_RESULT_Y + .10f, HousePlan.EXAM_RESULT_Z};
-            case "banner" -> new float[] {MorningDirector.BANNER_X, HousePlan.TABLE_TOP, MorningDirector.BANNER_Z};
-            case "notebook" -> day == 2 ? new float[] {5.442f, .66f, -1.665f}
-                : day == 5 ? new float[] {HousePlan.Fixture.TABLE.x - .10f, HousePlan.TABLE_TOP, HousePlan.Fixture.TABLE.z + .16f}
-                : new float[] {spot.x(), HousePlan.TABLE_TOP, spot.z()};
-            case "bucket" -> day == 1 ? new float[] {MorningDirector.BUCKET_X, .36f, MorningDirector.BUCKET_Z}
-                : new float[] {MorningDirector.DOOR_BUCKET_X, .36f, MorningDirector.DOOR_BUCKET_Z};
-            case "vincent-bed" -> new float[] {HousePlan.Fixture.BOYS_BED.x, HousePlan.BOYS_BED_MATTRESS_Y, HousePlan.Fixture.BOYS_BED.z};
-            case "family-picture" -> new float[] {spot.x(), 1.55f, spot.z()};
-            default -> new float[] {spot.x(), spot.id().equals("breakfast") || spot.id().equals("dinner")
-                ? HousePlan.TABLE_TOP : .72f, spot.z()};
-        };
-    }
+    /** The closest usable Task or Artifact in reach, whatever Carlo is looking at. */
+    public Reach.Target nearest(VillageLayout.Point position) { return Reach.nearest(usable(), position); }
 
-    static boolean requiresLook(Spot spot) {
-        return switch (spot.id()) {
-            case "bucket", "notebook", "family-picture", "banner", "vincent-bed", "exam-result", "tv" -> true;
-            default -> false;
-        };
-    }
+    /** The first house shot a Task opens on, or "" for a Monologue. */
+    public String openingShot(Reach.Target target) { return story.nextCutscene(target.trigger()); }
 
-    private static double dist(VillageLayout.Point p, Spot s) {
-        var w = s.world();
-        return Math.hypot(p.x() - w.x(), p.z() - w.z());
-    }
-
-    /** The first house shot a spot opens on, or "" for a monologue prop. */
-    public String openingShot(Spot spot) { return story.nextCutscene(spot.trigger()); }
-
-    public boolean use(Spot spot) {
-        if (spot == null || story.kind() != null || !story.hasUnfiredSceneFor(spot.trigger())) return false;
-        story.fire(spot.trigger());
+    public boolean use(Reach.Target target) {
+        if (target == null || story.kind() != null || !story.hasUnfiredSceneFor(target.trigger())) return false;
+        story.fire(target.trigger());
         return true;
     }
 
     /** Sleep waits for every house scene of the evening. */
     public boolean bedReady() {
         return (day != 1 || dayOneFinished()) && story.kind() == null
-            && spots.stream().noneMatch(s -> s.required() && story.hasUnfiredSceneFor(s.trigger()));
+            && tasks.stream().noneMatch(task -> task.required() && story.hasUnfiredSceneFor(task.trigger()));
     }
 
     public static boolean nearBed(VillageLayout.Point position) {
@@ -245,17 +179,17 @@ public final class AshoreDirector {
             && position.near(toWorld(HousePlan.WAKE_X, HousePlan.WAKE_Z), BED_REACH);
     }
 
-    /** Reload stands Carlo where his last finished house scene happened, else beside the moored boat. */
+    /** Reload stands Carlo by the Task of his last finished house scene, else beside the moored boat. */
     public VillageLayout.Point resume() {
-        Spot last = null;
-        for (Spot spot : spots)
-            if (story.cutsceneFor(spot.trigger()) && story.anyCompletedFor(spot.trigger())) last = spot;
+        Task last = null;
+        for (Task task : tasks)
+            if (story.cutsceneFor(task.trigger()) && story.anyCompletedFor(task.trigger())) last = task;
         return last == null ? VillageLayout.LANDING : last.world();
     }
 
     /** Scenes staged in the house tonight, in script order: the cast stands on these marks between films. */
     public List<String> houseShots() {
-        return story.cutscenesFor(day == 1 ? List.of("shore") : spots.stream().map(Spot::trigger).toList());
+        return story.cutscenesFor(day == 1 ? List.of("shore") : tasks.stream().map(Task::trigger).toList());
     }
     /** The shot whose marks the family holds while Carlo walks around: the next one due, else the last one played. */
     public String idleShot() {
@@ -290,12 +224,12 @@ public final class AshoreDirector {
         var calling = new ArrayList<VillageLayout.Point>();
         var marks = new ArrayList<VillageLayout.Point>();
         boolean waiting = false;
-        for (Spot spot : spots) {
-            var at = new VillageLayout.Point(spot.x(), spot.z());
+        for (Task task : tasks) {
+            var at = MorningDirector.centre(task);
             marks.add(at);
-            boolean shared = MorningDirector.MARIA_SPOTS.contains(spot.id());
-            if (story.hasUnfiredSceneFor(spot.trigger()) && (shared || story.cutsceneFor(spot.trigger()))) calling.add(at);
-            if (shared && !story.anyCompletedFor(spot.trigger())) waiting = true;
+            boolean shared = MorningDirector.MARIA_TASKS.contains(task.id());
+            if (story.hasUnfiredSceneFor(task.trigger()) && (shared || story.cutsceneFor(task.trigger()))) calling.add(at);
+            if (shared && !story.anyCompletedFor(task.trigger())) waiting = true;
         }
         var inside = carlo == null || !indoors(carlo) ? null : new VillageLayout.Point(houseX(carlo), houseZ(carlo));
         chores.update(seconds, new HouseChores.Scene(maria, choresHeld(), !waiting,
@@ -321,7 +255,7 @@ public final class AshoreDirector {
         return shot().equals("brothers-catch-up") || played("brothers-catch-up") ? "EVENING NEWS" : "";
     }
 
-    public boolean watchingNews(Spot spot) { return spot != null && day == 4 && spot.id().equals("tv"); }
+    public boolean watchingNews(Reach.Target target) { return target instanceof Task && day == 4 && target.id().equals("tv"); }
 
     public Neighbour nearby(VillageLayout.Point position, boolean tuna) {
         if (story.kind() != null) return null;

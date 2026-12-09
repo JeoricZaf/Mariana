@@ -4,7 +4,8 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Properties;
 
-public record DayConfig(int day, float durationSeconds, int foodTarget, String name,
+/** typicalCatch: fish a typical player lands; fair runs from Day select use it. It is not a goal. */
+public record DayConfig(int day, float durationSeconds, int typicalCatch, String name,
                         String story, String forecast, float baseStorm,
                         float minEventDelay, float maxEventDelay, int maxHazards) {
     static final float DAY_FIVE_DRIZZLE = 60f;

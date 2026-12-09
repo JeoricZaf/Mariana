@@ -60,14 +60,21 @@ public final class ObjectiveTracker {
         StoryRunner story = session.story();
         List<Objective> lines = new ArrayList<>();
         boolean ready = true;
-        for (AshoreDirector.Spot spot : morning.spots()) {
-            if (!spot.required()) continue;
-            boolean done = story.anyCompletedFor(spot.trigger());
+        for (Task task : morning.tasks()) {
+            if (!task.required()) continue;
+            boolean done = story.anyCompletedFor(task.trigger());
             ready &= done;
-            lines.add(Objective.task(spot.prompt(), done));
+            lines.add(Objective.task(task.prompt(), done));
         }
         if (ready) lines.add(Objective.task(morning.withPapa() ? "Meet Papa at the shore" : "Walk down to the bangka", false));
+        lines.add(Objective.status(tonight(session.need())));
         return new Snapshot(Part.MORNING, "Morning", lines, null);
+    }
+
+    /** What the household needs from today's catch, as the Morning shows it. */
+    static String tonight(Household.Need need) {
+        return "Tonight: " + Fish.weightLabel(need.foodGrams()) + " for the family"
+            + (need.bills() > 0 ? "   /   bills PHP " + need.bills() : "");
     }
 
     private static Snapshot atSea(GameSession session) {
@@ -76,13 +83,16 @@ public final class ObjectiveTracker {
             lines.add(Objective.status("Catch  " + session.catchCount() + "   /   PHP " + session.catchValue()));
             return new Snapshot(Part.AT_SEA, "At sea", lines, null);
         }
-        int target = session.foodTarget(), caught = session.catchCount();
-        lines.add(Objective.task("Catch Goal  " + Math.min(caught, target) + " / " + target, caught >= target));
+        int target = session.need().foodGrams(), caught = session.catchGrams();
+        boolean covered = session.provisionCovered();
+        lines.add(Objective.task("Family provision  " + Fish.weightLabel(Math.min(caught, target)) + " / " + Fish.weightLabel(target), covered));
+        if (session.need().bills() > 0)
+            lines.add(Objective.status("Catch worth PHP " + session.catchValue() + "   /   bills PHP " + session.need().bills()));
         if (session.dayNumber() == 3 && !session.practiceMode())
             lines.add(Objective.optional("Tuna for Vincent", session.tunaCaughtOnDayThree()));
         if (session.dayNumber() == 4 && !session.practiceMode())
             lines.add(Objective.task("Catch the strange fish", session.strangeFishAboard()));
-        if (caught >= target && session.finishDayShortfall().isEmpty())
+        if (covered && session.finishDayShortfall().isEmpty())
             lines.add(Objective.task("Head home when you're ready", false));
         return new Snapshot(Part.AT_SEA, "At sea", lines, null);
     }
@@ -96,18 +106,18 @@ public final class ObjectiveTracker {
             lines.add(Objective.task("Walk home with Papa", false));
         } else if (session.dayNumber() != 1 || home.dayOneFinished()) {
             boolean ready = true;
-            List<Objective> spots = new ArrayList<>();
-            for (AshoreDirector.Spot spot : home.spots()) {
-                if (!spot.required()) continue;
-                boolean done = !story.hasUnfiredSceneFor(spot.trigger());
+            List<Objective> tasks = new ArrayList<>();
+            for (Task task : home.tasks()) {
+                if (!task.required()) continue;
+                boolean done = !story.hasUnfiredSceneFor(task.trigger());
                 ready &= done;
-                spots.add(Objective.task(spot.prompt(), done));
+                tasks.add(Objective.task(task.prompt(), done));
             }
             // Day 3 the village gathers outside: the way home is the house with Vincent's banner.
             boolean banner = !indoors && home.village();
             if (banner) lines.add(Objective.task("Go home to the house with Vincent's banner", false));
             else if (!indoors && !ready) lines.add(Objective.task("Go home to your family", false));
-            lines.addAll(spots);
+            lines.addAll(tasks);
             if (home.bedReady() && !banner) lines.add(Objective.task(indoors ? "Get some sleep" : "Go home and get some sleep", false));
         }
         Waypoint waypoint = null;

@@ -70,6 +70,7 @@ public final class GameSessionTests {
         run("measured floor excludes benches outriggers and raised pointed ends", GameSessionTests::measuredFloor);
         run("swept walking slides and cannot tunnel through engine or deck edge", GameSessionTests::sweptWalking);
         run("queued emergencies use distinct eligible types and retain seed/retry behavior", EmergencyQueueChecks::verify);
+        run("the Director builds, peaks and relieves, climbs with the Days and skips Day 1 and scripted Day 5", DirectorChecks::verify);
         run("sharks and waves overlap occasionally rather than routinely", GameSessionTests::sharkWaveOverlap);
         run("hungry birds circle, linger, steal one-to-two fish each, and can be shooed", GameSessionTests::birdBehavior);
         run("slow bow hull repairs require free hands and a reachable bow", GameSessionTests::bowRepairs);
@@ -79,7 +80,9 @@ public final class GameSessionTests {
         run("a living fish visibly approaches and contacts bait before a bite", GameSessionTests::fishContact);
         run("hook and controlled reeling land the same fish exactly once", GameSessionTests::fishFight);
         run("missed bites strain slack and cancellation release fish without reward", GameSessionTests::fishingLosses);
-        run("both fishing tiers are evenly weighted within each tier and all challenges land fish", GameSessionTests::fishingChallenges);
+        run("species pick their fights, size scales fights and prices, records survive saves", FishFightChecks::verify);
+        run("Best runs rank per difficulty and sea, persist apart from the Checkpoint, and Today's sea repeats", BestRunsChecks::verify);
+        run("tension, click and reaction fights keep their tuning for a typical fish", GameSessionTests::fishingChallenges);
         run("legacy fishing inputs fail on timeout, wrong controls and missed beats", GameSessionTests::legacyFishingLosses);
         run("rhythm marker rebounds and unplayed bands remain available until timeout", GameSessionTests::rhythmRebounds);
         run("cast press hold release and menu gating own each physical edge once", GameSessionTests::castInput);
@@ -118,9 +121,10 @@ public final class GameSessionTests {
         run("family fish reserved before surplus sale", GameSessionTests::familyReservation);
         run("day one Augustin script, shipped lines and time skip", AugustinVoiceChecks::verify);
         run("story triggers queue once and expose each line in order", StoryRunnerChecks::verify);
-        run("Day 1 Morning lets Carlo choose Spots and gates the front door and Shore", StoryRunnerChecks::firstMorning);
-        run("Days 2-5 Mornings: wake, Spots, one Neighbour, the bangka, retry and reload at sea", StoryRunnerChecks::laterMornings);
-        run("Morning Spots and triggers never collide with the evening", StoryRunnerChecks::morningTriggersStayInTheMorning);
+        run("Tasks and Artifacts: reach to the object, gaze anywhere on it, faint prompt, usable floor every Day", ReachChecks::verify);
+        run("Day 1 Morning lets Carlo choose Tasks and gates the front door and Shore", StoryRunnerChecks::firstMorning);
+        run("Days 2-5 Mornings: wake, Tasks, one Neighbour, the bangka, retry and reload at sea", StoryRunnerChecks::laterMornings);
+        run("Morning Tasks and triggers never collide with the evening", StoryRunnerChecks::morningTriggersStayInTheMorning);
         run("House door travel, waiting and Day 1 arrival checkpoints", StoryRunnerChecks::houseDoorsAndArrivalSave);
         run("Left click skips cutscene lines after a guard", StoryRunnerChecks::skipLine);
         run("Every speaker has a voice blip and the samples ship", VoiceBlipsChecks::everySpeakerVoiced);
@@ -146,7 +150,7 @@ public final class GameSessionTests {
         run("Day 4 cuts off the TV before any warning", StoryRunnerChecks::weatherHandoff);
         run("present-day scripts reflect Papa's death", StoryRunnerChecks::papaAndMamaNames);
         run("Day 5 HUD and forecast keep the storm unnamed before the radio", StoryRunnerChecks::weatherBeforeRadio);
-        run("Carlo walks bed to door to boat; house spots, bed gate and resume points", StoryRunnerChecks::houseWalk);
+        run("Carlo walks bed to door to boat; house Tasks, bed gate and resume points", StoryRunnerChecks::houseWalk);
         run("session routes day start, catch, and shore to story scenes", GameSessionTests::storyEvents);
         run("Day 3 tuna is catchable and optional", GameSessionTests::tunaGoal);
         run("Day 4 unidentified fish is unique and survives a checkpoint", GameSessionTests::oddFish);
@@ -446,31 +450,10 @@ public final class GameSessionTests {
     }
 
     private static void fishingChallenges() {
-        var common=java.util.EnumSet.of(FishingChallenge.Mode.TENSION,FishingChallenge.Mode.MASH,
-            FishingChallenge.Mode.SINGLE_TAP,FishingChallenge.Mode.TIMING);
-        var counts=new EnumMap<FishingChallenge.Mode,Integer>(FishingChallenge.Mode.class);
-        var seeds=new java.util.Random(27);
-        for(int i=0;i<16000;i++)counts.merge(FishingChallenge.Mode.roll(seeds),1,Integer::sum);
-        check(counts.size()==8&&!counts.containsKey(FishingChallenge.Mode.NONE),"Eight playable challenges can roll");
-        counts.forEach((mode,count)->check(Math.abs(count-(common.contains(mode)?3000:1000))<225,
-            "Expected tier chance for "+mode));
-        var completed=java.util.EnumSet.noneOf(FishingChallenge.Mode.class);
-        for(int attempt=0;attempt<128&&completed.size()<8;attempt++) {
-            GameSession game=new GameSession(seeds.nextLong());
-            game.startDay();
-            check(castNear(game,game.fish().get(0).id()),"Cast for selected challenge");
-            awaitStrike(game);
-            int id=game.fishing().fishId();
-            var mode=game.fishing().challenge().mode();
-            if(!completed.add(mode))continue;
-            if(mode==FishingChallenge.Mode.SINGLE_TAP) {
-                check(!game.pressFishingControl(FishingChallenge.Control.USE)&&game.fishing().challenge().presses()==0,
-                    "Mouse click cannot advance a Space challenge");
-            }
-            finishChallenge(game);
-            check(game.catches().get(0).id()==id,"The winning input awards the hooked fish");
-        }
-        check(completed.size()==8,"First hooks can select and complete every challenge");
+        FishingLine tap=biteLine(new Ocean(27));
+        check(tap.hook(FishingChallenge.Mode.SINGLE_TAP,0)&&!tap.press(FishingChallenge.Control.USE)
+            &&tap.view().challenge().presses()==0,"Mouse click cannot advance a Space challenge");
+        check(tap.press(FishingChallenge.Control.SPACE)&&tap.takeCatch()!=null,"One Space tap lands the fish");
 
         FishingLine slackRegular=biteLine(new Ocean(27)),slackFine=biteLine(new Ocean(27));
         slackRegular.hook(FishingChallenge.Mode.TENSION,0);slackFine.hook(FishingChallenge.Mode.FINE_TENSION,0);
@@ -478,7 +461,7 @@ public final class GameSessionTests {
         check(slackRegular.view().state()==FishingState.NONE&&slackFine.view().state()==FishingState.HOOKED,
             "Fine tension gives two extra seconds to correct slack");
         slackFine.update(3f);check(slackFine.view().state()==FishingState.NONE,"Fine tension still loses an unattended fish");
-        FishingChallenge clicks=new FishingChallenge(FishingChallenge.Mode.MASH,0,0);
+        FishingChallenge clicks=FishingChallenge.of(FishingChallenge.Mode.MASH,0,0);
         clicks.press(FishingChallenge.Control.SPACE);check(clicks.view().presses()==0,"Space cannot advance rapid clicks");
         for(int i=0;i<6;i++)check(clicks.press(FishingChallenge.Control.USE)==(i==5?FishingChallenge.Outcome.WON:FishingChallenge.Outcome.WAITING),"Six click edges win rapid clicks");
         FishingLine regular=biteLine(new Ocean(27)),fine=biteLine(new Ocean(27));
@@ -495,7 +478,7 @@ public final class GameSessionTests {
         check(fine.view().challenge().elapsed()>.5f&&fine.view().challenge().targetStart()!=firstStart,
             "Fine tension advances the moving band during the fight");
         String keys=FishingChallenge.REACTION_KEYS.stream().map(FishingChallenge.Control::label).collect(java.util.stream.Collectors.joining());
-        check(keys.equals("ASDFGHJKL;'\\"),"Reaction keys cover the keyboard home row");
+        check(keys.equals("ASDFGHJKL"),"Reaction keys are the home-row letters only");
 
         GameSession game=new GameSession(27);
         game.startDay();
@@ -510,6 +493,7 @@ public final class GameSessionTests {
             game.cancelFishing();
         }
         check(modesBySpecies.values().stream().anyMatch(seen->seen.size()>1),"The same species can give different challenges");
+        modesBySpecies.forEach((species,seen)->check(species.fight().modes().containsAll(seen),species+" only gives its own fights"));
     }
 
     private static void legacyFishingLosses() {
@@ -534,7 +518,7 @@ public final class GameSessionTests {
     }
 
     private static void rhythmRebounds() {
-        FishingChallenge rhythm=new FishingChallenge(FishingChallenge.Mode.RHYTHM,0,0);
+        FishingChallenge rhythm=FishingChallenge.of(FishingChallenge.Mode.RHYTHM,0,0);
         check(rhythm.view().beats().equals(List.of(.2f,.4f,.6f,.8f)),"Every rhythm band is available from the start");
         check(rhythm.update(1.37f)==FishingChallenge.Outcome.WAITING,"Missing the first pass leaves time for another pass");
         float marker=rhythm.view().marker();
@@ -547,7 +531,7 @@ public final class GameSessionTests {
             if(i<3)rhythm.update(.23f);
         }
         check(rhythm.view().beats().isEmpty(),"All completed bands are hidden");
-        FishingChallenge waiting=new FishingChallenge(FishingChallenge.Mode.RHYTHM,0,0);
+        FishingChallenge waiting=FishingChallenge.of(FishingChallenge.Mode.RHYTHM,0,0);
         check(waiting.update(2.3f)==FishingChallenge.Outcome.WAITING,"An untouched rhythm survives a complete round trip");
         marker=waiting.view().marker();waiting.update(.18f);
         check(waiting.view().marker()>marker,"The marker rebounds to the right again");
@@ -710,12 +694,15 @@ public final class GameSessionTests {
     }
 
     private static void rarityEconomy() {
-        check(Fish.Species.SMALL.saleValue()==50 && Fish.Species.MEDIUM.saleValue()==100
-            && Fish.Species.LARGE.saleValue()==250, "Rarity pricing");
+        check(Fish.Species.SMALL.legacyPrice()==50 && Fish.Species.MEDIUM.legacyPrice()==100
+            && Fish.Species.LARGE.legacyPrice()==250, "Old saves keep the rarity prices");
+        // Typical weights: sprat 30 g (PHP 4), bream 450 g (PHP 90), trevally 1550 g (PHP 403).
+        check(Fish.Species.SMALL.saleValue()==4 && Fish.Species.MEDIUM.saleValue()==90
+            && Fish.Species.LARGE.saleValue()==403, "Fish sell by the kilo");
         List<Fish> fish=List.of(new Fish(1,Fish.Species.LARGE),new Fish(2,Fish.Species.MEDIUM),new Fish(3,Fish.Species.SMALL));
-        Settlement result=SettlementPlanner.plan(fish,1,0);
-        check(result.reservedFish().equals(List.of(fish.get(2))) && result.saleIncome()==350, "Cheapest feeds family despite later catch id");
-        Settlement shortage=SettlementPlanner.plan(fish,10,0);
+        Settlement result=SettlementPlanner.plan(fish,10,0);
+        check(result.reservedFish().equals(List.of(fish.get(2))) && result.saleIncome()==493, "Cheapest feeds family despite later catch id");
+        Settlement shortage=SettlementPlanner.plan(fish,10_000,0);
         check(shortage.reservedFish().size()==3 && shortage.saleIncome()==0, "Rare fish also feed family when needed");
     }
 
@@ -726,10 +713,14 @@ public final class GameSessionTests {
             Properties data=new Properties();
             try(InputStream in=Files.newInputStream(file)){data.load(in);}
             data.remove("economy");
-            for (String key : List.of("reserved", "sold"))
-                data.setProperty(key, data.getProperty(key).replace("SARDINE", "SMALL")
-                    .replace("ANCHOVY", "SMALL").replace("MACKEREL", "MEDIUM").replace("SNAPPER", "MEDIUM"));
-            int sales=original.settlement().soldFish().size();
+            // An economy-1 save counted whole fish: three fed the family and the rest sold at PHP 100 each.
+            List<Fish> all=new ArrayList<>(original.settlement().reservedFish());all.addAll(original.settlement().soldFish());
+            check(all.size()>3,"Legacy fixture has fish to sell");
+            data.setProperty("reserved", encodeTestFish(all.subList(0,3)));
+            data.setProperty("sold", encodeTestFish(all.subList(3,all.size())));
+            data.setProperty("family","1:3:3:0");
+            data.remove("settlement.billsDue");data.remove("settlement.billsPaid");
+            int sales=all.size()-3;
             data.setProperty("coins",Integer.toString(sales*100));
             data.setProperty("settlement.balance",Integer.toString(sales*100));
             try(OutputStream out=Files.newOutputStream(file)){data.store(out,"legacy fixture");}
@@ -747,10 +738,12 @@ public final class GameSessionTests {
         for (int i = 0; i < 5; i++) catchOne(game);
         playDay(game, false);
         Settlement meal = game.settle();
-        check(meal.success() && meal.foodRequired() >= 3 && meal.foodRequired() <= 5 && meal.foodReserved() == meal.foodRequired(),
-            "Five real catches feed the family on Day 1");
-        check(meal.soldFish().size() == 5 - meal.foodReserved() && game.coins() == meal.saleIncome(), "Surplus earns money below the old quota");
-        check(game.beginNextDay() && game.foodTarget() == 10, "Next day asks for five more");
+        int landed = meal.reservedFish().stream().mapToInt(Fish::grams).sum() + meal.soldFish().stream().mapToInt(Fish::grams).sum();
+        check(meal.foodRequired() == 400 && landed >= 400 && meal.success() && meal.foodReserved() >= 400,
+            "Five real catches feed the family on Day 1 (0.4 kg for Mama)");
+        check(meal.soldFish().size() + meal.reservedFish().size() == 5 && meal.billsDue() == 0 && game.coins() == meal.saleIncome(),
+            "Surplus earns money and Day 1 has no bills");
+        check(game.beginNextDay() && game.need().foodGrams() == 600 && game.need().bills() == 110, "Day 2 needs 0.6 kg for Mama and Carlo, and fuel and ice");
         int[][] costs = {{600,1100},{700,1250},{450,800},{400,700},{500,900}};
         for (UpgradeId id : UpgradeId.values()) {
             check(id.costAtLevel(0) == costs[id.ordinal()][0]
@@ -792,7 +785,7 @@ public final class GameSessionTests {
                                 reserved.add(new Fish(i + 1, Fish.Species.SMALL));
                             if (!shortage) for (Fish.Species species : Fish.Species.values())
                                 sold.add(new Fish(reserved.size() + sold.size() + 1, species));
-                            income = economy == 1 ? sold.size() * 100 : sold.stream().mapToInt(Fish::saleValue).sum() * 2;
+                            income = economy == 1 ? sold.size() * 100 : sold.stream().mapToInt(f -> f.species().legacyPrice()).sum() * 2;
                             int balance = 2000 + income;
                             coins = balance - 1200; // Original rod purchase stays paid; no refunds or repricing.
                             data.setProperty("reserved", encodeTestFish(reserved));
@@ -817,14 +810,15 @@ public final class GameSessionTests {
                         check(again.coins() == coins && again.family().history().equals(history)
                             && java.util.Objects.equals(again.settlement(), restored.settlement()), "Repeated load does not reprice history");
                         if (phase == GameSession.Phase.SHOP) {
-                            check(again.beginNextDay() && again.foodTarget() == 15, "Legacy campaign adopts new unfinished-day target");
+                            check(again.beginNextDay() && again.need().foodGrams() == 1500, "Legacy campaign adopts the new family provision, with no carry-over from fish counts");
                             playDay(again, false); again.settle(); again.save(file);
                             GameSession mixed = GameSession.load(file);
                             check(mixed.family().history().subList(0, 2).equals(history)
-                                && mixed.family().history().get(2).target() >= 3 && mixed.family().history().get(2).target() <= 5, "Old and new family targets coexist");
-                            check(mixed.coins() == coins && mixed.settlement().saleIncome() == 0, "New settlement cannot resell legacy fish");
+                                && mixed.family().history().get(2).byWeight() && mixed.family().history().get(2).target() == 1500, "Old and new family targets coexist");
+                            check(mixed.settlement().saleIncome() == 0 && mixed.settlement().billsPaid() == Math.min(110, coins)
+                                && mixed.coins() == coins - mixed.settlement().billsPaid(), "New settlement cannot resell legacy fish; only the bills come out");
                         } else if (phase == GameSession.Phase.STORY) {
-                            check(again.foodTarget() == 15 && again.catchCount() == 0, "Active attempt restores easier dawn");
+                            check(again.need().foodGrams() == 1500 && again.catchCount() == 0, "Active attempt restores the dawn need");
                             again.startDay(); catchOne(again); again.boat().addWater(200); again.tick(.1f, false); again.retryDay();
                             check(again.coins() == coins && again.catchCount() == 0
                                 && again.family().history().equals(history), "Legacy dawn retry keeps cash and history");
@@ -930,7 +924,7 @@ public final class GameSessionTests {
         equal((float)DayConfig.all().stream().mapToDouble(DayConfig::durationSeconds).sum(),900f,.001f,"Fifteen active minutes per campaign");
         for (int day = 1; day <= 5; day++) {
             DayConfig config = DayConfig.forDay(day);
-            check(config.day() == day && config.foodTarget() == (day == 5 ? 20 : day * 5), "Five-fish target progression");
+            check(config.day() == day && config.typicalCatch() == (day == 5 ? 20 : day * 5), "Typical catch progression for fair runs");
             if(day==5)check(new FamilyDay(5,25,25,0).shortfall()==0,"Previous Day 5 family targets still load after quota reduction");
             check(config.durationSeconds() == 180f, "Every day has exactly three active minutes");
             check(!config.story().isBlank() && !config.forecast().isBlank(), "Narrative and forecast present");
@@ -1045,12 +1039,12 @@ public final class GameSessionTests {
     private static void familyReservation() {
         List<Fish> fish = List.of(new Fish(1, Fish.Species.LARGE), new Fish(2, Fish.Species.SMALL),
             new Fish(3, Fish.Species.MEDIUM), new Fish(4, Fish.Species.SMALL));
-        Settlement result = SettlementPlanner.plan(fish, 3, 10);
+        Settlement result = SettlementPlanner.plan(fish, 510, 10);
         check(result.success(), "Enough food");
-        check(result.foodReserved() == 3, "Three actual fish reserved");
-        check(result.reservedFish().size() == 3, "One fish equals one food unit");
+        check(result.foodReserved() == 510, "The kept fish weigh what the family needs");
+        check(result.reservedFish().size() == 3, "Three actual fish reserved");
         check(result.soldFish().equals(List.of(fish.get(0))), "Only one surplus fish sold");
-        check(result.saleIncome() == 250 && result.balance() == 260, "Rare surplus earns PHP 250");
+        check(result.saleIncome() == 403 && result.balance() == 413, "Rare surplus earns PHP 403");
         Set<Integer> reserved = new HashSet<>();
         result.reservedFish().forEach(f -> reserved.add(f.id()));
         check(result.soldFish().stream().noneMatch(f -> reserved.contains(f.id())), "No fish both fed and sold");
@@ -1060,24 +1054,27 @@ public final class GameSessionTests {
     }
 
     private static void foodShortage() {
-        Settlement result = SettlementPlanner.plan(List.of(new Fish(1, Fish.Species.LARGE)), 4, 1000);
+        Settlement result = SettlementPlanner.plan(List.of(new Fish(1, Fish.Species.LARGE)), 4_000, 1000);
         check(!result.success(), "Coins do not substitute for fish reserved as food");
         check(result.saleIncome() == 0 && result.balance() == 1000, "Shortage produces no sale");
-        check(result.foodReserved() == 1 && result.soldFish().isEmpty(), "Shortfall reported accurately");
+        check(result.foodReserved() == 1550 && result.soldFish().isEmpty(), "Shortfall reported accurately");
     }
 
     private static void optimalFamilyReservation() {
         List<Fish> fish = List.of(new Fish(1, Fish.Species.SMALL), new Fish(2, Fish.Species.MEDIUM),
             new Fish(3, Fish.Species.LARGE));
-        Settlement result = SettlementPlanner.plan(fish, 2, 0);
-        check(result.success() && result.foodReserved() == 2, "Exact allocation exists");
+        Settlement result = SettlementPlanner.plan(fish, 480, 0);
+        check(result.success() && result.foodReserved() == 480, "Exact allocation exists");
         check(result.reservedFish().equals(List.of(fish.get(0), fish.get(1))),
             "Cheaper common and uncommon fish are reserved first");
-        check(result.saleIncome() == 250 && result.soldFish().equals(List.of(fish.get(2))),
+        check(result.saleIncome() == 403 && result.soldFish().equals(List.of(fish.get(2))),
             "Maximum possible income preserved");
-        check(result.equals(SettlementPlanner.plan(fish, 2, 0)), "Selection is deterministic");
+        check(result.equals(SettlementPlanner.plan(fish, 480, 0)), "Selection is deterministic");
+        Settlement heavier = SettlementPlanner.plan(fish, 500, 0);
+        check(heavier.reservedFish().equals(List.of(fish.get(2))) && heavier.saleIncome() == 94,
+            "When the light fish fall short, one big fish covers the family");
         Settlement allSold = SettlementPlanner.plan(fish, 0, 0);
-        check(allSold.reservedFish().isEmpty() && allSold.saleIncome() == 400, "Zero requirement sells all fish");
+        check(allSold.reservedFish().isEmpty() && allSold.saleIncome() == 497, "Zero requirement sells all fish");
     }
 
     private static void walletRules() {
@@ -1395,7 +1392,7 @@ public final class GameSessionTests {
             if (day == 2) {
                 check(game.upgrades().stream().noneMatch(o -> o.id() == UpgradeId.CRATE), "Retired crate upgrade is absent from offers");
                 check(!game.buyUpgrade(UpgradeId.CRATE), "Retired crate upgrade cannot be purchased");
-                check(game.coins() == expectedIncome, "Rejected retired upgrade does not spend earnings");
+                check(game.coins() == settled.balance(), "Rejected retired upgrade does not spend earnings");
             }
             check(game.beginNextDay(), "Endless shop advances the day");
         }
@@ -1792,7 +1789,7 @@ public final class GameSessionTests {
         game.retryDay();
         check(game.dayNumber() == 1 && game.phase() == GameSession.Phase.SHOP, "Completed poor day cannot be erased by retry");
         game.beginNextDay();
-        check(game.dayNumber() == 2 && game.familyStory().contains("0 of "), "Later story acknowledges shortage");
+        check(game.dayNumber() == 2 && game.familyStory().contains(" of 400 g."), "Later story acknowledges shortage in weight");
     }
 
     private static void foreshoreHeight() {
@@ -1924,11 +1921,12 @@ public final class GameSessionTests {
         for (int day = 1; day <= 5; day++) {
             check(game.dayNumber() == day, "Correct campaign day");
             playDay(game, true);
-            int caught = game.catchCount();
             Settlement result = game.settlement();
+            int caught = result.reservedFish().stream().mapToInt(Fish::grams).sum() + result.soldFish().stream().mapToInt(Fish::grams).sum();
             int settledBalance = game.coins();
             check(game.settle() == result && game.coins() == settledBalance, "Sunset credits sale only once");
-            check(result.foodReserved() == Math.min(caught, result.foodRequired()), "Actual fish delivered on day " + day);
+            check(caught < result.foodRequired() ? result.foodReserved() == caught : result.foodReserved() >= result.foodRequired(),
+                "Actual fish delivered on day " + day);
             check(result.success() == (caught >= result.foodRequired()), "Success reflects actual food on day " + day);
             check(game.family().history().size() == day, "Every completed delivery recorded");
             if (day < 5) {
@@ -2024,7 +2022,8 @@ public final class GameSessionTests {
                 Fish.Species[] common = {Fish.Species.SMALL, Fish.Species.SARDINE, Fish.Species.ANCHOVY};
                 for (int i = 0; i < required; i++) reserved.add(new Fish(i + 1, common[i % common.length]));
                 for (int i = 0; i < species.length; i++) sold.add(new Fish(required + i + 1, species[i]));
-                int income = sold.stream().mapToInt(Fish::saleValue).sum();
+                // Economy 3 sold whole fish at the halved rarity prices.
+                int income = sold.stream().mapToInt(f -> f.species().legacyPrice()).sum();
                 List<String> family = new ArrayList<>();
                 for (int completed = 1; completed <= day; completed++) {
                     int target = completed == 5 ? 20 : completed * 5;
@@ -2089,12 +2088,12 @@ public final class GameSessionTests {
             Settlement result = game.settle();
             check(!result.success() && game.phase() == GameSession.Phase.SHOP, "Poor catch still settles");
             game.save(path);
-            check(Files.readString(path).contains("schema=3"), "Catch log uses save schema three");
+            check(Files.readString(path).contains("schema=4"), "Catch log uses save schema four");
             GameSession restored = GameSession.load(path);
             check(restored.family().history().equals(game.family().history()), "Family history survives save/load");
             check(!restored.settlement().success() && restored.coins() == 0, "Shortfall summary has no invented sale");
             restored.beginNextDay();
-            check(restored.familyStory().contains("0 of "), "Later-day narrative reflects actual prior shortage");
+            check(restored.familyStory().contains(" of 400 g."), "Later-day narrative reflects actual prior shortage");
             restored.startDay(); restored.boat().addWater(200f); restored.tick(.1f, 0f, .4f, false);
             restored.retryDay();
             check(restored.family().shortfallDays() == 1 && restored.dayNumber() == 2,
@@ -2116,8 +2115,11 @@ public final class GameSessionTests {
             }
         }
         check(game.phase() == GameSession.Phase.WON, "Five completed days reach ending despite hardship");
-        check(game.family().shortfallDays() == 5 && game.family().totalShortfall() >= 15 && game.family().totalShortfall() <= 25,
+        // 0.4 + 0.6 kg, then half of each shortfall carries from Day 3: 1.5 + 0.3, 0.9 + 0.9, 0.9 + 0.9 kg.
+        check(game.family().shortfallDays() == 5 && game.family().totalShortfall() == 6_400
+            && game.family().history().stream().allMatch(d -> d.byWeight() && d.provided() == 0),
             "Every family shortage remains in campaign history");
+        check(game.family().unpaidBills() > 0, "Bills nobody could pay stay owed");
         check(!game.family().allDaysFed(), "Ending can distinguish hardship from full provision");
     }
 
@@ -2142,6 +2144,7 @@ public final class GameSessionTests {
         game.startDay();
         int ticks = autoplay(game, fish, () -> false);
         check(ticks < 10000, "Day reaches a terminal phase");
+        if (game.awaitingShoreChoice()) game.settle();
         GameSession.Phase settledPhase = game.practiceMode() || game.dayNumber() == 5
             ? GameSession.Phase.WON : GameSession.Phase.SHOP;
         check(game.phase() == settledPhase, "Autoplayer settled automatically on day " + game.dayNumber()
@@ -2410,11 +2413,15 @@ public final class GameSessionTests {
         game.tick(8f, true);
         check(game.fish().stream().noneMatch(f -> f.species() == species), "The fish does not respawn");
         game.finishDay();
+        check(game.awaitingShoreChoice(), "Day 4 waits for the keep-or-sell choice at the shore");
+        game.settle();
         Path file = Files.createTempFile("odd-fish-", ".properties");
         try {
             game.save(file);
             GameSession restored = GameSession.load(file);
-            check(restored.catchLog().entry(species).equals(new CatchLog.Entry(species, 4, 1)),
+            CatchLog.Entry notebook = restored.catchLog().entry(species);
+            check(notebook.firstDay() == 4 && notebook.count() == 1 && notebook.equals(game.catchLog().entry(species))
+                && species.validGrams(notebook.recordGrams()),
                 "The checkpoint preserves the notebook entry");
             check(restored.catches().stream().anyMatch(f -> f.species() == species),
                 "The checkpoint preserves the settled fish");

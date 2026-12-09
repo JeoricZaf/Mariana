@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Live story-flow brief parsed from src/main/resources/story/day*.properties and DayConfig.java.
+"""Live story-flow brief parsed from src/main/resources/story/{day*,artifacts}.properties and DayConfig.java.
 
 Usage:
   python tools/story_brief.py                  # Compact 5-day overview
   python tools/story_brief.py --day 2          # Detailed view of one day
   python tools/story_brief.py --day 2 --lines  # Include full dialogue lines
   python tools/story_brief.py --scene radio-found
-  python tools/story_brief.py --ashore         # All house spots, neighbours, and banners
+  python tools/story_brief.py --ashore         # House Tasks, Artifacts, neighbours, and banners
   python tools/story_brief.py --triggers       # Trigger -> scene index
   python tools/story_brief.py --json           # Machine-readable JSON output
 """
@@ -59,6 +59,57 @@ def _split_csv(value: str) -> list[str]:
     return [item.strip() for item in value.split(",") if item.strip()]
 
 
+def _numbers(field: str) -> list[float]:
+    try:
+        return [float(n) for n in field.split()]
+    except ValueError:
+        return []
+
+
+def _place(parts: list[str]) -> dict:
+    """prompt | place | x y z | width height depth, as configured for a Task or Artifact."""
+    centre = _numbers(parts[2]) if len(parts) > 2 else []
+    size = _numbers(parts[3]) if len(parts) > 3 else []
+    return {
+        "label": parts[0] if parts else "",
+        "place": parts[1].lower() if len(parts) > 1 else "",
+        "x": centre[0] if len(centre) == 3 else None,
+        "y": centre[1] if len(centre) == 3 else None,
+        "z": centre[2] if len(centre) == 3 else None,
+        "size": size if len(size) == 3 else None,
+    }
+
+
+def _days(value: str) -> list[int]:
+    days: list[int] = []
+    for part in _split_csv(value):
+        low, _, high = part.partition("-")
+        days.extend(range(int(low), int(high or low) + 1))
+    return days
+
+
+def load_artifacts(story_dir: Path = STORY_DIR) -> list[dict]:
+    """Artifacts from artifacts.properties: where each is, the Days it is there and its line each Day."""
+    path = story_dir / "artifacts.properties"
+    if not path.is_file():
+        return []
+    props = parse_properties(path)
+    artifacts: list[dict] = []
+    for artifact_id in _split_csv(props.get("artifacts", "")):
+        key = f"artifact.{artifact_id}"
+        days = _days(props.get(f"{key}.days", "1-5"))
+        every = props.get(f"{key}.line", "").strip()
+        lines = {day: props.get(f"{key}.line.{day}", every).strip() for day in days}
+        artifacts.append({
+            "id": artifact_id,
+            **_place([p.strip() for p in props.get(key, "").split("|")]),
+            "days": days,
+            "lines": {day: line for day, line in lines.items() if line},
+            "trigger": f"artifact-{artifact_id}",
+        })
+    return artifacts
+
+
 def parse_day_config(path: Path = DAY_CONFIG_JAVA) -> tuple[dict[int, dict], dict[str, float]]:
     if not path.is_file():
         return {}, {}
@@ -87,6 +138,7 @@ def load_days(story_dir: Path = STORY_DIR, day_config_java: Path = DAY_CONFIG_JA
                 day_files.append((int(match.group(1)), path))
     day_files.sort(key=lambda pair: pair[0])
 
+    artifacts = load_artifacts(story_dir)
     days: list[dict] = []
     for day_num, path in day_files:
         props = parse_properties(path)
@@ -113,21 +165,40 @@ def load_days(story_dir: Path = STORY_DIR, day_config_java: Path = DAY_CONFIG_JA
                 "lines": lines,
             })
 
-        spots: list[dict] = []
-        spot_ids = [(spot_id, key == "morning.spots") for key in ("morning.spots", "house.spots")
-                    for spot_id in _split_csv(props.get(key, ""))]
-        for spot_id, morning in spot_ids:
-            parts = [p.strip() for p in props.get(f"spot.{spot_id}", "").split("|")]
-            trigger = f"spot-{spot_id}"
+        # Each Artifact with a line today plays it once, as a Monologue, Morning or evening.
+        day_artifacts: list[dict] = []
+        for artifact in artifacts:
+            if day_num not in artifact["days"]:
+                continue
+            line = artifact["lines"].get(day_num, "")
+            if line:
+                parts = line.split("|", 1)
+                scenes.append({
+                    "id": artifact["id"],
+                    "kind": "MONOLOGUE",
+                    "trigger": artifact["trigger"],
+                    "speakers": [parts[0].strip()],
+                    "lines": [{"speaker": parts[0].strip(), "text": parts[1].strip() if len(parts) == 2 else ""}],
+                })
+            day_artifacts.append({key: value for key, value in artifact.items() if key not in ("days", "lines")}
+                                 | {"line": line, "scenes": [artifact["id"]] if line else []})
+
+        tasks: list[dict] = []
+        task_ids = [(task_id, key == "morning.tasks") for key in ("morning.tasks", "house.tasks")
+                    for task_id in _split_csv(props.get(key, ""))]
+        for task_id, morning in task_ids:
+            parts = [p.strip() for p in props.get(f"task.{task_id}", "").split("|")]
+            trigger = f"task-{task_id}"
             linked = [s for s in scenes if s["trigger"] == trigger]
             required_key = "morning.required" if morning else "house.required"
             configured = _split_csv(props.get(required_key, ""))
-            required = spot_id in configured if required_key in props else any(s["kind"] == "CUTSCENE" for s in linked)
-            spots.append({
-                "id": spot_id,
-                "label": parts[0] if parts else spot_id,
-                "x": float(parts[1]) if len(parts) > 1 and parts[1] else None,
-                "z": float(parts[2]) if len(parts) > 2 and parts[2] else None,
+            required = task_id in configured if required_key in props else any(s["kind"] == "CUTSCENE" for s in linked)
+            place = _place(parts)
+            tasks.append({
+                "id": task_id,
+                **place,
+                "label": place["label"] or task_id,
+                "look": props.get(f"task.{task_id}.look", "true").strip() != "false",
                 "trigger": trigger,
                 "required": required,
                 "morning": morning,
@@ -148,7 +219,7 @@ def load_days(story_dir: Path = STORY_DIR, day_config_java: Path = DAY_CONFIG_JA
             })
 
         morning = None
-        if props.get("morning.spots", "").strip():
+        if props.get("morning.tasks", "").strip():
             greeter_id = props.get("morning.neighbour", "").strip()
             greeter = None
             if greeter_id:
@@ -181,7 +252,8 @@ def load_days(story_dir: Path = STORY_DIR, day_config_java: Path = DAY_CONFIG_JA
             "card": card,
             "config": configs.get(day_num),
             "scenes": scenes,
-            "spots": spots,
+            "tasks": tasks,
+            "artifacts": day_artifacts,
             "neighbours": neighbours,
             "morning": morning,
             "banner": props.get("shore.banner", ""),
@@ -192,7 +264,7 @@ def load_days(story_dir: Path = STORY_DIR, day_config_java: Path = DAY_CONFIG_JA
 def _format_config(cfg: dict | None, day_num: int, day5_ramp: dict[str, float]) -> str:
     if not cfg:
         return ""
-    text = f"target={cfg['foodTarget']} fish, storm={cfg['baseStorm']:.2f}, maxHazards={cfg['maxHazards']}"
+    text = f"typical catch={cfg['foodTarget']} fish, storm={cfg['baseStorm']:.2f}, maxHazards={cfg['maxHazards']}"
     if day_num == 5 and day5_ramp:
         parts = []
         if "DAY_FIVE_DRIZZLE" in day5_ramp:
@@ -220,11 +292,11 @@ def format_overview(days: list[dict], day5_ramp: dict[str, float]) -> str:
         ]
         out.append("  Scenes: " + (", ".join(scene_bits) if scene_bits else "(none)"))
         for morning, label in ((True, "Morning"), (False, "Ashore")):
-            spot_labels = [
-                f"{sp['id']} ({'req' if sp['required'] else 'opt'}: \"{sp['label']}\")"
-                for sp in d["spots"] if sp["morning"] == morning
+            task_labels = [
+                f"{task['id']} ({'req' if task['required'] else 'opt'}: \"{task['label']}\")"
+                for task in d["tasks"] if task["morning"] == morning
             ]
-            bits = ["Spots=" + ", ".join(spot_labels)] if spot_labels else []
+            bits = ["Tasks=" + ", ".join(task_labels)] if task_labels else []
             if morning and d["morning"] and d["morning"]["neighbour"]:
                 bits.append("neighbour=" + d["morning"]["neighbour"]["name"])
             if not morning and d["neighbours"]:
@@ -234,6 +306,9 @@ def format_overview(days: list[dict], day5_ramp: dict[str, float]) -> str:
             if bits:
                 out.append(f"  {label}: " + " | ".join(bits))
 
+        looked = [a["id"] for a in d["artifacts"] if a["line"]]
+        if looked:
+            out.append("  Artifacts with a line: " + ", ".join(looked))
     out.append(
         "\nDrill down: --day N [--lines] | --scene <id> | --ashore | --triggers | --json"
     )
@@ -267,12 +342,19 @@ def format_day(d: dict, day5_ramp: dict[str, float], include_lines: bool) -> str
             nb = m["neighbour"]
             pos = f" ({nb['x']}, {nb['z']})" if nb["x"] is not None else ""
             out.append(f"    - greeting Neighbour {nb['id']}: {nb['name']}{pos} -> {', '.join(nb['scenes']) or '(no scene)'}")
-    if d["spots"]:
-        out.append("  House spots:")
-        for sp in d["spots"]:
-            pos = f" ({sp['x']}, {sp['z']})" if sp["x"] is not None else ""
-            req = ("required before leaving" if sp["morning"] else "required before bed") if sp["required"] else "optional"
-            out.append(f"    - {sp['id']} [{req}]: \"{sp['label']}\"{pos} -> {', '.join(sp['scenes']) or '(no scene)'}")
+    if d["tasks"]:
+        out.append("  House Tasks:")
+        for task in d["tasks"]:
+            req = ("required before leaving" if task["morning"] else "required before bed") if task["required"] else "optional"
+            out.append(f"    - {task['id']} [{req}, {'Morning' if task['morning'] else 'evening'}, {task['place']}]:"
+                       f" \"{task['label']}\"{_at(task)} -> {', '.join(task['scenes']) or '(no scene)'}")
+    if d["artifacts"]:
+        out.append("  Artifacts:")
+        for artifact in d["artifacts"]:
+            said = (f" -> {artifact['line']}" if artifact["line"]
+                    else " (no line today)" if artifact["label"] else " (just there to be noticed)")
+            label = f" \"{artifact['label']}\"" if artifact["label"] else ""
+            out.append(f"    - {artifact['id']} [{artifact['place']}]{label}{_at(artifact)}{said}")
     out.append("  Scenes (in file order):")
     for s in d["scenes"]:
         speakers = ", ".join(s["speakers"])
@@ -281,6 +363,10 @@ def format_day(d: dict, day5_ramp: dict[str, float], include_lines: bool) -> str
             for line in s["lines"]:
                 out.append(f"        {line['speaker']}: {line['text']}")
     return "\n".join(out)
+
+
+def _at(item: dict) -> str:
+    return f" ({item['x']}, {item['y']}, {item['z']})" if item["x"] is not None else ""
 
 
 def format_scene(days: list[dict], scene_id: str) -> str:
@@ -301,10 +387,10 @@ def format_scene(days: list[dict], scene_id: str) -> str:
 
 
 def format_ashore(days: list[dict]) -> str:
-    out = ["Morning and Ashore spots and neighbours (from day*.properties):"]
+    out = ["Morning and Ashore Tasks, Artifacts and neighbours (from day*.properties and artifacts.properties):"]
     for d in days:
-        if not (d["spots"] or d["neighbours"] or d["banner"]):
-            out.append(f"Day {d['day']} ({d['name']}): (no house.spots / shore.neighbours)")
+        if not (d["tasks"] or d["artifacts"] or d["neighbours"] or d["banner"]):
+            out.append(f"Day {d['day']} ({d['name']}): (no Tasks, Artifacts or shore.neighbours)")
             continue
         out.append(f"Day {d['day']} ({d['name']}):")
         if d["banner"]:
@@ -312,11 +398,13 @@ def format_ashore(days: list[dict]) -> str:
         for nb in d["neighbours"]:
             pos = f" ({nb['x']}, {nb['z']})" if nb["x"] is not None else ""
             out.append(f"  neighbour {nb['id']}: {nb['name']}{pos} -> {', '.join(nb['scenes'])}")
-        for sp in d["spots"]:
-            pos = f" ({sp['x']}, {sp['z']})" if sp["x"] is not None else ""
-            req = "required" if sp["required"] else "optional"
-            label = "Morning spot" if sp["morning"] else "spot"
-            out.append(f"  {label} {sp['id']} [{req}]: \"{sp['label']}\"{pos} -> {', '.join(sp['scenes'])}")
+        for task in d["tasks"]:
+            req = "required" if task["required"] else "optional"
+            label = "Morning Task" if task["morning"] else "evening Task"
+            out.append(f"  {label} {task['id']} [{req}, {task['place']}]: \"{task['label']}\"{_at(task)} -> {', '.join(task['scenes'])}")
+        for artifact in d["artifacts"]:
+            line = "line" if artifact["line"] else "no line"
+            out.append(f"  Artifact {artifact['id']} [{artifact['place']}, {line}]{_at(artifact)}")
         if d["morning"]:
             m = d["morning"]
             out.append(f"  Morning home: {', '.join(m['home'])}; leaves by: {m['departure']}")
@@ -324,9 +412,9 @@ def format_ashore(days: list[dict]) -> str:
                 nb = m["neighbour"]
                 pos = f" ({nb['x']}, {nb['z']})" if nb["x"] is not None else ""
                 out.append(f"  Morning neighbour {nb['id']}: {nb['name']}{pos} -> {', '.join(nb['scenes'])}")
-        if any(sp["morning"] for sp in d["spots"]):
+        if any(task["morning"] for task in d["tasks"]):
             scenes = [s["id"] for s in d["scenes"] if s["trigger"].startswith(("morning-", "door-"))]
-            out.append("  Morning scenes outside Spots: " + ", ".join(scenes))
+            out.append("  Morning scenes outside Tasks: " + ", ".join(scenes))
     return "\n".join(out)
 
 
@@ -343,7 +431,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--day", type=int, help="Show details for one day number (e.g. 1..5)")
     parser.add_argument("--scene", help="Show full dialogue lines for one scene ID")
     parser.add_argument("--lines", action="store_true", help="Include dialogue lines (with --day or overview)")
-    parser.add_argument("--ashore", action="store_true", help="Show ashore spots, neighbours, and banners")
+    parser.add_argument("--ashore", action="store_true", help="Show house Tasks, Artifacts, neighbours, and banners")
     parser.add_argument("--triggers", action="store_true", help="Show trigger -> scene index")
     parser.add_argument("--json", action="store_true", help="Emit JSON instead of plain text")
     args = parser.parse_args(argv)
@@ -386,7 +474,8 @@ def main(argv: list[str] | None = None) -> int:
                     "name": d["name"],
                     "banner": d["banner"],
                     "neighbours": d["neighbours"],
-                    "spots": d["spots"],
+                    "tasks": d["tasks"],
+                    "artifacts": d["artifacts"],
                 }
                 for d in days
             ]

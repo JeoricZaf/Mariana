@@ -6,7 +6,7 @@ Run the canonical build/test first when game code has changed:
     python3 tools/build.py --root
     python3 tools/package_dev.py
 
-The game-only package.py also uses the distribution launcher.
+package.py also uses the distribution launcher.
 """
 from pathlib import Path
 import argparse
@@ -15,19 +15,17 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 TOP_FILES = [
-    "AGENTS.md", ".gitignore", ".graphifyignore",
+    "AGENTS.md", "CONTEXT.md", ".gitignore", ".graphifyignore",
     "README.md", "THIRD_PARTY_NOTICES.md", "DEPENDENCIES.json",
     "build.gradle", "settings.gradle",
-    "play.sh", "play.command", "play.bat",
+    "play.sh", "play.bat",
 ]
 DIRECTORIES = [
     "src", "lib", "tools", "docs", "third-party-licenses",
-    "third-party-sources", "previews",
-    "assets/source/realistic", "assets/source/viewmodels", "assets/source/fish",
-    "assets/source/trintsera",
+    "third-party-sources", "assets/source",
 ]
-EXCLUDED_DIRS = {"__pycache__", ".git", "node_modules", ".gradle", "tmp"}
-EXCLUDED_SUFFIXES = {".pyc", ".class", ".tmp"}
+EXCLUDED_DIRS = {"__pycache__", ".git", "node_modules", ".gradle", "tmp", "logs", "renders", "staged", "snapshot-v1"}
+EXCLUDED_SUFFIXES = {".pyc", ".class", ".tmp", ".log"}
 
 
 def sha256(path):

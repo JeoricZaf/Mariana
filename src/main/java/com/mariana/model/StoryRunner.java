@@ -20,8 +20,9 @@ public final class StoryRunner {
 
     private final List<Scene> scenes;
     private final List<AshoreDirector.Neighbour> neighbours;
-    private final List<AshoreDirector.Spot> spots;
-    private final List<AshoreDirector.Spot> morningSpots;
+    private final List<Task> tasks;
+    private final List<Task> morningTasks;
+    private final List<Artifact> artifacts;
     private final AshoreDirector.Neighbour morningNeighbour;
     private final Set<NpcStaging.Cast> morningHome;
     private final int day;
@@ -32,13 +33,14 @@ public final class StoryRunner {
     private float lineAge;
 
     private StoryRunner(int day, List<Scene> scenes, List<AshoreDirector.Neighbour> neighbours,
-                        List<AshoreDirector.Spot> spots, List<AshoreDirector.Spot> morningSpots,
+                        List<Task> tasks, List<Task> morningTasks, List<Artifact> artifacts,
                         AshoreDirector.Neighbour morningNeighbour, Set<NpcStaging.Cast> morningHome, String banner) {
         this.day = day;
         this.scenes = scenes;
         this.neighbours = neighbours;
-        this.spots = spots;
-        this.morningSpots = morningSpots;
+        this.tasks = tasks;
+        this.morningTasks = morningTasks;
+        this.artifacts = artifacts;
         this.morningNeighbour = morningNeighbour;
         this.morningHome = morningHome;
         this.banner = banner;
@@ -59,29 +61,33 @@ public final class StoryRunner {
                 List<Line> lines = new ArrayList<>();
                 for (int i = 1; script.containsKey(prefix + "line." + i); i++) {
                     String key = prefix + "line." + i;
-                    String[] parts = required(script, key).split("\\|", 2);
-                    String speaker = AugustinVoice.plain(parts[0]);
-                    String text = parts.length == 2 ? AugustinVoice.plain(parts[1]) : "";
-                    if (speaker.isEmpty() || text.isEmpty())
-                        throw new IllegalArgumentException("Expected speaker | text at " + key);
-                    for (String beat : text.split("\\|", -1)) {
-                        beat = beat.trim();
-                        if (beat.isEmpty()) throw new IllegalArgumentException("Empty beat at " + key);
-                        lines.add(new Line(speaker, beat, VoiceBlips.type(speaker, day, beat)));
-                    }
+                    lines.addAll(lines(required(script, key), key, day));
                 }
                 if (lines.isEmpty()) throw new IllegalArgumentException("Missing " + prefix + "line.1");
                 scenes.add(new Scene(id, kind, trigger, List.copyOf(lines)));
             }
+            // Each Artifact with a line today plays it once as a Monologue, Morning or evening.
+            for (var line : Artifact.lines(day).entrySet()) {
+                if (!ids.add(line.getKey()))
+                    throw new IllegalArgumentException("Artifact id is also a scene id: " + line.getKey());
+                String key = "artifact." + line.getKey() + ".line";
+                scenes.add(new Scene(line.getKey(), Kind.MONOLOGUE, Artifact.TRIGGER + line.getKey(),
+                    List.copyOf(lines(line.getValue(), key, day))));
+            }
             var neighbours = Arrays.stream(script.getProperty("shore.neighbours", "").split(","))
                 .map(String::trim).filter(id -> !id.isEmpty()).map(id -> AshoreDirector.neighbour(script, id)).toList();
-            // Add IDs to house.spots / morning.spots and matching spot.<id> lines. Required lists define exit gates.
+            // Add IDs to house.tasks / morning.tasks and matching task.<id> lines. Required lists define exit gates.
             String greeter = script.getProperty("morning.neighbour", "").trim();
             var home = java.util.EnumSet.of(NpcStaging.Cast.MARIA);
             for (String name : script.getProperty("morning.home", "maria").split(","))
                 if (!name.isBlank()) home.add(NpcStaging.Cast.valueOf(name.trim().toUpperCase(java.util.Locale.ROOT)));
-            return new StoryRunner(day, List.copyOf(scenes), neighbours, spots(script, "house.spots", "house.required"),
-                spots(script, "morning.spots", "morning.required"), greeter.isEmpty() ? null : morningNeighbour(script, greeter),
+            var evening = tasks(script, "house.tasks", "house.required", day);
+            var morning = tasks(script, "morning.tasks", "morning.required", day);
+            for (Task task : morning)
+                if (evening.stream().anyMatch(other -> other.id().equals(task.id())))
+                    throw new IllegalArgumentException("A Morning Task id must not reuse an evening Task id: " + task.id());
+            return new StoryRunner(day, List.copyOf(scenes), neighbours, evening, morning, Artifact.forDay(day),
+                greeter.isEmpty() ? null : morningNeighbour(script, greeter),
                 java.util.Collections.unmodifiableSet(home), script.getProperty("shore.banner", ""));
         } catch (IOException | IllegalArgumentException e) {
             throw new IllegalStateException("Invalid story/day" + day + ".properties: " + e.getMessage(), e);
@@ -89,7 +95,7 @@ public final class StoryRunner {
     }
 
     static StoryRunner empty() {
-        return new StoryRunner(0, List.of(), List.of(), List.of(), List.of(), null, Set.of(), "");
+        return new StoryRunner(0, List.of(), List.of(), List.of(), List.of(), List.of(), null, Set.of(), "");
     }
 
     /** The Morning greeter: their neighbour.<id> line, standing on the lane at morning.neighbour.at = x | z if given. */
@@ -105,16 +111,32 @@ public final class StoryRunner {
         return new AshoreDirector.Neighbour(id, neighbour.name(), new VillageLayout.Point(x, z));
     }
 
-    private static List<AshoreDirector.Spot> spots(Properties script, String key, String requiredKey) {
+    /** One speech: "Speaker | text", whose text splits into beats on further bars. */
+    private static List<Line> lines(String value, String key, int day) {
+        String[] parts = value.split("\\|", 2);
+        String speaker = AugustinVoice.plain(parts[0]);
+        String text = parts.length == 2 ? AugustinVoice.plain(parts[1]) : "";
+        if (speaker.isEmpty() || text.isEmpty())
+            throw new IllegalArgumentException("Expected speaker | text at " + key);
+        List<Line> lines = new ArrayList<>();
+        for (String beat : text.split("\\|", -1)) {
+            beat = beat.trim();
+            if (beat.isEmpty()) throw new IllegalArgumentException("Empty beat at " + key);
+            lines.add(new Line(speaker, beat, VoiceBlips.type(speaker, day, beat)));
+        }
+        return lines;
+    }
+
+    private static List<Task> tasks(Properties script, String key, String requiredKey, int day) {
         boolean configured = script.containsKey(requiredKey);
         Set<String> required = Arrays.stream(script.getProperty(requiredKey, "").split(","))
             .map(String::trim).filter(id -> !id.isEmpty()).collect(java.util.stream.Collectors.toUnmodifiableSet());
         return Arrays.stream(script.getProperty(key, "").split(","))
             .map(String::trim).filter(id -> !id.isEmpty())
-            .map(id -> AshoreDirector.spot(script, id, required, configured)).toList();
+            .map(id -> Task.parse(script, id, required, configured, day)).toList();
     }
 
-    MorningDirector morning() { return new MorningDirector(day, this, morningSpots, morningNeighbour, morningHome); }
+    MorningDirector morning() { return new MorningDirector(day, this, morningTasks, artifacts, morningNeighbour, morningHome); }
 
     void repeatMonologue(String trigger) {
         for (Scene scene : scenes) {
@@ -166,14 +188,14 @@ public final class StoryRunner {
 
     /** Cast visible when Carlo first steps ashore, without advancing the active story. */
     public List<NpcStaging.Pose> landingCast() {
-        return new AshoreDirector(day, this, neighbours, spots, banner).villageCast();
+        return new AshoreDirector(day, this, neighbours, tasks, artifacts, banner).villageCast();
     }
 
     /** Clear offshore dialogue before handing control to ashore interactions. */
     AshoreDirector land(int day) {
         while (kind() != null) advanceLine();
         if (day == 1 && completed("arrive-home")) fire("shore");
-        return new AshoreDirector(day, this, neighbours, spots, banner);
+        return new AshoreDirector(day, this, neighbours, tasks, artifacts, banner);
     }
 
     public void fire(String... triggers) {

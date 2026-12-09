@@ -6,9 +6,9 @@ import java.util.Random;
 
 /** Exercises queued reaction keys through normal casts, wins, losses and dawn retry. */
 public final class ReactionKeyQueueChecks {
+    /** Always picks a round scad's rarer reaction-key fight: past the usual-fight draw, then the first rarer mode. */
     private static final class ReactionOnlyRandom extends Random {
-        private int choices;
-        @Override public int nextInt(int bound) { return choices++ % 2 == 0 ? 0 : 1; }
+        @Override public int nextInt(int bound) { return bound == 10 ? 9 : 0; }
         @Override public int nextInt() { return 0; }
     }
 
@@ -39,7 +39,7 @@ public final class ReactionKeyQueueChecks {
                 check(game.pressFishingControl(key)&&game.catchCount()==catches+1,"Correct queued key lands exactly one fish");
                 previous=key;
             }
-            check(seen.containsAll(FishingChallenge.REACTION_KEYS),"A complete queue covers the whole home row");
+            check(seen.containsAll(FishingChallenge.REACTION_KEYS),"A complete queue covers every home-row letter");
         }
 
         game.retryDay();game.startDay();forceReactionChallenges(game);
@@ -54,7 +54,15 @@ public final class ReactionKeyQueueChecks {
     private static FishingChallenge.Control awaitReaction(GameSession game) throws Exception {
         // Keep this queue-focused fixture independent of sunset and unrelated disaster timing.
         field("elapsed").setFloat(game,0f);
-        FishView fish=game.fish().get(0);
+        // Only round scad stay in the water, so whichever fish takes the bait gives the scad's reaction fight.
+        Ocean ocean=(Ocean)field("ocean").get(game);
+        FishView fish=null;
+        for(int i=0;i<2400&&fish==null;i++) {
+            fish=game.fish().stream().filter(f->f.species()==Fish.Species.ROUND_SCAD).findFirst().orElse(null);
+            if(fish==null) {game.tick(.25f,0,.4f,true);field("elapsed").setFloat(game,0f);}
+        }
+        check(fish!=null,"A round scad swims within reach");
+        for(FishView other:game.fish())if(other.species()!=Fish.Species.ROUND_SCAD)ocean.remove(other.id());
         float originZ=Math.max(BoatDeck.MIN_Z,Math.min(BoatDeck.ENGINE_Z-BoatDeck.ENGINE_HALF_Z-.04f,fish.z()));
         float distance=(float)Math.hypot(fish.x(),fish.z()-originZ);
         check(game.beginCast(0,originZ,BoatDeck.shade(0,originZ)),"Reaction fixture starts a cast");
@@ -71,6 +79,6 @@ public final class ReactionKeyQueueChecks {
 
     public static void main(String[] args) throws Exception {
         verify();
-        System.out.println("PASS reaction queue covers all twelve keys, retains losses, avoids boundary repeats and resets at dawn");
+        System.out.println("PASS reaction queue covers all nine letter keys, retains losses, avoids boundary repeats and resets at dawn");
     }
 }

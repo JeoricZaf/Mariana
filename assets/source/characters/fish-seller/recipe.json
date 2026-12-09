@@ -33,5 +33,46 @@
     "hold",
     "walk-carry",
     "place"
-  ]
+  ],
+  "face": {
+    "head-round": 0.5,
+    "head-fat-incr": 0.4,
+    "lr-cheek-volume-incr": 0.5,
+    "mouth-lowerlip-volume-incr": 0.3,
+    "mouth-upperlip-volume-incr": 0.2,
+    "chin-height-decr": 0.3,
+    "neck-double-incr": 0.4,
+    "lr-eye-corner1-down": 1.0,
+    "lr-eye-eyefold-down": 0.7,
+    "lr-eye-bag-incr": 0.8,
+    "lr-eye-bag-height-incr": 0.5,
+    "lr-eye-height2-decr": 0.3,
+    "lr-eye-height3-decr": 0.4,
+    "eyebrows-angle-up": 0.4,
+    "nose-scale-horiz-incr": 0.6,
+    "nose-flaring-incr": 0.5,
+    "nose-point-width-incr": 0.8,
+    "nose-volume-incr": 0.5,
+    "nose-greek-decr": 0.8,
+    "nose-width1-incr": 0.5
+  },
+  "skin_detail": {
+    "tone": {
+      "lightness": 0.08,
+      "warmth": 0.04
+    },
+    "age_spots": 0.6,
+    "moles": [
+      {
+        "at": [
+          0.38,
+          6.95
+        ]
+      }
+    ]
+  },
+  "brow_detail": {
+    "grey": 0.35,
+    "thickness": -1
+  }
 }

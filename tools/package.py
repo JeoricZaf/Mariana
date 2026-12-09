@@ -11,8 +11,8 @@ OUT = ROOT.parent / 'output'
 OUT.mkdir(exist_ok=True)
 ARCHIVE = OUT / 'Mariana_Java_Game.zip'
 TOP_FILES = ['README.md','THIRD_PARTY_NOTICES.md','DEPENDENCIES.json','build.gradle','settings.gradle',
-             'play.sh','play.command','play.bat','mariana.jar']
-DIRECTORIES = ['src','lib','tools','docs','third-party-licenses','third-party-sources','previews']
+             'play.sh','play.bat','mariana.jar']
+DIRECTORIES = ['src','lib','tools','docs','third-party-licenses','third-party-sources']
 files=[]
 for name in TOP_FILES:
     path=ROOT/name

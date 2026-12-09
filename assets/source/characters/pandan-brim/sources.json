@@ -1,8 +1,8 @@
 {
   "file": "pandan-brim.blend",
-  "source_artifact": "Mariana character pack cast Part 1 editable motion export",
-  "sha256": "eabb2e42a14abea208a774a511e5f702e427848895ee282cd6586e1380a838f6",
-  "size_bytes": 16059678,
+  "source_artifact": "Mariana character pack face-variety rebuild on the Part 1 Actions",
+  "sha256": "74b0a8b6bc6bbdf6246fdbeb839782fb6df29309c1a581f21248eacba875da76",
+  "size_bytes": 16042539,
   "runtime_actions": [
     "idle-subtle",
     "idle-talking",

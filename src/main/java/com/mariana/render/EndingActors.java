@@ -62,7 +62,9 @@ final class EndingActors implements Disposable {
     private NpcActor actor(String scene, Pose pose) {
         return people.computeIfAbsent(actorKey(scene, pose), key -> {
             var profile = NpcActor.Profile.forPose(pose);
-            return new NpcActor(models.computeIfAbsent(profile.path, loadModel), profile);
+            Model hat = profile == NpcActor.Profile.AUGUSTIN
+                ? models.computeIfAbsent(AugustinActor.HAT_PATH, loadModel) : null;
+            return new NpcActor(models.computeIfAbsent(profile.path, loadModel), profile, hat);
         });
     }
 
@@ -80,7 +82,7 @@ final class EndingActors implements Disposable {
                 float floor, float dt, Vector3 target) {
         NpcActor actor = stage(scene, pose, floor, dt);
         actor.lookAt(target, dt);
-        batch.render(actor.instance(), light);
+        actor.draw(batch, light);
     }
 
     private final Color labelColor = new Color();

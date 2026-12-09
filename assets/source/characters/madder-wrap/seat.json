@@ -2,7 +2,7 @@
   "slug": "madder-wrap",
   "units": "m",
   "axes": "runtime Y up, +Z forward",
-  "bindHeight": 1.6246799481064649,
+  "bindHeight": 1.631985,
   "standingHeight": 1.5978141039959155,
   "seatY": 0.4160100519657135,
   "EDGE_Z": 0.09850883483886719,

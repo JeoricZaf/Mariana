@@ -51,15 +51,17 @@ public final class FishingChallengeHud {
         boolean mousePrompt = false;
         boolean showMarks = challenge.mode() == FishingChallenge.Mode.MASH
             || challenge.mode() == FishingChallenge.Mode.ALTERNATE
-            || challenge.mode() == FishingChallenge.Mode.RHYTHM;
+            || challenge.mode() == FishingChallenge.Mode.RHYTHM
+            || challenge.mode() == FishingChallenge.Mode.TIMING && challenge.requiredPresses() > 1;
 
         switch (challenge.mode()) {
             case TENSION, FINE_TENSION -> {
                 float tension = fish.tension();
                 boolean hot = tension < challenge.targetStart() || tension > challenge.targetEnd();
-                prompt = tension > challenge.targetEnd() ? "Release to ease off"
+                if (challenge.running()) title = "It's running!";
+                prompt = challenge.running() || tension > challenge.targetEnd() ? "Release to ease off"
                     : (click ? "Hold" : "Hold " + use) + " to reel - release to ease off";
-                mousePrompt = click && tension <= challenge.targetEnd();
+                mousePrompt = click && !challenge.running() && tension <= challenge.targetEnd();
                 braidedLine(hud);
                 band(hud, challenge.targetStart(), challenge.targetEnd());
                 float shudder = hot ? MathUtils.sin(System.nanoTime() * 1e-9f * 42f) * 2.2f : 0f;

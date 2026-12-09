@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,12 +25,26 @@ TOOL_CHECKS = (
     ["tools/asset_pipeline/pipeline.py", "validate"],
 )
 
+def javac_quote(value):
+    text = str(value).replace("\\", "/").replace('"', '\\"')
+    return '"' + text + '"'
+
 def compile_java(source_files, target, classpath):
     target.mkdir(parents=True, exist_ok=True)
     compiler = [shutil.which("javac")] if shutil.which("javac") else ["java", "com.sun.tools.javac.Main"]
-    args = compiler + ["-encoding", "UTF-8", "--release", "17", "-d", str(target), "-cp", classpath]
-    args.extend(str(p) for p in source_files)
-    result = subprocess.run(args, cwd=ROOT)
+    # Pass options and sources via an @argfile so deep worktree paths never exceed
+    # Windows CreateProcess's 32,767-character command-line limit (WinError 206).
+    arg_lines = ["-encoding", "UTF-8", "--release", "17", "-d", javac_quote(target), "-cp", javac_quote(classpath)]
+    arg_lines.extend(javac_quote(p) for p in source_files)
+    argfile = None
+    try:
+        with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".args", dir=target.parent, delete=False) as handle:
+            handle.write("\n".join(arg_lines) + "\n")
+            argfile = Path(handle.name)
+        result = subprocess.run(compiler + ["@" + str(argfile)], cwd=ROOT)
+    finally:
+        if argfile is not None:
+            argfile.unlink(missing_ok=True)
     if result.returncode:
         raise SystemExit(result.returncode)
 

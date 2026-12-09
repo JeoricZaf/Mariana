@@ -20,6 +20,7 @@ import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.math.collision.BoundingBox;
 import com.badlogic.gdx.utils.Disposable;
+import com.mariana.model.Artifact;
 import com.mariana.model.AshoreDirector;
 import com.mariana.model.MorningDirector;
 import com.mariana.model.NpcStaging;
@@ -51,6 +52,7 @@ final class AshoreScene implements Disposable {
         cake = part(cylinder, "c59462"), cakeTop = part(cylinder, "ead8aa"), candle = part(cube, "a95055"),
         flame = glowing(sphere, "ffc36b"), paper = part(cube, "ead8b2");
     private final FamilyHome home;
+    private final ArtifactProps artifacts;
     private final Model bannerModel;
     private final Model halfPaintedModel;
     private final Model notebookClosedModel, notebookOpenModel;
@@ -79,6 +81,7 @@ final class AshoreScene implements Disposable {
 
     AshoreScene(EndingActors actors, RealisticAssets assets, Model bucket) {
         home = new FamilyHome(assets);
+        artifacts = new ArtifactProps(assets);
         this.actors = actors;
         bannerModel = assets.loadPath("models/prop/vincent-banner/vincent-banner-finished.g3db");
         banner = new ModelInstance(bannerModel);
@@ -148,6 +151,11 @@ final class AshoreScene implements Disposable {
         drawThroughWindows(batch, camera, villageScene, outside);
         batch.begin(camera);
         home.draw(batch, room, local, state.houseDoors, channel, brightness);
+        if (evening != null || state.morning != null) {
+            artifacts.house(batch, room, state.day);
+            if (Artifact.present("exam-result", state.day)) examResult(batch);
+            if (evening != null && Artifact.present("bucket", state.day)) doorBucket(batch);
+        }
 
         if (evening != null || state.morning != null) {
             var cast = evening != null ? evening.houseCast() : NpcStaging.house(state.morning);
@@ -163,7 +171,7 @@ final class AshoreScene implements Disposable {
                 NpcActor actor = housePeople.get(pose.cast());
                 actor.lookAt(houseGaze(pose.look(), camera), dt);
                 if (pose.cast() == Cast.MARIA && cast.cake() == Cake.HELD) actor.cakePosition(platter);
-                batch.render(actor.instance(), room);
+                actor.draw(batch, room);
             }
             switch (cast.cake()) {
                 case HELD -> drawCake(batch, platter.x, platter.y, platter.z);
@@ -221,15 +229,12 @@ final class AshoreScene implements Disposable {
             kitchenBucket.transform.setToTranslation(MorningDirector.BUCKET_X, kitchenBucketY, MorningDirector.BUCKET_Z);
             batch.render(kitchenBucket, room);
         }
-        if (morning.bucketByDoor()) {
-            kitchenBucket.transform.setToTranslation(MorningDirector.DOOR_BUCKET_X, kitchenBucketY, MorningDirector.DOOR_BUCKET_Z);
-            batch.render(kitchenBucket, room);
-        }
+        if (morning.bucketByDoor()) doorBucket(batch);
         switch (day) {
             // Papa's old pan, still on the stove.
             case 2 -> {
                 place(batch, fryingPan, .630f, STOVE_TOP, -4.385f, -35f);
-                if (!morning.played("notebook")) place(batch, notebookClosed, 5.442f, NIGHTSTAND_TOP, -1.665f, -90f);
+                if (!morning.played("notebook")) place(batch, notebookClosed, 5.442f, NIGHTSTAND_TOP, -1.615f, -90f);
             }
             case 3 -> {
                 if (halfPaintedBanner != null) {
@@ -240,7 +245,6 @@ final class AshoreScene implements Disposable {
                     box(batch, room, tarp, MorningDirector.BANNER_X - .18f, TABLE_TOP + .010f, MorningDirector.BANNER_Z, .40f, .004f, .07f);
                 }
             }
-            case 4 -> examResult(batch);
             case 5 -> {
                 box(batch, room, candle, TABLE.x + CANDLE_DX, TABLE_TOP + .06f, TABLE.z + CANDLE_DZ, .028f, .12f, .028f);
                 box(batch, room, flame, TABLE.x + CANDLE_DX, TABLE_TOP + .14f, TABLE.z + CANDLE_DZ, .022f, .045f, .022f);
@@ -248,6 +252,12 @@ final class AshoreScene implements Disposable {
             }
             default -> { }
         }
+    }
+
+    /** Papa's bucket, set down by the front door since he stopped going out. */
+    private void doorBucket(ModelBatch batch) {
+        kitchenBucket.transform.setToTranslation(MorningDirector.DOOR_BUCKET_X, kitchenBucketY, MorningDirector.DOOR_BUCKET_Z);
+        batch.render(kitchenBucket, room);
     }
 
     /** The printed results Maria framed, on the wall where the frame's back meets it. */
@@ -334,6 +344,7 @@ final class AshoreScene implements Disposable {
     void village(ModelBatch batch, Environment light, SceneState state, float dt) {
         batch.render(exterior(state), light);
         if (state.titleBackdrop) return;
+        artifacts.village(batch, light, state.day);
         if (state.morning != null) {
             var carlo = state.villagePosition;
             boolean child = state.morning.withPapa();
@@ -383,6 +394,7 @@ final class AshoreScene implements Disposable {
     @Override public void dispose() {
         bannerModel.dispose();
         home.dispose();
+        artifacts.dispose();
         if (halfPaintedModel != null) halfPaintedModel.dispose();
         notebookClosedModel.dispose();
         notebookOpenModel.dispose();

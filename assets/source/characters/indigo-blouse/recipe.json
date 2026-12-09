@@ -12,7 +12,7 @@
     "toigo_long_full_skirt": "canvas"
   },
   "hair": "rehmanpolanski_hair_bun_brown",
-  "brows": "eyebrow005",
+  "brows": "eyebrow001",
   "shoes": "elvs_male_flip_flop_sandals1",
   "eyes": "low-poly",
   "runtime_clips": [
@@ -35,5 +35,34 @@
     "sit-ground-idle",
     "fixing-kneeling",
     "walk-relaxed"
-  ]
+  ],
+  "face": {
+    "head-square": 0.4,
+    "chin-width-incr": 0.4,
+    "chin-bones-incr": 0.3,
+    "mouth-lowerlip-volume-incr": 0.35,
+    "mouth-scale-horiz-incr": 0.15,
+    "lr-eye-eyefold-down": 0.9,
+    "lr-eye-epicanthus-in": 0.9,
+    "lr-eye-height1-decr": 0.6,
+    "lr-eye-height2-decr": 0.4,
+    "lr-eye-corner1-up": 0.8,
+    "lr-eye-corner2-down": 0.3,
+    "eyebrows-trans-down": 0.3,
+    "nose-scale-horiz-incr": 0.5,
+    "nose-flaring-incr": 0.4,
+    "nose-scale-depth-decr": 0.4,
+    "nose-greek-decr": 0.9,
+    "nose-width1-incr": 0.6
+  },
+  "skin_detail": {
+    "tone": {
+      "lightness": -0.22,
+      "warmth": 0.06,
+      "redness": -0.03
+    }
+  },
+  "brow_detail": {
+    "thickness": 1
+  }
 }

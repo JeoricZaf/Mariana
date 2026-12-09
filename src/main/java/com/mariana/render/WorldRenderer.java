@@ -1291,7 +1291,7 @@ public final class WorldRenderer implements Disposable {
     }
 
     /** Loads Papa ahead of time (about half a second): call while the screen is black. */
-    public void warmAugustin() {if(augustin==null)augustin=new AugustinActor(keep(assets.loadPath(AugustinActor.PATH)));}
+    public void warmAugustin() {if(augustin==null)augustin=new AugustinActor(keep(assets.loadPath(AugustinActor.PATH)),keep(assets.loadPath(AugustinActor.HAT_PATH)));}
 
     private void drawAugustin(SceneState s,float dt) {
         if(!s.augustin||s.shore&&!s.aboardFilm)return;
@@ -1299,7 +1299,7 @@ public final class WorldRenderer implements Disposable {
         if(s.dayOneRideHome()) {
             augustin.placeAtEngine(boatTransform);
             augustin.sit(dt,temporary.set(.15f,1.7f,1f).mul(boatTransform));
-            batch.render(augustin.instance(),environment);
+            augustin.draw(batch,environment);
             return;
         }
         var pose=s.augustinPose;
@@ -1317,7 +1317,7 @@ public final class WorldRenderer implements Disposable {
             case CHILD -> childEye(s);
         };
         augustin.update(dt,boatTransform,pose,look,s.augustinWinks);
-        batch.render(augustin.instance(),environment); // ponytail: no rain/cast collision; add a proxy if it shows.
+        augustin.draw(batch,environment); // ponytail: no rain/cast collision; add a proxy if it shows.
     }
 
     private Vector3 childEye(SceneState s) {return temporary.set(s.playerX,BoatDeck.CHILD_EYE_Y,s.playerZ).mul(boatTransform);}

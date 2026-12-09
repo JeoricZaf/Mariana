@@ -40,6 +40,7 @@ import com.mariana.ui.LoadingOverlay;
 import com.mariana.ui.LoadingTransition;
 import com.mariana.ui.TimeSkip;
 import java.io.IOException;
+import java.time.LocalDate;
 import java.nio.IntBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -112,6 +113,8 @@ public final class MarianaGame extends ApplicationAdapter {
     private final CatchLogMenu catchLogMenu=new CatchLogMenu();
     private final DaySummary daySummary=new DaySummary();
     private final DaySummaryMenu daySummaryMenu=new DaySummaryMenu();
+    /** The keep-or-sell choice while the Daily catch report waits for it; null otherwise. */
+    private ShoreChoice shoreChoice;
     private boolean summaryInputReady, homecomingInputReady;
     private int summaryOpenedFrame;
     private boolean catchLogOpen, catchLogWasPaused, unreadLog;
@@ -141,6 +144,9 @@ public final class MarianaGame extends ApplicationAdapter {
     private float endlessDayCardRemaining;
     private boolean endlessRecapInputReady;
     private final EndlessMenu endlessMenu=new EndlessMenu();
+    private BestRuns bestRuns;
+    private boolean runRecorded;
+    private int runPlace;
     private UpgradeId selectedUpgrade=UpgradeId.ROD;
     private GameSession campaignSession;
     private FishingButtons.CastFrame fishingButtons;
@@ -187,7 +193,9 @@ public final class MarianaGame extends ApplicationAdapter {
     private List<VillageLayout.Point> houseRoute = List.of();
     private int houseWaypoint;
     private boolean sleepAsked;
-    private AshoreDirector.Spot approachSpot;
+    private Task approachTask;
+    /** A Task or Artifact in reach but not looked at shows its prompt this faintly, without a key. */
+    private static final float FAINT_PROMPT=.42f;
     private final PerspectiveCamera shotPose = new PerspectiveCamera();
     private final PerspectiveCamera filmOrigin = new PerspectiveCamera();
     private final Vector3 filmVector = new Vector3();
@@ -851,6 +859,7 @@ public final class MarianaGame extends ApplicationAdapter {
                     previousPhase=GameSession.Phase.PLAYING; // so the settled day still rides home through its summary
                 }
                 if(!session.forceFinishDay())throw new IllegalArgumentException("Requires a Story Morning or an active day");
+                if(session.awaitingShoreChoice())session.settle(); // the suggested keep-or-sell split
                 setupChanges.add("Skipped the day past its catch goal; actual catches and normal history settled");return "Settlement reached";
             }
             default -> throw new IllegalArgumentException("Unknown command; use help");
@@ -1065,6 +1074,7 @@ public final class MarianaGame extends ApplicationAdapter {
         state.put("cameraFov",camera.fieldOfView);
         state.put("cursorCaptured",cursorCaptured);
         state.put("gameplayCameraDirection",List.of(camera.direction.x,camera.direction.y,camera.direction.z));
+        state.put("shoreChoice",shoreChoice!=null);
         state.put("summary",Map.of("complete",daySummary.complete(),"caught",daySummary.displayedCaught(),"home",daySummary.displayedHome(),"income",daySummary.displayedIncome()));
         state.put("homecoming",homecoming.name());state.put("shot",director.shotNumber());
         state.put("phase",session.phase().name());state.put("day",session.dayNumber());state.put("timeRemaining",session.timeRemaining());
@@ -1106,7 +1116,7 @@ public final class MarianaGame extends ApplicationAdapter {
         if(agentUi!=null) {
             state.put("ui",agentUi.snapshot());
             if(session.endlessMode())state.put("endlessDifficulty",session.endlessDifficulty().name());
-            state.put("screen",catchLogOpen?"catch-log":title&&chooseEndless&&!help?"endless-menu"
+            state.put("screen",catchLogOpen?"catch-log":title&&chooseEndless&&!help?(endlessMenu.showingBestRuns()?"best-runs":"endless-menu")
                 :title&&chooseDay&&!help&&!credits&&!confirmExit?(confirmDay>0?"day-select:confirm":"day-select")
                 :endlessDayCardActive()?"endless-day-card"
                 :session.endlessMode()&&(session.phase()==GameSession.Phase.ENDED
@@ -1147,12 +1157,7 @@ public final class MarianaGame extends ApplicationAdapter {
     }
     private boolean hotkey(HotkeyGate.Hotkey key) {return HotkeyGate.allows(key,hotkeyContext());}
     private static int reactionKeyCode(FishingChallenge.Control control) {
-        return switch(control) {
-            case SEMICOLON -> Input.Keys.SEMICOLON;
-            case APOSTROPHE -> Input.Keys.APOSTROPHE;
-            case BACKSLASH -> Input.Keys.BACKSLASH;
-            default -> Input.Keys.valueOf(control.name());
-        };
+        return Input.Keys.valueOf(control.name());
     }
     private String key(GameSettings.Action a){return SettingsMenu.binding(preferences,a);}
     private void openSettings(){settingsRuntime.refreshMonitorNames();settingsMenu.message("Changes are pending until Apply. * Takes effect on next launch.");settingsEdit.cancel();help=true;hud.resetFocus();captureCursor(false);workToggle=false;actionBlocked=true;}
@@ -1218,7 +1223,7 @@ public final class MarianaGame extends ApplicationAdapter {
             }
             else if(homecoming==HomecomingView.SUMMARY)return;
             else if(!title&&session.endlessMode())return;
-            else if(!title)returnToTitle();else if(chooseStage)chooseStage=false;else if(confirmDay>0){confirmDay=0;hud.resetFocus();}else if(chooseDay){chooseDay=false;hud.resetFocus();}else if(chooseEndless){chooseEndless=false;hud.resetFocus();}else if(confirmNew)confirmNew=false;
+            else if(!title)returnToTitle();else if(chooseStage)chooseStage=false;else if(confirmDay>0){confirmDay=0;hud.resetFocus();}else if(chooseDay){chooseDay=false;hud.resetFocus();}else if(chooseEndless){if(!endlessMenu.closeBestRuns())chooseEndless=false;hud.resetFocus();}else if(confirmNew)confirmNew=false;
             else requestExit();
         }
     }
@@ -1391,11 +1396,20 @@ public final class MarianaGame extends ApplicationAdapter {
         return standingHouseEye()+bob+jumpHeight+offset;
     }
 
-    private AshoreDirector.Spot eligibleAshoreSpot() {
+    /** Carlo's eye for looking at Tasks and Artifacts: house-local height indoors, village height outdoors. */
+    private float reachEye() {
+        if(AshoreDirector.indoors(villagePosition))return houseEye();
+        float bob=steadyCamera?0:MathUtils.sin(walkTime)*.025f;
+        return AshoreDirector.outdoorFloor(villagePosition)
+            +(firstMorning()?EyeHeight.CHILD_STANDING:EyeHeight.ADULT_STANDING)+bob+jumpHeight;
+    }
+
+    /** The Task or Artifact in reach, and whether Carlo is looking at it. */
+    private Reach.Sight ashoreSight() {
         var morning=session.morning();
-        if(morning!=null)return morning.nearbySpot(villagePosition,yaw,pitch,houseEye());
+        if(morning!=null)return morning.sight(villagePosition,yaw,pitch,reachEye());
         var home=session.ashore();
-        return home==null?null:home.nearbySpot(villagePosition,yaw,pitch,houseEye());
+        return home==null?null:home.sight(villagePosition,yaw,pitch,reachEye());
     }
 
     private void interactAshore() {
@@ -1413,7 +1427,7 @@ public final class MarianaGame extends ApplicationAdapter {
         }
         if(session.morning()!=null) {
             var morning=session.morning();
-            if(morning.useSpot(villagePosition,yaw,pitch,houseEye())) {
+            if(morning.use(villagePosition,yaw,pitch,reachEye())) {
                 if(morning.cutsceneActive())beginMorningFilm();
             } else if(morning.board(villagePosition))beginMorningFilm();
             return;
@@ -1421,10 +1435,11 @@ public final class MarianaGame extends ApplicationAdapter {
         if(walkingHome())return;
         if(session.talkAshore(villagePosition))return;
         var home=session.ashore();
-        var spot=eligibleAshoreSpot();
-        if(spot!=null) {
-            if(home.openingShot(spot).isEmpty())home.use(spot);
-            else approach(spot);
+        var sight=ashoreSight();
+        if(sight!=null&&sight.looking()) {
+            var target=sight.target();
+            if(home.openingShot(target).isEmpty())home.use(target);
+            else if(target instanceof Task task)approach(task);
             return;
         }
         if(sleepAsked) {
@@ -1445,14 +1460,14 @@ public final class MarianaGame extends ApplicationAdapter {
     }
 
     /** Control is taken: Carlo walks to the first shot's eye, then the view settles into it. */
-    private void approach(AshoreDirector.Spot spot) {
-        boolean news=session.ashore().watchingNews(spot);
+    private void approach(Task task) {
+        boolean news=session.ashore().watchingNews(task);
         houseRoute=session.houseRoute(villagePosition,news?HousePlan.NEWS_APPROACH_X:HousePlan.DINNER_APPROACH_X,
             news?HousePlan.NEWS_SEAT_Z:HousePlan.DINNER_APPROACH_Z);
         if(houseRoute.isEmpty())return;
-        houseWaypoint=0;approachSpot=spot;settleTime=0;sleepAsked=false;
+        houseWaypoint=0;approachTask=task;settleTime=0;sleepAsked=false;
         shotPose.viewportWidth=camera.viewportWidth;shotPose.viewportHeight=camera.viewportHeight;
-        HomecomingDirector.houseOpening(shotPose,session.ashore().openingShot(spot));
+        HomecomingDirector.houseOpening(shotPose,session.ashore().openingShot(task));
         beginFilm(false);
         homecoming=HomecomingView.APPROACH;
     }
@@ -1484,7 +1499,7 @@ public final class MarianaGame extends ApplicationAdapter {
             }
             settleTime+=dt;
             if(settleTime<SETTLE)return;
-            session.ashore().use(approachSpot);
+            session.ashore().use(approachTask);
             homecoming=session.ashore().filming()?HomecomingView.ASHORE_FILM:HomecomingView.VILLAGE;
             if(walkingAshore())captureCursor(true);
             return;
@@ -1826,8 +1841,10 @@ public final class MarianaGame extends ApplicationAdapter {
             boolean justSettled=previousPhase==GameSession.Phase.PLAYING&&session.settlement()!=null
                 &&(session.phase()==GameSession.Phase.SHOP||session.phase()==GameSession.Phase.WON);
             previousPhase=session.phase();
+            boolean awaitingShore=session.awaitingShoreChoice();
             if(previousPhase!=GameSession.Phase.PLAYING) {captureCursor(false);saveCheckpoint();}
-            if(justSettled) {
+            if(awaitingShore) openShoreChoice();
+            else if(justSettled) {
                 if(session.endlessMode())startHomecoming();
                 else if(firstMorningOver())startHomecoming(true);
                 else if(session.ending()!=GameSession.Ending.NONE){
@@ -1947,8 +1964,8 @@ public final class MarianaGame extends ApplicationAdapter {
         if(chooseStage) {drawStagePicker();return;}
         if(chooseDay) {drawDayPicker();return;}
         if(chooseEndless) {
-            var selection=endlessMenu.drawDifficulty(hud,!developerFocus());
-            if(selection.start())startEndless(selection.difficulty());
+            var selection=endlessMenu.drawDifficulty(hud,!developerFocus(),bestRuns(),LocalDate.now());
+            if(selection.start())startEndless(selection.difficulty(),selection.todaysSea());
             else if(selection.back()){chooseEndless=false;hud.resetFocus();}
             hud.menuStyle(false);
             return;
@@ -2019,7 +2036,7 @@ public final class MarianaGame extends ApplicationAdapter {
             float y=480-(day-1)*72;
             if(hud.paperSelectRow("Day "+day+" / "+config.name(),254,y,772,62,false,true))startPractice(day);
             hud.text("bold","Day "+day+" / "+config.name(),278,y+44,17.5f,PAPER_INK);
-            hud.text("ui","Catch Goal: "+config.foodTarget()+" fish"+(day==5?"   |   Typhoon":""),278,y+21,13.5f,PAPER_SOFT);
+            hud.text("ui","Family provision: "+Fish.weightLabel(Household.tableGrams(day))+(day==5?"   |   Typhoon":""),278,y+21,13.5f,PAPER_SOFT);
             hud.textRight("uibold","Sail",1004,y+37,14f,PAPER_TEAL);
         }
         hud.paperMode(false);
@@ -2055,9 +2072,11 @@ public final class MarianaGame extends ApplicationAdapter {
         title=false;paused=false;help=false;chooseStage=false;confirmNew=false;previousPhase=null;
         resetPlayer();captureCursor(false);
     }
-    private void startEndless(EndlessDifficulty difficulty) {
+    private void startEndless(EndlessDifficulty difficulty,boolean todaysSea) {
         campaignSession=session;
-        session=GameSession.startEndless(agentMode?DebugController.SEED:System.nanoTime(),difficulty);
+        session=todaysSea?GameSession.startTodaysSea(LocalDate.now(),difficulty)
+            :GameSession.startEndless(agentMode?DebugController.SEED:System.nanoTime(),difficulty);
+        runRecorded=false;runPlace=0;
         title=false;paused=false;help=false;chooseEndless=false;homecoming=HomecomingView.NONE;
         previousPhase=session.phase();
         intro=0;bars=0;
@@ -2138,7 +2157,7 @@ public final class MarianaGame extends ApplicationAdapter {
         return !title&&session!=null&&session.phase()==GameSession.Phase.STORY&&!session.practiceMode()&&!session.endlessMode()
             &&!loading.active()&&!timeSkip.active()&&homecoming!=HomecomingView.CINEMATIC;
     }
-    /** Skip: the Morning's required Spots count as done and Carlo fades straight to the bangka at sea. */
+    /** Skip: the Morning's required Tasks count as done and Carlo fades straight to the bangka at sea. */
     private void skipMorning() {
         if(!morningSkippable())return;
         paused=false;fadeAction=null;wakeTime=0;sleepAsked=false;
@@ -2624,13 +2643,26 @@ public final class MarianaGame extends ApplicationAdapter {
         if(Math.abs(angle)>140)return "Behind";
         return angle<0?"Left":"Right";
     }
+    private void openShoreChoice() {
+        shoreChoice=new ShoreChoice(session);
+        homecoming=HomecomingView.SUMMARY;summaryInputReady=false;summaryOpenedFrame=frame;
+        hud.resetFocus();captureCursor(false);
+    }
+    /** Settles the shore with the choice on the report, saves the evening checkpoint and starts the tally. */
+    private void confirmShoreChoice() {
+        if(shoreChoice==null)return;
+        shoreChoice.confirm();shoreChoice=null;
+        previousPhase=session.phase(); // DAY_END to SHOP here is the settlement itself, not a new arrival ashore
+        saveCheckpoint();
+        openDaySummary();
+    }
     private void openDaySummary() {
         daySummary.start(session.settlement());
         homecoming=HomecomingView.SUMMARY;summaryInputReady=false;summaryOpenedFrame=frame;
         hud.resetFocus();captureCursor(false);
     }
     private void advanceDaySummary(float dt) {
-        if(title||homecoming!=HomecomingView.SUMMARY||help||paused||credits||spawnMenu||developerFocus()||freeCamera.enabled())return;
+        if(title||homecoming!=HomecomingView.SUMMARY||shoreChoice!=null||help||paused||credits||spawnMenu||developerFocus()||freeCamera.enabled())return;
         DaySummary.Cue cue=daySummary.update(dt);
         if(cue.tick())audio.play("tally-tick",cue.pitch());
         if(cue.complete())audio.play("tally-complete");
@@ -2647,6 +2679,16 @@ public final class MarianaGame extends ApplicationAdapter {
         boolean ready=!loading.active()&&summaryInputReady&&frame>summaryOpenedFrame;
         if(!summaryInputReady&&frame>summaryOpenedFrame&&!summaryActivationHeld())summaryInputReady=true;
         hud.setInteractive(ready&&!developerFocus());
+        if(shoreChoice!=null) {
+            // Enter always settles, before the page draws, so it never also presses the focused Sell or Keep.
+            if(ready&&!developerFocus()&&Gdx.input.isKeyJustPressed(Input.Keys.ENTER)) {
+                confirmShoreChoice();summaryInputReady=false;ready=false;hud.setInteractive(false);
+            } else {
+                boolean settle=daySummaryMenu.drawChoice(hud,shoreChoice,session.dayNumber(),session.practiceMode(),ready);
+                if(ready&&!developerFocus()&&settle){confirmShoreChoice();summaryInputReady=false;}
+                return;
+            }
+        }
         boolean button=daySummaryMenu.draw(hud,daySummary,session.dayNumber(),session.practiceMode(),ready);
         if(!ready||!summaryActivationPressed()||developerFocus())return;
         if(!daySummary.complete()){daySummary.revealAll();summaryInputReady=false;}
@@ -2720,7 +2762,8 @@ public final class MarianaGame extends ApplicationAdapter {
 
         if(speaking)return;
         var neighbour=storyVillage()?home.nearby(villagePosition,session.tunaCaughtOnDayThree()):null;
-        var spot=eligibleAshoreSpot();
+        var sight=ashoreSight();
+        var looked=sight!=null&&sight.looking()?sight.target():null;
         String interactKey=key(GameSettings.Action.INTERACT);
         var destination=AshoreDirector.frontDoorDestination(villagePosition);
         var door=nearbyRoomDoor();
@@ -2729,7 +2772,7 @@ public final class MarianaGame extends ApplicationAdapter {
             :walkingHome()?""
             :sleepAsked?"Sleep until tomorrow? (Esc No)"
             :neighbour!=null?"Talk to "+neighbour.name()
-            :spot!=null?spot.prompt()
+            :looked!=null?looked.prompt()
             :bedOffered()?"Go to sleep"
             :morning!=null&&AshoreDirector.indoors(villagePosition)?""
             :morning!=null&&morning.withPapa()?""
@@ -2738,6 +2781,8 @@ public final class MarianaGame extends ApplicationAdapter {
             :evening&&villagePosition.near(VillageLayout.SHOP,VillageLayout.REACH)?"Bangka upgrades"
             :!evening&&villagePosition.near(VillageLayout.LANDING,VillageLayout.REACH)?"Head out to sea"
             :"";
+        // In reach but not looked at: a faint hint, with no key, of what looking at it would offer.
+        if(action.isEmpty()&&sight!=null&&!walkingHome())hud.reticlePrompt(null,sight.target().prompt(),FAINT_PROMPT);
         if(action.isEmpty())return;
         hud.reticlePrompt(interactKey,action,1f);
     }
@@ -2947,10 +2992,24 @@ public final class MarianaGame extends ApplicationAdapter {
         hud.paperMode(false);
         hud.keyLegendItem("Enter","Return to dawn checkpoint",286,92,1f);
     }
+    /** Best runs live beside the Checkpoint in their own file, so Endless never touches the campaign save. */
+    private BestRuns bestRuns() {
+        if(bestRuns==null)bestRuns=BestRuns.load(bestRunsPath());
+        return bestRuns;
+    }
+    private Path bestRunsPath() {return savePath.toAbsolutePath().resolveSibling("best-runs.properties");}
+    /** Ranks a finished Endless run once, when its recap first shows. */
+    private void recordRun() {
+        if(runRecorded)return;
+        runRecorded=true;
+        runPlace=bestRuns().record(session.endlessRun(LocalDate.now()));
+        try{bestRuns.save(bestRunsPath());}catch(IOException e){System.err.println("Best runs not saved: "+e.getMessage());}
+    }
     private void drawEndlessRecap(boolean ready) {
+        recordRun();
         hud.setInteractive(ready);
         var action=endlessMenu.drawSummary(hud,session.endlessStats(),session.coins(),session.endlessDifficulty(),
-            session.failureCause(),ready);
+            session.failureCause(),session.todaysSea()!=null,runPlace,ready);
         hud.menuStyle(false);
         if(!ready&&!summaryActivationHeld())endlessRecapInputReady=true;
         switch(action) {
@@ -3100,8 +3159,9 @@ public final class MarianaGame extends ApplicationAdapter {
         // Run Status Footer cleanly separated at bottom of rail
         hud.menuStyle(false);
         hud.rect(56,154,308,1f,PAPER,.18f);
-        String catchVal=session.endlessMode()?Integer.toString(session.catchCount()):session.catchCount()+" / "+session.foodTarget();
-        boolean goalMet=!session.endlessMode()&&session.catchCount()>=session.foodTarget();
+        String catchVal=session.endlessMode()?Integer.toString(session.catchCount())
+            :Fish.weightLabel(session.catchGrams())+" / "+Fish.weightLabel(session.need().foodGrams());
+        boolean goalMet=!session.endlessMode()&&session.provisionCovered();
         int durPct=Math.round(session.durability());
         String hullWord=durPct>=75?"Good":durPct>=45?"Steady":durPct>=25?"Leaking":"Critical";
 
@@ -3142,6 +3202,12 @@ public final class MarianaGame extends ApplicationAdapter {
 
     private boolean saveCheckpoint() {
         if(session==null)return false;
+        // A Day waiting on the keep-or-sell choice has no checkpoint of its own: closing the game settles it
+        // as chosen so far, otherwise the saved dawn would replay the whole Day.
+        if(session.awaitingShoreChoice()) {
+            if(!disposed)return true;
+            session.settle(shoreChoice!=null?shoreChoice.kept():session.suggestedKeep());
+        }
         if(debug||session.practiceMode()||session.endlessMode())return true;
         if(cheats&&!hasSave)return true;
         try {Path parent=savePath.toAbsolutePath().getParent();if(parent!=null)Files.createDirectories(parent);session.save(savePath);hasSave=true;return true;}
@@ -3190,6 +3256,7 @@ public final class MarianaGame extends ApplicationAdapter {
         if(smokeHold>0) {smokeHold--;return;}
         if(session==null)return;
         if(homecoming==HomecomingView.SUMMARY) {
+            if(shoreChoice!=null){confirmShoreChoice();smokeHold=5;return;}
             if(!daySummary.complete()){daySummary.revealAll();smokeHold=5;}
             else startHomecoming();
             return;
@@ -3266,7 +3333,7 @@ public final class MarianaGame extends ApplicationAdapter {
                 }
                 yaw=-80;pitch=-17;playerX=-.35f;playerZ=.4f;
             }
-            case DAY_END -> throw new IllegalStateException("Sunset was not settled");
+            case DAY_END -> {if(!session.awaitingShoreChoice())throw new IllegalStateException("Sunset was not settled");}
             case SHOP -> {
                 for(UpgradeOffer offer:session.upgrades()) if(offer.affordable())session.buyUpgrade(offer.id());
                 saveCheckpoint();

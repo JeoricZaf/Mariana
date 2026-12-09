@@ -5,19 +5,19 @@ import java.util.ArrayDeque;
 import static com.mariana.model.HousePlan.*;
 
 public final class StoryRunnerChecks {
-    /** House films start on the front door or their corresponding story spot. */
+    /** House films start on the front door or their corresponding Task. */
     public static void ashoreOrder(int day, String... expected) {
         StoryRunner story = StoryRunner.load(day);
         AshoreDirector home = story.land(day);
         var actual = new java.util.ArrayList<String>();
         check(story.kind() == null, "Day " + day + " landing leaves Carlo free to walk");
         if (day == 1) check(home.walkingHome() && home.enterFirstHome(), "Front door starts Day 1 arrival");
-        for (int i = -1; i < home.spots().size(); i++) {
+        for (int i = -1; i < home.tasks().size(); i++) {
             if (i >= 0) {
-                var spot = home.spots().get(i);
-                if (home.openingShot(spot).isEmpty()) continue;
-                check(!home.bedReady(), "Bed waits for " + spot.id());
-                check(home.use(spot), "Carlo can use " + spot.id());
+                var task = home.tasks().get(i);
+                if (home.openingShot(task).isEmpty()) continue;
+                check(!home.bedReady(), "Bed waits for " + task.id());
+                check(home.use(task), "Carlo can use " + task.id());
             }
             while (story.kind() != null) {
                 check(story.cutsceneActive(), "Day " + day + " house film uses cutscene dialogue");
@@ -61,7 +61,7 @@ public final class StoryRunnerChecks {
         check(home.lineTime() == 0, "The next Ashore line starts from its beginning");
 
         StoryRunner thoughts = StoryRunner.load(2);
-        thoughts.fire("spot-bucket");
+        thoughts.fire(Artifact.TRIGGER + "bucket");
         check(thoughts.kind() == StoryRunner.Kind.MONOLOGUE, "Papa's bucket starts a Monologue");
         String thought = thoughts.line();
         int at = thoughts.lineIndex();
@@ -119,7 +119,7 @@ public final class StoryRunnerChecks {
             "Only the active neighbour speaks and looks at Carlo");
 
         AshoreDirector evening = StoryRunner.load(4).land(4);
-        check(evening.use(evening.spots().get(0)), "Carlo starts the brothers' scene");
+        check(evening.use(evening.tasks().get(0)), "Carlo starts the brothers' scene");
         check(pose(evening, NpcStaging.Cast.VINCENT).model().equals("vincent"), "Day 4 ashore uses adult Vincent");
         evening.advance(evening.lineDuration() + .1f);
         check(pose(evening, NpcStaging.Cast.VINCENT).look() == NpcStaging.Look.NOTEBOOK, "Vincent looks down at the sketch");
@@ -130,13 +130,11 @@ public final class StoryRunnerChecks {
     }
 
     static void firstMorning() throws java.io.IOException {
-        var spotPositions = java.util.Map.of(
-            "breakfast", AshoreDirector.toWorld(1.94f, -2.60f),
-            "vincent", AshoreDirector.toWorld(1.25f, -1.83f),
-            "bucket", AshoreDirector.toWorld(2.53f, -3.66f));
-        check(HousePlan.open(2.53f, -3.66f)
-                && Math.hypot(2.53f - MorningDirector.BUCKET_X, -3.66f - MorningDirector.BUCKET_Z)
-                    < AshoreDirector.SPOT_REACH,
+        var dayOne = StoryRunner.load(1).morning();
+        var bucketTask = task(dayOne.tasks(), "bucket");
+        check(bucketTask.bounds().reach(MorningDirector.BUCKET_X, MorningDirector.BUCKET_Z) == 0
+                && HousePlan.open(bucketTask.standing().x(), bucketTask.standing().z())
+                && Reach.inReach(bucketTask, bucketTask.world()),
             "Day 1 bucket can be reached from open floor beside the kitchen");
         var crDoors = new HousePlan.Doors();
         crDoors.toggle(HousePlan.Door.CR);
@@ -149,11 +147,12 @@ public final class StoryRunnerChecks {
         var door = AshoreDirector.toWorld(ENTRY_X, ENTRY_Z);
         var wake = AshoreDirector.toWorld(WAKE_X, WAKE_Z);
         var shore = VillageLayout.LANDING;
-        var pictureSpot = new AshoreDirector.Spot("family-picture", "Look at the family picture", 2.84f, -2.18f, false);
-        var gazeOrigin = AshoreDirector.toWorld(2.24f, -2.18f);
-        float gazePitch = (float)Math.toDegrees(Math.atan2(.83, .60));
-        check(AshoreDirector.lookingAt(gazeOrigin, pictureSpot, 0, gazePitch, .72f, 1)
-            && !AshoreDirector.lookingAt(gazeOrigin, pictureSpot, 0, 90, .72f, 1),
+        var pictureArtifact = task(dayOne.artifacts(), "family-picture");
+        var gazeOrigin = AshoreDirector.toWorld(2.40f, -2.48f);
+        float childEye = SLAB + Reach.CHILD_EYE;
+        float[] gaze = Reach.aim(pictureArtifact.place(), 2.40f, childEye, -2.48f, pictureArtifact.bounds());
+        check(Reach.sight(java.util.List.of(pictureArtifact), gazeOrigin, gaze[0], gaze[1], childEye).looking()
+            && !Reach.sight(java.util.List.of(pictureArtifact), gazeOrigin, gaze[0], 89, childEye).looking(),
             "Full 3D gaze selects the picture, while a straight-up look does not");
         for (var order : java.util.List.of(
                 java.util.List.of("breakfast", "vincent", "bucket"),
@@ -187,27 +186,26 @@ public final class StoryRunnerChecks {
                 "Carlo gets control after Papa leaves");
             var pending = new java.util.ArrayList<>(java.util.List.of("breakfast", "vincent", "bucket"));
             for (String id : order) {
-                check(!morning.meetAtShore(shore), "The Shore waits for all required Spots");
+                check(!morning.meetAtShore(shore), "The Shore waits for all required Tasks");
                 check(morning.useFrontDoor(door) == null && game.story().sceneId().equals("door-" + pending.get(0)),
-                    "The first missing Spot supplies the call-back");
+                    "The first missing Task supplies the call-back");
                 morning.advance(15);
                 check(morning.useFrontDoor(door) == null && game.story().sceneId().equals("door-" + pending.get(0)),
                     "An early door attempt can repeat the call-back");
                 morning.advance(15);
-                var position = spotPositions.get(id);
-                check(!game.houseRoute(wake, AshoreDirector.houseX(position), AshoreDirector.houseZ(position)).isEmpty(),
-                    id + " is reachable on foot");
-                check(game.houseDoors().nearby(AshoreDirector.houseX(position), AshoreDirector.houseZ(position)) == null,
+                var task = task(morning.tasks(), id);
+                check(!game.houseRoute(wake, task.standing().x(), task.standing().z()).isEmpty(), id + " is reachable on foot");
+                check(game.houseDoors().nearby(task.standing().x(), task.standing().z()) == null,
                     "The " + id + " prompt is clear of the room doors");
-                check(morning.useSpot(position) && game.story().sceneId().equals(id), id + " can start in any order");
+                check(use(morning, task) && game.story().sceneId().equals(id), id + " can start in any order");
                 check(game.story().kind() == (id.equals("bucket") ? StoryRunner.Kind.MONOLOGUE : StoryRunner.Kind.CUTSCENE)
                     && morning.useFrontDoor(door) == null
-                    && !morning.meetAtShore(shore), "An active required Spot scene blocks travel");
+                    && !morning.meetAtShore(shore), "An active required Task's scene blocks travel");
                 morning.advance(60);
                 pending.remove(id);
             }
-            check(!morning.bucketInKitchen() && morning.nearbySpot(AshoreDirector.toWorld(2.84f, -2.18f)).id()
-                .equals("family-picture"), "The bucket is taken and the picture is still optional");
+            check(!morning.bucketInKitchen() && sees(morning, task(morning.artifacts(), "family-picture")),
+                "The bucket is taken and the picture is still optional");
             check(morning.useFrontDoor(door).equals(AshoreDirector.toWorld(ENTRY_X, PORCH_Z)), "The front door opens");
             check(!morning.meetAtShore(door) && morning.meetAtShore(shore), "The Shore Cutscene starts only near Papa");
             morning.advance(60);
@@ -221,11 +219,11 @@ public final class StoryRunnerChecks {
         var game = new GameSession(17);
         game.wakeForMorning();
         game.morning().advance(60);
-        var picture = AshoreDirector.toWorld(2.84f, -2.18f);
-        check(game.morning().useSpot(picture) && game.story().kind() == StoryRunner.Kind.MONOLOGUE
+        check(use(game.morning(), task(game.morning().artifacts(), "family-picture"))
+            && game.story().kind() == StoryRunner.Kind.MONOLOGUE
             && !game.morning().cutsceneActive(), "The picture is an optional Monologue");
         game.morning().advance(20);
-        check(game.morning().useSpot(spotPositions.get("bucket")), "Carlo reaches the bucket before saving");
+        check(use(game.morning(), task(game.morning().tasks(), "bucket")), "Carlo reaches the bucket before saving");
         game.morning().advance(30);
         var checkpoint = java.nio.file.Files.createTempFile("morning", ".properties");
         try {
@@ -260,12 +258,12 @@ public final class StoryRunnerChecks {
         }
     }
 
-    /** Plays any day's Morning to the boat, required Spots in file order. */
+    /** Plays any day's Morning to the boat, its Tasks in file order. */
     static void finishMorning(GameSession game) {
         var morning = game.morning();
         morning.advance(60);
-        for (var spot : morning.spots()) {
-            if (!morning.useSpot(spot.world())) continue;
+        for (var task : morning.tasks()) {
+            if (!use(morning, task)) continue;
             morning.advance(60);
         }
         if (morning.withPapa()) check(morning.meetAtShore(VillageLayout.LANDING), "Papa meets Carlo at the shore");
@@ -285,7 +283,7 @@ public final class StoryRunnerChecks {
         return campaign;
     }
 
-    /** Days 2-5: wake alone, house Spots, call-backs, one Neighbour on the walk, the bangka, then sea. */
+    /** Days 2-5: wake alone, house Tasks, call-backs, one Neighbour on the walk, the bangka, then sea. */
     static void laterMornings() throws java.io.IOException {
         var greetings = java.util.Map.of(
             2, java.util.List.of("Out early, Carlo. Just like your papa."),
@@ -320,7 +318,7 @@ public final class StoryRunnerChecks {
                 check(people.size() == 2 && sleeping.model().equals("vincent-shorts") && sleeping.move() == NpcStaging.Move.SLEEP
                     && sleeping.look() == NpcStaging.Look.AHEAD && Fixture.PARENTS_BED.contains(sleeping.x(), 0, sleeping.z()),
                     "Day 5 stages Vincent asleep on the parents' bed");
-                check(!game.story().hasUnfiredSceneFor("spot-sleeping-vincent"), "Sleeping Vincent has no scene trigger");
+                check(!game.story().hasUnfiredSceneFor(Task.TRIGGER + "sleeping-vincent"), "Sleeping Vincent has no scene trigger");
             }
             check(game.houseDoors().angle(HousePlan.Door.BEDROOM) == 0, "Day " + day + ": Carlo wakes with the door shut");
             check(game.story().kind() == StoryRunner.Kind.MONOLOGUE && game.story().speaker().equals("Carlo")
@@ -332,41 +330,43 @@ public final class StoryRunnerChecks {
             game.houseDoors().toggle(HousePlan.Door.BEDROOM); // Carlo opens his own door
             for (int i = 0; i < 20; i++) game.houseDoors().update(.1f, WAKE_X, WAKE_Z);
 
-            for (var spot : morning.spots())
-                check(AshoreDirector.frontDoorDestination(spot.world()) == null
-                    && game.houseDoors().nearby(spot.x(), spot.z()) == null, "Day " + day + ": the " + spot.id() + " prompt is clear of the doors");
-            var required = morning.spots().stream().filter(AshoreDirector.Spot::required).toList();
-            check(required.size() == 2 && morning.spots().size() == (day == 5 ? 2 : 3),
-                "Day " + day + ": two required Spots, with one optional through Day 4");
-            for (var spot : required) {
-                check(morning.useFrontDoor(door) == null && game.story().sceneId().equals("door-" + spot.id())
-                    && game.story().kind() == StoryRunner.Kind.MONOLOGUE, "Day " + day + ": " + spot.id() + " calls Carlo back");
+            for (var task : morning.tasks())
+                check(AshoreDirector.frontDoorDestination(task.world()) == null
+                    && game.houseDoors().nearby(task.standing().x(), task.standing().z()) == null,
+                    "Day " + day + ": the " + task.id() + " prompt is clear of the doors");
+            var required = morning.tasks().stream().filter(Task::required).toList();
+            check(required.size() == 2 && morning.tasks().size() == 2, "Day " + day + ": two required Tasks");
+            for (var task : required) {
+                check(morning.useFrontDoor(door) == null && game.story().sceneId().equals("door-" + task.id())
+                    && game.story().kind() == StoryRunner.Kind.MONOLOGUE, "Day " + day + ": " + task.id() + " calls Carlo back");
                 morning.advance(20);
-                check(!game.houseRoute(wake, spot.x(), spot.z()).isEmpty(), spot.id() + " is reachable on foot");
-                check(morning.nearbySpot(spot.world()) == spot, "Day " + day + ": " + spot.id() + " prompts at its place");
-                check(morning.useSpot(spot.world()) && game.story().kind() != null, spot.id() + " starts its Spot scene");
-                if (day == 2 && spot.id().equals("notebook"))
+                check(!game.houseRoute(wake, task.standing().x(), task.standing().z()).isEmpty(), task.id() + " is reachable on foot");
+                check(sees(morning, task), "Day " + day + ": " + task.id() + " prompts where Carlo stands for it");
+                check(use(morning, task) && game.story().kind() != null, task.id() + " starts its scene");
+                if (day == 2 && task.id().equals("notebook"))
                     check(game.story().kind() == StoryRunner.Kind.MONOLOGUE, "Day 2 notebook is a required monologue");
-                if (day == 5 && spot.id().equals("notebook"))
+                if (day == 5 && task.id().equals("notebook"))
                     check(game.story().kind() == StoryRunner.Kind.MONOLOGUE, "Day 5 notebook is a required monologue");
-                check(morning.useFrontDoor(door) == null && !morning.board(VillageLayout.LANDING), "A required Spot scene blocks travel");
+                check(morning.useFrontDoor(door) == null && !morning.board(VillageLayout.LANDING), "A required Task's scene blocks travel");
                 morning.advance(60);
-                check(!morning.cutsceneActive(), spot.id() + " ends");
+                check(!morning.cutsceneActive(), task.id() + " ends");
             }
             if (day < 5) {
-                var optional = morning.spots().stream().filter(s -> !required.contains(s)).findFirst().orElseThrow();
-                check(!game.houseRoute(wake, optional.x(), optional.z()).isEmpty(), optional.id() + " is reachable on foot");
-                if (day == 4) check(optional.id().equals("exam-result") && optional.z() == EXAM_RESULT_Z
-                    && EXAM_RESULT_X - optional.x() < AshoreDirector.SPOT_REACH && optional.x() != 2.84f,
-                    "The board exam result Spot is aligned with the wall sheet and reachable from the living room");
-                if (day != 2) {
-                    check(morning.useSpot(optional.world()) && game.story().kind() == StoryRunner.Kind.MONOLOGUE
-                        && !morning.cutsceneActive(), "Day " + day + ": " + optional.id() + " is an optional Monologue");
-                    morning.advance(20);
-                } else {
-                    check(optional.id().equals("bucket") && morning.useFrontDoor(door) != null,
-                        "Day 2 bucket is optional and does not block leaving");
-                }
+                var optional = task(morning.artifacts(), switch (day) {
+                    case 2 -> "bucket";
+                    case 3 -> "vincent-bed";
+                    default -> "exam-result";
+                });
+                check(!game.houseRoute(wake, optional.standing().x(), optional.standing().z()).isEmpty(),
+                    optional.id() + " is reachable on foot");
+                if (day == 4) check(Math.abs(optional.bounds().z() - EXAM_RESULT_Z) < .01f
+                    && Math.abs(optional.bounds().y() - EXAM_RESULT_Y) < .01f
+                    && Math.abs(optional.bounds().x() - EXAM_RESULT_X) < .02f,
+                    "The board exam result Artifact is aligned with the wall sheet");
+                check(morning.useFrontDoor(door) != null, "Day " + day + ": the unseen " + optional.id() + " does not block leaving");
+                check(use(morning, optional) && game.story().kind() == StoryRunner.Kind.MONOLOGUE
+                    && !morning.cutsceneActive(), "Day " + day + ": " + optional.id() + " is an optional Monologue");
+                morning.advance(20);
             }
             check(morning.useFrontDoor(door) != null, "Day " + day + ": the front door opens");
             check(!morning.board(porch), "The bangka is at the landing");
@@ -426,7 +426,7 @@ public final class StoryRunnerChecks {
         var midway = campaignDay(3);
         midway.wakeForMorning();
         midway.morning().advance(20);
-        check(midway.morning().useSpot(midway.morning().spots().get(0).world()), "Day 3 breakfast starts");
+        check(use(midway.morning(), midway.morning().tasks().get(0)), "Day 3 breakfast starts");
         var checkpoint = java.nio.file.Files.createTempFile("morning-midway", ".properties");
         try {
             midway.save(checkpoint);
@@ -446,7 +446,7 @@ public final class StoryRunnerChecks {
         check(next.beginNextDay() && !next.morningPlayed() && next.wakeForMorning(), "Day 5 has its own Morning");
         var last = next.morning();
         last.advance(20);
-        for (var spot : last.spots()) if (last.useSpot(spot.world())) last.advance(60);
+        for (var task : last.tasks()) if (use(last, task)) last.advance(60);
         last.follow(last.neighbour().position());
         check(next.story().kind() == StoryRunner.Kind.MONOLOGUE && last.board(VillageLayout.LANDING)
             && next.story().sceneId().equals("morning-launch"), "Boarding cuts a greeting short");
@@ -455,29 +455,29 @@ public final class StoryRunnerChecks {
         check(next.phase() == GameSession.Phase.PLAYING && next.story().kind() == null, "Nothing from the Morning plays at sea");
     }
 
-    /** One StoryRunner serves a day's Morning and evening: their Spots and triggers must not collide. */
+    /** One StoryRunner serves a day's Morning and evening: their Tasks and triggers must not collide. */
     static void morningTriggersStayInTheMorning() throws java.io.IOException {
         for (int day = 1; day <= 5; day++) {
             var script = AugustinVoice.loadScript(day);
-            var morning = java.util.Arrays.stream(script.getProperty("morning.spots", "").split(","))
+            var morning = java.util.Arrays.stream(script.getProperty("morning.tasks", "").split(","))
                 .map(String::trim).filter(id -> !id.isEmpty()).toList();
-            var evening = java.util.Arrays.stream(script.getProperty("house.spots", "").split(","))
+            var evening = java.util.Arrays.stream(script.getProperty("house.tasks", "").split(","))
                 .map(String::trim).filter(id -> !id.isEmpty()).toList();
             check(!morning.isEmpty(), "Day " + day + " has a Morning");
-            for (String id : morning) check(!evening.contains(id), "Day " + day + ": Morning Spot " + id + " reuses an evening Spot");
+            for (String id : morning) check(!evening.contains(id), "Day " + day + ": Morning Task " + id + " reuses an evening Task");
             var story = StoryRunner.load(day);
             for (String id : morning) {
-                if (!story.cutsceneFor("spot-" + id)) continue;
+                if (!story.cutsceneFor(Task.TRIGGER + id)) continue;
                 boolean callBack = script.stringPropertyNames().stream().anyMatch(key -> key.endsWith(".trigger")
                     && script.getProperty(key).equals("door-" + id)
                     && script.getProperty(key.replace(".trigger", ".kind")).equals("MONOLOGUE"));
-                check(callBack, "Day " + day + ": required Spot " + id + " has a door-" + id + " call-back");
+                check(callBack, "Day " + day + ": required Task " + id + " has a door-" + id + " call-back");
             }
             boolean shore = story.cutsceneFor("morning-shore"), launch = story.cutsceneFor("morning-launch");
             check(shore == (day == 1) && launch == (day > 1), "Day " + day + " leaves for sea the right way");
             if (day > 1) check(script.getProperty("scene.morning-launch.line.1").equals("Carlo | Okay. Let's go."),
                 "Day " + day + " boarding line");
-            // Morning lines (wake, Spots, call-backs, greeting): no storm before the Day 5 radio, no Day 1 birthday.
+            // Morning lines (wake, Tasks, Artifacts, call-backs, greeting): no storm before the Day 5 radio, no Day 1 birthday.
             var forbidden = java.util.regex.Pattern.compile(day == 1 ? "\\bbirthday\\b"
                 : "\\b(?:storm|typhoon|signal|bagyo)\\b", java.util.regex.Pattern.CASE_INSENSITIVE);
             for (String key : script.stringPropertyNames()) {
@@ -485,12 +485,14 @@ public final class StoryRunnerChecks {
                 String scene = key.substring("scene.".length(), key.indexOf(".line."));
                 String trigger = script.getProperty("scene." + scene + ".trigger");
                 boolean inMorning = trigger.startsWith("morning-") || trigger.startsWith("door-")
-                    || morning.stream().anyMatch(id -> trigger.equals("spot-" + id));
+                    || morning.stream().anyMatch(id -> trigger.equals(Task.TRIGGER + id));
                 // Day 5 Beto talks about last night's storm and expects a clear day: the surprise holds.
                 boolean pastStorm = day == 5 && scene.equals("morning-beto");
                 if (inMorning && !pastStorm) check(!forbidden.matcher(script.getProperty(key)).find(),
                     "Day " + day + " Morning line " + key + " gives away too much");
             }
+            for (var line : Artifact.lines(day).entrySet())
+                check(!forbidden.matcher(line.getValue()).find(), "Day " + day + " Artifact line " + line.getKey() + " gives away too much");
         }
     }
 
@@ -592,15 +594,15 @@ public final class StoryRunnerChecks {
         check(maria.x() == Fixture.CHAIR_BACK.x && maria.z() == Fixture.CHAIR_BACK.z
             && maria.move() == NpcStaging.Move.SIT && maria.look() == NpcStaging.Look.CARLO,
             "Maria sits at the dining table and looks at Carlo");
-        var spot = home.nearbySpot(AshoreDirector.toWorld(1.94f, -3.81f));
-        check(spot != null && spot.prompt().equals("Talk to Mama") && home.openingShot(spot).isEmpty()
-            && home.use(spot) && story.kind() == StoryRunner.Kind.MONOLOGUE, "Talk to Mama is an optional Spot");
+        var talk = task(home.tasks(), "talk-to-mama");
+        check(sees(home, talk) && talk.prompt().equals("Talk to Mama") && !talk.required() && home.openingShot(talk).isEmpty()
+            && home.use(talk) && story.kind() == StoryRunner.Kind.MONOLOGUE, "Talk to Mama is an optional Task");
         check(story.speaker().equals("Maria") && story.line().contains("banner's up")
             && story.line().contains("Vincent will be home soon"), "Maria tells Carlo the banner is up");
         story.advanceLine();
         check(story.speaker().equals("Carlo"), "Carlo replies");
         story.advanceLine();
-        check(story.kind() == null && home.bedReady() && home.nearbySpot(spot.world()) == null,
+        check(story.kind() == null && home.bedReady() && !home.usable().contains(talk),
             "The two-line exchange ends and bed remains available");
     }
 
@@ -772,8 +774,8 @@ public final class StoryRunnerChecks {
         var wall = AshoreDirector.toWorld(RIGHT, 0);
         check(!free(wall.x(), wall.z()), "Walls block Carlo");
         for (int day : new int[]{2, 4}) {
-            for (var spot : StoryRunner.load(day).land(day).spots())
-                check(reached.test(spot.world()), "Day " + day + " spot " + spot.id() + " is reachable");
+            for (var task : StoryRunner.load(day).land(day).tasks())
+                check(reached.test(task.world()), "Day " + day + " Task " + task.id() + " is reachable");
         }
 
         // Morning walks don't end the day; the bed is the only way to tomorrow, after tonight's house scenes.
@@ -789,18 +791,18 @@ public final class StoryRunnerChecks {
         AshoreDirector home = game.ashore();
         check(!home.filming() && home.resume().equals(VillageLayout.LANDING), "Stepping ashore stands Carlo beside the boat");
         check(!game.sleep(wake), "Bed waits for dinner");
-        var dinner = home.spots().get(0);
-        check(home.nearbySpot(VillageLayout.LANDING) == null, "House spots need Carlo nearby");
-        check(home.nearbySpot(dinner.world()) == dinner && home.openingShot(dinner).equals("dinner-news"),
+        var dinner = home.tasks().get(0);
+        check(home.nearest(VillageLayout.LANDING) == null, "House Tasks need Carlo nearby");
+        check(sees(home, dinner) && home.openingShot(dinner).equals("dinner-news"),
             "Sitting down for dinner opens on the pan");
-        var picture = home.spots().get(1);
-        var behindPicture = beyondOpenRoom(picture.world(), AshoreDirector.SPOT_REACH);
+        var picture = task(home.artifacts(), "family-picture");
+        var behindPicture = beyondOpenRoom(centre(picture), Reach.ARM);
         check(!behindPicture.isEmpty(), "The bedroom beside the family picture is walkable and within reach");
-        check(behindPicture.stream().allMatch(p -> home.nearbySpot(p) == null),
+        check(behindPicture.stream().allMatch(p -> home.nearest(p) != picture),
             "The family picture cannot be inspected through the wall");
-        check(home.nearbySpot(picture.world()) == picture && home.openingShot(picture).isEmpty(), "The picture is a lore prop");
+        check(sees(home, picture) && home.openingShot(picture).isEmpty(), "The picture is an Artifact");
         check(home.idleShot().equals("dinner-news"), "Maria waits on her dinner mark before the scene");
-        check(home.use(dinner) && home.filming() && home.nearbySpot(dinner.world()) == null, "Dinner starts on interact");
+        check(home.use(dinner) && home.filming() && !home.usable().contains(dinner), "Dinner starts on interact");
         while (home.shot().equals("dinner-news")) home.advance(.1f);
         var save = java.nio.file.Files.createTempFile("house-walk", ".properties");
         try {
@@ -808,8 +810,8 @@ public final class StoryRunnerChecks {
             GameSession resumed = GameSession.load(save);
             resumed.reachShore();
             var again = resumed.ashore();
-            check(!again.filming() && again.resume().equals(dinner.world()), "Reload resumes at the finished scene's spot");
-            check(again.nearbySpot(dinner.world()) != null && again.openingShot(dinner).equals("dinner-together"),
+            check(!again.filming() && again.resume().equals(dinner.world()), "Reload resumes by the finished scene's Task");
+            check(again.usable().contains(dinner) && again.openingShot(dinner).equals("dinner-together"),
                 "The unfinished dinner scene is still offered");
             check(again.use(dinner) && again.shot().equals("dinner-together"), "Finished scenes do not replay");
             again.advance(60f);
@@ -830,14 +832,14 @@ public final class StoryRunnerChecks {
         // Day 4: Vincent first, then the TV; the blackout keeps the lights out afterwards.
         StoryRunner four = StoryRunner.load(4);
         AshoreDirector evening = four.land(4);
-        var vincent = evening.spots().get(0);
-        check(beyondOpenRoom(vincent.world(), AshoreDirector.SPOT_REACH).stream().allMatch(p -> evening.nearbySpot(p) == null),
+        var vincent = evening.tasks().get(0);
+        check(beyondOpenRoom(centre(vincent), Reach.ARM).stream().allMatch(p -> evening.nearest(p) != vincent),
             "Vincent cannot be reached through the wall");
-        var tv = evening.spots().get(1);
-        check(evening.nearbySpot(tv.world()) == null, "The TV waits for the brothers' talk");
+        var tv = evening.tasks().get(1);
+        check(!evening.usable().contains(tv), "The TV waits for the brothers' talk");
         evening.use(vincent);
         evening.advance(60f);
-        check(evening.nearbySpot(tv.world()) == tv && evening.idleShot().equals("weather-handoff"), "Then the TV unlocks");
+        check(sees(evening, tv) && evening.idleShot().equals("weather-handoff"), "Then the TV unlocks");
         check(evening.houseShots().equals(java.util.List.of("brothers-catch-up", "weather-handoff", "evening-blackout")),
             "Day 4 stages the whole evening's cast");
         evening.use(tv);
@@ -845,11 +847,47 @@ public final class StoryRunnerChecks {
         check(evening.powerOut() && evening.bedReady(), "The blackout lasts until bed");
     }
 
+    static <T extends Reach.Target> T task(java.util.List<T> targets, String id) {
+        return targets.stream().filter(target -> target.id().equals(id)).findFirst()
+            .orElseThrow(() -> new AssertionError("Missing " + id));
+    }
+
+    /** The centre of a house object's footprint, in village metres. */
+    static VillageLayout.Point centre(Reach.Target target) {
+        return AshoreDirector.toWorld(target.bounds().x(), target.bounds().z());
+    }
+
+    /** Camera yaw, pitch and eye height that look from a Task or Artifact's standing place at its centre. */
+    static float[] view(Reach.Target target, int day) {
+        var at = target.standing();
+        float eye = Reach.eye(day) + (target.place().indoors() ? SLAB : VillageLayout.ground(at.x(), at.z()));
+        float[] aim = Reach.aim(target.place(), at.x(), eye, at.z(), target.bounds());
+        return new float[] {aim[0], aim[1], eye};
+    }
+
+    /** Carlo stands at a Task or Artifact's place, looks at it and interacts. */
+    static boolean use(MorningDirector morning, Reach.Target target) {
+        float[] view = view(target, morning.day());
+        return morning.use(target.world(), view[0], view[1], view[2]);
+    }
+
+    static boolean sees(MorningDirector morning, Reach.Target target) {
+        float[] view = view(target, morning.day());
+        var sight = morning.sight(target.world(), view[0], view[1], view[2]);
+        return sight != null && sight.looking() && sight.target().equals(target);
+    }
+
+    static boolean sees(AshoreDirector home, Reach.Target target) {
+        float[] view = view(target, home.day());
+        var sight = home.sight(target.world(), view[0], view[1], view[2]);
+        return sight != null && sight.looking() && sight.target().equals(target);
+    }
+
     private static boolean free(float x, float z) {
         return VillageLayout.walkable(x, z) && AshoreDirector.allowsWalking(x, z);
     }
 
-    /** Walkable points within reach of a living/dining/kitchen spot but past that open room's walls. */
+    /** Walkable points within reach of a living/dining/kitchen object but past that open room's walls. */
     private static java.util.List<VillageLayout.Point> beyondOpenRoom(VillageLayout.Point target, float reach) {
         return beyond(target, reach, p -> {
             float x = AshoreDirector.houseX(p), z = AshoreDirector.houseZ(p);
@@ -945,13 +983,13 @@ public final class StoryRunnerChecks {
         var banned = java.util.regex.Pattern.compile("empty page|got away|typhoon|mariana", java.util.regex.Pattern.CASE_INSENSITIVE);
         StoryRunner story = StoryRunner.load(4);
         AshoreDirector film = story.land(4);
-        var tv = film.spots().stream().filter(film::watchingNews).findFirst().orElseThrow();
+        var tv = film.tasks().stream().filter(film::watchingNews).findFirst().orElseThrow();
         var game = new GameSession(31);
         var benchFront = AshoreDirector.toWorld(NEWS_APPROACH_X, NEWS_SEAT_Z);
         for (int ix = 8; ix <= 34; ix++) for (int iz = -28; iz <= -4; iz++) {
             float x = ix*.1f, z = iz*.1f;
             var point = AshoreDirector.toWorld(x, z);
-            if (!inside(x,z) || !open(x,z) || !point.near(tv.world(), AshoreDirector.SPOT_REACH)) continue;
+            if (!inside(x,z) || !open(x,z) || !Reach.inReach(tv, point)) continue;
             var route = game.houseRoute(point, NEWS_APPROACH_X, NEWS_SEAT_Z);
             check(!route.isEmpty(), "Carlo can walk to the bench from " + x + ", " + z);
             for (var target : route) point = game.moveAshore(point, target.x()-point.x(), target.z()-point.z());
@@ -960,8 +998,8 @@ public final class StoryRunnerChecks {
         int broadcasts = 0;
         boolean showsUnknownFish = false;
         String lastScene = "";
-        for (var spot : film.spots()) {
-        film.use(spot);
+        for (var task : film.tasks()) {
+        film.use(task);
         while (film.filming()) {
             check(!banned.matcher(story.line()).find(), "Day 4 dialogue contains stale story text");
             if (film.shot().equals("brothers-catch-up") && story.line().contains("???")) showsUnknownFish = true;
@@ -977,8 +1015,8 @@ public final class StoryRunnerChecks {
             lastScene = story.sceneId();
             film.advance(1);
         }
-        if (spot.id().equals("vincent")) check(film.tvText().equals("EVENING NEWS"), "The TV stays on while Carlo walks to the bench");
-        if (spot.id().equals("tv")) check(film.tvText().isEmpty(), "The power stays out after the scene");
+        if (task.id().equals("vincent")) check(film.tvText().equals("EVENING NEWS"), "The TV stays on while Carlo walks to the bench");
+        if (task.id().equals("tv")) check(film.tvText().isEmpty(), "The power stays out after the scene");
         }
         check(showsUnknownFish, "Carlo shows Vincent the unidentified fish");
         check(broadcasts > 0 && lastScene.equals("evening-blackout"), "The weather handoff is cut off by the outage");
@@ -992,14 +1030,14 @@ public final class StoryRunnerChecks {
         game.finishDay();
         game.reachShore();
         AshoreDirector film = game.ashore();
-        film.use(film.spots().get(0));
+        film.use(film.tasks().get(0));
         while (film.shot().equals("dinner-news")) film.advance(.1f);
         var save = java.nio.file.Files.createTempFile("shore-story", ".properties");
         try {
             game.save(save);
             GameSession resumed = GameSession.load(save);
             resumed.reachShore();
-            resumed.ashore().use(resumed.ashore().spots().get(0));
+            resumed.ashore().use(resumed.ashore().tasks().get(0));
             check(resumed.ashore().shot().equals("dinner-together"),
                 "Resume the unfinished dinner scene without replaying Maria's first scene");
             resumed.ashore().advance(60f);
@@ -1019,7 +1057,7 @@ public final class StoryRunnerChecks {
         check(story.kind() == StoryRunner.Kind.MONOLOGUE && story.speaker().equals("Carlo")
             && !story.line().isEmpty() && !story.cutsceneActive(), "A first catch starts Carlo's monologue");
         String firstLine = story.line();
-        story.fire("spot-dinner");
+        story.fire(Task.TRIGGER + "dinner");
         story.fire("first-catch");
         check(story.line().equals(firstLine), "A later trigger queues behind the current line");
         story.advanceLine();

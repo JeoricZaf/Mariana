@@ -46,5 +46,55 @@
     "walk-carry",
     "place",
     "pick-up"
-  ]
+  ],
+  "face": {
+    "head-rectangular": 0.5,
+    "head-scale-horiz-decr": 0.1,
+    "lr-cheek-volume-decr": 0.6,
+    "lr-cheek-bones-incr": 0.4,
+    "chin-prominent-incr": 0.2,
+    "lr-ear-scale-incr": 0.4,
+    "lr-ear-flap-incr": 0.3,
+    "lr-eye-eyefold-down": 1.0,
+    "lr-eye-trans-in": 0.6,
+    "lr-eye-scale-decr": 0.5,
+    "lr-eye-corner1-down": 0.3,
+    "lr-eye-bag-incr": 0.4,
+    "eyebrows-angle-up": 0.6,
+    "nose-scale-vert-incr": 0.6,
+    "nose-hump-incr": 0.7,
+    "nose-curve-convex": 0.8,
+    "nose-point-down": 0.5,
+    "nose-scale-horiz-decr": 0.3,
+    "nose-greek-incr": 0.4,
+    "nose-septumangle-decr": 0.4
+  },
+  "skin_detail": {
+    "tone": {
+      "lightness": 0.06,
+      "redness": 0.02
+    },
+    "stubble": {
+      "density": 0.35,
+      "strength": 0.4,
+      "colour": [
+        96,
+        88,
+        82
+      ]
+    },
+    "moustache": {
+      "density": 0.55,
+      "colour": [
+        78,
+        72,
+        68
+      ]
+    },
+    "age_spots": 0.8
+  },
+  "brow_detail": {
+    "grey": 0.6,
+    "thickness": 1
+  }
 }

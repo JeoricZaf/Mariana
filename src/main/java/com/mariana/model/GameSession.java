@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Random;
+import java.util.Set;
 
 /**
  * Entire campaign model, independent of rendering, input, audio, and LibGDX.
@@ -42,6 +43,7 @@ public final class GameSession {
     private final EndlessDifficulty endlessDifficulty;
     private final EndlessRunStats endlessStats;
     private DayConfig endlessDay;
+    private java.time.LocalDate todaysSea;
     private final Wallet wallet = new Wallet(0);
     private final FishingRod rod = new FishingRod();
     private final Boat boat = new Boat();
@@ -54,9 +56,7 @@ public final class GameSession {
     /** The current day's Morning has been played: retry and reload start back on the boat at dawn. */
     private boolean morningPlayed;
     /** The family keeps this many fish on a fair day: the middle of the seeded 3..5, so every seed shares one history. */
-    static final int FAIR_FAMILY_TARGET = 4;
     /** True only while {@link #playFairDay} settles a skipped day; never saved. */
-    private boolean fairDay;
     private HousePlan.Doors houseDoors = new HousePlan.Doors();
     private final Ocean ocean = new Ocean(0);
     private final List<Fish> catches = new ArrayList<>();
@@ -74,9 +74,13 @@ public final class GameSession {
     private float elapsed;
     private float radioHatchDwell;
     private float rainOffset;
-    private static final int CURRENT_ECONOMY = 3;
+    private static final int CURRENT_ECONOMY = 4;
     private int settlementEconomy = CURRENT_ECONOMY;
     private float hazardCountdown;
+    /** Paces disasters on Days 2 to 5 (Day 5 only once the storm breaks) and in Endless; null on Day 1. */
+    private Director director;
+    /** Today's family provision and bills, set at dawn. */
+    private Household.Need need = Household.forDay(1, null, 0);
     private int queuedHazards;
     private final EnumSet<Hazard.Type> queuedTypes = EnumSet.noneOf(Hazard.Type.class);
     private float queuedHazardDelay;
@@ -84,6 +88,7 @@ public final class GameSession {
     private Random eventRandom;
     private Random fishingRandom;
     private Random reactionRandom;
+    private Random sizeRandom;
     private final ArrayDeque<FishingChallenge.Control> reactionKeys = new ArrayDeque<>();
     private FishingChallenge.Control lastReactionKey;
     private final FishingLine fishingLine = new FishingLine(ocean, rod);
@@ -119,6 +124,25 @@ public final class GameSession {
         GameSession session = new GameSession(seed, java.util.Objects.requireNonNull(difficulty));
         session.startDay();
         return session;
+    }
+
+    /** An Endless run on Today's sea: the same sea for every player on that date. */
+    public static GameSession startTodaysSea(java.time.LocalDate date, EndlessDifficulty difficulty) {
+        GameSession session = new GameSession(TodaysSea.seed(date), java.util.Objects.requireNonNull(difficulty));
+        session.todaysSea = date;
+        session.startDay();
+        return session;
+    }
+
+    /** The date of Today's sea this Endless run is on, or null for any sea. */
+    public java.time.LocalDate todaysSea() { return todaysSea; }
+
+    /** This Endless run as a Best runs entry, once it has ended. */
+    public BestRuns.Run endlessRun(java.time.LocalDate today) {
+        if (!endlessMode() || phase != Phase.ENDED && phase != Phase.FAILED)
+            throw new IllegalStateException("Only a finished Endless run has a result");
+        EndlessRunStats.Snapshot stats = endlessStats.snapshot();
+        return new BestRuns.Run(endlessDifficulty, today, todaysSea, stats.daysCompleted(), stats.moneyEarned(), stats.totalFish());
     }
 
     public boolean endEndlessRun() {
@@ -175,7 +199,7 @@ public final class GameSession {
      * the ocean's own spawn weights (largest remainder, ties in spawn order).
      */
     static List<Fish.Species> fairCatch(int day) {
-        int goal = DayConfig.forDay(day).foodTarget();
+        int goal = DayConfig.forDay(day).typicalCatch();
         Fish.Species story = Ocean.storyCatch(day);
         int remaining = goal - (story == null ? 0 : 1);
         Map<Fish.Species, Integer> weights = Ocean.storySpeciesWeights(day);
@@ -205,9 +229,8 @@ public final class GameSession {
         startDay();
         int id = 1;
         for (Fish.Species species : fairCatch(dayNumber)) landCatch(new Fish(id++, species));
-        fairDay = true;
-        try { if (!finishDay()) throw new IllegalStateException("Fair day could not end"); }
-        finally { fairDay = false; }
+        if (!finishDay()) throw new IllegalStateException("Fair day could not end");
+        settle();
     }
 
     /**
@@ -355,8 +378,12 @@ public final class GameSession {
     public Fisherman fisherman() { return fisherman; }
     public int coins() { return wallet.balance(); }
     public int catchCount() { return catches.size(); }
-    public int foodUnits() { return catches.stream().mapToInt(Fish::foodValue).sum(); }
-    public int foodTarget() { return day().foodTarget(); }
+    /** Grams of fish aboard: what the catch could give the family. */
+    public int catchGrams() { return catches.stream().mapToInt(Fish::grams).sum(); }
+    /** Today's family provision and bills, set at dawn. */
+    public Household.Need need() { return need; }
+    /** Whether the catch aboard already covers today's family provision. */
+    public boolean provisionCovered() { return catchGrams() >= need.foodGrams(); }
     public int catchValue() { return catches.stream().mapToInt(Fish::saleValue).sum(); }
     public String message() { return message; }
     public float messageAge() { return messageAge; }
@@ -442,7 +469,8 @@ public final class GameSession {
             return;
         }
         story.fire("day-start");
-        announce("Day " + dayNumber + ": catch goal " + foodTarget() + " fish.");
+        announce("Day " + dayNumber + ": the family needs " + Fish.weightLabel(need.foodGrams()) + " tonight"
+            + (need.bills() > 0 ? "; bills PHP " + need.bills() + "." : "."));
     }
 
     public StoryRunner story() { return story; }
@@ -455,6 +483,7 @@ public final class GameSession {
     public boolean wakeForMorning() {
         if (practiceMode || morningPlayed || phase != Phase.STORY || morning != null) return false;
         morning = story.morning();
+        if (!practiceMode && dayNumber >= 3) morning.household(family.lastDayShort(), family.unpaidBills() > 0);
         morningPlayed = true;
         if (morning.withPapa()) {
             houseDoors.toggle(HousePlan.Door.BEDROOM);
@@ -465,8 +494,8 @@ public final class GameSession {
     }
 
     /**
-     * Skip the Morning: whatever is playing ends, the Morning's required Spots and its leaving scene count
-     * as done, and Carlo is at sea. Works from the Morning card too. Optional Spots stay unplayed.
+     * Skip the Morning: whatever is playing ends, the Morning's required Tasks and its leaving scene count
+     * as done, and Carlo is at sea. Works from the Morning card too. Optional Tasks and Artifacts stay unplayed.
      */
     public boolean skipMorning() {
         if (practiceMode || endlessMode() || phase != Phase.STORY) return false;
@@ -477,6 +506,7 @@ public final class GameSession {
     }
 
     public void reachShore() {
+        settleWaitingCatch();
         if (settlement == null || endlessMode()) return;
         if (practiceMode) story.fire("shore");
         else if (phase == Phase.SHOP && ashore == null) ashore = story.land(dayNumber);
@@ -612,19 +642,17 @@ public final class GameSession {
             return;
         }
 
-        if (endlessMode()) {
-            hazardCountdown -= dt;
-            if (hazardCountdown <= 0f && timeRemaining() > 60f && activeHazards.size() < day().maxHazards()) {
-                spawnHazard(1);
-                hazardCountdown = between(eventRandom, day().minEventDelay(), day().maxEventDelay());
-            }
-            return;
-        }
-
-        if (!stormBeforeStep && dayFiveStorm()) {
+        if (!endlessMode() && !stormBeforeStep && dayFiveStorm()) {
             if (activeHazards.size() < day().maxHazards() && !hasHazard(Hazard.Type.TYPHOON))
                 createHazard(Hazard.Type.TYPHOON);
-            hazardCountdown=day().minEventDelay();
+            return;
+        }
+        if (directorPaces()) {
+            if (queuedHazards > 0) dispatchQueuedHazards(dt);
+            boolean canStart = queuedHazards == 0 && timeRemaining() > lateCutoff()
+                && activeHazards.size() < day().maxHazards();
+            int group = director.update(dt, directorReading(), canStart);
+            if (group > 0) queueWave(1 + eventRandom.nextInt(group));
             return;
         }
         if(queuedHazards>0) {
@@ -634,12 +662,8 @@ public final class GameSession {
         hazardCountdown -= dt;
         if (hazardCountdown <= 0f) {
             // A fresh threat never starts in the last seconds of a day or above the difficulty cap.
-            if (timeRemaining() > (dayNumber==5?30f:60f) && activeHazards.size() < day().maxHazards()) {
-                int limit=dayNumber>=3 && (dayNumber!=5 || dayFiveStorm())?dayNumber-1:1;
-                queuedTypes.clear();
-                queuedHazards=Math.min(1+eventRandom.nextInt(limit),day().maxHazards()-activeHazards.size());
-                queuedHazardDelay=0f;
-                dispatchQueuedHazards(0f);
+            if (timeRemaining() > lateCutoff() && activeHazards.size() < day().maxHazards()) {
+                queueWave(1);
                 // Give the carried-over leak a slot before the late-day cutoff.
                 hazardCountdown = dayNumber==5&&!dayFiveStorm()?day().durationSeconds():introduced.contains(Hazard.Type.LEAK)
                     ? between(eventRandom, day().minEventDelay(), day().maxEventDelay())
@@ -649,6 +673,37 @@ public final class GameSession {
             }
         }
     }
+
+    /** True when the Director, not the scripted countdown, starts disasters. */
+    private boolean directorPaces() {
+        return director != null && (!storyStormDay() || dayFiveStorm());
+    }
+
+    /** A fresh disaster never starts in the last minute of a Day (last half minute on Day 5). */
+    private float lateCutoff() { return storyStormDay() ? 30f : 60f; }
+
+    private void queueWave(int size) {
+        queuedTypes.clear();
+        queuedHazards = Math.min(size, day().maxHazards() - activeHazards.size());
+        queuedHazardDelay = 0f;
+        dispatchQueuedHazards(0f);
+    }
+
+    private Director.Reading directorReading() {
+        int leaks = 0, sharks = 0, birds = 0, weather = 0;
+        for (Hazard hazard : activeHazards) {
+            switch (hazard.type()) {
+                case LEAK -> leaks++;
+                case SHARK -> sharks++;
+                case BIRD -> { if (hazard instanceof BirdHazard bird && bird.phase() == BirdHazard.Phase.LANDED) birds++; }
+                case WAVE, HEATWAVE, TYPHOON -> weather++;
+            }
+        }
+        return new Director.Reading(flood(), durability(), heat(), leaks, sharks, birds, weather, catches.size());
+    }
+
+    /** The Director's phase and stress, for tools and checks; null on Day 1. */
+    public Director.View director() { return director == null ? null : director.view(); }
 
     private void dispatchQueuedHazards(float dt) {
         queuedHazardDelay-=dt;
@@ -679,12 +734,14 @@ public final class GameSession {
         boolean result=fishingLine.release(dx,dy,dz,clearWaterAim);
         announce(fishing().feedback());return result;
     }
+    /** The biting fish's species picks its fight; its rolled weight sets how long that fight lasts. */
     private void hookBitingFish() {
-        FishingChallenge.Mode mode=FishingChallenge.Mode.roll(fishingRandom);
+        Fish.Species species=fishing().species();
+        FishingChallenge.Mode mode=species.fight().pick(fishingRandom);
         int reactionSeed=fishingRandom.nextInt();
         if(mode==FishingChallenge.Mode.RANDOM_KEY)
             reactionSeed=FishingChallenge.REACTION_KEYS.indexOf(nextReactionKey());
-        fishingLine.hook(mode,reactionSeed);
+        fishingLine.hook(mode,reactionSeed,species.rollGrams(sizeRandom));
     }
 
     private FishingChallenge.Control nextReactionKey() {
@@ -719,10 +776,13 @@ public final class GameSession {
         catches.add(landed);
         if (endlessMode()) endlessStats.recordCatch(landed.species());
         else fireCatchStory(landed);
-        if (!endlessMode() && catchLog.record(landed.species(), dayNumber) && eventObserver != null)
+        CatchLog.Entry before = endlessMode() ? null : catchLog.entry(landed.species());
+        if (!endlessMode() && catchLog.record(landed, dayNumber) && eventObserver != null)
             eventObserver.accept("discovery", landed.species().name());
+        boolean heaviest = before != null && before.recordGrams() > 0 && landed.grams() > before.recordGrams();
         if (eventObserver != null) eventObserver.accept("catch", landed.name());
-        announce(landed.name()+" caught! "+landed.species().rarity()+"; PHP "+landed.saleValue()
+        announce(landed.name()+" caught, "+landed.weightLabel()+(heaviest ? ", Carlo's heaviest yet" : "")
+            +"! "+landed.species().rarity()+"; PHP "+landed.saleValue()
             +(endlessMode() ? " at market." : " if surplus."));
     }
 
@@ -825,7 +885,38 @@ public final class GameSession {
             endingDirector = new EndingDirector(ending, story);
         }
         phase = Phase.DAY_END;
-        settle();
+        if (!shoreChoice()) settle();
+    }
+
+    /**
+     * Whether this sunset waits at the shore for Carlo to choose which fish to keep for the family:
+     * Days 2 to 4 of the story and practice. Day 1 (Papa's), Day 5 (the endings) and Endless settle at once.
+     */
+    private boolean shoreChoice() {
+        return !endlessMode() && dayNumber >= 2 && dayNumber <= 4;
+    }
+
+    /** True while the Daily catch report waits for the keep-or-sell choice. */
+    public boolean awaitingShoreChoice() { return phase == Phase.DAY_END && settlement == null; }
+
+    /** The suggested fish to keep: the cheapest cover for the family provision, any locked tuna included. */
+    public Set<Integer> suggestedKeep() {
+        if (endlessMode()) return Set.of();
+        return SettlementPlanner.suggestKeep(catches, need.foodGrams(), dayThreeTuna().map(f -> Set.of(f.id())).orElse(Set.of()));
+    }
+
+    /**
+     * Whether this fish may not be sold with the others in {@code kept}: on Day 3 the last tuna kept
+     * always goes home to Vincent.
+     */
+    public boolean mustKeep(Set<Integer> kept, Fish fish) {
+        if (endlessMode() || dayNumber != 3 || fish.species() != Fish.Species.TUNA || !kept.contains(fish.id())) return false;
+        return catches.stream().noneMatch(f -> f.id() != fish.id() && f.species() == Fish.Species.TUNA && kept.contains(f.id()));
+    }
+
+    private java.util.Optional<Fish> dayThreeTuna() {
+        if (endlessMode() || dayNumber != 3) return java.util.Optional.empty();
+        return catches.stream().filter(f -> f.species() == Fish.Species.TUNA).findFirst();
     }
 
     /** Developer shortcut, practice only: skip to the squall, notice the hatch and switch the radio on. */
@@ -850,10 +941,10 @@ public final class GameSession {
      */
     public String finishDayShortfall() {
         if (phase != Phase.PLAYING || practiceMode || endlessMode()) return "";
-        int missing = Math.max(0, foodTarget() - catchCount());
+        int missing = Math.max(0, need.foodGrams() - catchGrams());
         boolean oddFishMissing = dayNumber == 4 && !strangeFishAboard();
         if (missing == 0 && !oddFishMissing) return "";
-        String fish = missing + " more fish";
+        String fish = Fish.weightLabel(missing) + " more for the family";
         if (missing > 0 && oddFishMissing) return "Catch " + fish + " and the strange fish before heading home.";
         if (missing > 0) return "Catch " + fish + " before heading home.";
         return "Catch the strange fish before heading home.";
@@ -886,22 +977,37 @@ public final class GameSession {
         return true;
     }
 
-    /** Idempotent: repeated calls cannot sell the same fish twice. */
+    /** Settles with the suggested split. Idempotent: repeated calls cannot sell the same fish twice. */
     public Settlement settle() {
-        if (phase != Phase.DAY_END) return settlement;
-        int familyTarget = endlessMode() ? 0 : fairDay ? FAIR_FAMILY_TARGET
-            : 3 + new Random(seed ^ (dayNumber * 0x9E3779B97F4A7C15L)).nextInt(3);
-        settlement = SettlementPlanner.plan(catches, familyTarget, coins());
+        if (phase != Phase.DAY_END || settlement != null) return settlement;
+        return settle(suggestedKeep());
+    }
+
+    /**
+     * Settles with Carlo's choice: the fish in {@code keptIds} go home to the family, the rest are sold,
+     * then the bills are paid from the wallet. On Day 3 a tuna is always kept. Endless keeps nothing.
+     */
+    public Settlement settle(Set<Integer> keptIds) {
+        if (phase != Phase.DAY_END || settlement != null) return settlement;
+        Set<Integer> kept = new java.util.HashSet<>(endlessMode() ? Set.of() : keptIds);
+        dayThreeTuna().ifPresent(tuna -> {
+            if (catches.stream().noneMatch(f -> f.species() == Fish.Species.TUNA && kept.contains(f.id()))) kept.add(tuna.id());
+        });
+        int bills = practiceMode ? 0 : need.bills();
+        settlement = SettlementPlanner.settle(catches, kept, need.foodGrams(), bills, coins());
         settlementEconomy = CURRENT_ECONOMY;
-        if (!practiceMode && !endlessMode()) family.record(dayNumber, familyTarget, settlement.foodReserved());
+        if (!practiceMode && !endlessMode()) family.record(dayNumber, need.foodGrams(), settlement.foodReserved());
+        if (!practiceMode) family.payBills(bills, settlement.billsPaid());
         wallet.credit(settlement.saleIncome());
+        if (!wallet.spend(settlement.billsPaid())) throw new IllegalStateException("Bills exceed the balance");
         if (endlessMode()) {
             endlessStats.recordDayCompleted();
             if (settlement.saleIncome() > 0) endlessStats.addMoney(settlement.saleIncome());
             for (Hazard hazard : activeHazards) endlessStats.recordDisasterSurvived(hazard.type());
             activeHazards.clear();
             phase = Phase.SHOP;
-            announce("Catch sold for PHP " + settlement.saleIncome() + ".");
+            announce("Catch sold for PHP " + settlement.saleIncome() + ". Fuel and ice paid: PHP " + settlement.billsPaid()
+                + (settlement.billsUnpaid() > 0 ? ", PHP " + settlement.billsUnpaid() + " still owed." : "."));
             return settlement;
         }
         phase = practiceMode || dayNumber == 5 ? Phase.WON : Phase.SHOP;
@@ -939,7 +1045,13 @@ public final class GameSession {
         return true;
     }
 
+    /** A catch still waiting at the shore when the story moves on is settled with the suggested split. */
+    private void settleWaitingCatch() {
+        if (awaitingShoreChoice()) settle();
+    }
+
     public boolean beginNextDay() {
+        settleWaitingCatch();
         if (practiceMode || phase != Phase.SHOP || !endlessMode() && dayNumber >= 5) return false;
         dayNumber++;
         morningPlayed = false;
@@ -951,11 +1063,11 @@ public final class GameSession {
 
     /** Completed days cannot be replayed through the retry action. */
     public void retryDay() {
-        if (endlessMode() || phase == Phase.SHOP || phase == Phase.WON) return;
+        if (endlessMode() || phase == Phase.SHOP || phase == Phase.WON || phase == Phase.DAY_END) return;
         dayNumber = dawn.day;
         wallet.restore(dawn.coins);
         for (UpgradeId id : UpgradeId.values()) restoreUpgrade(id, dawn.levels.get(id));
-        family.restore(dawn.familyHistory);
+        family.restore(dawn.familyHistory, dawn.unpaidBills);
         catchLog.restore(dawn.catchEntries);
         resetDay();
         announce("Day " + dayNumber + " restored to dawn. Previous days and upgrades are safe.");
@@ -966,6 +1078,7 @@ public final class GameSession {
         eventRandom = new Random(dailySeed ^ 0xE7E47123L);
         fishingRandom = new Random(dailySeed ^ 0xC47C4L);
         reactionRandom = new Random(dailySeed ^ 0xA5DF1234L);
+        sizeRandom = new Random(dailySeed ^ 0x51E5L);
         reactionKeys.clear();lastReactionKey=null;
         if (endlessMode()) endlessDay = endlessDifficulty.day(dayNumber);
         ocean.reset(dailySeed ^ 0xF15A2026L, dayNumber, endlessDifficulty);
@@ -998,6 +1111,12 @@ public final class GameSession {
             case 5 -> DayConfig.DAY_FIVE_FIRST_LEAK;
             default -> day().minEventDelay();
         };
+        // The Director opens with the Day's old first-disaster delay; on Day 5 that counts from the storm.
+        need = endlessMode() ? Household.forEndless(dayNumber, family.unpaidBills())
+            : practiceMode ? Household.forDay(dayNumber, null, 0)
+            : Household.forDay(dayNumber, family.lastDay(), family.unpaidBills());
+        director = endlessMode() ? new Director(Director.forEndless(endlessDifficulty), hazardCountdown)
+            : dayNumber == 1 ? null : new Director(Director.forDay(dayNumber), day().minEventDelay());
         settlement = null;
         message = ""; // No forecast: the morning card keeps the weather a surprise.
     }
@@ -1192,7 +1311,7 @@ public final class GameSession {
     private Dawn snapshotDawn() {
         EnumMap<UpgradeId, Integer> levels = new EnumMap<>(UpgradeId.class);
         for (UpgradeId id : UpgradeId.values()) levels.put(id, upgradeLevel(id));
-        return new Dawn(dayNumber, coins(), Map.copyOf(levels), family.history(), catchLog.entries());
+        return new Dawn(dayNumber, coins(), Map.copyOf(levels), family.history(), family.unpaidBills(), catchLog.entries());
     }
 
     private void restoreUpgrade(UpgradeId id, int level) {
@@ -1216,7 +1335,7 @@ public final class GameSession {
         boolean completed = phase == Phase.SHOP || phase == Phase.WON;
         Dawn state = completed ? snapshotDawn() : dawn;
         Properties data = new Properties();
-        data.setProperty("schema", "3");
+        data.setProperty("schema", "4");
         data.setProperty("catchLog", encodeLog(state.catchEntries));
         if (state.day > 3 || (state.day == 3 && completed))
             data.setProperty("tunaCaughtOnDayThree", Boolean.toString(tunaCaughtOnDayThree));
@@ -1231,10 +1350,13 @@ public final class GameSession {
         for (UpgradeId id : UpgradeId.values())
             data.setProperty("upgrade." + id.name(), Integer.toString(state.levels.get(id)));
         data.setProperty("family", encodeFamily(state.familyHistory));
+        data.setProperty("bills.unpaid", Integer.toString(state.unpaidBills));
         if (completed && settlement != null) {
             data.setProperty("reserved", encodeFish(settlement.reservedFish()));
             data.setProperty("sold", encodeFish(settlement.soldFish()));
             data.setProperty("settlement.balance", Integer.toString(settlement.balance()));
+            data.setProperty("settlement.billsDue", Integer.toString(settlement.billsDue()));
+            data.setProperty("settlement.billsPaid", Integer.toString(settlement.billsPaid()));
         }
         Path absolute = path.toAbsolutePath();
         Path parent = absolute.getParent();
@@ -1242,7 +1364,7 @@ public final class GameSession {
         Path temporary = absolute.resolveSibling(absolute.getFileName() + ".tmp");
         try {
             try (OutputStream stream = Files.newOutputStream(temporary)) {
-                data.store(stream, "Mariana - proposal baseline dawn checkpoint v3");
+                data.store(stream, "Mariana - proposal baseline dawn checkpoint v4");
             }
             try {
                 Files.move(temporary, absolute, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
@@ -1261,7 +1383,8 @@ public final class GameSession {
         try (InputStream stream = Files.newInputStream(path)) { data.load(stream); }
         try {
             String schema = required(data, "schema");
-            if (!schema.equals("2") && !schema.equals("3"))
+            // 4 adds fish weights and catch log records; older fish load as typical weight.
+            if (!schema.equals("2") && !schema.equals("3") && !schema.equals("4"))
                 throw new IllegalArgumentException("Unsupported save version");
             int economy = Integer.parseInt(data.getProperty("economy", "1"));
             if (economy < 1 || economy > CURRENT_ECONOMY)
@@ -1282,8 +1405,8 @@ public final class GameSession {
             List<FamilyDay> familyHistory = decodeFamily(required(data, "family"));
             int completedDays = savedPhase == Phase.STORY ? day - 1 : day;
             if (familyHistory.size() != completedDays) throw new IllegalArgumentException("Family history does not match campaign progress");
-            session.family.restore(familyHistory);
-            if (schema.equals("3")) session.catchLog.restore(decodeLog(required(data, "catchLog"), day));
+            session.family.restore(familyHistory, optionalBounded(data, "bills.unpaid", 0, 1_000_000));
+            if (!schema.equals("2")) session.catchLog.restore(decodeLog(required(data, "catchLog"), day));
             session.dawn = session.snapshotDawn();
             session.resetDay();
             session.tunaCaughtOnDayThree = Boolean.parseBoolean(data.getProperty("tunaCaughtOnDayThree", "false"));
@@ -1292,21 +1415,28 @@ public final class GameSession {
                 session.story.restoreCompletedScenes(List.of(data.getProperty("completedScenes", "").split(",")));
                 List<Fish> reserved = decodeFish(required(data, "reserved"));
                 List<Fish> sold = decodeFish(required(data, "sold"));
-                int food = reserved.stream().mapToInt(Fish::foodValue).sum();
                 FamilyDay familyDay = familyHistory.get(familyHistory.size() - 1);
-                if (food != familyDay.provided() || food > familyDay.target())
+                boolean byWeight = economy >= 4;
+                // Economy 4 counts food in grams and lets Carlo keep any fish; earlier economies counted whole
+                // fish and always filled the family reserve before selling.
+                int food = byWeight ? reserved.stream().mapToInt(Fish::grams).sum() : reserved.size();
+                if (byWeight != familyDay.byWeight() || food != familyDay.provided()
+                    || !byWeight && food > familyDay.target())
                     throw new IllegalArgumentException("Settlement and family record disagree");
-                if (food < familyDay.target() && !sold.isEmpty())
+                if (!byWeight && food < familyDay.target() && !sold.isEmpty())
                     throw new IllegalArgumentException("Fish sold before the family reserve was filled");
                 // Completed days keep their original target and nominal PHP income.
-                // 1: uniform PHP 100; 2: original rarity prices; 3: halved rarity prices.
+                // 1: uniform PHP 100; 2: original rarity prices; 3: halved rarity prices; 4: price per kilo.
                 session.settlementEconomy = economy;
                 int saleIncome = economy == 1 ? sold.size() * 100
-                    : sold.stream().mapToInt(Fish::saleValue).sum() * (economy == 2 ? 2 : 1);
+                    : economy == 4 ? sold.stream().mapToInt(Fish::saleValue).sum()
+                    : sold.stream().mapToInt(f -> f.species().legacyPrice()).sum() * (economy == 2 ? 2 : 1);
                 int balance = bounded(data, "settlement.balance", 0, 10_000_000);
                 if (balance < coins) throw new IllegalArgumentException("Invalid settlement balance");
+                int billsDue = optionalBounded(data, "settlement.billsDue", 0, 1_000_000);
+                int billsPaid = optionalBounded(data, "settlement.billsPaid", 0, billsDue);
                 session.settlement = new Settlement(food >= familyDay.target(), reserved, sold, food,
-                    familyDay.target(), saleIncome, balance);
+                    familyDay.target(), saleIncome, balance, billsDue, billsPaid);
                 session.catches.addAll(reserved);
                 session.catches.addAll(sold);
                 if (schema.equals("2")) {
@@ -1331,12 +1461,12 @@ public final class GameSession {
     }
 
     private static String encodeFish(List<Fish> fish) {
-        return String.join(",", fish.stream().map(f -> f.id() + ":" + f.species().name()).toList());
+        return String.join(",", fish.stream().map(f -> f.id() + ":" + f.species().name() + ":" + f.grams()).toList());
     }
 
     private static String encodeFamily(List<FamilyDay> history) {
         return String.join(",", history.stream().map(d -> d.day() + ":" + d.target() + ":"
-            + d.provided() + ":" + d.shortfall()).toList());
+            + d.provided() + ":" + d.shortfall() + (d.byWeight() ? ":g" : "")).toList());
     }
 
     private static List<FamilyDay> decodeFamily(String text) {
@@ -1345,9 +1475,10 @@ public final class GameSession {
         List<FamilyDay> result = new ArrayList<>();
         for (String entry : text.split(",")) {
             String[] fields = entry.split(":");
-            if (fields.length != 4) throw new IllegalArgumentException("Malformed family history");
+            if (fields.length != 4 && !(fields.length == 5 && fields[4].equals("g")))
+                throw new IllegalArgumentException("Malformed family history");
             result.add(new FamilyDay(Integer.parseInt(fields[0]), Integer.parseInt(fields[1]),
-                Integer.parseInt(fields[2]), Integer.parseInt(fields[3])));
+                Integer.parseInt(fields[2]), Integer.parseInt(fields[3]), fields.length == 5));
         }
         return List.copyOf(result);
     }
@@ -1358,12 +1489,18 @@ public final class GameSession {
         List<Fish> fish = new ArrayList<>();
         for (String entry : text.split(",")) {
             String[] fields = entry.split(":");
-            if (fields.length != 2) throw new IllegalArgumentException("Malformed fish entry");
+            if (fields.length != 2 && fields.length != 3) throw new IllegalArgumentException("Malformed fish entry");
             int id = Integer.parseInt(fields[0]);
             if (id < 1) throw new IllegalArgumentException("Invalid fish id");
-            fish.add(new Fish(id, Fish.Species.valueOf(fields[1])));
+            Fish.Species species = Fish.Species.valueOf(fields[1]);
+            fish.add(fields.length == 2 ? new Fish(id, species) : new Fish(id, species, Integer.parseInt(fields[2])));
         }
         return List.copyOf(fish);
+    }
+
+    /** A key older saves lack: absent reads as 0. */
+    private static int optionalBounded(Properties data, String key, int min, int max) {
+        return data.getProperty(key) == null ? 0 : bounded(data, key, min, max);
     }
 
     private static String required(Properties data, String key) {
@@ -1382,7 +1519,7 @@ public final class GameSession {
     private static float clamp(float value, float min, float max) { return Math.max(min, Math.min(max, value)); }
     private static float between(Random random, float min, float max) { return min + random.nextFloat() * (max - min); }
     private static String encodeLog(List<CatchLog.Entry> entries) {
-        return entries.stream().map(e -> e.species().name()+":"+e.firstDay()+":"+e.count())
+        return entries.stream().map(e -> e.species().name()+":"+e.firstDay()+":"+e.count()+":"+e.recordGrams())
             .collect(java.util.stream.Collectors.joining(","));
     }
     private static List<CatchLog.Entry> decodeLog(String encoded, int day) {
@@ -1390,15 +1527,16 @@ public final class GameSession {
         if (encoded.isEmpty()) return entries;
         for (String value : encoded.split(",", -1)) {
             String[] fields = value.split(":", -1);
-            if (fields.length != 3) throw new IllegalArgumentException("Malformed catch log");
+            if (fields.length != 3 && fields.length != 4) throw new IllegalArgumentException("Malformed catch log");
             CatchLog.Entry entry = new CatchLog.Entry(Fish.Species.valueOf(fields[0]),
-                Integer.parseInt(fields[1]), Integer.parseInt(fields[2]));
+                Integer.parseInt(fields[1]), Integer.parseInt(fields[2]),
+                fields.length == 4 ? Integer.parseInt(fields[3]) : 0);
             if (entry.firstDay() > day) throw new IllegalArgumentException("Catch log is ahead of voyage");
             entries.add(entry);
         }
         return entries;
     }
-    private record Dawn(int day, int coins, Map<UpgradeId, Integer> levels, List<FamilyDay> familyHistory,
+    private record Dawn(int day, int coins, Map<UpgradeId, Integer> levels, List<FamilyDay> familyHistory, int unpaidBills,
                         List<CatchLog.Entry> catchEntries) {}
 
 
