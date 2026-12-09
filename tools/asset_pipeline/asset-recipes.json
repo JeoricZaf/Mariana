@@ -27,6 +27,54 @@
       "note": "Framed Board Exam Results printout for the Day 4 Morning; paint.py and model.py regenerate it."
     },
     {
+      "runtime": "prop/medicine-tin/**",
+      "status": "recipe",
+      "source": "prop/medicine-tin/medicine-tin.blend",
+      "note": "Butter-cookie tin of Papa's medicine and receipts, lid ajar (Artifact); paint.py and model.py regenerate it."
+    },
+    {
+      "runtime": "prop/acceptance-letter/**",
+      "status": "recipe",
+      "source": "prop/acceptance-letter/acceptance-letter.blend",
+      "note": "Carlo's college acceptance letter pinned with its envelope (Artifact); paint.py and model.py regenerate it."
+    },
+    {
+      "runtime": "prop/tuition-receipts/**",
+      "status": "recipe",
+      "source": "prop/tuition-receipts/tuition-receipts.blend",
+      "note": "Vincent's eight tuition receipts fanned under a binder clip (Artifact); paint.py and model.py regenerate it."
+    },
+    {
+      "runtime": "prop/height-marks/**",
+      "status": "recipe",
+      "source": "prop/height-marks/height-marks.blend",
+      "note": "The boys' height board, Day 1 and grown looks (Artifact); paint.py and model.py regenerate both."
+    },
+    {
+      "runtime": "prop/papa-hat/**",
+      "status": "recipe",
+      "source": "prop/papa-hat/papa-hat.blend",
+      "note": "Papa's mended buri hat hanging on a nail by its chin cord (Artifact); paint.py and model.py regenerate it."
+    },
+    {
+      "runtime": "prop/old-calendar/**",
+      "status": "recipe",
+      "source": "prop/old-calendar/old-calendar.blend",
+      "note": "Last year's kitchen calendar, Papa's notes stopping in November (Artifact); paint.py and model.py regenerate it."
+    },
+    {
+      "runtime": "prop/brownout-notice/**",
+      "status": "recipe",
+      "source": "prop/brownout-notice/brownout-notice.blend",
+      "note": "Brownout notice stapled over an older one on a power pole (Artifact); paint.py and model.py regenerate it."
+    },
+    {
+      "runtime": "prop/flood-line/**",
+      "status": "recipe",
+      "source": "prop/flood-line/flood-line.blend",
+      "note": "Painted flood line decal for a neighbour's wall (Artifact); paint.py and model.py regenerate it."
+    },
+    {
       "runtime": "prop/notebook-closed/**",
       "status": "recipe",
       "source": "prop/notebook-closed/notebook-closed.blend",
