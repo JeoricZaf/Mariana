@@ -22,7 +22,7 @@ def page(u, v):
     y, z = (u - .5) * CAL_W, (v - .5) * CAL_H
     wave = .0018 * math.sin(v * math.pi * 3.2 + .6) * (1 - v) + .0012 * math.sin(u * math.pi)
     curl = .022 * max(0.0, (u - .62) / .38) ** 2 * max(0.0, (.30 - v) / .30) ** 2
-    return (.0022 + wave * (1 - v * .7) + curl, y, z)
+    return (.0030 + wave * (1 - v * .7) + curl, y, z)
 
 
 if __name__ == "__main__":
@@ -33,7 +33,7 @@ if __name__ == "__main__":
     string = kit.material("String", (.78, .74, .66), .9)
     iron = kit.material("Nail", (.20, .18, .17), .45, .7)
     kit.surface(group, "Calendar page", printed, 12, 24, page)
-    kit.box(group, "Card backing", card, (.0011, 0, .02), (.0018, CAL_W - .006, CAL_H - .08))
+    kit.box(group, "Card backing", card, (.0007, 0, .02), (.0012, CAL_W - .006, CAL_H - .08))
     for side in (-1, 1):
         kit.tube(group, f"String {side}", string,
                  [(.0030, 0, EYELET_Z), (.0045, side * .010, EYELET_Z + .016), (.0060, side * .018, EYELET_Z + .036),

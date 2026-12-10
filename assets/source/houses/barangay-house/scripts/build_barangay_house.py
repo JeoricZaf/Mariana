@@ -2594,17 +2594,17 @@ def build_interior_furniture(col: bpy.types.Collection, mats: dict[str, bpy.type
 
     # Two framed family portraits on divider wall above TV (clear of stud at Y=2.75!)
     add_framed_picture(bm_mw, "X-", 3.558, 2.48, 1.66, 0.42, 0.30, 0, 8, DECAL_ATLAS["family_portrait"])
-    add_framed_picture(bm_mw, "X-", 3.558, 3.00, 1.66, 0.32, 0.25, 0, 9, PRINT_ATLAS["diploma_cert"])
+    add_framed_picture(bm_mw, "X-", 3.558, 2.94, 1.66, 0.32, 0.25, 0, 9, PRINT_ATLAS["diploma_cert"])
 
-    # Classic Filipino wall calendar on divider wall toward kitchen/CR (cleanly spaced from CR jamb at Y=3.60)
-    add_decal_box(bm_mw, 3.538, 3.556, 3.24, 3.46, 1.48, 1.84, "xmin", 1, 9, PRINT_ATLAS["calendar_nov"])
+    # Classic Filipino wall calendar on divider wall cleanly between diploma and the Y=3.35 stud
+    add_decal_box(bm_mw, 3.538, 3.556, 3.13, 3.31, 1.50, 1.80, "xmin", 1, 9, PRINT_ATLAS["calendar_nov"])
 
     # Left wall coastal framed picture & round wall clock between Left Window & Kitchen (Y: 3.05..3.76)
-    add_framed_picture(bm_mw, "X+", 0.188, 3.22, 1.66, 0.40, 0.30, 0, 8, DECAL_ATLAS["coastal_seascape"])
+    add_framed_picture(bm_mw, "X+", WALL_T, 3.22, 1.66, 0.40, 0.30, 0, 8, DECAL_ATLAS["coastal_seascape"])
     # Tide & lunar poster on the kitchen back wall between the studs at X=2.48 and X=3.05, above the water stand
     add_framed_picture(bm_mw, "Y-", HOUSE_D - WALL_T - 0.036, 2.765, 1.79, 0.40, 0.40, 0, 9, PRINT_ATLAS["tide_chart_poster"])
-    # Hand-painted "Maligayang Pagdating" plaque over the front door, between the studs at X=1.42 and X=2.58
-    add_framed_picture(bm_mw, "Y+", WALL_T + 0.036, 2.00, 2.42, 0.34, 0.34, 0, 8, DECAL_ATLAS["welcome_plaque"])
+    # Hand-painted "Maligayang Pagdating" plaque over the front door, clear of door trim (Z<=2.24) and truss tie beam (Z>=2.465)
+    add_framed_picture(bm_mw, "Y+", WALL_T, 2.00, 2.352, 0.21, 0.21, 0, 8, DECAL_ATLAS["welcome_plaque"], frame_w=0.018, frame_d=0.018)
     # Round wooden wall clock at Y=3.68, Z=1.74
     add_horizontal_cylinder(bm_mw, 0.205, 3.68, 1.74, 0.032, 0.135, 0.135, axis="X", segs=18, mat_idx=0)
     add_decal_disc(bm_mw, 0.218, 3.68, 1.74, 0.012, 0.112, "X", +1, 6, 8, DECAL_ATLAS["wall_clock"], segs=18)
