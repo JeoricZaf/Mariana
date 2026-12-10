@@ -122,6 +122,7 @@ public final class GameSessionTests {
         run("day one Augustin script, shipped lines and time skip", AugustinVoiceChecks::verify);
         run("story triggers queue once and expose each line in order", StoryRunnerChecks::verify);
         run("Tasks and Artifacts: reach to the object, gaze anywhere on it, faint prompt, usable floor every Day", ReachChecks::verify);
+        run("Artifact inspection: the eight held Artifacts, turning, tipping, zoom and settling", ArtifactInspectionChecks::verify);
         run("Day 1 Morning lets Carlo choose Tasks and gates the front door and Shore", StoryRunnerChecks::firstMorning);
         run("Days 2-5 Mornings: wake, Tasks, one Neighbour, the bangka, retry and reload at sea", StoryRunnerChecks::laterMornings);
         run("Morning Tasks and triggers never collide with the evening", StoryRunnerChecks::morningTriggersStayInTheMorning);

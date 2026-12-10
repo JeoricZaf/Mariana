@@ -28,9 +28,15 @@ public record Artifact(String id, String prompt, Reach.Place place, Reach.Box bo
     /** An Artifact is only ever used by looking at it. */
     @Override public boolean look() { return true; }
 
+    /** Whether Carlo picks this Artifact up and turns it over close to his eyes when he looks at it. */
+    public boolean inspectable() { return inspectable(id); }
+
+    /** The short name shown while Carlo holds this Artifact close; empty when it is not inspectable. */
+    public String title() { return title(id); }
+
     /** One Artifact as configured: where it is, the Days it is in the world and its line on each Day. */
     record Entry(String id, String prompt, Reach.Place place, Reach.Box bounds, Reach.Facing facing, Set<Integer> days,
-                 Map<Integer, String> lines) {}
+                 Map<Integer, String> lines, boolean inspect, String title) {}
 
     private static List<Entry> catalog;
 
@@ -76,7 +82,16 @@ public record Artifact(String id, String prompt, Reach.Place place, Reach.Box bo
             String prompt = AugustinVoice.plain(fields[0]);
             if (prompt.isEmpty() != lines.isEmpty())
                 throw new IllegalArgumentException("An Artifact with a prompt needs a line, and one without needs none: " + id);
-            entries.add(new Entry(id, prompt, place, box, facing, days, Map.copyOf(lines)));
+            String inspectValue = script.getProperty(key + ".inspect", "false").trim();
+            if (!inspectValue.equals("true") && !inspectValue.equals("false"))
+                throw new IllegalArgumentException("Expected true or false at " + key + ".inspect");
+            boolean inspect = inspectValue.equals("true");
+            String title = script.getProperty(key + ".title", "").trim();
+            if (inspect && title.isEmpty())
+                throw new IllegalArgumentException("An Artifact Carlo inspects needs a title: " + id);
+            if (!inspect && !title.isEmpty())
+                throw new IllegalArgumentException("Only an Artifact Carlo inspects has a title: " + id);
+            entries.add(new Entry(id, prompt, place, box, facing, days, Map.copyOf(lines), inspect, title));
         }
         return entries;
     }
@@ -109,6 +124,17 @@ public record Artifact(String id, String prompt, Reach.Place place, Reach.Box bo
             .orElseThrow(() -> new IllegalArgumentException("Unknown Artifact " + id));
     }
 
+    /** Whether Carlo inspects this Artifact up close ({@code artifact.<id>.inspect}, default false). */
+    public static boolean inspectable(String id) { return entry(id).inspect(); }
+
+    /** The Artifact's title while Carlo inspects it ({@code artifact.<id>.title}); empty when it has none. */
+    public static String title(String id) { return entry(id).title(); }
+
+    private static Entry entry(String id) {
+        return catalog().stream().filter(entry -> entry.id().equals(id)).findFirst()
+            .orElseThrow(() -> new IllegalArgumentException("Unknown Artifact " + id));
+    }
+
     /** The room or village the Artifact is in. */
     public static Reach.Place place(String id) {
         return catalog().stream().filter(entry -> entry.id().equals(id)).findFirst().map(Entry::place)
@@ -124,6 +150,23 @@ public record Artifact(String id, String prompt, Reach.Place place, Reach.Box bo
                 Reach.standing(entry.place(), entry.bounds(), entry.facing(), Reach.eye(day), floor(entry.place()))));
         }
         return List.copyOf(artifacts);
+    }
+
+    /** Every Artifact present on a Day that Carlo can pick up and inspect up close (even after its line has played). */
+    public static List<Artifact> inspectableForDay(int day) {
+        var artifacts = new ArrayList<Artifact>();
+        for (Entry entry : catalog()) {
+            if (!entry.inspect() || !entry.days().contains(day)) continue;
+            artifacts.add(new Artifact(entry.id(), entry.prompt(), entry.place(), entry.bounds(), entry.facing(),
+                Reach.standing(entry.place(), entry.bounds(), entry.facing(), Reach.eye(day), floor(entry.place()))));
+        }
+        return List.copyOf(artifacts);
+    }
+
+    /** The inspectable Artifact Carlo is looking directly at on this Day, or null. */
+    public static Artifact inspectAimed(int day, VillageLayout.Point position, float yaw, float pitch, float eyeY) {
+        var sight = Reach.sight(inspectableForDay(day), position, yaw, pitch, eyeY);
+        return sight != null && sight.looking() && sight.target() instanceof Artifact artifact ? artifact : null;
     }
 
     /** Each Artifact line for a Day, keyed by Artifact id. */
