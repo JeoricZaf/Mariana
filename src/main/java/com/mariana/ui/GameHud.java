@@ -639,24 +639,41 @@ public final class GameHud implements Disposable {
         }
     }
 
-    /** World-space reticle interaction prompt anchored cleanly below center reticle over prompt-wash.png. */
+    /** Lower-centre slot for a looked-at interaction prompt, well clear of the reticle at y = 360. */
+    public static final float PROMPT_Y = 150f, PROMPT_H = 32f;
+    /** Text top of the faint in-reach hint, tucked under the prompt slot. */
+    public static final float HINT_TOP = 126f;
+
+    /** Interaction prompt in the lower-centre slot; a null key draws the faint keyless hint instead. */
     public void reticlePrompt(String keyLabel, String actionText, float alpha) {
+        reticlePrompt(keyLabel, actionText, alpha, keyLabel == null ? HINT_TOP : PROMPT_Y);
+    }
+
+    /**
+     * Interaction prompt at {@code y}: a slim slate pill around keycap and words. A null key is the in-reach hint:
+     * small muted words with no backing, where {@code y} is the text top.
+     */
+    public void reticlePrompt(String keyLabel, String actionText, float alpha, float y) {
         if (alpha <= 0 || actionText == null || actionText.isEmpty()) return;
-        if (inventory != null) inventory.text(actionText);
-        float keyW = (keyLabel != null && !keyLabel.isEmpty()) ? measureKeycap(keyLabel, 21f) : 0f;
-        float textW = textWidth("uibold", actionText, 15.5f);
-        float gap = keyW > 0 ? 10f : 0f;
-        float contentW = keyW + gap + textW;
-        float washW = Math.max(230f, contentW + 64f);
-        float washH = 44f;
-        float cx = 640f;
-        float y = 360f - 22f - washH; // cleanly below reticle!
-        image(art.promptWash, cx - washW / 2f, y, washW, washH, alpha);
-        float startX = cx - contentW / 2f;
-        if (keyW > 0) {
-            keycap(keyLabel, startX, y + (washH - 21f) / 2f, 21f, true, false, alpha);
+        if (keyLabel == null) {
+            centered("uibold", actionText, 640f, y, 13f, fade(MENU_IVORY, alpha));
+            return;
         }
-        text("uibold", actionText, startX + keyW + gap, y + washH / 2f + 6f, 15.5f, fade(PAPER, alpha));
+        promptPill(keyLabel, actionText, 640f, y, alpha);
+    }
+
+    private void promptPill(String keyLabel, String actionText, float cx, float y, float alpha) {
+        if (inventory != null) inventory.text(actionText);
+        float keyH = 20f;
+        float keyW = keyLabel != null && !keyLabel.isEmpty() ? measureKeycap(keyLabel, keyH) : 0f;
+        float textW = textWidth("uibold", actionText, 14.5f);
+        float gap = keyW > 0 ? 9f : 0f;
+        float contentW = keyW + gap + textW;
+        float w = contentW + 30f, h = PROMPT_H;
+        surface(smallFill, smallEdge, cx - w / 2f, y, w, h, SLATE_DARK, .62f * alpha, PAPER, .16f * alpha);
+        float startX = cx - contentW / 2f;
+        if (keyW > 0) keycap(keyLabel, startX, y + (h - keyH) / 2f + 1f, keyH, true, false, alpha);
+        text("uibold", actionText, startX + keyW + gap, y + h / 2f + 5.5f, 14.5f, fade(PAPER, alpha));
     }
 
     /** Tactile game keycap; returns total rendered width. */
@@ -1026,13 +1043,9 @@ public final class GameHud implements Disposable {
         if (!detail.isEmpty()) centered("uibold", detail, lx, py - 37f, 12.5f, fade(PAPER, alpha));
     }
 
-    /** Feathered interaction prompt pill sized to its words. */
+    /** Slim interaction prompt pill sized to its words. */
     public void prompt(String text, float center, float y) {
-        if (inventory != null) inventory.text(text);
-        float textW = textWidth("uibold", text, 15.5f);
-        float w = Math.max(228f, textW + 64f), h = 44f;
-        image(art.promptWash, center - w / 2f, y, w, h, 1f);
-        centered("uibold", text, center, y + h / 2f + 6f, 15.5f, PAPER);
+        promptPill(null, text, center, y, 1f);
     }
 
     /** Legacy Finish Day corner hint kept as no-op when attached to objective rail, or compact fallback. */
@@ -1044,73 +1057,65 @@ public final class GameHud implements Disposable {
         text("uibold", "Finish Day", x + 44, y + 27, 14.5f, MENU_IVORY);
     }
 
+    /** Bottom of the spoken Line's paper when nothing else claims the foot of the screen. */
+    public static final float DIALOGUE_FLOOR = 20f;
+    private static final float DIALOGUE_TEXT_W = 560f, DIALOGUE_SIZE = 18.5f;
+
+    /** Height of the paper a spoken Line needs, or 0 when there is no line. */
+    public float dialogueHeight(String speaker, String line) {
+        if (line == null || line.isEmpty()) return 0f;
+        layout.setText(font("body", DIALOGUE_SIZE), line, PAPER, DIALOGUE_TEXT_W, Align.center, true);
+        boolean named = speaker != null && !speaker.isEmpty();
+        // Named: name, divider and body above a bottom margin that always leaves the Skip keycap its own row.
+        return named ? Math.max(112f, layout.height + 92f) : Math.max(88f, layout.height + 64f);
+    }
+
+    /** Top edge of the paper a spoken Line would occupy with its bottom at {@code bottom}, or 0 when there is no line. */
+    public float dialogueTop(String speaker, String line, float bottom) {
+        float h = dialogueHeight(speaker, line);
+        return h <= 0 ? 0f : bottom + h;
+    }
+
+    public float dialogue(String speaker, String line, int shown, float bottom, float alpha) {
+        return dialogue(speaker, line, shown, bottom, alpha, false);
+    }
+
     /**
-     * Screen-space spoken Line: feathered ink-wash strip at bottom-center with brass speaker,
-     * delicate wave rule and crisp ivory serif text. Carlo's inner thoughts use torn ledger paper.
+     * Screen-space spoken Line for every speaker: torn cream paper strip at bottom-centre with the speaker's name
+     * in teal hand lettering over a faint rule, and ink serif words. Returns the strip's top edge.
      */
-    public void dialogue(String speaker, String line, int shown, float top, float alpha) {
-        dialogue(speaker, line, shown, top, alpha, false);
-    }
-
-    public void dialogue(String speaker, String line, int shown, float top, float alpha, boolean showSkipHint) {
-        if (alpha <= 0 || line == null || line.isEmpty()) return;
-        boolean thought = speaker != null && speaker.equalsIgnoreCase("Carlo");
-        float maxTextW = thought ? 536f : 636f;
-        float fontSize = thought ? 18.5f : 19.5f;
-        BitmapFont f = font("body", fontSize);
-        layout.setText(f, line, PAPER, maxTextW, Align.center, true);
+    public float dialogue(String speaker, String line, int shown, float bottom, float alpha, boolean showSkipHint) {
+        if (alpha <= 0 || line == null || line.isEmpty()) return 0f;
+        boolean named = speaker != null && !speaker.isEmpty();
+        float stripH = dialogueHeight(speaker, line);
+        float textW = layout.width;
         float textH = layout.height;
-
-        if (thought) {
-            float stripW = 656f;
-            float stripH = Math.max(108f, textH + 62f);
-            float stripY = Math.max(24f, top - stripH + 14f);
-            image(art.thoughtStrip, 640 - stripW / 2f, stripY, stripW, stripH, alpha);
-            boolean wasPaper = paperMode;
-            paperMode = true;
-            centered("hand", "Carlo", 640, stripY + stripH - 14f, 22f, fade(PAPER_TEAL, alpha));
-            centeredWrap("body", line, shown, 640, stripY + stripH - 46f, maxTextW, fontSize, fade(PAPER_INK, alpha));
-            if (showSkipHint) {
-                float sx = 640 + stripW / 2f - 104f;
-                keycap("Click", sx, stripY + 12f, 18f, false, true, alpha * .85f);
-                text("uibold", "Skip", sx + measureKeycap("Click", 18f) + 6f, stripY + 25f, 11.5f, fade(PAPER_SOFT, alpha * .85f));
-            }
-            paperMode = wasPaper;
-            return;
+        // Capped so the left edge (>= 304) clears the vessel cluster at x 18..304.
+        float stripW = MathUtils.clamp(textW + 112f, 656f, 672f);
+        float stripY = bottom;
+        float top = stripY + stripH;
+        image(art.thoughtStrip, 640 - stripW / 2f, stripY, stripW, stripH, alpha);
+        boolean wasPaper = paperMode;
+        paperMode = true;
+        float bodyTop;
+        if (named) {
+            centered("hand", speaker, 640, top - 16f, 22f, fade(PAPER_TEAL, alpha));
+            float ruleW = stripW - 170f;
+            rect(640 - ruleW / 2f, top - 45f, ruleW, 1f, PAPER_INK, .18f * alpha);
+            bodyTop = top - 56f;
+        } else {
+            // Centre the words in the space above the Skip row.
+            bodyTop = stripY + 38f + (stripH - 38f - 26f - textH) / 2f + textH;
         }
-
-        float stripW = 780f;
-        float stripH = Math.max(116f, textH + 68f);
-        float stripY = Math.max(22f, top - stripH + 16f);
-        image(art.inkWashStrip, 640 - stripW / 2f, stripY, stripW, stripH, alpha);
-
-        float textStartTop = stripY + stripH - 22f;
-        if (speaker != null && !speaker.isEmpty()) {
-            centered("bold", speaker, 640, stripY + stripH - 14f, 16f, fade(GOLD, alpha));
-            singleWave(640, stripY + stripH - 36f, 108f, GOLD, .72f * alpha);
-            textStartTop = stripY + stripH - 46f;
-        }
-        centeredWrap("body", line, shown, 640, textStartTop, maxTextW, fontSize, fade(PAPER, alpha));
+        centeredWrap("body", line, shown, 640, bodyTop, DIALOGUE_TEXT_W, DIALOGUE_SIZE, fade(PAPER_INK, alpha));
         if (showSkipHint) {
-            float sx = 640 + stripW / 2f - 122f;
-            float kw = keycap("Click", sx, stripY + 14f, 18f, false, false, alpha * .75f);
-            text("uibold", "Skip", sx + kw + 6f, stripY + 27f, 11.5f, fade(MUTED, alpha * .78f));
+            float kw = measureKeycap("Click", 18f);
+            float sx = 640 + stripW / 2f - 46f - kw - 6f - textWidth("uibold", "Skip", 11.5f);
+            keycap("Click", sx, stripY + 12f, 18f, false, true, alpha * .85f);
+            text("uibold", "Skip", sx + kw + 6f, stripY + 25f, 11.5f, fade(PAPER_SOFT, alpha * .85f));
         }
-    }
-
-    /** Morning's Skip shortcut in the pause menu's bottom-right corner (preserves CoastalUiGpuChecks click target). */
-    public boolean skipCorner() {
-        float x = 1130, y = 24, w = 126, h = 40;
-        if (inventory != null) {
-            Vector2 a = viewport.project(new Vector2(x, y + h)), b = viewport.project(new Vector2(x + w, y));
-            inventory.button("Skip", a.x, Gdx.graphics.getHeight() - a.y, b.x - a.x, a.y - b.y, interactive);
-        }
-        boolean hover = interactive && mouse.x >= x && mouse.x <= x + w && mouse.y >= y && mouse.y <= y + h;
-        surface(smallFill, smallEdge, x, y, w, h, hover ? PANEL : SLATE_DARK, hover ? .94f : .82f,
-            hover ? GOLD : PAPER, hover ? .82f : .26f);
-        centered("uibold", "Skip morning", x + w / 2, y + 26, 13.5f, hover ? MENU_IVORY : PAPER);
-        if (hover && clicked) { clicked = false; return true; }
-        return false;
+        paperMode = wasPaper;
+        return top;
     }
 
     public void emergencyNotice(String icon, String label, String detail, float right, float top) {

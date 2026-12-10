@@ -201,6 +201,14 @@ public final class MarianaGame extends ApplicationAdapter {
     private final Vector3 filmVector = new Vector3();
     private final Vector3 standingOffset = new Vector3();
     private float filmTime=SETTLE, letterboxHeight;
+    /** Top edge of the spoken Line paper drawn this HUD frame, or 0; later layers (the toast) stay above it. */
+    private float lineTop;
+    /** Close-up Resident Evil-style Artifact inspection state and mouse-drag tracking. */
+    private final ArtifactInspection artifactInspection=new ArtifactInspection();
+    private boolean inspectDragging;
+    private float inspectDragX, inspectDragY;
+    /** Deck tool dock visibility, eased to 0 while a spoken Line covers the bottom centre at sea. */
+    private float dockLineFade=1f;
     private boolean blendFilmOpening;
     private float firstMorningCard, intro, bars, watchingAugustin, ashoreReveal;
     private final DeathDirector deathDirector=new DeathDirector();
@@ -281,8 +289,32 @@ public final class MarianaGame extends ApplicationAdapter {
                 return help&&settingsMenu.key(key);
             }
             @Override public boolean keyTyped(char c){return console!=null&&console.typed(c);}
-            @Override public boolean touchDown(int x,int y,int pointer,int button){return developerFocus()||help&&settingsMenu.mouse(button);}
+            @Override public boolean touchDown(int x,int y,int pointer,int button){
+                if(developerFocus())return true;
+                if(help)return settingsMenu.mouse(button);
+                if(artifactInspection.active()&&!paused&&!credits&&!catchLogOpen) {
+                    if(button==Input.Buttons.RIGHT){closeArtifactInspection();return true;}
+                    if(button==Input.Buttons.LEFT){inspectDragging=true;inspectDragX=x;inspectDragY=y;return true;}
+                }
+                return false;
+            }
+            @Override public boolean touchDragged(int x,int y,int pointer){
+                if(artifactInspection.active()&&inspectDragging&&!paused&&!help&&!credits&&!catchLogOpen&&!developerFocus()) {
+                    artifactInspection.drag(x-inspectDragX,y-inspectDragY);
+                    inspectDragX=x;inspectDragY=y;
+                    return true;
+                }
+                return false;
+            }
+            @Override public boolean touchUp(int x,int y,int pointer,int button){
+                if(button==Input.Buttons.LEFT)inspectDragging=false;
+                return false;
+            }
             @Override public boolean scrolled(float amountX,float amountY) {
+                if(artifactInspection.active()&&!developerFocus()&&!freeCamera.enabled()&&!paused&&!help&&!credits&&!catchLogOpen) {
+                    artifactInspection.zoomBy(-amountY*.15f);
+                    return true;
+                }
                 if(!developerFocus()&&!freeCamera.enabled()&&isPlaying()&&!endlessDayCardActive()
                     &&!title&&!paused&&!help&&!credits)scrollSteps+=Math.round(amountY);
                 return true;
@@ -516,16 +548,26 @@ public final class MarianaGame extends ApplicationAdapter {
             ||!title&&session!=null&&session.phase()==GameSession.Phase.STORY&&!ashore()&&homecoming==HomecomingView.NONE;
         if(blackout){Gdx.gl.glClearColor(0,0,0,1);Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT|GL20.GL_DEPTH_BUFFER_BIT);}
         else world.render(camera,scene,dt);
+        if(artifactInspection.active()&&(!walkingAshore()||fadeAction!=null||ashoreReveal>0))closeArtifactInspection();
+        boolean inspecting=artifactInspection.active()&&!blackout&&!freeCamera.enabled()&&!paused&&!help&&!credits&&!catchLogOpen&&walkingAshore();
+        if(inspecting) {
+            Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
+            hud.begin();
+            hud.fill(Color.BLACK,artifactInspection.backdrop());
+            hud.end();
+            world.renderArtifactInspection(artifactInspection);
+        }
         if(world.bucketScoopStarted())audio.play("bail-scoop");
         if(world.bucketPourStarted())audio.play("bail-pour");
         if(developerEnabled())debugFrame++;
         if(smoke&&!verifySmokeViewport())return;
         Gdx.gl.glDisable(GL20.GL_DEPTH_TEST);
-        hud.keyboard(spawnMenu||!freeCamera.enabled()&&!developerFocus()&&(help||title||paused||credits||!isPlaying()&&!walkingAshore())&&!settingsMenu.capturing()&&!bindingInputConsumed&&!villageModalOpened);
+        hud.keyboard(!artifactInspection.active()&&(spawnMenu||!freeCamera.enabled()&&!developerFocus()&&(help||title||paused||credits||!isPlaying()&&!walkingAshore())&&!settingsMenu.capturing()&&!bindingInputConsumed&&!villageModalOpened));
         if(showingEndlessDay||deathDirector.active()||!title&&session!=null&&(session.phase()==GameSession.Phase.FAILED&&!failureInputReady
             ||session.phase()==GameSession.Phase.ENDED&&!endlessRecapInputReady))
             hud.keyboard(false);
         hud.begin();
+        lineTop=0;
         hud.setInteractive(!loading.active()&&!freeCamera.enabled()&&!paused&&!help&&!credits&&!villageModalOpened&&!developerFocus()&&!timeSkip.active());
         if(showingEndlessDay)drawEndlessDayCard();
         else if(!freeCamera.enabled()) {
@@ -536,7 +578,7 @@ public final class MarianaGame extends ApplicationAdapter {
             else if(showingSummary&&!paused&&!help&&!credits)drawDaySummary();
             else if(showingEnding)drawEndingCutscene();
             else if(showingAshoreFilm) {
-                if(!paused&&!help&&!credits&&!scene.cutsceneOpening&&!session.story().line().isEmpty())drawStoryLine(storyLineAge(),1,-125);
+                if(!paused&&!help&&!credits&&!scene.cutsceneOpening&&!session.story().line().isEmpty())drawStoryLine(storyLineAge(),1);
             }
             else if(!paused&&!help&&!credits&&session!=null) {
                 switch(session.phase()) {
@@ -568,7 +610,8 @@ public final class MarianaGame extends ApplicationAdapter {
             if(credits&&!catchLogOpen) {hud.setInteractive(!developerFocus());drawCredits();}
             if(!showingFilm&&!showingEnding&&!showingSummary&&!deathDirector.active()&&toastTime>0) {
                 if(agentUi!=null)agentUi.toast(toast);
-                hud.hudPanel(310,23,660,42,.95f);hud.centered("uibold",toast,640,49,13.5f,PAPER);
+                float toastY=lineTop>0?lineTop+10:23;
+                hud.hudPanel(310,toastY,660,42,.95f);hud.centered("uibold",toast,640,toastY+26,13.5f,PAPER);
             }
             if(!showingFilm&&!showingEnding&&!showingSummary&&!deathDirector.active()&&noticeTime>0&&!help&&!catchLogOpen)
                 hud.gameplayNotice(notice,Math.min(1,noticeTime/.4f));
@@ -1192,6 +1235,7 @@ public final class MarianaGame extends ApplicationAdapter {
         if(deathDirector.active()||!title&&session!=null&&session.phase()==GameSession.Phase.FAILED
             &&previousPhase!=GameSession.Phase.FAILED)return;
         if(catchLogOpen){if(Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))closeCatchLog();return;}
+        if(artifactInspection.active()){if(Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE))closeArtifactInspection();return;}
         if(!title&&endingCutscene())return;
         if(homecoming==HomecomingView.CINEMATIC||homecoming==HomecomingView.ASHORE_FILM&&(session==null||session.morning()==null)||homecoming==HomecomingView.APPROACH
             ||timeSkip.active()||fadeAction!=null)return;
@@ -1412,6 +1456,44 @@ public final class MarianaGame extends ApplicationAdapter {
         return home==null?null:home.sight(villagePosition,yaw,pitch,reachEye());
     }
 
+    /** An inspectable Artifact Carlo is looking directly at right now (allows re-inspecting after its line played). */
+    private Artifact inspectableArtifactAimed() {
+        if(!walkingAshore()||walkingHome()||session==null||session.story().kind()!=null)return null;
+        return Artifact.inspectAimed(session.dayNumber(),villagePosition,yaw,pitch,reachEye());
+    }
+
+    private void openArtifactInspection(Artifact artifact) {
+        if(artifact==null||!artifactInspection.open(artifact))return;
+        inspectDragging=false;sleepAsked=false;actionBlocked=true;
+        captureCursor(false);
+    }
+
+    private void closeArtifactInspection() {
+        if(!artifactInspection.active())return;
+        artifactInspection.close();
+        inspectDragging=false;actionBlocked=true;
+        if(walkingAshore()&&!paused&&!help&&!credits&&!catchLogOpen)captureCursor(true);
+    }
+
+    private void updateArtifactInspection(float dt) {
+        if(!artifactInspection.active())return;
+        float yawIn=((held(GameSettings.Action.RIGHT)||Gdx.input.isKeyPressed(Input.Keys.RIGHT))?1f:0f)
+            -((held(GameSettings.Action.LEFT)||Gdx.input.isKeyPressed(Input.Keys.LEFT))?1f:0f);
+        float pitchIn=((held(GameSettings.Action.BACKWARD)||Gdx.input.isKeyPressed(Input.Keys.DOWN))?1f:0f)
+            -((held(GameSettings.Action.FORWARD)||Gdx.input.isKeyPressed(Input.Keys.UP))?1f:0f);
+        if(yawIn!=0||pitchIn!=0)artifactInspection.rotateKeys(yawIn,pitchIn,dt);
+        float zoomIn=((Gdx.input.isKeyPressed(Input.Keys.EQUALS)||Gdx.input.isKeyPressed(Input.Keys.PLUS)||Gdx.input.isKeyPressed(Input.Keys.Q))?1f:0f)
+            -((Gdx.input.isKeyPressed(Input.Keys.MINUS)||Gdx.input.isKeyPressed(Input.Keys.Z))?1f:0f);
+        if(zoomIn!=0)artifactInspection.zoomBy(zoomIn*1.5f*dt);
+        if(Gdx.input.isKeyJustPressed(Input.Keys.R))artifactInspection.resetView();
+        artifactInspection.update(dt);
+        if(actionBlocked) {
+            if(!held(GameSettings.Action.INTERACT))actionBlocked=false;
+            return;
+        }
+        if(pressed(GameSettings.Action.INTERACT))closeArtifactInspection();
+    }
+
     private void interactAshore() {
         if(!walkingAshore()||fadeAction!=null||ashoreReveal>0)return;
         var destination=AshoreDirector.frontDoorDestination(villagePosition);
@@ -1427,9 +1509,16 @@ public final class MarianaGame extends ApplicationAdapter {
         }
         if(session.morning()!=null) {
             var morning=session.morning();
+            var sight=morning.sight(villagePosition,yaw,pitch,reachEye());
+            Artifact inspected=sight!=null&&sight.looking()&&sight.target() instanceof Artifact a&&a.inspectable()?a:null;
             if(morning.use(villagePosition,yaw,pitch,reachEye())) {
                 if(morning.cutsceneActive())beginMorningFilm();
+                else if(inspected!=null)openArtifactInspection(inspected);
             } else if(morning.board(villagePosition))beginMorningFilm();
+            else {
+                Artifact again=inspectableArtifactAimed();
+                if(again!=null)openArtifactInspection(again);
+            }
             return;
         }
         if(walkingHome())return;
@@ -1438,10 +1527,14 @@ public final class MarianaGame extends ApplicationAdapter {
         var sight=ashoreSight();
         if(sight!=null&&sight.looking()) {
             var target=sight.target();
-            if(home.openingShot(target).isEmpty())home.use(target);
-            else if(target instanceof Task task)approach(task);
+            if(home.openingShot(target).isEmpty()) {
+                home.use(target);
+                if(target instanceof Artifact artifact&&artifact.inspectable())openArtifactInspection(artifact);
+            } else if(target instanceof Task task)approach(task);
             return;
         }
+        Artifact again=inspectableArtifactAimed();
+        if(again!=null){openArtifactInspection(again);return;}
         if(sleepAsked) {
             sleepAsked=false;
             fadeTo(()->{if(session.sleep(villagePosition))prepareNextDay();});
@@ -1523,6 +1616,10 @@ public final class MarianaGame extends ApplicationAdapter {
 
     private void moveAshore(float dt) {
         session.houseDoors().update(dt,AshoreDirector.houseX(villagePosition),AshoreDirector.houseZ(villagePosition));
+        if(artifactInspection.active()) {
+            updateArtifactInspection(dt);
+            return;
+        }
         if(wakeTime>0) {
             wakeTime=Math.max(0,wakeTime-dt);
             if(cursorCaptured)mouseMotion();
@@ -2359,7 +2456,7 @@ public final class MarianaGame extends ApplicationAdapter {
             if(!opening&&ashoreReveal==0)session.ashore().advance(dt);
             if(!session.ashore().filming())finishAshoreFilm();
         } else if(!isPlaying()) {
-            if(skipLine&&walkingAshore()&&!villageModalOpened&&fadeAction==null&&session.story().skipMonologueLine())actionBlocked=true;
+            if(skipLine&&walkingAshore()&&!artifactInspection.active()&&!villageModalOpened&&fadeAction==null&&session.story().skipMonologueLine())actionBlocked=true;
             session.story().update(dt);
             // Maria's chores and the village routines move only while Carlo walks.
             if(session.morning()!=null)session.morning().tend(dt);
@@ -2423,20 +2520,41 @@ public final class MarianaGame extends ApplicationAdapter {
             hud.centered("display",lines.get(0),640,392,36,fade(PAPER,later));
             for(int i=1;i<lines.size();i++)hud.centered("body",lines.get(i),640,340-(i-1)*28,17,fade(MUTED,later));
         }
-        boolean heard=isPlaying()||session.phase()==GameSession.Phase.STORY&&firstMorning()&&session.morning()==null;
+        String line=cinemaLine();
+        if(line.isEmpty())return;
         StoryRunner story=session.story();
-        boolean monologue=isPlaying()&&story.kind()==StoryRunner.Kind.MONOLOGUE;
+        boolean monologue=cinemaMonologue();
         float a=monologue?1f:augustin.alpha();
-        String speaker=monologue?story.speaker():augustin.speaker();
-        String line=monologue?story.line():augustin.line();
-        if(!heard||a<=0||line.isEmpty())return;
-        // Below the crosshair so the float stays visible; above the fishing and tool prompts.
-        // In film-bar scenes the HUD is gone, so drop to just above the bar and keep Papa himself clear.
-        drawDialogue(speaker,line,monologue?story.typing():augustin.typing(),monologue?story.lineAge():augustin.lineAge(),a,-118*bars);
+        drawDialogue(cinemaSpeaker(),line,monologue?story.typing():augustin.typing(),monologue?story.lineAge():augustin.lineAge(),a);
     }
-    private void drawStoryLine(float age,float a,float y) {
+    private boolean cinemaMonologue() {
+        return isPlaying()&&session.story().kind()==StoryRunner.Kind.MONOLOGUE;
+    }
+    private String cinemaSpeaker() {
+        return cinemaMonologue()?session.story().speaker():augustin.speaker();
+    }
+    /** The spoken Line the film layer draws this frame: Carlo's at-sea monologue or Papa's, or empty when none is heard. */
+    private String cinemaLine() {
+        if(session==null||session.endlessMode())return "";
+        boolean heard=isPlaying()||session.phase()==GameSession.Phase.STORY&&firstMorning()&&session.morning()==null;
+        boolean monologue=cinemaMonologue();
+        float a=monologue?1f:augustin.alpha();
+        String line=monologue?session.story().line():augustin.line();
+        return heard&&a>0&&line!=null?line:"";
+    }
+    /** Top of the film layer's spoken Line paper this frame, or 0 when no line is up; the deck HUD stacks above it. */
+    private float seaLineTop() {
+        String line=cinemaLine();
+        return line.isEmpty()?0f:hud.dialogueTop(cinemaSpeaker(),line,dialogueFloor());
+    }
+    /** Bottom edge of the spoken Line's paper: just above a film bar, otherwise near the foot of the screen. */
+    private float dialogueFloor() {
+        float bar=Math.max(letterboxHeight,56*bars);
+        return hud.bottom()+(bar>.5f?Math.max(GameHud.DIALOGUE_FLOOR,bar+14f):GameHud.DIALOGUE_FLOOR);
+    }
+    private void drawStoryLine(float age,float a) {
         StoryRunner story=session.story();
-        drawDialogue(story.speaker(),story.line(),story.typing(),age,a,y);
+        drawDialogue(story.speaker(),story.line(),story.typing(),age,a);
     }
     /** Seconds the story line on screen has been up, from whichever director times it. */
     private float storyLineAge() {
@@ -2444,10 +2562,10 @@ public final class MarianaGame extends ApplicationAdapter {
         if(!story.cutsceneActive()||homecoming!=HomecomingView.ASHORE_FILM)return story.lineAge();
         return session.morning()!=null?session.morning().lineTime():session.ashore().lineTime();
     }
-    private void drawDialogue(String speaker,String line,VoiceBlips.Typing typing,float age,float a,float y) {
+    private void drawDialogue(String speaker,String line,VoiceBlips.Typing typing,float age,float a) {
         int shown=typing.text().equals(line)?typeOut(typing,age):line.length();
-        boolean skippable=!isPlaying()&&(walkingAshore()||homecoming==HomecomingView.ASHORE_FILM);
-        hud.dialogue(speaker,line,shown,256+y,a,skippable);
+        boolean skippable=!isPlaying()&&!artifactInspection.active()&&(walkingAshore()||homecoming==HomecomingView.ASHORE_FILM);
+        lineTop=Math.max(lineTop,hud.dialogue(speaker,line,shown,dialogueFloor(),a,skippable));
     }
     /**
      * Characters of the line to show; sounds at most one voice blip for the letters typed since the last frame.
@@ -2490,22 +2608,32 @@ public final class MarianaGame extends ApplicationAdapter {
 
         drawEmergencyAlerts();
 
+        // Lower-centre stack, bottom up: tool dock, the spoken Line's paper (film layer), then prompts, catch flash,
+        // the cast bar and the fishing challenge, each kept clear above the paper while a line is up.
+        float seaLine=seaLineTop();
+        // A toast shown with a line sits just above the paper (lineTop + 10, 42 tall), so the stack starts above it.
+        float clear=seaLine>0?seaLine+FishingChallengeHud.LINE_GAP+(toastTime>0?52f:0f):0f;
+        // Under a tall line the fishing band's title (wash bottom + 112) can reach the reticle at 360; the fight needs
+        // no aim, so the dot steps aside rather than sit on the words.
+        boolean reticleCovered=hooked&&clear+112f>348f;
+
         // Subtle Center Reticle
         boolean aimed=targetAction==Action.FISH||targetAction==Action.SPEAR;
-        hud.circle(640,360,4.2f,INK,.72f);
-        hud.circle(640,360,2.5f,aimed?TEAL:PAPER,aimed?1:.88f);
+        if(!reticleCovered) {
+            hud.circle(640,360,4.2f,INK,.72f);
+            hud.circle(640,360,2.5f,aimed?TEAL:PAPER,aimed?1:.88f);
+        }
 
         if(fish.state()==FishingState.CHARGING) {
-            hud.hudPanel(478,248,324,52,.78f);
-            hud.centered("uibold","Release to cast",640,287,14.5f,PAPER);
-            hud.bar(500,260,280,6,fish.charge(),TEAL);
+            float castY=Math.max(248f,clear);
+            hud.hudPanel(478,castY,324,52,.78f);
+            hud.centered("uibold","Release to cast",640,castY+39,14.5f,PAPER);
+            hud.bar(500,castY+12,280,6,fish.charge(),TEAL);
         } else if(hooked) {
-            FishingChallengeHud.draw(hud,fish,preferences);
-        } else if(fish.state()==FishingState.NONE&&catchFlash>0&&latestFish!=null) {
-            hud.hudPanel(490,176,300,44,.92f);
-            hud.fishIcon(518,198,12,fishColor(latestFish.species()));
-            hud.text("bold",latestFish.name(),546,206,16.5f,PAPER);
+            FishingChallengeHud.draw(hud,fish,preferences,seaLine);
         }
+        float promptY=Math.max(GameHud.PROMPT_Y,clear);
+        boolean prompted=false;
         if(fish.state()==FishingState.NONE&&!session.waveBraced()) {
             String prompt=switch(targetAction) {
                 case PATCH, REPAIR_HULL -> "Hold click / Repair";
@@ -2519,18 +2647,28 @@ public final class MarianaGame extends ApplicationAdapter {
             if(!prompt.isEmpty()) {
                 String label=targetAction==Action.SHOO_BIRD?prompt:
                     bindingText(preferences.on(TOGGLE_WORK)&&equippedTool!=Tool.ROD?prompt.replace("Hold ","Toggle "):prompt);
-                hud.reticlePrompt("",label,1f);
-                if(interactionProgress>0)hud.bar(510,284,260,4,interactionProgress,TEAL);
+                hud.reticlePrompt("",label,1f,promptY);
+                if(interactionProgress>0)hud.bar(510,promptY+GameHud.PROMPT_H+6,260,4,interactionProgress,TEAL);
+                prompted=true;
             }
         }
-        drawHotbar(hooked?.30f:1f);
+        if(fish.state()==FishingState.NONE&&catchFlash>0&&latestFish!=null) {
+            float flashY=prompted?promptY+GameHud.PROMPT_H+16:Math.max(176f,clear);
+            hud.hudPanel(490,flashY,300,44,.92f);
+            hud.fishIcon(518,flashY+22,12,fishColor(latestFish.species()));
+            hud.text("bold",latestFish.name(),546,flashY+30,16.5f,PAPER);
+        }
+        // The line's paper takes the foot of the screen, so the tool dock under it fades out while a line is up.
+        dockLineFade=MathUtils.clamp(dockLineFade+(seaLine>0?-1:1)*Gdx.graphics.getDeltaTime()*6f,0f,1f);
+        drawHotbar((hooked?.30f:1f)*dockLineFade);
         if(discoveryTime>0&&discoveredFish!=null) {
             float alpha=Math.min(1,discoveryTime);
-            hud.card(865,112,388,78,alpha*.92f);
-            hud.rect(879,126,2.5f,50,GOLD,alpha*.9f);
-            hud.inkIcon("book",892,138,26,PAPER,alpha);
-            hud.text("uibold","New sketch in Carlo's notebook",928,172,13.5f,fade(GOLD,alpha));
-            hud.text("bold",discoveredFish.displayName(),928,147,16.5f,fade(PAPER,alpha));
+            float cardY=Math.max(112f,clear);
+            hud.card(865,cardY,388,78,alpha*.92f);
+            hud.rect(879,cardY+14,2.5f,50,GOLD,alpha*.9f);
+            hud.inkIcon("book",892,cardY+26,26,PAPER,alpha);
+            hud.text("uibold","New sketch in Carlo's notebook",928,cardY+60,13.5f,fade(GOLD,alpha));
+            hud.text("bold",discoveredFish.displayName(),928,cardY+35,16.5f,fade(PAPER,alpha));
         }
     }
 
@@ -2737,7 +2875,12 @@ public final class MarianaGame extends ApplicationAdapter {
 
     private void drawVillagePrompt() {
         boolean speaking=session.story().kind()==StoryRunner.Kind.MONOLOGUE;
-        if(speaking)drawStoryLine(session.story().lineAge(),1,-118);
+        if(artifactInspection.active()) {
+            drawArtifactInspectionHud();
+            if(speaking)drawStoryLine(session.story().lineAge(),1);
+            return;
+        }
+        if(speaking)drawStoryLine(session.story().lineAge(),1);
         if(!walkingAshore()||wakeTime>0||fadeAction!=null||ashoreReveal>0)return;
         hud.hudSkyScrim(1f);
 
@@ -2783,8 +2926,23 @@ public final class MarianaGame extends ApplicationAdapter {
             :"";
         // In reach but not looked at: a faint hint, with no key, of what looking at it would offer.
         if(action.isEmpty()&&sight!=null&&!walkingHome())hud.reticlePrompt(null,sight.target().prompt(),FAINT_PROMPT);
+        if(action.isEmpty()) {
+            Artifact again=inspectableArtifactAimed();
+            if(again!=null)action="Inspect "+again.title();
+        }
         if(action.isEmpty())return;
         hud.reticlePrompt(interactKey,action,1f);
+    }
+
+    /** Clean title and control hints while Carlo holds an Artifact close; stays clear of the Artifact and bottom paper. */
+    private void drawArtifactInspectionHud() {
+        float a=Math.max(.01f,artifactInspection.openProgress());
+        hud.verticalGradient(hud.left(),620,hud.worldWidth(),100,INK,0f,.72f*a);
+        hud.centered("display",artifactInspection.title(),640,702,20.5f,fade(PAPER,a));
+        hud.horizontalGradient(480,679,160,1f,PAPER,0f,.28f*a);
+        hud.horizontalGradient(640,679,160,1f,PAPER,.28f*a,0f);
+        String controls="Drag / WASD  Rotate   |   Scroll  Zoom   |   R  Reset   |   Esc / Right-click  Put down";
+        hud.centered("uibold",controls,640,666,12f,fade(PAPER,.86f*a));
     }
 
     /** The Day 2 bangka upgrades marker, projected from the village into window pixels. */
@@ -3040,7 +3198,7 @@ public final class MarianaGame extends ApplicationAdapter {
             return;
         }
         switch(ending.beat()) {
-            case REPORT, ENGINE_FAIL, PRAYER -> drawStoryLine(ending.elapsed(),1f,-105);
+            case REPORT, ENGINE_FAIL, PRAYER -> drawStoryLine(ending.elapsed(),1f);
             case FADE -> {
                 if (session.ending() == GameSession.Ending.GOOD) {
                     // Hold on black: the family's epilogue fades in, then out before the credits.
@@ -3176,12 +3334,11 @@ public final class MarianaGame extends ApplicationAdapter {
         lx+=hud.keyLegendItem("Esc","Resume",lx,42,1f);
         if(!session.endlessMode())hud.keyLegendItem("J","Notebook",lx,42,1f);
 
-        // Bottom-right quick action (preserves CoastalUiGpuChecks frame 23 Skip click target)
+        // Bottom-right quick action
         if(isPlaying()) {
             boolean ready=session.finishDayShortfall().isEmpty();
             if(hud.chromeButton("Finish Day",ready?"M":"",1088,24,168,40,ready,ready))finishDay();
         }
-        if(morningSkippable()&&hud.skipCorner()){skipMorning();return;}
     }
     private String bindingText(String text){
         var pattern=java.util.regex.Pattern.compile("LEFT CLICK|[Cc]lick|\\bE\\b|\\bQ\\b|\\(2\\)|1 Rod   2 Bucket   3 Hammer   4 Spear");

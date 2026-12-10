@@ -27,15 +27,21 @@ public final class CoastalUiGpuChecks extends ApplicationAdapter {
         try {PixmapIO.writePNG(Gdx.files.absolute(root.resolve(name+".png").toString()),pixels,-1,true);}finally{pixels.dispose();}
     }
     private static void check(boolean value,String message){if(!value)throw new AssertionError(message);}
-    private void renderInput(int key,boolean freshPress,boolean click) {
+    /** Pause rail "Skip morning" item (x 54..366, y 358..398 in 1280x720 HUD units, Y up). */
+    private static final float SKIP_RAIL_X=210,SKIP_RAIL_Y=378;
+    // A captured cursor can have coordinates over the bottom-right Finish Day button.
+    private void renderInput(int key,boolean freshPress,boolean click){renderInput(key,freshPress,click,1152,45);}
+    /** Renders one frame with a faked key/click and the cursor at HUD point (hudX, hudY); the window keeps 16:9. */
+    private void renderInput(int key,boolean freshPress,boolean click,float hudX,float hudY) {
         Input original=Gdx.input;
+        int mouseX=Math.round(Gdx.graphics.getWidth()*hudX/1280f);
+        int mouseY=Math.round(Gdx.graphics.getHeight()*(1-hudY/720f));
         Gdx.input=(Input)Proxy.newProxyInstance(Input.class.getClassLoader(),new Class[]{Input.class},(p,m,a)->switch(m.getName()) {
             case "isKeyPressed" -> (int)a[0]==key;
             case "isKeyJustPressed" -> freshPress&&(int)a[0]==key;
             case "isButtonPressed","isButtonJustPressed" -> click&&(int)a[0]==Input.Buttons.LEFT;
-            // A captured cursor can have coordinates over the bottom-right shortcut hint.
-            case "getX" -> Gdx.graphics.getWidth()*9/10;
-            case "getY" -> Gdx.graphics.getHeight()*15/16;
+            case "getX" -> mouseX;
+            case "getY" -> mouseY;
             default -> m.invoke(original,a);
         });
         try{game.render();}finally{Gdx.input=original;}
@@ -99,11 +105,10 @@ public final class CoastalUiGpuChecks extends ApplicationAdapter {
             }
             if(frame==20)session.cancelFishing();
             if(frame==22||frame==23){dayTwoMorningCard();session=(GameSession)get("session");}
-            if(frame==23)renderInput(Input.Keys.ESCAPE,true,false);
+            if(frame==23)renderInput(Input.Keys.ESCAPE,true,false,SKIP_RAIL_X,SKIP_RAIL_Y);
             if(frame>=17&&frame<=19)renderInput(Input.Keys.D,frame==17,frame==19);
             else if(frame==20||frame==21)renderInput(Input.Keys.M,true,false);
-            else if(frame==22)renderInput(-1,false,true);
-            else if(frame==23)renderInput(-1,false,true);
+            else if(frame==22||frame==23)renderInput(-1,false,true,SKIP_RAIL_X,SKIP_RAIL_Y);
             else game.render();
             if(frame>=17&&frame<=18)check(session.phase()==GameSession.Phase.PLAYING,"Holding D keeps the day active");
             if(frame==19)check(session.phase()==GameSession.Phase.PLAYING,"Captured fishing click cannot activate Finish Day");
@@ -114,7 +119,7 @@ public final class CoastalUiGpuChecks extends ApplicationAdapter {
             }
             if(frame==21)check(session.phase()==GameSession.Phase.SHOP,"M settles the day once the goal is met");
             if(frame==22)check(session.morning()!=null&&get("fadeAction")==null,"Unpaused Morning card has no visible Skip button");
-            if(frame==23)check(session.morning()==null&&get("fadeAction")!=null,"Clicking Skip in the Escape pause menu begins the fade to the bangka");
+            if(frame==23)check(session.morning()==null&&get("fadeAction")!=null,"Clicking Skip morning in the pause rail begins the fade to the bangka");
             switch(frame) {
                 case 0 -> capture("title");case 1 -> capture("hud");case 2 -> capture("catch-log");
                 case 4 -> capture("settings");case 5 -> capture("pause");case 6 -> capture("discovery");
