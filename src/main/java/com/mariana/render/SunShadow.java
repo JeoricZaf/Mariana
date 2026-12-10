@@ -1,6 +1,7 @@
 package com.mariana.render;
 
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.graphics.VertexAttributes;
 import com.badlogic.gdx.graphics.g3d.Renderable;
 import com.badlogic.gdx.graphics.g3d.attributes.BlendingAttribute;
 import com.badlogic.gdx.graphics.g3d.attributes.FloatAttribute;
@@ -15,12 +16,38 @@ import static org.lwjgl.opengl.GL43.*;
 final class SunShadow implements Disposable {
     /** Receivers sample unit 0: ModelBatch's texture binder starts at unit 1. Water uses a free high unit. */
     static final int ASSET_UNIT=0, WATER_UNIT=12;
+    // Match the per-part palette in RealisticAssets.
+    private static final int MAX_BONES=36;
     private static final String VERTEX="""
         attribute vec3 a_position;
         attribute vec2 a_texCoord0;
         uniform mat4 u_lightTrans;
         varying vec2 v_uv;
-        void main(){v_uv=a_texCoord0;gl_Position=u_lightTrans*vec4(a_position,1.0);}
+        #ifdef SKINNED
+        attribute vec2 a_boneWeight0;
+        attribute vec2 a_boneWeight1;
+        attribute vec2 a_boneWeight2;
+        attribute vec2 a_boneWeight3;
+        uniform mat4 u_bones[MAX_BONES];
+        uniform vec4 u_weightMask;
+        vec4 weightedPosition(vec4 position, vec2 influence, float weight) {
+            if(weight<=0.0)return vec4(0.0);
+            return (u_bones[int(influence.x)]*position)*weight;
+        }
+        #endif
+        void main(){
+            vec4 position=vec4(a_position,1.0);
+            #ifdef SKINNED
+            vec4 weights=u_weightMask*vec4(a_boneWeight0.y,a_boneWeight1.y,a_boneWeight2.y,a_boneWeight3.y);
+            if(dot(weights,vec4(1.0))>0.0)
+                position=weightedPosition(position,a_boneWeight0,weights.x)
+                        +weightedPosition(position,a_boneWeight1,weights.y)
+                        +weightedPosition(position,a_boneWeight2,weights.z)
+                        +weightedPosition(position,a_boneWeight3,weights.w);
+            #endif
+            v_uv=a_texCoord0;
+            gl_Position=u_lightTrans*position;
+        }
         """;
     private static final String FRAGMENT="""
         uniform sampler2D u_diffuse;
@@ -29,14 +56,15 @@ final class SunShadow implements Disposable {
         void main(){if(u_alphaTest>0.0&&texture2D(u_diffuse,v_uv).a<u_alphaTest)discard;gl_FragColor=vec4(1.0);}
         """;
     private int tier,size,fbo,depth;
-    private ShaderProgram program;
+    private ShaderProgram rigidProgram,skinnedProgram;
+    private final float[] boneMatrices=new float[MAX_BONES*16];
     private boolean ready,failed;
     private final Matrix4 view=new Matrix4(), projection=new Matrix4(), lightView=new Matrix4();
     /** World to shadow texture coordinates, [0,1] in all three axes. */
     final Matrix4 matrix=new Matrix4();
     private final Matrix4 temp=new Matrix4();
     private final Vector3 tmp=new Vector3(), up=new Vector3();
-    private float texelWorld;
+    private float texelWorld,assetNormalBias;
     private final Vector3 cachedDirection=new Vector3();
     private float cachedRadius;
     private boolean cached;
@@ -74,6 +102,9 @@ final class SunShadow implements Disposable {
         view.setToLookAt(tmp.set(lightDirection).scl(-1),up);
         // Snap the box to whole texels so the map does not shimmer as the boat moves.
         texelWorld=2*radius/size;
+        // At sea, an upward receiver offset moves the contact shadow farther along
+        // the deck as the sun drops. Scale it down at grazing angles.
+        assetNormalBias=texelWorld*(cache?1.5f:.75f*Math.max(.15f,lightDirection.y));
         tmp.set(center).mul(view);
         float x=Math.round(tmp.x/texelWorld)*texelWorld, y=Math.round(tmp.y/texelWorld)*texelWorld;
         // Casters up to 60 m sunward of the box centre (palms, roofs) still land in the map.
@@ -107,12 +138,21 @@ final class SunShadow implements Disposable {
             glClear(GL_DEPTH_BUFFER_BIT);
             glBindTexture(GL_TEXTURE_2D,0); // never leave the map itself readable while writing it
             // Slope-scaled bias against acne on the grazing faces of a low sun.
-            glEnable(GL_POLYGON_OFFSET_FILL);glPolygonOffset(2f,4f);
-            program.bind();program.setUniformi("u_diffuse",0);
+            glEnable(GL_POLYGON_OFFSET_FILL);
+            ShaderProgram program=null;
             for(Renderable r:casters) {
-                if(r.bones!=null)continue; // ponytail: skinned parts (held tools only) cast nothing.
                 var blending=(BlendingAttribute)r.material.get(BlendingAttribute.Type);
                 if(blending!=null&&blending.blended)continue;
+                boolean skinned=r.bones!=null&&r.bones.length>0;
+                ShaderProgram casterProgram=skinned?skinnedProgram:rigidProgram;
+                if(program!=casterProgram) {
+                    program=casterProgram;
+                    program.bind();
+                    program.setUniformi("u_diffuse",0);
+                    // Keep the bias smaller on animated silhouettes so sandals stay grounded.
+                    glPolygonOffset(skinned?.75f:2f,4f);
+                }
+                if(skinned)uploadSkin(program,r);
                 var alpha=(FloatAttribute)r.material.get(FloatAttribute.AlphaTest);
                 var diffuse=(TextureAttribute)r.material.get(TextureAttribute.Diffuse);
                 float cut=alpha!=null&&diffuse!=null?alpha.value:0;
@@ -131,13 +171,27 @@ final class SunShadow implements Disposable {
             glViewport(viewport[0],viewport[1],viewport[2],viewport[3]);
         }
     }
+    private void uploadSkin(ShaderProgram program,Renderable renderable) {
+        int count=Math.min(renderable.bones.length,MAX_BONES);
+        for(int i=0;i<count;i++)System.arraycopy(renderable.bones[i].val,0,boneMatrices,i*16,16);
+        program.setUniformMatrix4fv("u_bones[0]",boneMatrices,0,count*16);
+
+        int weightMask=0;
+        var attributes=renderable.meshPart.mesh.getVertexAttributes();
+        for(int i=0;i<attributes.size();i++) {
+            var attribute=attributes.get(i);
+            if(attribute.usage==VertexAttributes.Usage.BoneWeight)weightMask|=1<<attribute.unit;
+        }
+        program.setUniformf("u_weightMask",weightMask&1,(weightMask>>1)&1,(weightMask>>2)&1,(weightMask>>3)&1);
+    }
+
     private static void set(int cap,boolean on){if(on)glEnable(cap);else glDisable(cap);}
 
     /** Mode 0 = lit. The caller's program must be bound. Leaves the active unit at 0. */
     void bindAsset(ShaderProgram shader,boolean enabled) {
         if(!shader.hasUniform("u_shadowParams"))return;
         boolean on=enabled&&ready&&active();
-        shader.setUniformf("u_shadowParams",on?tier:0,1f/Math.max(1,size),texelWorld*1.5f,0);
+        shader.setUniformf("u_shadowParams",on?tier:0,1f/Math.max(1,size),assetNormalBias,0);
         if(!on)return;
         shader.setUniformMatrix("u_shadowMatrix",matrix);
         glActiveTexture(GL_TEXTURE0+ASSET_UNIT);glBindTexture(GL_TEXTURE_2D,depth);shader.setUniformi("u_shadowMap",ASSET_UNIT);
@@ -157,9 +211,11 @@ final class SunShadow implements Disposable {
 
     private void allocate() {
         if(fbo!=0)return;
-        if(program==null) {
-            program=new ShaderProgram(VERTEX,FRAGMENT);
-            if(!program.isCompiled())throw new IllegalStateException(program.getLog());
+        if(rigidProgram==null) {
+            rigidProgram=new ShaderProgram(VERTEX,FRAGMENT);
+            if(!rigidProgram.isCompiled())throw new IllegalStateException(rigidProgram.getLog());
+            skinnedProgram=new ShaderProgram("#define SKINNED\n#define MAX_BONES "+MAX_BONES+"\n"+VERTEX,FRAGMENT);
+            if(!skinnedProgram.isCompiled())throw new IllegalStateException(skinnedProgram.getLog());
         }
         int active=glGetInteger(GL_ACTIVE_TEXTURE);glActiveTexture(GL_TEXTURE0);
         int bound=glGetInteger(GL_TEXTURE_BINDING_2D), drawFbo=glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING), readFbo=glGetInteger(GL_READ_FRAMEBUFFER_BINDING);
@@ -186,5 +242,10 @@ final class SunShadow implements Disposable {
         if(depth!=0)glDeleteTextures(depth);
         fbo=depth=0;ready=false;cached=false;
     }
-    @Override public void dispose() { release();if(program!=null)program.dispose();program=null; }
+    @Override public void dispose() {
+        release();
+        if(rigidProgram!=null)rigidProgram.dispose();
+        if(skinnedProgram!=null)skinnedProgram.dispose();
+        rigidProgram=skinnedProgram=null;
+    }
 }

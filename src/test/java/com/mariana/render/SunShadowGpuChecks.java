@@ -12,6 +12,7 @@ import com.badlogic.gdx.graphics.g3d.environment.DirectionalLight;
 import com.badlogic.gdx.graphics.g3d.utils.DefaultShaderProvider;
 import com.badlogic.gdx.graphics.g3d.utils.ModelBuilder;
 import com.badlogic.gdx.graphics.g3d.utils.RenderContext;
+import com.badlogic.gdx.math.Matrix4;
 import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.Array;
 import com.badlogic.gdx.utils.Pool;
@@ -28,6 +29,8 @@ public final class SunShadowGpuChecks extends ApplicationAdapter {
     private com.badlogic.gdx.graphics.glutils.FrameBuffer target;
     private Model floor,box;
     private ModelInstance floorInstance,boxInstance;
+    private Mesh skinnedMesh;
+    private Renderable skinnedCaster;
     private Texture diffuse,surface,normal;
     private final Environment environment=new Environment();
     private PerspectiveCamera camera;
@@ -44,6 +47,20 @@ public final class SunShadowGpuChecks extends ApplicationAdapter {
             floor=builder.createBox(10,.1f,10,material,attributes);box=builder.createBox(1,1,1,material,attributes);
             floorInstance=new ModelInstance(floor);floorInstance.transform.setToTranslation(0,-.05f,0);
             boxInstance=new ModelInstance(box);boxInstance.transform.setToTranslation(0,1,0);
+            // A one-influence quad uses the last slot of the 36-bone palette.
+            skinnedMesh=new Mesh(true,4,6,VertexAttribute.Position(),VertexAttribute.BoneWeight(0));
+            skinnedMesh.setVertices(new float[]{
+                -.5f,0,-.5f,35,1, .5f,0,-.5f,35,1,
+                 .5f,0, .5f,35,1,-.5f,0, .5f,35,1
+            });
+            skinnedMesh.setIndices(new short[]{0,1,2,2,3,0});
+            skinnedCaster=new Renderable();
+            skinnedCaster.material=material;
+            skinnedCaster.meshPart.set("skinned caster",skinnedMesh,0,6,GL_TRIANGLES);
+            skinnedCaster.worldTransform.setToTranslation(2,0,0);
+            skinnedCaster.bones=new Matrix4[36];
+            for(int i=0;i<36;i++)skinnedCaster.bones[i]=new Matrix4();
+            skinnedCaster.bones[35].setToTranslation(-2,1,0);
             environment.set(new ColorAttribute(ColorAttribute.AmbientLight,.3f,.3f,.3f,1));
             environment.add(new DirectionalLight().set(1,1,1,-light.x,-light.y,-light.z));
             batch=new ModelBatch(new DefaultShaderProvider(){
@@ -58,17 +75,19 @@ public final class SunShadowGpuChecks extends ApplicationAdapter {
         } catch(Throwable e){failure=e;Gdx.app.exit();}
     }
 
-    private byte[] frame(int tier){
+    private byte[] frame(int tier){return frame(tier, false);}
+    private byte[] frame(int tier, boolean skinned){
         target.begin();
-        try { return frameInto(tier); } finally { target.end(); }
+        try { return frameInto(tier,skinned); } finally { target.end(); }
     }
-    private byte[] frameInto(int tier){
+    private byte[] frameInto(int tier, boolean skinned){
         shadowsBound=tier>=0;
         if(tier>=0){
             shadow.configure(tier);
             if(shadow.begin(light,new Vector3(),6,false)){
                 var pool=new Pool<Renderable>(){@Override protected Renderable newObject(){return new Renderable();}};
-                var casters=new Array<Renderable>();floorInstance.getRenderables(casters,pool);boxInstance.getRenderables(casters,pool);
+                var casters=new Array<Renderable>();floorInstance.getRenderables(casters,pool);
+                if(skinned)casters.add(skinnedCaster);else boxInstance.getRenderables(casters,pool);
                 int fbo=glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING);int[] vp=new int[4];glGetIntegerv(GL_VIEWPORT,vp);
                 shadow.draw(casters);
                 int[] after=new int[4];glGetIntegerv(GL_VIEWPORT,after);
@@ -106,11 +125,15 @@ public final class SunShadowGpuChecks extends ApplicationAdapter {
                 check(Math.abs(lit-litBase)<=3,"Tier "+tier+" leaves lit floor unchanged (no acne)");
                 check(shaded>40,"Ambient survives in shadow");
             }
-            System.out.println("PASS sun shadow GPU: tiers 1-3 darken the occluded plane, Off byte-identical, GL state restored");
+            byte[] skinned=frame(2,true);
+            check(luma(skinned,-1.2f,0,0)<shadedBase-60,"Bone and world transforms place the skinned shadow");
+            check(Math.abs(luma(skinned,2.5f,0,0)-litBase)<=3,"Skinned shadow stays clear of the lit floor");
+            System.out.println("PASS sun shadow GPU: rigid and skinned casters, Off byte-identical, GL state restored");
         } catch(Throwable e){failure=e;}
         Gdx.app.exit();
     }
     @Override public void dispose(){shadow.dispose();if(target!=null)target.dispose();if(batch!=null)batch.dispose();if(floor!=null)floor.dispose();if(box!=null)box.dispose();
+        if(skinnedMesh!=null)skinnedMesh.dispose();
         for(Texture t:new Texture[]{diffuse,surface,normal})if(t!=null)t.dispose();}
     public static void main(String[] args){
         var c=new Lwjgl3ApplicationConfiguration();c.setTitle("Sun shadow GPU verification");c.setOpenGLEmulation(Lwjgl3ApplicationConfiguration.GLEmulation.GL30,4,3);

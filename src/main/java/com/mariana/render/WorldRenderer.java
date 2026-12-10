@@ -224,6 +224,7 @@ public final class WorldRenderer implements Disposable {
     private AugustinActor augustin; // ponytail: loaded on Day 1's first frame (behind the black title card), kept after.
     private EndingActors endingActors;
     private AshoreScene ashoreScene;
+    private ArtifactInspector artifactInspector;
 
     private final Map<Mesh,float[]> floodVertices=new java.util.IdentityHashMap<>();
     private final Map<Mesh,float[]> floodOriginalVertices=new java.util.IdentityHashMap<>();
@@ -467,6 +468,14 @@ public final class WorldRenderer implements Disposable {
 
     public boolean bucketScoopStarted() { return bucketCycle.scoopStarted(); }
     public boolean bucketPourStarted() { return bucketCycle.pourStarted(); }
+
+    /** Draws the Artifact Carlo is holding up close over the dimmed world frame. */
+    public void renderArtifactInspection(com.mariana.model.ArtifactInspection inspection) {
+        if (disposed || inspection == null || !inspection.active()) return;
+        if (artifactInspector == null) artifactInspector = new ArtifactInspector(assets, bucket.model);
+        artifactInspector.style(retroStyle, celShading);
+        artifactInspector.render(inspection, Gdx.graphics.getBackBufferWidth(), Gdx.graphics.getBackBufferHeight());
+    }
 
     private EndingActors endingActors() {
         if (endingActors==null) endingActors=new EndingActors(path -> keep(assets.loadPath(path)));
@@ -1186,8 +1195,12 @@ public final class WorldRenderer implements Disposable {
         temporary.set(boatTransform.val[Matrix4.M03],boatTransform.val[Matrix4.M13],boatTransform.val[Matrix4.M23]);
         if(!shadows.begin(lightDirection,temporary,shadows.seaRadius(),false))return;
         shadowCasters.clear();
-        // Low casts only the big static hull; Medium and High cast every opaque submission.
-        for(Renderable r:submitted)if(shadows.allCasters()||boatMaterials.contains(r.material))shadowCasters.add(r);
+        // Held tools use a later batch. The bailing bucket enters this batch for liquid occlusion.
+        // Low keeps its static casters; Medium and High also use Augustin's submitted pose.
+        for(Renderable r:submitted) {
+            if(!bucket.materials.contains(r.material,true)
+                    &&(shadows.allCasters()||boatMaterials.contains(r.material)))shadowCasters.add(r);
+        }
         try { shadows.draw(shadowCasters); } finally { shadowCasters.clear(); }
     }
 
@@ -2186,6 +2199,7 @@ public final class WorldRenderer implements Disposable {
         if(disposed)return;
         disposed=true;
         if(debugOverlay!=null)debugOverlay.dispose();
+        if(artifactInspector!=null)artifactInspector.dispose();
         if(ashoreScene!=null)ashoreScene.dispose();
         if(endingActors!=null)endingActors.dispose();
         batch.dispose();
