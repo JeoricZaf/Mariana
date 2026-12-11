@@ -1817,8 +1817,8 @@ public final class MarianaGame extends ApplicationAdapter {
         }
         if(equippedTool==Tool.BUCKET) {
             if(atBailingPoint()&&BoatDeck.facingWater(playerX,playerZ,yaw)) {targetAction=Action.PUMP;interaction="Hold "+toolInput+" to bail water";interactionDetail="Keep scooping until the hull is clear.";}
-            else if(atBailingPoint()) {interaction=FACE_WATER;interactionDetail="Turn toward the rail, then hold "+toolInput+" to throw the water over the side.";}
-            else {interaction="Bring the bucket to a rail";interactionDetail="Hold "+toolInput+" at a rail to clear water.";}
+            else if(atBailingPoint()) {interaction=FACE_WATER;interactionDetail="Turn toward the side, then hold "+toolInput+" to throw the water overboard.";}
+            else {interaction="Step back onto the deck to bail";interactionDetail="Hold "+toolInput+" facing the side to clear water.";}
             return;
         }
         if(equippedTool!=Tool.ROD) {
@@ -3145,7 +3145,7 @@ public final class MarianaGame extends ApplicationAdapter {
         String heading=session.heat()>=100?"The heat took over":flooded?"The sea got in":"The bangka gave way";
         backdrop("Day "+session.dayNumber()+" / Lost at sea",heading,session.message());
         hud.wrap("body","Return to dawn with your equipment and savings. Earlier days stay completed.",306,422,668,18.5f,PAPER_INK);
-        hud.wrap("body",session.heat()>=100?"Put the line away and rest beneath the canopy.":flooded?"Bail at a rail. Patch leaking seams with the hammer.":"Watch the hull. Brace against waves and repel sharks at the rail.",306,336,668,16f,PAPER_SOFT);
+        hud.wrap("body",session.heat()>=100?"Put the line away and rest beneath the canopy.":flooded?"Bail over the side. Patch leaking seams with the hammer.":"Watch the hull. Brace against waves and repel sharks at the rail.",306,336,668,16f,PAPER_SOFT);
         if(hud.tealButton("Retry Day "+session.dayNumber(),"Enter",306,204,340,46,true)) {session.retryDay();saveCheckpoint();beginDay();}
         hud.paperMode(false);
         hud.keyLegendItem("Enter","Return to dawn checkpoint",286,92,1f);

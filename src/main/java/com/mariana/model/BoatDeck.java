@@ -59,8 +59,9 @@ public final class BoatDeck {
         return new Position(x,z);
     }
     public static boolean shade(float x,float z) { return Math.abs(x)<1.05f&&z>.22f&&z<3.95f; }
-    public static boolean bailingPoint(float x,float z) { return contains(x,z)&&(Math.abs(x)>=.28f||z< -2.65f); }
-    /** A side rail is within arm's reach from here; at the bow tip only the bow counts. */
+    /** Carlo can bail anywhere on the walkable deck: the bangka is narrow enough to throw over a side. */
+    public static boolean bailingPoint(float x,float z) { return contains(x,z); }
+    /** At a side rail only that side counts as out; at the bow tip only the bow counts. */
     static final float RAIL_X=.28f, BOW_RAIL_Z=-2.65f, STERN_RAIL_Z=3.0f;
     /**
      * How far past parallel to the rail Carlo may face and still throw over it: about 15 degrees. The
@@ -75,6 +76,10 @@ public final class BoatDeck {
      */
     public static boolean facingWater(float x,float z,float yawDegrees) {
         if(!Float.isFinite(x)||!Float.isFinite(z)||!Float.isFinite(yawDegrees))return false;
+        // Mid-deck both rails are within a step, so turning to either side counts as out; looking along
+        // the bangka (within about 15 degrees of the bow or stern) does not.
+        if(Math.abs(x)<RAIL_X&&z>BOW_RAIL_Z&&z<STERN_RAIL_Z)
+            return Math.abs((float)Math.sin(Math.toRadians(yawDegrees)))>=BAIL_TOLERANCE;
         return outwardFacing(x,z,yawDegrees)>=-BAIL_TOLERANCE;
     }
     /** 1 looking straight out over the nearest rail, 0 along it, -1 straight back into the bangka. */

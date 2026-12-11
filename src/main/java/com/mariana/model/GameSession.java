@@ -847,7 +847,7 @@ public final class GameSession {
 
     /**
      * Carlo bails with the bucket at (x, z) on the deck, facing yaw: water only leaves the bilge when he
-     * stands at a rail and faces out over it. Returns whether he could throw it over the side.
+     * faces out over a side (anywhere on the deck; at a rail, that rail's side). Returns whether he could throw it over the side.
      */
     public boolean bailOverRail(float dt, float x, float z, float yawDegrees) {
         if (!BoatDeck.bailingPoint(x, z) || !BoatDeck.facingWater(x, z, yawDegrees)) return false;

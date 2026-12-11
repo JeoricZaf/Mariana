@@ -203,7 +203,12 @@ public final class WaveOneGameplayChecks {
         game.boat().addWater(40);
         float before = game.flood();
         check(!game.bailOverRail(.5f, rail, mid, 270) && game.flood() == before, "Facing inward leaves the water aboard");
-        check(!game.bailOverRail(.5f, 0, mid, 90), "Away from a rail nothing is thrown");
+        check(BoatDeck.bailingPoint(0, mid) && BoatDeck.bailingPoint(0, 1.4f), "Mid-deck is a bailing point");
+        check(BoatDeck.facingWater(0, mid, 90) && BoatDeck.facingWater(0, mid, 270), "Mid-deck, either side counts as out");
+        check(!BoatDeck.facingWater(0, mid, 0) && !BoatDeck.facingWater(0, mid, 180) && !BoatDeck.facingWater(0, mid, 10), "Mid-deck, looking along the bangka does not bail");
+        float midBefore = game.flood();
+        check(game.bailOverRail(.5f, 0, mid, 90) && game.flood() < midBefore, "Mid-deck, facing a side drains the bilge");
+        before = game.flood();
         check(game.bailOverRail(.5f, rail, mid, 90) && game.flood() < before, "Facing out over the rail drains the bilge");
     }
 }
